@@ -548,9 +548,9 @@ def test_groups_lifecycle_stops_load_and_delay_work_outside_control_view():
 def test_duplicate_group_activation_does_not_restart_a_healthy_load():
     groups = _text(GROUPS)
 
-    assert "const ACTIVATION_REFRESH_GUARD_MS = 1500;" in groups
+    assert "const ACTIVATION_REFRESH_GUARD_MS = 5000;" in groups
     assert "const wasActive = active;" in groups
-    assert "wasActive && (request || (payload && Date.now() - payloadLoadedAt" in groups
+    assert "(wasActive && request) || (payload && Date.now() - payloadLoadedAt" in groups
 
 
 def test_telemetry_starts_only_for_connections_subview():

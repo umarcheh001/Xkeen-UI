@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -120,3 +121,48 @@ def test_ambiguous_yaml_returns_safe_parse_diagnostic(tmp_path: Path):
     assert result.target is None
     assert diagnostic_codes(result) == {"config_parse_failed"}
     assert "test-secret" not in repr(result)
+
+
+def test_discovery_reuses_yaml_parse_but_observes_content_changes(tmp_path, monkeypatch):
+    root = tmp_path / "mihomo"
+    config = write_config(root, "external-controller: 127.0.0.1:9090\nsecret: first\n")
+    target_module._parse_discovery_config.cache_clear()
+    parse = target_module.parse_mihomo_clash_config
+    calls = []
+
+    def counted_parse(text):
+        calls.append(text)
+        return parse(text)
+
+    monkeypatch.setattr(target_module, "parse_mihomo_clash_config", counted_parse)
+    assert discover_mihomo_clash_target(config, root).target.secret == "first"
+    assert discover_mihomo_clash_target(config, root).target.secret == "first"
+    assert len(calls) == 1
+
+    previous = config.stat()
+    config.write_text(config.read_text().replace("first", "other"), encoding="utf-8")
+    os.utime(config, ns=(previous.st_atime_ns, previous.st_mtime_ns))
+    assert discover_mihomo_clash_target(config, root).target.secret == "other"
+    assert len(calls) == 2
+
+    config.write_text('external-controller: "unterminated\n', encoding="utf-8")
+    result = discover_mihomo_clash_target(config, root)
+    assert result.target is None
+    assert diagnostic_codes(result) == {"config_parse_failed"}
+
+
+def test_cached_yaml_does_not_cache_socket_readiness_or_port_permissions(tmp_path):
+    root = tmp_path / "mihomo"
+    config = write_config(root, "external-controller: 127.0.0.1:9090\nexternal-controller-unix: api.sock\n")
+    first = discover_mihomo_clash_target(config, root, socket_probe=lambda _: True)
+    assert first.target.transport == "unix"
+    second = discover_mihomo_clash_target(config, root, socket_probe=lambda _: False)
+    assert second.target.transport == "tcp"
+    blocked = discover_mihomo_clash_target(
+        config, root, socket_probe=lambda _: False,
+        environ={"XKEEN_CLASH_API_ALLOWED_PORTS": "9191"},
+    )
+    assert blocked.target is None
+    assert "port_not_allowed" in diagnostic_codes(blocked)
+    config.unlink()
+    assert diagnostic_codes(discover_mihomo_clash_target(config, root)) == {"config_missing"}

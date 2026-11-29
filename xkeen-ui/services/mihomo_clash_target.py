@@ -14,6 +14,7 @@ import os
 import re
 import stat
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
@@ -230,6 +231,13 @@ def parse_mihomo_clash_config(text: str) -> dict[str, Any]:
     return {key: parsed.get(key) for key in _SENSITIVE_TOP_LEVEL_KEYS if key in parsed}
 
 
+@lru_cache(maxsize=1)
+def _parse_discovery_config(text: str) -> dict[str, Any]:
+    # Keep only the last bounded YAML in backend memory; content changes miss
+    # immediately, while socket and access checks still run on every discovery.
+    return parse_mihomo_clash_config(text)
+
+
 def _read_config(config_path: Path, mihomo_root: Path) -> tuple[str | None, str | None]:
     try:
         root = mihomo_root.expanduser().resolve(strict=True)
@@ -350,7 +358,7 @@ def discover_mihomo_clash_target(
         return MihomoClashDiscovery(configured=False, diagnostics=tuple(diagnostics))
 
     try:
-        config = parse_mihomo_clash_config(text or "")
+        config = _parse_discovery_config(text or "")
     except Exception:
         diagnostics.append(MihomoClashDiagnostic("config_parse_failed"))
         return MihomoClashDiscovery(configured=False, diagnostics=tuple(diagnostics))

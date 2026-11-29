@@ -9,6 +9,7 @@ import {
   activateMihomoClashGroups,
   deactivateMihomoClashGroups,
   initMihomoClashGroups,
+  invalidateMihomoClashGroups,
   setMihomoClashGroupsRuntimeMode,
 } from './groups.js';
 import {
@@ -58,6 +59,7 @@ let active = false;
 let visible = true;
 let currentSubview = 'control';
 let statusPayload = null;
+let statusLoadedAt = 0;
 let statusRequest = null;
 let requestSequence = 0;
 let migrationBusy = false;
@@ -66,6 +68,7 @@ let assistantKind = '';
 let runtimeMode = '';
 let runtimeModeBusy = false;
 const RUNTIME_MODES = new Set(['rule', 'global', 'direct']);
+const STATUS_FRESH_MS = 5000;
 const RUNTIME_MODE_LABELS = Object.freeze({
   rule: 'По правилам',
   global: 'Через GLOBAL',
@@ -221,16 +224,18 @@ function renderStatus(state, payload = null) {
 
   const stateBox = byId('mihomo-clash-control-state');
   const content = byId('mihomo-clash-control-content');
-  setHidden(stateBox, state === 'ready');
-  setHidden(content, state !== 'ready');
+  const controlReady = state === 'ready'
+    || (state === 'loading' && normalizeMihomoClashState(payload) === 'ready');
+  setHidden(stateBox, controlReady);
+  setHidden(content, !controlReady);
   if (state === 'ready' && active && visible && currentSubview === 'control') {
-    activateMihomoClashGroups(payload?.capabilities || {}, runtimeMode);
+    activateMihomoClashGroups(payload?.capabilities || {}, runtimeMode, version);
     activateMihomoClashEgress();
     activateMihomoClashDns({
       ...(payload?.capabilities || {}),
       capability_details: payload?.capability_details || {},
     });
-  } else {
+  } else if (currentSubview !== 'control' || state !== 'loading') {
     deactivateMihomoClashGroups();
     deactivateMihomoClashEgress();
     deactivateMihomoClashDns();
@@ -414,6 +419,12 @@ function abortStatusRequest() {
 
 export async function refreshMihomoClashStatus(options = {}) {
   if (!active || currentSubview === 'config' || !visible) return false;
+  if (options.reuseFresh && currentSubview === 'control'
+      && normalizeMihomoClashState(statusPayload) === 'ready'
+      && Date.now() - statusLoadedAt < STATUS_FRESH_MS) {
+    renderStatus('ready', statusPayload);
+    return true;
+  }
   abortStatusRequest();
   const sequence = ++requestSequence;
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -427,11 +438,13 @@ export async function refreshMihomoClashStatus(options = {}) {
     });
     if (!active || !visible || currentSubview === 'config' || sequence !== requestSequence) return false;
     statusPayload = payload && typeof payload === 'object' ? payload : null;
+    statusLoadedAt = Date.now();
     renderStatus(normalizeMihomoClashState(statusPayload), statusPayload);
     return true;
   } catch (error) {
     if (controller && controller.signal.aborted) return false;
     if (sequence !== requestSequence) return false;
+    statusLoadedAt = 0;
     renderStatus('error', statusPayload);
     return false;
   } finally {
@@ -441,6 +454,11 @@ export async function refreshMihomoClashStatus(options = {}) {
 
 function applySubview(name, options = {}) {
   const next = normalizeMihomoClashSubview(name);
+  if (next === currentSubview && options.reason !== 'init') return next;
+  if (currentSubview === 'config') {
+    statusLoadedAt = 0;
+    invalidateMihomoClashGroups();
+  }
   currentSubview = next;
   document.querySelectorAll('[data-mihomo-clash-subview]').forEach((button) => {
     const selected = button.dataset.mihomoClashSubview === next;
@@ -560,6 +578,10 @@ function bindWorkspace() {
 function bindVisibility() {
   if (document.documentElement.dataset.mihomoClashVisibilityBound === '1') return;
   document.documentElement.dataset.mihomoClashVisibilityBound = '1';
+  document.addEventListener('xkeen:mihomo-config-changed', () => {
+    statusLoadedAt = 0;
+    invalidateMihomoClashGroups();
+  });
   document.addEventListener('visibilitychange', () => {
     visible = document.visibilityState !== 'hidden';
     if (!visible) {
@@ -574,7 +596,7 @@ function bindVisibility() {
       deactivateMihomoClashDiagnostics();
       if (active && currentSubview !== 'config') renderStatus('paused', statusPayload);
     } else if (active && currentSubview !== 'config') {
-      void refreshMihomoClashStatus({ reason: 'visibility' });
+      void refreshMihomoClashStatus({ reason: 'visibility', reuseFresh: true });
     }
   });
 }
@@ -626,7 +648,7 @@ export function activateMihomoClashWorkspace(options = {}) {
     renderStatus('paused', statusPayload);
     return true;
   }
-  void refreshMihomoClashStatus({ reason: options.reason || 'activate' });
+  void refreshMihomoClashStatus({ reason: options.reason || 'activate', reuseFresh: true });
   return true;
 }
 

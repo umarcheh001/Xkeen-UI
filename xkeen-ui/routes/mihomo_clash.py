@@ -958,8 +958,9 @@ def create_mihomo_clash_blueprint(
         except Exception:
             analytics = None
 
-    def _client_or_response():
-        discovery = discovery_factory(mihomo_config_file, root)
+    def _client_or_response(discovery: MihomoClashDiscovery | None = None):
+        if discovery is None:
+            discovery = discovery_factory(mihomo_config_file, root)
         if discovery.target is None:
             return None, error_response(
                 "Mihomo controller не настроен или заблокирован.",
@@ -1800,18 +1801,10 @@ def create_mihomo_clash_blueprint(
 
     @bp.get("/api/mihomo/clash/proxy-groups")
     def api_mihomo_clash_proxy_groups():
-        client, unavailable = _client_or_response()
+        discovery = discovery_factory(mihomo_config_file, root)
+        client, unavailable = _client_or_response(discovery)
         if unavailable:
             return unavailable
-        discovery = discovery_factory(mihomo_config_file, root)
-        if discovery.target is None:
-            return error_response(
-                "Mihomo controller не настроен или заблокирован.",
-                503,
-                ok=False,
-                code="mihomo_clash_target_unavailable",
-                retryable=False,
-            )
         try:
             def load_groups() -> dict[str, Any]:
                 # These are independent read-only snapshots. Use separate
@@ -1965,11 +1958,9 @@ def create_mihomo_clash_blueprint(
 
     @bp.get("/api/mihomo/clash/rules")
     def api_mihomo_clash_rules():
-        client, unavailable = _client_or_response()
-        if unavailable:
-            return unavailable
         discovery = discovery_factory(mihomo_config_file, root)
-        if discovery.target is None:
+        client, unavailable = _client_or_response(discovery)
+        if unavailable:
             return unavailable
         try:
             def load_rules() -> dict[str, Any]:
@@ -2036,11 +2027,9 @@ def create_mihomo_clash_blueprint(
 
     @bp.get("/api/mihomo/clash/providers")
     def api_mihomo_clash_providers():
-        client, unavailable = _client_or_response()
-        if unavailable:
-            return unavailable
         discovery = discovery_factory(mihomo_config_file, root)
-        if discovery.target is None:
+        client, unavailable = _client_or_response(discovery)
+        if unavailable:
             return unavailable
         try:
             def load_providers() -> dict[str, Any]:

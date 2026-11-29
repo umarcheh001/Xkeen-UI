@@ -58,8 +58,9 @@ const DELAY_HISTORY_SESSION_KEY = 'xkeen:mihomo-clash-delay-history.v1';
 // A status refresh can finish while the previous group activation is still
 // rendering. Do not abort a healthy request (or immediately refetch its
 // result) when the same view is activated twice in quick succession.
-const ACTIVATION_REFRESH_GUARD_MS = 1500;
+const ACTIVATION_REFRESH_GUARD_MS = 5000;
 const SMART_WEIGHTS_REFRESH_MS = 30000;
+const SMART_WEIGHTS_MAX_RETRY_MS = 5 * 60 * 1000;
 
 let root = null;
 let active = false;
@@ -90,6 +91,10 @@ let smartWeightsAvailable = false;
 let smartWeightsTimer = 0;
 let smartWeightsRequest = null;
 let smartWeightsSignature = '';
+let smartWeightsUnsupported = false;
+let smartWeightsRetryMs = SMART_WEIGHTS_REFRESH_MS;
+let smartWeightsNextAttemptAt = 0;
+let smartWeightsCoreVersion = '';
 const collapsedGroups = new Set();
 const knownDisclosureGroups = new Set();
 let pickerGroup = '';
@@ -1365,18 +1370,24 @@ function abortSmartWeights() {
 
 function scheduleSmartWeightsRefresh() {
   clearSmartWeightsTimer();
-  if (!active || !hasSmartGroups()) return;
+  if (!active || !hasSmartGroups() || smartWeightsUnsupported || smartWeightsRequest) return;
   smartWeightsTimer = window.setTimeout(() => {
     smartWeightsTimer = 0;
     void refreshSmartWeights();
-  }, SMART_WEIGHTS_REFRESH_MS);
+  }, Math.max(0, smartWeightsNextAttemptAt - Date.now()));
 }
 
 async function refreshSmartWeights() {
   clearSmartWeightsTimer();
-  abortSmartWeights();
-  if (!active || !hasSmartGroups()) {
+  if (!active || !hasSmartGroups() || smartWeightsUnsupported) {
+    abortSmartWeights();
     if (resetSmartWeights() && active) render();
+    return;
+  }
+  if (smartWeightsRequest) return;
+  // Group reloads and browser returns must respect the same retry deadline.
+  if (Date.now() < smartWeightsNextAttemptAt) {
+    scheduleSmartWeightsRefresh();
     return;
   }
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -1386,12 +1397,15 @@ async function refreshSmartWeights() {
     const next = await fetchMihomoClashSmartWeights({ signal: controller?.signal });
     if (!active || smartWeightsRequest !== controller) return;
     changed = applySmartWeights(next);
+    smartWeightsRetryMs = SMART_WEIGHTS_REFRESH_MS;
   } catch (error) {
     if (!active || smartWeightsRequest !== controller) return;
-    // Standard Mihomo, or a fork without the Smart store, has no weights.
+    smartWeightsUnsupported = errorCode(error) === 'endpoint_not_supported' || error?.status === 404;
+    smartWeightsRetryMs = Math.min(smartWeightsRetryMs * 2, SMART_WEIGHTS_MAX_RETRY_MS);
     changed = resetSmartWeights();
   }
   smartWeightsRequest = null;
+  smartWeightsNextAttemptAt = Date.now() + smartWeightsRetryMs;
   if (changed) render();
   scheduleSmartWeightsRefresh();
 }
@@ -1532,7 +1546,9 @@ async function flushSmartWeights(groupName) {
   render();
   try {
     await flushMihomoClashSmartCache();
+    abortSmartWeights();
     resetSmartWeights();
+    smartWeightsNextAttemptAt = 0;
     notify('Smart-веса сброшены. История качества будет собираться заново.', 'success');
     await refreshMihomoClashGroups();
   } catch (error) {
@@ -2040,17 +2056,28 @@ export function initMihomoClashGroups() {
   return true;
 }
 
-export function activateMihomoClashGroups(nextCapabilities = {}, nextRuntimeMode = '') {
+export function activateMihomoClashGroups(nextCapabilities = {}, nextRuntimeMode = '', nextCoreVersion = '') {
   if (!initMihomoClashGroups()) return false;
   const wasActive = active;
   active = true;
   capabilities = nextCapabilities || {};
   runtimeMode = String(nextRuntimeMode || '').toLowerCase();
-  // Re-read Mihomo whenever the operator returns to Clash API. This mirrors
-  // the useful part of Zashboard's lifecycle and updates alive/group state;
-  // the freshness TTL still prevents old core history from looking current.
-  if (wasActive && (request || (payload && Date.now() - payloadLoadedAt < ACTIVATION_REFRESH_GUARD_MS))) {
+  if (nextCoreVersion !== smartWeightsCoreVersion) {
+    smartWeightsCoreVersion = nextCoreVersion;
+    abortLoad();
+    clearSmartWeightsTimer();
+    abortSmartWeights();
+    smartWeightsUnsupported = false;
+    smartWeightsRetryMs = SMART_WEIGHTS_REFRESH_MS;
+    smartWeightsNextAttemptAt = 0;
+    resetSmartWeights();
+    payloadLoadedAt = 0;
+  }
+  // A brief return to the browser can reuse the snapshot, but must restart
+  // the timers that were stopped while the view was hidden.
+  if ((wasActive && request) || (payload && Date.now() - payloadLoadedAt < ACTIVATION_REFRESH_GUARD_MS)) {
     render();
+    if (!wasActive) scheduleSmartWeightsRefresh();
     return true;
   }
   void refreshMihomoClashGroups();

@@ -772,6 +772,30 @@ def test_proxy_groups_route_returns_versioned_normalized_payload():
     assert sorted(client.operations) == ["providers_proxies", "proxies"]
 
 
+def test_cached_proxy_groups_discover_target_only_once_per_request():
+    client = StubClient(responses={
+        "proxies": MihomoClashJSONResponse(groups_payload(), 200, 2, 200),
+        "providers_proxies": MihomoClashJSONResponse({"providers": {}}, 200, 3, 100),
+    })
+    discoveries = []
+
+    def discover(config, root):
+        discoveries.append((config, root))
+        return ready_discovery()
+
+    app = Flask(__name__)
+    app.register_blueprint(create_mihomo_clash_blueprint(
+        mihomo_config_file="/safe/mihomo/config.yaml",
+        discovery_factory=discover,
+        client_factory=lambda _: client,
+    ))
+    with app.test_client() as browser:
+        for _ in range(2):
+            assert browser.get("/api/mihomo/clash/proxy-groups").status_code == 200
+    assert len(discoveries) == 2
+    assert sorted(client.operations) == ["providers_proxies", "proxies"]
+
+
 def test_smart_weights_route_normalizes_optional_fork_payload():
     client = StubClient(
         responses={
