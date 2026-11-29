@@ -21,6 +21,8 @@ import threading
 import time
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import contextmanager
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -144,6 +146,7 @@ class MihomoTrafficAnalyticsCollector:
         self.retention_seconds = max(3600, min(DEFAULT_RETENTION_SECONDS, int(retention_seconds)))
         self.clock = clock
         self._lock = threading.RLock()
+        self._snapshot_lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._started_at = 0
@@ -489,94 +492,95 @@ class MihomoTrafficAnalyticsCollector:
         return result
 
     def _flush_pending(self) -> None:
-        with self._lock:
-            routes = dict(self._pending_routes)
-            resources = dict(self._pending_resources)
-            totals = dict(self._pending_totals)
-            self._pending_routes.clear()
-            self._pending_resources.clear()
-            self._pending_totals.clear()
-        if not routes and not resources and not totals:
-            return
-        route_rows = self._top_rows(routes, per_bucket=MAX_ROUTE_ROWS_PER_BUCKET)
-        resource_rows = self._top_rows(resources, per_bucket=MAX_RESOURCE_ROWS_PER_BUCKET)
-        connection = self._connect()
-        try:
-            connection.executemany(
-                """
-                INSERT INTO traffic_route
-                    (bucket, device_ip, device_name, route, node, download, upload)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(bucket, device_ip, route, node) DO UPDATE SET
-                    device_name=excluded.device_name,
-                    download=traffic_route.download + excluded.download,
-                    upload=traffic_route.upload + excluded.upload
-                """,
-                [(*key, value[0], value[1]) for key, value in route_rows],
-            )
-            connection.executemany(
-                """
-                INSERT INTO traffic_resource
-                    (bucket, device_ip, device_name, resource, route, download, upload)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(bucket, device_ip, resource, route) DO UPDATE SET
-                    device_name=excluded.device_name,
-                    download=traffic_resource.download + excluded.download,
-                    upload=traffic_resource.upload + excluded.upload
-                """,
-                [(*key, value[0], value[1]) for key, value in resource_rows],
-            )
-            connection.executemany(
-                """
-                INSERT INTO traffic_total
-                    (bucket, device_ip, device_name, download, upload,
-                     outside_download, outside_upload, samples,
-                     mihomo_download, mihomo_upload)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(bucket, device_ip) DO UPDATE SET
-                    device_name=excluded.device_name,
-                    download=traffic_total.download + excluded.download,
-                    upload=traffic_total.upload + excluded.upload,
-                    outside_download=traffic_total.outside_download + excluded.outside_download,
-                    outside_upload=traffic_total.outside_upload + excluded.outside_upload,
-                    samples=traffic_total.samples + excluded.samples,
-                    mihomo_download=traffic_total.mihomo_download + excluded.mihomo_download,
-                    mihomo_upload=traffic_total.mihomo_upload + excluded.mihomo_upload
-                """,
-                [
-                    (*key, value[0], value[1], value[2], value[3], value[4], value[5], value[6])
-                    for key, value in totals.items()
-                ],
-            )
-            for bucket in {int(key[0]) for key, _value in route_rows}:
-                connection.execute(
+        with self._snapshot_lock:
+            with self._lock:
+                routes = dict(self._pending_routes)
+                resources = dict(self._pending_resources)
+                totals = dict(self._pending_totals)
+                self._pending_routes.clear()
+                self._pending_resources.clear()
+                self._pending_totals.clear()
+            if not routes and not resources and not totals:
+                return
+            route_rows = self._top_rows(routes, per_bucket=MAX_ROUTE_ROWS_PER_BUCKET)
+            resource_rows = self._top_rows(resources, per_bucket=MAX_RESOURCE_ROWS_PER_BUCKET)
+            connection = self._connect()
+            try:
+                connection.executemany(
                     """
-                    DELETE FROM traffic_route
-                    WHERE bucket = ? AND rowid NOT IN (
-                        SELECT rowid FROM traffic_route
-                        WHERE bucket = ?
-                        ORDER BY download + upload DESC
-                        LIMIT ?
-                    )
+                    INSERT INTO traffic_route
+                        (bucket, device_ip, device_name, route, node, download, upload)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(bucket, device_ip, route, node) DO UPDATE SET
+                        device_name=excluded.device_name,
+                        download=traffic_route.download + excluded.download,
+                        upload=traffic_route.upload + excluded.upload
                     """,
-                    (bucket, bucket, MAX_ROUTE_ROWS_PER_BUCKET),
+                    [(*key, value[0], value[1]) for key, value in route_rows],
                 )
-            for bucket in {int(key[0]) for key, _value in resource_rows}:
-                connection.execute(
+                connection.executemany(
                     """
-                    DELETE FROM traffic_resource
-                    WHERE bucket = ? AND rowid NOT IN (
-                        SELECT rowid FROM traffic_resource
-                        WHERE bucket = ?
-                        ORDER BY download + upload DESC
-                        LIMIT ?
-                    )
+                    INSERT INTO traffic_resource
+                        (bucket, device_ip, device_name, resource, route, download, upload)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(bucket, device_ip, resource, route) DO UPDATE SET
+                        device_name=excluded.device_name,
+                        download=traffic_resource.download + excluded.download,
+                        upload=traffic_resource.upload + excluded.upload
                     """,
-                    (bucket, bucket, MAX_RESOURCE_ROWS_PER_BUCKET),
+                    [(*key, value[0], value[1]) for key, value in resource_rows],
                 )
-            connection.commit()
-        finally:
-            self._close_connection(connection)
+                connection.executemany(
+                    """
+                    INSERT INTO traffic_total
+                        (bucket, device_ip, device_name, download, upload,
+                         outside_download, outside_upload, samples,
+                         mihomo_download, mihomo_upload)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(bucket, device_ip) DO UPDATE SET
+                        device_name=excluded.device_name,
+                        download=traffic_total.download + excluded.download,
+                        upload=traffic_total.upload + excluded.upload,
+                        outside_download=traffic_total.outside_download + excluded.outside_download,
+                        outside_upload=traffic_total.outside_upload + excluded.outside_upload,
+                        samples=traffic_total.samples + excluded.samples,
+                        mihomo_download=traffic_total.mihomo_download + excluded.mihomo_download,
+                        mihomo_upload=traffic_total.mihomo_upload + excluded.mihomo_upload
+                    """,
+                    [
+                        (*key, value[0], value[1], value[2], value[3], value[4], value[5], value[6])
+                        for key, value in totals.items()
+                    ],
+                )
+                for bucket in {int(key[0]) for key, _value in route_rows}:
+                    connection.execute(
+                        """
+                        DELETE FROM traffic_route
+                        WHERE bucket = ? AND rowid NOT IN (
+                            SELECT rowid FROM traffic_route
+                            WHERE bucket = ?
+                            ORDER BY download + upload DESC
+                            LIMIT ?
+                        )
+                        """,
+                        (bucket, bucket, MAX_ROUTE_ROWS_PER_BUCKET),
+                    )
+                for bucket in {int(key[0]) for key, _value in resource_rows}:
+                    connection.execute(
+                        """
+                        DELETE FROM traffic_resource
+                        WHERE bucket = ? AND rowid NOT IN (
+                            SELECT rowid FROM traffic_resource
+                            WHERE bucket = ?
+                            ORDER BY download + upload DESC
+                            LIMIT ?
+                        )
+                        """,
+                        (bucket, bucket, MAX_RESOURCE_ROWS_PER_BUCKET),
+                    )
+                connection.commit()
+            finally:
+                self._close_connection(connection)
 
     def _prune(self, now: int) -> None:
         cutoff = _bucket(now - self.retention_seconds)
@@ -621,52 +625,88 @@ class MihomoTrafficAnalyticsCollector:
             ]
         return routes, resources, totals
 
+    @contextmanager
+    def _summary_rows(self, start: int):
+        connection = self._connect()
+        try:
+            # Capture the database and live counters on the same side of a flush.
+            with self._snapshot_lock, self._lock:
+                connection.execute("BEGIN")
+                connection.execute("SELECT bucket FROM traffic_total LIMIT 1").fetchone()
+                pending_routes, pending_resources, pending_totals = self._pending_snapshot(start)
+            pending_mihomo = {(row[0], row[1]) for row in pending_totals if row[8] or row[9]}
+            pending_clients = {(row[0], row[1]) for row in pending_totals if row[7]}
+            connection.execute("CREATE TEMP TABLE pending_routes AS SELECT * FROM traffic_route WHERE 0")
+            connection.executemany("INSERT INTO pending_routes VALUES (?, ?, ?, ?, ?, ?, ?)", pending_routes)
+            connection.execute("CREATE TEMP TABLE pending_resources AS SELECT * FROM traffic_resource WHERE 0")
+            connection.executemany("INSERT INTO pending_resources VALUES (?, ?, ?, ?, ?, ?, ?)", pending_resources)
+            connection.execute(
+                """
+                CREATE TEMP VIEW summary_resource_rows AS
+                SELECT 0 AS pending, rowid AS ordinal, * FROM main.traffic_resource
+                UNION ALL SELECT 1, rowid, * FROM pending_resources
+                """
+            )
+            resource_count = connection.execute(
+                "SELECT COUNT(DISTINCT resource) FROM summary_resource_rows WHERE bucket >= ?", (start,),
+            ).fetchone()[0]
+            # Select the visible resources in SQLite before building their breakdowns.
+            # The sort key preserves first-seen labels across saved and live rows.
+            connection.execute(
+                """
+                CREATE TEMP TABLE selected_resources AS
+                SELECT resource FROM summary_resource_rows WHERE bucket >= ?
+                GROUP BY resource
+                ORDER BY SUM(MAX(0, download) + MAX(0, upload)) DESC,
+                         MIN(printf('%d:%020d:%020d', pending,
+                             CASE WHEN pending = 0 THEN bucket ELSE 0 END, ordinal))
+                LIMIT 64
+                """, (start,),
+            )
+            cursor = connection.execute(
+                """
+                SELECT r.*, COALESCE(t.mihomo_download, 0), COALESCE(t.mihomo_upload, 0),
+                       COALESCE(t.samples, 0)
+                FROM (
+                    SELECT * FROM traffic_route WHERE bucket >= ?
+                    UNION ALL SELECT * FROM pending_routes
+                ) AS r
+                LEFT JOIN traffic_total AS t ON t.bucket = r.bucket AND t.device_ip = r.device_ip
+                """,
+                (start,),
+            )
+            route_rows = (
+                (*row[:7],
+                 bool(_counter(row[7]) or _counter(row[8]) or (row[0], row[1]) in pending_mihomo),
+                 bool(_counter(row[9]) or (row[0], row[1]) in pending_clients))
+                for row in cursor
+            )
+            total_rows = chain(connection.execute(
+                """
+                SELECT bucket, device_ip, device_name, download, upload,
+                       outside_download, outside_upload, samples, mihomo_download, mihomo_upload
+                FROM traffic_total WHERE bucket >= ?
+                """, (start,),
+            ), pending_totals)
+            resource_rows = connection.execute(
+                """
+                SELECT MIN(bucket), device_ip, device_name, resource, route,
+                       SUM(MAX(0, download)), SUM(MAX(0, upload))
+                FROM summary_resource_rows
+                WHERE bucket >= ? AND resource IN (SELECT resource FROM selected_resources)
+                GROUP BY resource, device_ip, device_name, route
+                ORDER BY MIN(printf('%d:%020d:%020d', pending,
+                    CASE WHEN pending = 0 THEN bucket ELSE 0 END, ordinal))
+                """, (start,),
+            )
+            yield route_rows, resource_rows, total_rows, resource_count
+        finally:
+            self._close_connection(connection)
+
     def summary(self, *, range_seconds: int) -> dict[str, Any]:
         now = int(self.clock())
         seconds = max(15 * 60, min(self.retention_seconds, int(range_seconds)))
         start = _bucket(now - seconds)
-        connection = self._connect()
-        try:
-            route_rows = connection.execute(
-                """
-                SELECT bucket, device_ip, device_name, route, node, download, upload
-                FROM traffic_route WHERE bucket >= ?
-                """,
-                (start,),
-            ).fetchall()
-            resource_rows = connection.execute(
-                """
-                SELECT bucket, device_ip, device_name, resource, route, download, upload
-                FROM traffic_resource WHERE bucket >= ?
-                """,
-                (start,),
-            ).fetchall()
-            total_rows = connection.execute(
-                """
-                SELECT bucket, device_ip, device_name, download, upload,
-                       outside_download, outside_upload, samples,
-                       mihomo_download, mihomo_upload
-                FROM traffic_total WHERE bucket >= ?
-                """,
-                (start,),
-            ).fetchall()
-        finally:
-            self._close_connection(connection)
-        pending_routes, pending_resources, pending_totals = self._pending_snapshot(start)
-        route_rows.extend(pending_routes)
-        resource_rows.extend(pending_resources)
-        total_rows.extend(pending_totals)
-        total_mihomo_keys = {
-            (int(row[0]), str(row[1]))
-            for row in total_rows
-            if len(row) >= 10 and (_counter(row[8]) or _counter(row[9]))
-        }
-        client_total_keys = {
-            (int(row[0]), str(row[1]))
-            for row in total_rows
-            if len(row) >= 8 and _counter(row[7])
-        }
-
         series: dict[int, dict[str, int]] = defaultdict(
             lambda: {
                 "mihomo_download": 0,
@@ -683,161 +723,164 @@ class MihomoTrafficAnalyticsCollector:
         routes: dict[tuple[str, str], dict[str, Any]] = {}
         resources: dict[str, dict[str, Any]] = {}
 
-        for bucket, device_ip, device_name, route, node, download, upload in route_rows:
-            down, up = _counter(download), _counter(upload)
-            bucket_device_key = (int(bucket), str(device_ip))
-            unmatched = bucket_device_key not in client_total_keys
-            if bucket_device_key not in total_mihomo_keys:
-                series[int(bucket)]["mihomo_download"] += down
-                series[int(bucket)]["mihomo_upload"] += up
-            if unmatched:
-                series[int(bucket)]["unmatched_download"] += down
-                series[int(bucket)]["unmatched_upload"] += up
-            device = devices.setdefault(
-                str(device_ip),
-                {
-                    "ip": str(device_ip),
-                    "name": str(device_name or device_ip),
-                    "mihomo_download": 0,
-                    "mihomo_upload": 0,
-                    "outside_download": 0,
-                    "outside_upload": 0,
-                    "total_download": 0,
-                    "total_upload": 0,
-                    "unmatched_mihomo_download": 0,
-                    "unmatched_mihomo_upload": 0,
-                    "routes": {},
-                },
-            )
-            if device_name:
-                device["name"] = str(device_name)
-            if bucket_device_key not in total_mihomo_keys:
-                device["mihomo_download"] += down
-                device["mihomo_upload"] += up
-            if unmatched:
-                device["unmatched_mihomo_download"] += down
-                device["unmatched_mihomo_upload"] += up
-            route_key = (str(route), str(node))
-            device_route = device["routes"].setdefault(
-                route_key,
-                {"route": str(route), "node": str(node), "download": 0, "upload": 0},
-            )
-            device_route["download"] += down
-            device_route["upload"] += up
-            route_item = routes.setdefault(
-                route_key,
-                {
-                    "route": str(route),
-                    "node": str(node),
-                    "download": 0,
-                    "upload": 0,
-                    "_devices": {},
-                },
-            )
-            route_item["download"] += down
-            route_item["upload"] += up
-            route_device = route_item["_devices"].setdefault(
-                str(device_ip),
-                {
-                    "ip": str(device_ip),
-                    "name": str(device_name or device_ip),
-                    "download": 0,
-                    "upload": 0,
-                },
-            )
-            route_device["download"] += down
-            route_device["upload"] += up
-
         rci_samples = 0
-        for raw_total_row in total_rows:
-            (
-                bucket,
-                device_ip,
-                device_name,
-                download,
-                upload,
-                outside_download,
-                outside_upload,
-                samples,
-                mihomo_download,
-                mihomo_upload,
-            ) = _total_row(
-                bucket=raw_total_row[0],
-                device_ip=raw_total_row[1],
-                device_name=raw_total_row[2],
-                download=raw_total_row[3],
-                upload=raw_total_row[4],
-                outside_download=raw_total_row[5],
-                outside_upload=raw_total_row[6],
-                samples=raw_total_row[7],
-                mihomo_download=raw_total_row[8],
-                mihomo_upload=raw_total_row[9],
-            )
-            down, up = _counter(download), _counter(upload)
-            outside_down, outside_up = _counter(outside_download), _counter(outside_upload)
-            rci_samples += _counter(samples)
-            series[int(bucket)]["reported_download"] += down
-            series[int(bucket)]["reported_upload"] += up
-            series[int(bucket)]["outside_download"] += outside_down
-            series[int(bucket)]["outside_upload"] += outside_up
-            series[int(bucket)]["mihomo_download"] += mihomo_download
-            series[int(bucket)]["mihomo_upload"] += mihomo_upload
-            device = devices.setdefault(
-                str(device_ip),
-                {
-                    "ip": str(device_ip),
-                    "name": str(device_name or device_ip),
-                    "mihomo_download": 0,
-                    "mihomo_upload": 0,
-                    "outside_download": 0,
-                    "outside_upload": 0,
-                    "total_download": 0,
-                    "total_upload": 0,
-                    "unmatched_mihomo_download": 0,
-                    "unmatched_mihomo_upload": 0,
-                    "routes": {},
-                },
-            )
-            if device_name:
-                device["name"] = str(device_name)
-            device["outside_download"] += outside_down
-            device["outside_upload"] += outside_up
-            device["mihomo_download"] += mihomo_download
-            device["mihomo_upload"] += mihomo_upload
-            device["total_download"] += down
-            device["total_upload"] += up
+        client_device_ips: set[str] = set()
+        with self._summary_rows(start) as (route_rows, resource_rows, total_rows, resource_count):
+            for bucket, device_ip, device_name, route, node, download, upload, has_mihomo, has_client in route_rows:
+                down, up = _counter(download), _counter(upload)
+                unmatched = not has_client
+                if not has_mihomo:
+                    series[int(bucket)]["mihomo_download"] += down
+                    series[int(bucket)]["mihomo_upload"] += up
+                if unmatched:
+                    series[int(bucket)]["unmatched_download"] += down
+                    series[int(bucket)]["unmatched_upload"] += up
+                device = devices.setdefault(
+                    str(device_ip),
+                    {
+                        "ip": str(device_ip),
+                        "name": str(device_name or device_ip),
+                        "mihomo_download": 0,
+                        "mihomo_upload": 0,
+                        "outside_download": 0,
+                        "outside_upload": 0,
+                        "total_download": 0,
+                        "total_upload": 0,
+                        "unmatched_mihomo_download": 0,
+                        "unmatched_mihomo_upload": 0,
+                        "routes": {},
+                    },
+                )
+                if device_name:
+                    device["name"] = str(device_name)
+                if not has_mihomo:
+                    device["mihomo_download"] += down
+                    device["mihomo_upload"] += up
+                if unmatched:
+                    device["unmatched_mihomo_download"] += down
+                    device["unmatched_mihomo_upload"] += up
+                route_key = (str(route), str(node))
+                device_route = device["routes"].setdefault(
+                    route_key,
+                    {"route": str(route), "node": str(node), "download": 0, "upload": 0},
+                )
+                device_route["download"] += down
+                device_route["upload"] += up
+                route_item = routes.setdefault(
+                    route_key,
+                    {
+                        "route": str(route),
+                        "node": str(node),
+                        "download": 0,
+                        "upload": 0,
+                        "_devices": {},
+                    },
+                )
+                route_item["download"] += down
+                route_item["upload"] += up
+                route_device = route_item["_devices"].setdefault(
+                    str(device_ip),
+                    {
+                        "ip": str(device_ip),
+                        "name": str(device_name or device_ip),
+                        "download": 0,
+                        "upload": 0,
+                    },
+                )
+                route_device["download"] += down
+                route_device["upload"] += up
 
-        for bucket, device_ip, device_name, resource, route, download, upload in resource_rows:
-            down, up = _counter(download), _counter(upload)
-            item = resources.setdefault(
-                str(resource),
-                {
-                    "resource": str(resource),
-                    "download": 0,
-                    "upload": 0,
-                    "devices": set(),
-                    "device_ips": set(),
-                    "routes": set(),
-                    "_breakdown": {},
-                },
-            )
-            item["download"] += down
-            item["upload"] += up
-            item["devices"].add(str(device_name or device_ip))
-            item["device_ips"].add(str(device_ip))
-            item["routes"].add(str(route))
-            breakdown = item["_breakdown"].setdefault(
-                (str(device_ip), str(route)),
-                {
-                    "ip": str(device_ip),
-                    "name": str(device_name or device_ip),
-                    "route": str(route),
-                    "download": 0,
-                    "upload": 0,
-                },
-            )
-            breakdown["download"] += down
-            breakdown["upload"] += up
+            for raw_total_row in total_rows:
+                (
+                    bucket,
+                    device_ip,
+                    device_name,
+                    download,
+                    upload,
+                    outside_download,
+                    outside_upload,
+                    samples,
+                    mihomo_download,
+                    mihomo_upload,
+                ) = _total_row(
+                    bucket=raw_total_row[0],
+                    device_ip=raw_total_row[1],
+                    device_name=raw_total_row[2],
+                    download=raw_total_row[3],
+                    upload=raw_total_row[4],
+                    outside_download=raw_total_row[5],
+                    outside_upload=raw_total_row[6],
+                    samples=raw_total_row[7],
+                    mihomo_download=raw_total_row[8],
+                    mihomo_upload=raw_total_row[9],
+                )
+                down, up = _counter(download), _counter(upload)
+                outside_down, outside_up = _counter(outside_download), _counter(outside_upload)
+                rci_samples += _counter(samples)
+                if samples:
+                    client_device_ips.add(str(device_ip))
+                series[int(bucket)]["reported_download"] += down
+                series[int(bucket)]["reported_upload"] += up
+                series[int(bucket)]["outside_download"] += outside_down
+                series[int(bucket)]["outside_upload"] += outside_up
+                series[int(bucket)]["mihomo_download"] += mihomo_download
+                series[int(bucket)]["mihomo_upload"] += mihomo_upload
+                device = devices.setdefault(
+                    str(device_ip),
+                    {
+                        "ip": str(device_ip),
+                        "name": str(device_name or device_ip),
+                        "mihomo_download": 0,
+                        "mihomo_upload": 0,
+                        "outside_download": 0,
+                        "outside_upload": 0,
+                        "total_download": 0,
+                        "total_upload": 0,
+                        "unmatched_mihomo_download": 0,
+                        "unmatched_mihomo_upload": 0,
+                        "routes": {},
+                    },
+                )
+                if device_name:
+                    device["name"] = str(device_name)
+                device["outside_download"] += outside_down
+                device["outside_upload"] += outside_up
+                device["mihomo_download"] += mihomo_download
+                device["mihomo_upload"] += mihomo_upload
+                device["total_download"] += down
+                device["total_upload"] += up
+
+            for bucket, device_ip, device_name, resource, route, download, upload in resource_rows:
+                down, up = _counter(download), _counter(upload)
+                item = resources.setdefault(
+                    str(resource),
+                    {
+                        "resource": str(resource),
+                        "download": 0,
+                        "upload": 0,
+                        "devices": set(),
+                        "device_ips": set(),
+                        "routes": set(),
+                        "_breakdown": {},
+                    },
+                )
+                item["download"] += down
+                item["upload"] += up
+                item["devices"].add(str(device_name or device_ip))
+                item["device_ips"].add(str(device_ip))
+                item["routes"].add(str(route))
+                breakdown = item["_breakdown"].setdefault(
+                    (str(device_ip), str(route)),
+                    {
+                        "ip": str(device_ip),
+                        "name": str(device_name or device_ip),
+                        "route": str(route),
+                        "download": 0,
+                        "upload": 0,
+                    },
+                )
+                breakdown["download"] += down
+                breakdown["upload"] += up
 
         device_items: list[dict[str, Any]] = []
         for device in devices.values():
@@ -1047,7 +1090,7 @@ class MihomoTrafficAnalyticsCollector:
                 "total_bytes": total_bytes,
                 "device_count": len(device_items),
                 "route_count": len(route_items),
-                "resource_count": len(resource_items),
+                "resource_count": resource_count,
             },
             "series": series_items,
             "devices": device_items[:64],
@@ -1064,9 +1107,7 @@ class MihomoTrafficAnalyticsCollector:
                 "unmatched_device_count": sum(
                     1 for item in device_items if _counter(item.get("unmatched_mihomo_bytes"))
                 ),
-                "client_device_count": len(
-                    {str(row[1]) for row in total_rows if len(row) >= 8 and _counter(row[7])}
-                ),
+                "client_device_count": len(client_device_ips),
                 "source_age_seconds": {
                     "mihomo": connection_age,
                     "keenetic": client_age,

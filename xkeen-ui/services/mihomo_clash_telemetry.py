@@ -13,7 +13,6 @@ import copy
 import queue
 import threading
 import time
-from collections import deque
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
@@ -33,7 +32,6 @@ DEFAULT_CADENCES_SECONDS: Mapping[str, float] = {
 MAX_TELEMETRY_TARGETS = 8
 MAX_TELEMETRY_SUBSCRIBERS = 32
 MAX_TELEMETRY_QUEUE = 8
-MAX_TELEMETRY_HISTORY = 60
 IDLE_STOP_SECONDS = 4.0
 
 
@@ -105,7 +103,6 @@ class TelemetryHub:
         device_map_factory: Callable[[], Mapping[str, Any]] = get_mihomo_clash_device_map,
         traffic_enabled: bool = False,
         cadences: Mapping[str, float] | None = None,
-        history_size: int = MAX_TELEMETRY_HISTORY,
         max_subscribers: int = MAX_TELEMETRY_SUBSCRIBERS,
         queue_size: int = MAX_TELEMETRY_QUEUE,
         stop_grace_seconds: float = IDLE_STOP_SECONDS,
@@ -119,7 +116,6 @@ class TelemetryHub:
             name: max(0.05, float((cadences or {}).get(name, default)))
             for name, default in DEFAULT_CADENCES_SECONDS.items()
         }
-        self.history_size = max(1, min(256, int(history_size)))
         self.max_subscribers = max(1, min(MAX_TELEMETRY_SUBSCRIBERS, int(max_subscribers)))
         self.queue_size = max(1, min(MAX_TELEMETRY_QUEUE, int(queue_size)))
         self.stop_grace_seconds = max(0.0, min(30.0, float(stop_grace_seconds)))
@@ -136,7 +132,7 @@ class TelemetryHub:
             name: _SourceState() for name in ("traffic", "connections", "memory")
         }
         self._sequence = 0
-        self._history: deque[dict[str, Any]] = deque(maxlen=self.history_size)
+        self._latest_frame: dict[str, Any] | None = None
         self._previous_totals: tuple[int, int, int] | None = None
         self._last_rates: dict[str, float] | None = None
 
@@ -149,11 +145,6 @@ class TelemetryHub:
     def subscriber_count(self) -> int:
         with self._lock:
             return len(self._subscribers)
-
-    @property
-    def history(self) -> tuple[dict[str, Any], ...]:
-        with self._lock:
-            return tuple(copy.deepcopy(list(self._history)))
 
     def subscribe(self) -> TelemetrySubscription | None:
         """Attach a bounded subscriber and start readers on first attach."""
@@ -172,7 +163,7 @@ class TelemetryHub:
             latest = self._latest_frame_locked()
             if latest is not None:
                 try:
-                    subscription.queue.put_nowait(copy.deepcopy(latest))
+                    subscription.queue.put_nowait(latest)
                 except queue.Full:
                     self._close_subscription_locked(subscription, "slow_consumer")
             return subscription if not subscription.closed.is_set() else None
@@ -191,26 +182,28 @@ class TelemetryHub:
         """Stop all readers and close subscribers; safe to call repeatedly."""
 
         with self._lock:
-            self._stop_event.set()
-            self._running = False
-            subscribers = list(self._subscribers.values())
-            self._subscribers.clear()
-            threads = list(self._threads.values())
-            self._threads.clear()
-        for subscriber in subscribers:
-            subscriber.closed_reason = "hub_stopped"
-            subscriber.closed.set()
-            try:
-                subscriber.queue.put_nowait(None)
-            except queue.Full:
-                pass
+            threads = self._stop_locked()
         current = threading.current_thread()
         for thread in threads:
             if thread is not current:
                 thread.join(timeout=1.0)
 
+    def _stop_locked(self) -> list[threading.Thread]:
+        self._stop_event.set()
+        self._running = False
+        threads = list(self._threads.values())
+        self._threads.clear()
+        self._idle_thread = None
+        for subscriber in list(self._subscribers.values()):
+            self._close_subscription_locked(subscriber, "hub_stopped")
+        self._latest_frame = None
+        self._sources = {name: _SourceState() for name in self._sources}
+        self._previous_totals = None
+        self._last_rates = None
+        return threads
+
     def _start_locked(self) -> None:
-        self._stop_event.clear()
+        self._stop_event = threading.Event()
         self._running = True
         self._started_once = True
         sources = ["connections", "memory"]
@@ -219,7 +212,7 @@ class TelemetryHub:
         for source in sources:
             thread = threading.Thread(
                 target=self._reader_loop,
-                args=(source,),
+                args=(source, self._stop_event),
                 name=f"mihomo-telemetry-{source}",
                 daemon=True,
             )
@@ -231,9 +224,7 @@ class TelemetryHub:
             # We are called while holding ``_lock``.  Signal readers and mark
             # the hub idle here; joining their threads while holding this lock
             # could deadlock a reader that is publishing its final frame.
-            self._stop_event.set()
-            self._running = False
-            self._threads.clear()
+            self._stop_locked()
             return
         if self._idle_thread is not None and self._idle_thread.is_alive():
             return
@@ -258,13 +249,13 @@ class TelemetryHub:
                 or not self._running
             ):
                 return
-        self.stop()
+            self._stop_locked()
 
-    def _reader_loop(self, source: str) -> None:
+    def _reader_loop(self, source: str, stop_event: threading.Event) -> None:
         try:
             client = self.client_factory(self.target)
         except Exception as exc:
-            self._publish_error(source, exc)
+            self._publish_error(source, exc, reader_stop=stop_event)
             client = None
         if source == "traffic" and client is not None:
             try:
@@ -277,17 +268,17 @@ class TelemetryHub:
                         status=409,
                     )
             except Exception as exc:
-                self._publish_error(source, exc)
+                self._publish_error(source, exc, reader_stop=stop_event)
                 return
-        while not self._stop_event.is_set():
+        while not stop_event.is_set():
             if client is not None:
                 try:
                     payload = self._read_source(client, source)
                 except Exception as exc:  # source failures must not stop siblings
-                    self._publish_error(source, exc)
+                    self._publish_error(source, exc, reader_stop=stop_event)
                 else:
-                    self._publish_success(source, payload)
-            if self._stop_event.wait(self.cadences[source]):
+                    self._publish_success(source, payload, reader_stop=stop_event)
+            if stop_event.wait(self.cadences[source]):
                 break
 
     def _read_source(self, client: Any, source: str) -> Any:
@@ -329,9 +320,11 @@ class TelemetryHub:
             "upload": number("upload", "up", "uploadTotal"),
         }
 
-    def _publish_success(self, source: str, payload: Any) -> None:
+    def _publish_success(self, source: str, payload: Any, *, reader_stop: threading.Event | None = None) -> None:
         now = int(time.time() * 1000)
         with self._lock:
+            if self._stop_event.is_set() or (reader_stop is not None and reader_stop.is_set()):
+                return
             state = self._sources[source]
             state.state = "live"
             state.payload = payload
@@ -340,13 +333,15 @@ class TelemetryHub:
             state.stale_since = None
             self._publish_locked(now, updated_source=source)
 
-    def _publish_error(self, source: str, exc: Exception) -> None:
+    def _publish_error(self, source: str, exc: Exception, *, reader_stop: threading.Event | None = None) -> None:
         now = int(time.time() * 1000)
         if isinstance(exc, MihomoClashClientError):
             error = exc.public_dict()
         else:
             error = {"code": "source_failed", "retryable": True}
         with self._lock:
+            if self._stop_event.is_set() or (reader_stop is not None and reader_stop.is_set()):
+                return
             state = self._sources[source]
             if state.last_success_ms is not None:
                 state.state = "stale"
@@ -358,7 +353,7 @@ class TelemetryHub:
             self._publish_locked(now, updated_source=source)
 
     def _latest_frame_locked(self) -> dict[str, Any] | None:
-        return copy.deepcopy(self._history[-1]) if self._history else None
+        return copy.deepcopy(self._latest_frame)
 
     def _publish_locked(self, now: int, *, updated_source: str) -> None:
         self._sequence += 1
@@ -421,10 +416,10 @@ class TelemetryHub:
         if ages:
             frame["source_age_ms"] = max(ages)
         # Frames own the dictionaries assembled above; source DTOs are
-        # immutable after assignment. Keep one frame in history and copy only
+        # immutable after assignment. Keep only the latest frame and copy only
         # at the subscriber boundary so fan-out does not multiply the deep
         # copy cost while the lock is held.
-        self._history.append(frame)
+        self._latest_frame = frame
         for subscription in list(self._subscribers.values()):
             try:
                 subscription.queue.put_nowait(copy.deepcopy(frame))
@@ -504,7 +499,6 @@ def stop_all_telemetry_hubs() -> None:
 __all__ = [
     "DEFAULT_CADENCES_SECONDS",
     "IDLE_STOP_SECONDS",
-    "MAX_TELEMETRY_HISTORY",
     "MAX_TELEMETRY_QUEUE",
     "MAX_TELEMETRY_SUBSCRIBERS",
     "MAX_TELEMETRY_TARGETS",

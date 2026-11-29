@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import gc
+import tracemalloc
 from pathlib import Path
 
 from services.mihomo_traffic_analytics import (
@@ -230,6 +232,142 @@ def test_collector_limits_persisted_resources_per_bucket(tmp_path: Path):
             (bucket,),
         ).fetchone()[0]
     assert count == MAX_RESOURCE_ROWS_PER_BUCKET
+
+
+def test_summary_combines_live_and_saved_counters_without_double_counting(tmp_path):
+    clock = Clock()
+    collector = MihomoTrafficAnalyticsCollector(
+        db_path=str(tmp_path / "traffic.sqlite3"),
+        connections_factory=lambda: {}, clients_factory=lambda: {}, clock=clock,
+    )
+    bucket = _bucket(clock())
+    connection = collector._connect()
+    try:
+        connection.executemany("INSERT INTO traffic_route VALUES (?, ?, ?, ?, ?, ?, ?)", [
+            (bucket, "a", "A", "VPN", "node", 200, 0),
+            (bucket, "b", "B", "VPN", "node", 70, 0),
+            (bucket, "d", "D", "VPN", "node", 30, 0),
+        ])
+        connection.executemany("INSERT INTO traffic_total VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+            (bucket, "a", "A", 400, 0, 0, 0, 1, 200, 0),
+            (bucket, "c", "C", 150, 0, 0, 0, 1, 0, 0),
+        ])
+        connection.commit()
+    finally:
+        connection.close()
+    collector._pending_routes[(bucket, "a", "A", "VPN", "node")] = [40, 0]
+    collector._pending_routes[(bucket, "c", "C", "VPN", "node")] = [50, 0]
+    collector._pending_totals[(bucket, "a", "A")] = [80, 0, 0, 0, 1, 40, 0]
+    collector._pending_totals[(bucket, "b", "B")] = [100, 0, 0, 0, 1, 0, 0]
+    payload = collector.summary(range_seconds=3600)
+    assert payload["summary"]["mihomo_bytes"] == 390
+    assert payload["summary"]["total_bytes"] == 730
+    assert payload["coverage"]["unmatched_mihomo_bytes"] == 30
+    assert payload["coverage"]["client_device_count"] == 3
+    assert payload["routes"][0]["bytes"] == 390
+
+
+def test_summary_snapshot_survives_a_flush_between_capture_and_iteration(tmp_path):
+    clock = Clock()
+    collector = MihomoTrafficAnalyticsCollector(
+        db_path=str(tmp_path / "traffic.sqlite3"),
+        connections_factory=lambda: {}, clients_factory=lambda: {}, clock=clock,
+    )
+    bucket = _bucket(clock())
+    key = (bucket, "192.0.2.10", "Laptop")
+    for download in (50, 100):
+        collector._pending_routes[(*key, "VPN", "node")] = [download, 0]
+        collector._pending_resources[(*key, "example.test", "VPN")] = [download, 0]
+        collector._pending_totals[key] = [download, 0, 0, 0, 1, download, 0]
+        if download == 50:
+            collector._flush_pending()
+    with collector._summary_rows(bucket) as (routes, resources, totals, count):
+        collector._flush_pending()
+        assert sum(row[5] for row in routes) == 150
+        assert sum(row[5] for row in resources) == 150
+        assert sum(row[8] for row in totals) == 150
+        assert count == 1
+    assert collector.summary(range_seconds=3600)["summary"]["mihomo_bytes"] == 150
+
+
+def test_summary_selects_top_resources_including_live_data_and_counts_all_names(tmp_path):
+    clock = Clock()
+    collector = MihomoTrafficAnalyticsCollector(
+        db_path=str(tmp_path / "traffic.sqlite3"),
+        connections_factory=lambda: {}, clients_factory=lambda: {}, clock=clock,
+    )
+    bucket = _bucket(clock())
+    connection = collector._connect()
+    try:
+        connection.executemany("INSERT INTO traffic_resource VALUES (?, ?, ?, ?, ?, ?, ?)", (
+            (bucket - (index // 32 + 1) * 300, "a", "A", f"site-{index}.test", "VPN", index + 1, 0)
+            for index in range(1000)
+        ))
+        connection.commit()
+    finally:
+        connection.close()
+    collector._pending_resources[(bucket, "a", "A", "live.test", "VPN")] = [2000, 0]
+    payload = collector.summary(range_seconds=24 * 3600)
+    assert payload["summary"]["resource_count"] == 1001
+    assert len(payload["resources"]) == 64
+    assert payload["resources"][0]["resource"] == "live.test"
+    assert payload["resources"][-1]["resource"] == "site-937.test"
+
+
+def test_resource_grouping_keeps_historical_names_before_live_rows_after_clock_reset(tmp_path):
+    clock = Clock()
+    collector = MihomoTrafficAnalyticsCollector(
+        db_path=str(tmp_path / "traffic.sqlite3"),
+        connections_factory=lambda: {}, clients_factory=lambda: {}, clock=clock,
+    )
+    bucket = _bucket(clock())
+    connection = collector._connect()
+    try:
+        connection.executemany("INSERT INTO traffic_resource VALUES (?, ?, ?, ?, ?, ?, ?)", [
+            (bucket - 600, "a", "Old name", "example.test", "VPN", 100, 0),
+            (bucket - 300, "a", "New name", "example.test", "VPN", 200, 0),
+        ])
+        connection.commit()
+    finally:
+        connection.close()
+    collector._pending_resources[(bucket - 900, "a", "New name", "example.test", "VPN")] = [50, 0]
+    resource = collector.summary(range_seconds=3600)["resources"][0]
+    assert resource["bytes"] == 350
+    assert resource["devices"] == ["New name", "Old name"]
+    assert resource["breakdown"] == [
+        {"ip": "a", "name": "Old name", "route": "VPN", "download": 350, "upload": 0},
+    ]
+
+
+def test_week_summary_memory_does_not_expand_with_every_database_row(tmp_path):
+    clock = Clock()
+    collector = MihomoTrafficAnalyticsCollector(
+        db_path=str(tmp_path / "traffic.sqlite3"),
+        connections_factory=lambda: {}, clients_factory=lambda: {}, clock=clock,
+    )
+    start = _bucket(clock() - 7 * 86400)
+    connection = collector._connect()
+    try:
+        connection.executemany("INSERT INTO traffic_route VALUES (?, ?, ?, ?, ?, ?, ?)", (
+            (start + step * 300, f"192.0.2.{device}", f"Device {device}", "VPN", "node", 100, 0)
+            for step in range(7 * 288) for device in range(16)
+        ))
+        connection.executemany("INSERT INTO traffic_total VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+            (start + step * 300, f"192.0.2.{device}", f"Device {device}", 200, 0, 0, 0, 1, 100, 0)
+            for step in range(7 * 288) for device in range(16)
+        ))
+        connection.commit()
+    finally:
+        connection.close()
+    gc.collect()
+    tracemalloc.start()
+    try:
+        payload = collector.summary(range_seconds=7 * 86400)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert payload["summary"]["mihomo_bytes"] == 7 * 288 * 16 * 100
+    assert peak < 8 * 1024 * 1024
 
 
 def test_short_mihomo_connection_is_not_misreported_as_observed(tmp_path: Path):
