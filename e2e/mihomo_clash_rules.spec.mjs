@@ -1,4 +1,5 @@
 import { test, expect, selectPanelView } from './fixtures.mjs';
+import { devices } from '@playwright/test';
 
 
 function statusPayload() {
@@ -356,19 +357,113 @@ test('structured logs use a full workspace tab, one on-demand socket, ring buffe
 });
 
 
-test('rules/providers remain responsive on mobile without page overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await mockPr9(page);
-  await page.goto('/');
-  await selectPanelView(page, 'mihomo');
-  await page.locator('#mihomo-clash-tab-rules').click();
-  await expect(page.locator('#mihomo-clash-rules-rows tr').first()).toBeVisible();
-  const metrics = await page.evaluate(() => ({
-    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    ruleDisplay: getComputedStyle(document.querySelector('#mihomo-clash-rules-rows tr')).display,
-    columns: getComputedStyle(document.querySelector('.xk-mihomo-rules-layout')).gridTemplateColumns.split(' ').length,
-  }));
-  expect(metrics.overflow).toBeLessThanOrEqual(1);
-  expect(metrics.ruleDisplay).toBe('grid');
-  expect(metrics.columns).toBe(1);
+test.describe('mobile rules', () => {
+  test.use({ userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true, deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
+
+  test('cards stay readable, wrap long conditions and preserve search across views', async ({ page }) => {
+    await mockPr9(page);
+    const rules = [
+      { type: 'RuleSet', payload: 'adlist@domain', target: 'REJECT', size: 238580 },
+      { type: 'RuleSet', payload: 'quic@inline', target: 'REJECT', size: 1 },
+      { type: 'OR', payload: '((DomainSuffix,gql.twitch.tv),(DomainSuffix,usher.ttvnw.net),(DomainSuffix,very-long-domain-without-spaces.example.test))', target: 'Заблокированные сервисы с длинным названием' },
+      { type: 'RuleSet', payload: 'category-ai@domain', target: 'AI', size: 219 },
+      { type: 'RuleSet', payload: 'steam@domain', target: 'Steam', size: 61, disabled: true, hitCount: 3, missCount: 1 },
+      { type: 'RuleSet', payload: 'spotify@domain', target: 'Spotify', size: 28 },
+      { type: 'Match', payload: '', target: 'DIRECT' },
+    ].map((rule, index) => ({ ...rule, index }));
+    await page.route('**/api/mihomo/clash/rules', r => r.fulfill({ json: { ok: true, schema_version: 1, rules, total_rules: rules.length } }));
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await page.locator('#mihomo-clash-tab-rules').click();
+    const rows = page.locator('#mihomo-clash-rules-rows tr');
+    await expect(rows).toHaveCount(7);
+    await expect(page.locator('.xk-mihomo-providers-section')).toBeHidden();
+    await expect(rows.nth(4)).toContainText('Временно отключено');
+    await expect(rows.nth(4)).toContainText('hits: 3 · misses: 1');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      for (const width of [320, 360, 393, 430, 900]) {
+        await page.setViewportSize({ width, height: width > 720 ? 360 : 700 });
+        const layout = await rows.evaluateAll(rows => ({
+          overflow: document.documentElement.scrollWidth > innerWidth,
+          cards: rows.map(row => {
+            const card = row.getBoundingClientRect(), payload = row.children[2].getBoundingClientRect(), route = row.children[3].getBoundingClientRect();
+            return { height: card.height, right: card.right, payloadRight: payload.right, routeBottom: route.bottom, bottom: card.bottom, font: parseFloat(getComputedStyle(row.children[2].querySelector('strong')).fontSize) };
+          }),
+        }));
+        expect(layout.overflow).toBe(false);
+        expect(layout.cards[0].height).toBeGreaterThanOrEqual(70);
+        expect(layout.cards[0].height).toBeLessThanOrEqual(85);
+        for (const card of layout.cards) {
+          expect(card.payloadRight).toBeLessThanOrEqual(card.right);
+          expect(card.routeBottom).toBeLessThanOrEqual(card.bottom);
+          expect(card.font).toBeGreaterThanOrEqual(14);
+        }
+      }
+      const header = await page.evaluate(() => ({
+        firstCardTop: document.querySelector('#mihomo-clash-rules-rows tr').getBoundingClientRect().top,
+        active: getComputedStyle(document.querySelector('[data-mihomo-rules-view="rules"]')).backgroundColor,
+        inactive: getComputedStyle(document.querySelector('[data-mihomo-rules-view="providers"]')).backgroundColor,
+      }));
+      expect(header.firstCardTop).toBeLessThan(210);
+      expect(header.active).not.toBe(header.inactive);
+      await page.setViewportSize({ width: 393, height: 700 });
+      await page.evaluate(() => { document.getElementById('view-mihomo').scrollTop = 0; window.scrollTo(0, 0); });
+      await page.screenshot({ path: `.tmp/mobile-rules-${theme}.png` });
+    }
+    const search = page.locator('#mihomo-clash-rules-filter');
+    await search.fill('category-ai');
+    await expect(rows).toHaveCount(1);
+    await expect(page.locator('#mihomo-clash-rules-mobile-count')).toHaveText('1/7');
+    await page.locator('[data-mihomo-rules-view="providers"]').click();
+    await expect(search).toHaveValue('');
+    await search.fill('proxy/fixture');
+    await expect(page.locator('#mihomo-clash-providers-list article')).toHaveCount(1);
+    await page.locator('[data-mihomo-rules-view="rules"]').click();
+    await expect(search).toHaveValue('category-ai');
+    await page.locator('#mihomo-clash-rules-clear').click();
+    await expect(rows).toHaveCount(7);
+    await search.fill('no-such-rule');
+    await expect(page.locator('#mihomo-clash-rules-empty')).toBeVisible();
+    await page.locator('[data-mihomo-rules-view="providers"]').click();
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await expect(page.locator('.xk-mihomo-rules-views')).toBeHidden();
+    await expect(page.locator('.xk-mihomo-rules-section')).toBeVisible();
+    await expect(page.locator('#mihomo-clash-providers-list article')).toHaveCount(2);
+    await expect(search).toHaveValue('no-such-rule');
+  });
+
+  test('provider inspection, update confirmation and connection cross-link work on a phone', async ({ page }) => {
+    const { actions } = await mockPr9(page);
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await page.locator('#mihomo-clash-tab-rules').click();
+    await page.locator('[data-mihomo-rules-view="providers"]').click();
+    const provider = page.locator('[data-provider-key="rule:fixture-rules"]');
+    await provider.click();
+    const inspector = page.locator('#mihomo-clash-provider-inspector');
+    await expect(inspector).toBeVisible();
+    await expect(page.locator('#mihomo-clash-provider-rules li')).toHaveCount(200);
+    const bounds = await inspector.boundingBox();
+    const nav = await page.locator('.xk-mihomo-workspace-tabs').boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(393);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(nav.y);
+    await page.locator('#mihomo-clash-provider-filter').fill('filtered');
+    await expect(page.locator('#mihomo-clash-provider-rules li')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(inspector).toBeHidden();
+    await expect(provider).toBeFocused();
+    await provider.locator('[data-mihomo-provider-update]').click();
+    await expect(page.locator('#confirm-modal')).toBeVisible();
+    expect(actions).toHaveLength(0);
+    await page.locator('#confirm-modal-ok-btn').click();
+    await expect.poll(() => actions.length).toBe(1);
+    await page.locator('#mihomo-clash-tab-connections').click();
+    await page.locator('[data-connection-id="cross-link"]').click();
+    await page.locator('#mihomo-clash-connection-rule-link').click();
+    await expect(page.locator('[data-mihomo-rules-view="rules"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#mihomo-clash-rules-filter')).toHaveValue('DomainSuffix example.test');
+    await expect(page.locator('#mihomo-clash-rules-rows tr')).toHaveCount(1);
+  });
 });

@@ -54,6 +54,28 @@ export function mihomoNodeCountryCode(name) {
   return nodeCountryCode(name);
 }
 
+// Sorted source intervals become at most 24 columns; missing intervals stay visible.
+export function aggregateMihomoTraffic(points, field) {
+  if (!points.length) return [];
+  let step = 300;
+  for (let i = 1; i < points.length; i += 1) {
+    const gap = Number(points[i].at) - Number(points[i - 1].at);
+    if (gap > 0) step = Math.min(step, gap);
+  }
+  const first = Number(points[0].at), end = Number(points.at(-1).at) + step;
+  const interval = step * Math.ceil((end - first) / step / 24);
+  const buckets = Array.from({ length: Math.ceil((end - first) / interval) }, (_, i) => ({
+    at: first + i * interval, until: Math.min(end, first + (i + 1) * interval), [field]: 0, samples: 0,
+  }));
+  for (const point of points) {
+    const bucket = buckets[Math.min(buckets.length - 1, Math.floor((Number(point.at) - first) / interval))];
+    const bytes = Number(point[field]);
+    bucket[field] += Number.isFinite(bytes) ? Math.max(0, bytes) : 0;
+    bucket.samples += 1;
+  }
+  return buckets;
+}
+
 export function mihomoNodeDisplayName(name, countryCode = nodeCountryCode(name)) {
   return nodeDisplayName(name, countryCode);
 }

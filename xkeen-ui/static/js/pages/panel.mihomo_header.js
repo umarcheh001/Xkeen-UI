@@ -1,3 +1,4 @@
+import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
 // Presentation only: move existing controls without cloning IDs or handlers.
 import { iconHtml, setIcon } from '../ui/operator_icons.js';
 import { syncModulesUpdateBadges } from '../features/module_manager/badge.js';
@@ -28,6 +29,14 @@ export function initPanelOperatorHeader() {
     return el;
   };
   const menus = [];
+  document.addEventListener('click', (event) => {
+    const close = event.target.closest('[data-xk-menu-close]');
+    const details = close?.closest('details');
+    if (details) {
+      details.open = false;
+      details.querySelector('summary')?.focus({ preventScroll: true });
+    }
+  });
   function closeMenus(focus = false) {
     for (const menu of menus) {
       if (focus && !menu.content.hidden) menu.trigger.focus();
@@ -44,6 +53,21 @@ export function initPanelOperatorHeader() {
     const content = create('div', 'xk-header-popover');
     content.id = id;
     content.hidden = true;
+    const heading = create('div', 'xk-header-popover-heading');
+    const title = {
+      'xk-mihomo-sections-menu': 'Разделы',
+      'xk-mihomo-panel-menu': 'Настройки панели',
+      'xk-mihomo-service-menu': 'Управление сервисом',
+      'xk-mihomo-parameters-menu': 'Параметры Mihomo',
+    }[id] || label;
+    const close = create('button', 'btn-secondary btn-icon');
+    close.type = 'button';
+    close.setAttribute('data-xk-menu-close', '');
+    close.setAttribute('aria-label', `Закрыть: ${title}`);
+    setIcon(close, 'close');
+    close.addEventListener('click', () => closeMenus(true));
+    heading.append(create('strong', '', title), close);
+    content.append(heading);
     container.append(trigger, content);
     const menu = { container, trigger, content };
     menus.push(menu);
@@ -113,7 +137,7 @@ export function initPanelOperatorHeader() {
   const resources = header.querySelector('.xk-resource-monitor');
   const resourcesAnchor = document.createComment('desktop resource summary');
   resources?.before(resourcesAnchor);
-  const mobileHeader = window.matchMedia('(max-width: 720px)');
+  const mobileHeader = window.matchMedia(MOBILE_LAYOUT_QUERY);
   function syncHeaderResources() {
     if (!resources) return;
     const focused = document.activeElement === resources;
@@ -148,7 +172,7 @@ export function initPanelOperatorHeader() {
     params.trigger.setAttribute('aria-label', 'Настройки групп Mihomo');
     params.trigger.setAttribute('data-tooltip', 'Настройки групп Mihomo');
     const summary = byId('mihomo-clash-connections-summary');
-    const mobile = window.matchMedia('(max-width: 720px)');
+    const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
     const summaryToggle = create('button', 'btn-secondary');
     summaryToggle.id = 'mihomo-clash-connections-summary-toggle';
     summaryToggle.type = 'button';
@@ -279,9 +303,19 @@ export function initPanelOperatorHeader() {
         const configuration = config?.getAttribute('aria-selected') === 'true';
         const diagnostics = byId('mihomo-clash-tab-diagnostics')?.getAttribute('aria-selected') === 'true';
         const connections = byId('mihomo-clash-tab-connections')?.getAttribute('aria-selected') === 'true';
+        const rules = byId('mihomo-clash-tab-rules')?.getAttribute('aria-selected') === 'true';
+        const logs = byId('mihomo-clash-tab-logs')?.getAttribute('aria-selected') === 'true';
         summaryToggle.hidden = !summary || !connections;
-        const toolbarHost = mobile.matches && connections ? byId('mihomo-clash-connections')?.querySelector('.xk-mihomo-connections-view-tabs') : workspaceHead;
+        let toolbarHost = workspaceHead;
+        if (mobile.matches && connections) toolbarHost = byId('mihomo-clash-connections')?.querySelector('.xk-mihomo-connections-view-tabs');
+        if (mobile.matches && rules) toolbarHost = byId('mihomo-clash-rules')?.querySelector('.xk-mihomo-rules-views');
+        if (mobile.matches && logs) toolbarHost = byId('mihomo-clash-logs')?.querySelector('.xk-xlog-head');
         if (toolbarHost && toolbar.parentElement !== toolbarHost) toolbarHost.append(toolbar);
+        if (subviewChanged) {
+          setIcon(params.trigger, logs ? 'settings' : 'more');
+          params.trigger.setAttribute('aria-label', logs ? 'Параметры Mihomo' : 'Настройки групп Mihomo');
+          params.trigger.setAttribute('data-tooltip', logs ? 'Параметры Mihomo' : 'Настройки групп Mihomo');
+        }
         titleActions.hidden = configuration;
         toolbar.hidden = configuration;
         if (diagnosticsTabs) diagnosticsTabs.hidden = !diagnostics;

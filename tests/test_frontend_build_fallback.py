@@ -260,6 +260,21 @@ def test_frontend_asset_helper_revisions_stable_bridge_urls_by_file_timestamp(mo
     assert calls == [("static", {"filename": expected, "v": str(revision)})]
 
 
+def test_frontend_asset_helper_revisions_css_urls_after_updates(tmp_path, monkeypatch):
+    ui_assets = _import_ui_assets_module()
+    helper = ui_assets.FrontendAssetHelper(static_folder=str(tmp_path))
+    monkeypatch.setattr(ui_assets, "url_for", lambda endpoint, **kw: f"/{endpoint}/{kw['filename']}?v={kw['v']}")
+    css = tmp_path / "panel-operator.css"
+    css.write_text("header { position: sticky; }", encoding="utf-8")
+    old_time = css.stat().st_mtime_ns
+    before = helper.frontend_static_url(css.name)
+    css.write_text("header { position: relative; }", encoding="utf-8")
+    os.utime(css, ns=(old_time + 2_000_000_000, old_time + 2_000_000_000))
+    after = helper.frontend_static_url(css.name)
+    assert before != after
+    assert after == f"/static/panel-operator.css?v={css.stat().st_mtime_ns}"
+
+
 def test_frontend_asset_helper_exposes_stage3_bridge_resolution_for_current_wrappers():
     ui_assets = _import_ui_assets_module()
     previous = os.environ.get("XKEEN_UI_FRONTEND_SOURCE_FALLBACK")
@@ -471,9 +486,11 @@ def test_init_ui_assets_helpers_registers_page_config_template_global():
     assert app.extensions["xkeen_ui_assets"] is helper
 
     entry_global = app.template_globals["frontend_page_entry_url"]
+    static_global = app.template_globals["frontend_static_url"]
     page_config_global = app.template_globals["frontend_page_config"]
 
     assert getattr(entry_global, "__self__", None) is helper
     assert getattr(entry_global, "__func__", None) is getattr(ui_assets.FrontendAssetHelper, "frontend_page_entry_url")
+    assert getattr(static_global, "__self__", None) is helper
     assert getattr(page_config_global, "__self__", None) is helper
     assert getattr(page_config_global, "__func__", None) is getattr(ui_assets.FrontendAssetHelper, "frontend_page_config")

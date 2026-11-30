@@ -1,0 +1,249 @@
+import { devices } from '@playwright/test';
+import { test, expect, selectPanelView } from './fixtures.mjs';
+import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
+
+test.use({ ...devices['Pixel 7'], deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
+
+function phoneGroups(count = 33) {
+  const payload = groupsPayload();
+  const base = payload.groups[0];
+  const nodes = Array.from({ length: count }, (_, i) => ({
+    ...base.nodes[0], name: `🇩🇪 [DE] reality-server-with-a-long-name-${i}`, delay_ms: 80 + i,
+  }));
+  payload.groups = [
+    { ...base, name: 'Smart', type: 'Smart', icon: '', nodes: nodes.slice(0, 4), now: nodes[0].name },
+    { ...base, name: 'YouTube', icon: '', nodes, now: nodes[0].name },
+  ];
+  return payload;
+}
+
+async function openPhone(page, payload) {
+  await page.route('**/api/system/resources', r => r.fulfill({ json: { ok: true, cpu: { percent: 100 }, memory: { percent: 100 } } }));
+  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: { ...statusPayload(), capabilities: { ...statusPayload().capabilities, connections_snapshot: true, connections_stream: false } } }));
+  await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: payload }));
+  await page.route('**/api/mihomo/clash/smart/weights', r => r.fulfill({ json: { ok: true, weights: { Smart: [{ name: payload.groups[0].nodes[0].name, rank: 'best', weight: 75 }] } } }));
+  await page.route('**/api/mihomo/clash/connections', r => r.fulfill({ json: { ok: true, schema_version: 1, total_connections: 1, connections: [{ id: 'phone-connection', metadata: { host: 'example.test', destination_port: '443', source_ip: '192.168.1.80', network: 'tcp' }, start: new Date().toISOString(), download: 1024, upload: 512, chains: ['DIRECT'] }], capabilities: { connections_stream: false } } }));
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await expect(page.locator('[data-group-name="YouTube"]')).toBeVisible();
+}
+
+test('phone header stays above controls after scrolling and Smart keeps the same card height', async ({ page }) => {
+  await openPhone(page, phoneGroups());
+  await expect(page.locator('link[href*="panel-operator.css"]')).toHaveAttribute('href', /v=\d{10,}$/);
+  await page.locator('[data-group-name="Smart"] .xk-mihomo-group-head').click();
+  await expect(page.locator('.xk-mihomo-picker-heading [data-mihomo-smart-flush]')).toBeVisible();
+  await page.locator('[data-mihomo-picker-close]').click();
+  await expect(page.locator('#xk-resource-cpu')).toHaveText('100%');
+  for (const width of [320, 360, 393, 430]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const top of [0, 45, 100]) {
+      await page.evaluate(top => window.scrollTo(0, top), top);
+      const layout = await page.evaluate(() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        const items = [...document.querySelectorAll('.xk-resource-monitor-item')].map(el => el.getBoundingClientRect());
+        return { headerBottom: box('.panel-header-shell').bottom, toolbarTop: box('.xk-mihomo-groups-toolbar').top, smartHeight: box('[data-group-name="Smart"]').height, otherHeight: box('[data-group-name="YouTube"]').height, overflow: document.documentElement.scrollWidth > innerWidth,
+          cpuY: items[0].y, ramY: items[1].y, cpuRight: items[0].right, ramLeft: items[1].left,
+          brandRight: box('#xk-brand-title').right, resourcesLeft: box('#xk-resource-monitor').left, resourcesRight: box('#xk-resource-monitor').right, bellLeft: box('.xk-notification-trigger').left };
+      });
+      expect(layout.headerBottom).toBeLessThanOrEqual(layout.toolbarTop);
+      expect(Math.abs(layout.smartHeight - layout.otherHeight)).toBeLessThanOrEqual(1);
+      expect(layout.overflow).toBe(false);
+      expect(layout.cpuY).toBe(layout.ramY);
+      expect(layout.cpuRight).toBeLessThanOrEqual(layout.ramLeft);
+      expect(layout.brandRight).toBeLessThanOrEqual(layout.resourcesLeft);
+      expect(layout.resourcesRight).toBeLessThanOrEqual(layout.bellLeft);
+      expect(Math.abs((layout.resourcesLeft + layout.resourcesRight) / 2 - (layout.brandRight + layout.bellLeft) / 2)).toBeLessThanOrEqual(4);
+    }
+  }
+  await page.locator('#mihomo-clash-tab-connections').click();
+  await expect(page.locator('[data-connection-id]')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 70));
+  const spacing = await page.evaluate(() => ({
+    headerBottom: document.querySelector('.panel-header-shell').getBoundingClientRect().bottom,
+    controlsTop: document.querySelector('.xk-mihomo-connections-view-tabs').getBoundingClientRect().top,
+  }));
+  expect(spacing.headerBottom).toBeLessThanOrEqual(spacing.controlsTop);
+  await page.setViewportSize({ width: 393, height: 580 });
+  for (const [pageScroll, workspaceScroll] of [[true, true], [false, true], [true, false]]) {
+    for (const sticky of [true, false]) {
+      for (const sectionClass of [true, false]) {
+        const layout = await page.evaluate(({ pageScroll, workspaceScroll, sticky, sectionClass }) => {
+          const body = document.body, view = document.querySelector('#view-mihomo');
+          body.classList.toggle('xk-page-scroll-disabled', !pageScroll);
+          body.classList.toggle('xk-workspace-scroll-disabled', !workspaceScroll);
+          body.classList.toggle('xk-header-sticky', sticky);
+          // Initial view restoration must not determine whether the header overlaps controls.
+          body.classList.toggle('xk-mihomo-header-active', sectionClass);
+          window.scrollTo(0, 70); view.scrollTop = 60;
+          const header = document.querySelector('.panel-header-shell').getBoundingClientRect();
+          const clip = view.getBoundingClientRect();
+          const tools = document.querySelector('.xk-mihomo-connections-view-tabs').getBoundingClientRect();
+          return { headerBottom: Math.max(0, header.bottom), toolsTop: Math.max(0, tools.top, clip.top), toolsBottom: Math.min(innerHeight, tools.bottom, clip.bottom) };
+        }, { pageScroll, workspaceScroll, sticky, sectionClass });
+        if (layout.toolsBottom > layout.toolsTop) expect(layout.headerBottom).toBeLessThanOrEqual(layout.toolsTop);
+      }
+    }
+  }
+  await page.evaluate(() => {
+    document.body.classList.remove('xk-page-scroll-disabled', 'xk-workspace-scroll-disabled');
+    document.body.classList.add('xk-header-sticky', 'xk-mihomo-header-active');
+    window.scrollTo(0, 0); document.querySelector('#view-mihomo').scrollTop = 0;
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('.panel-header-shell')).toHaveCSS('position', 'sticky');
+});
+
+test('phone selector keeps metadata and ping inside large tiles when the list is long and scrolled', async ({ page }) => {
+  await openPhone(page, phoneGroups());
+  await page.locator('[data-group-name="YouTube"] .xk-mihomo-group-head').click();
+  const sheet = page.locator('.xk-mihomo-picker-popover');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const height of [700, 580]) {
+      await page.setViewportSize({ width: 393, height });
+      await sheet.locator('.xk-mihomo-picker-options').evaluate(el => { el.scrollTop = el.scrollHeight; });
+      const layout = await sheet.evaluate(el => ({
+        bottom: el.getBoundingClientRect().bottom,
+        scrollable: el.querySelector('.xk-mihomo-picker-options').scrollHeight > el.querySelector('.xk-mihomo-picker-options').clientHeight,
+        tiles: [...el.querySelectorAll('.xk-mihomo-picker-option')].map(tile => {
+          const box = tile.getBoundingClientRect(), meta = tile.querySelector('.xk-mihomo-picker-node-copy small').getBoundingClientRect(), ping = tile.querySelector('.xk-mihomo-node-probe').getBoundingClientRect();
+          return { height: box.height, top: box.top, bottom: box.bottom, metaTop: meta.top, metaBottom: meta.bottom, pingBottom: ping.bottom, metaRight: meta.right, pingLeft: ping.left };
+        }),
+      }));
+      expect(layout.bottom).toBeLessThanOrEqual(height);
+      expect(layout.scrollable).toBe(true);
+      for (const tile of layout.tiles) {
+        expect(tile.height).toBeGreaterThanOrEqual(80);
+        expect(tile.metaTop).toBeGreaterThanOrEqual(tile.top);
+        expect(tile.metaBottom).toBeLessThanOrEqual(tile.bottom);
+        expect(tile.pingBottom).toBeLessThanOrEqual(tile.bottom);
+        expect(tile.metaRight).toBeLessThanOrEqual(tile.pingLeft);
+      }
+    }
+    await page.screenshot({ path: `.tmp/mihomo-phone-selector-${theme}.png` });
+  }
+});
+
+test('compact header frame contains its controls when the viewport or workspace height is constrained', async ({ page }) => {
+  await openPhone(page, phoneGroups());
+  await expect(page.locator('#xk-resource-cpu')).toHaveText('100%');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const viewport of [{ width: 393, height: 700 }, { width: 320, height: 580 }, { width: 393, height: 260 }, { width: 720, height: 260 }]) {
+      await page.setViewportSize(viewport);
+      for (const [pageScroll, workspaceScroll] of [[true, true], [false, true], [true, false]]) {
+        await page.evaluate(({ pageScroll, workspaceScroll }) => {
+          document.body.classList.toggle('xk-page-scroll-disabled', !pageScroll);
+          document.body.classList.toggle('xk-workspace-scroll-disabled', !workspaceScroll);
+          window.scrollTo(0, 0); document.querySelector('#view-mihomo').scrollTop = 0;
+        }, { pageScroll, workspaceScroll });
+        const layout = await page.locator('.panel-header-shell').evaluate(header => {
+          const frame = header.getBoundingClientRect(), main = header.querySelector('.header-main').getBoundingClientRect();
+          return {
+            frame: frame.toJSON(), main: main.toJSON(),
+            controls: [...header.querySelectorAll('#xk-brand-title, #xk-resource-monitor, .xk-header-sections-trigger, .xk-notification-trigger, .xk-header-panel-trigger')].map(el => ({ name: el.id || el.getAttribute('aria-label'), ...el.getBoundingClientRect().toJSON() })),
+          };
+        });
+        expect(layout.main.top).toBeGreaterThanOrEqual(layout.frame.top);
+        expect(layout.main.bottom, JSON.stringify({ viewport, pageScroll, workspaceScroll, layout })).toBeLessThanOrEqual(layout.frame.bottom);
+        for (const control of layout.controls) {
+          expect(control.top).toBeGreaterThanOrEqual(layout.frame.top);
+          expect(control.bottom, control.name).toBeLessThanOrEqual(layout.frame.bottom);
+        }
+      }
+    }
+  }
+});
+
+test('phone rotation keeps navigation, header menus and server selection usable in landscape', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 900, height: 360 });
+  const payload = phoneGroups();
+  payload.groups.push(...['Discord', 'Twitch', 'Meta', 'Spotify'].map(name => ({ ...payload.groups[1], name })));
+  await openPhone(page, payload);
+  await expect(page.locator('#xk-resource-cpu')).toHaveText('100%');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const viewport of [{ width: 900, height: 360 }, { width: 393, height: 700 }, { width: 780, height: 320 }, { width: 1024, height: 400 }]) {
+      await page.setViewportSize(viewport);
+      await expect(page.locator('.xk-mihomo-workspace-tabs')).toHaveCSS('position', 'fixed');
+      await expect(page.locator('.xk-mihomo-groups-toolbar > .xk-mihomo-groups-search')).toBeVisible();
+      const layout = await page.evaluate(() => {
+        const box = s => document.querySelector(s).getBoundingClientRect().toJSON();
+        return { frame: box('.panel-header-shell'), main: box('.header-main'), toolbar: box('.xk-mihomo-groups-toolbar'), nav: box('.xk-mihomo-workspace-tabs'), brand: box('#xk-brand-title'), resources: box('#xk-resource-monitor'), bell: box('.xk-notification-trigger'),
+          overflow: document.documentElement.scrollWidth > innerWidth,
+          controls: [...document.querySelectorAll('.header-main > *, .header-main #xk-brand-title, .header-main .xk-resource-monitor, .header-main .xk-header-panel-trigger')].filter(el => el.getBoundingClientRect().height).map(el => el.getBoundingClientRect().toJSON()) };
+      });
+      expect(layout.main.bottom).toBeLessThanOrEqual(layout.frame.bottom);
+      expect(layout.frame.bottom).toBeLessThanOrEqual(layout.toolbar.top);
+      expect(layout.toolbar.bottom).toBeLessThan(layout.nav.top);
+      expect(layout.nav.bottom).toBeLessThanOrEqual(viewport.height);
+      expect(layout.overflow).toBe(false);
+      expect((await page.locator('#mihomo-clash-tab-control').boundingBox()).height).toBeGreaterThanOrEqual(40);
+      expect(layout.brand.right).toBeLessThanOrEqual(layout.resources.left);
+      expect(layout.resources.right).toBeLessThanOrEqual(layout.bell.left);
+      for (const control of layout.controls) {
+        expect(control.top).toBeGreaterThanOrEqual(layout.frame.top);
+        expect(control.bottom).toBeLessThanOrEqual(layout.frame.bottom);
+      }
+      for (const id of ['sections', 'panel']) {
+        await page.locator(`[aria-controls="xk-mihomo-${id}-menu"]`).click();
+        const menu = page.locator(`#xk-mihomo-${id}-menu`);
+        await expect(menu).toBeVisible();
+        const bounds = await menu.boundingBox();
+        expect(bounds.y).toBeGreaterThanOrEqual(0);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+        await page.keyboard.press('Escape');
+      }
+      if (viewport.width === 900) await page.screenshot({ path: `.tmp/phone-landscape-${theme}.png` });
+    }
+    await page.locator('#mihomo-clash-tab-connections').click();
+    await expect(page.locator('.xk-mihomo-connections-view-tabs > .xk-mihomo-groups-toolbar')).toBeVisible();
+    await expect(page.locator('[data-connection-id]')).toHaveCSS('display', 'grid');
+    await expect(page.locator('#mihomo-clash-connections-summary')).toBeHidden();
+    await page.locator('#mihomo-clash-tab-control').click();
+    await page.setViewportSize({ width: 393, height: 700 });
+    await page.locator('[data-group-name="YouTube"] .xk-mihomo-group-head').click();
+    await page.setViewportSize({ width: 900, height: 360 });
+    const picker = page.locator('.xk-mihomo-picker-popover:modal');
+    await expect(picker).toBeVisible();
+    const layout = await picker.evaluate(el => ({
+      top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom,
+      listHeight: el.querySelector('.xk-mihomo-picker-options').clientHeight,
+      tileHeight: el.querySelector('.xk-mihomo-picker-option').getBoundingClientRect().height,
+    }));
+    expect(layout.top).toBeGreaterThanOrEqual(0);
+    expect(layout.bottom).toBeLessThanOrEqual(360);
+    expect(layout.listHeight).toBeGreaterThanOrEqual(80);
+    expect(layout.tileHeight).toBeGreaterThanOrEqual(80);
+    await page.screenshot({ path: `.tmp/phone-landscape-picker-${theme}.png` });
+    await picker.locator('[data-mihomo-picker-close]').click();
+    await expect(picker).toHaveCount(0);
+  }
+});
+
+test('phone group ping checks every server in the open selector and keeps the selector open', async ({ page }) => {
+  const payload = phoneGroups(6);
+  const probes = [];
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/mihomo/clash/delay', async r => {
+    const request = r.request().postDataJSON();
+    probes.push(request.name);
+    await held;
+    await r.fulfill({ json: { ok: true, results: [{ name: request.name, delay_ms: 42 }] } });
+  });
+  await openPhone(page, payload);
+  await page.locator('[data-group-name="YouTube"] .xk-mihomo-group-head').click();
+  const ping = page.locator('.xk-mihomo-picker-heading [data-mihomo-group-delay]');
+  await ping.click();
+  await expect(ping).toHaveAttribute('aria-busy', 'true');
+  await expect(ping).toBeDisabled();
+  release();
+  await expect.poll(() => new Set(probes).size).toBe(6);
+  await expect(ping).toBeEnabled();
+  expect([...new Set(probes)].sort()).toEqual(payload.groups[1].nodes.map(n => n.name).sort());
+  await expect(page.locator('.xk-mihomo-picker-popover')).toBeVisible();
+  await expect(page.locator('.xk-mihomo-picker-option .xk-mihomo-node-probe').first()).toHaveText('42 мс');
+});

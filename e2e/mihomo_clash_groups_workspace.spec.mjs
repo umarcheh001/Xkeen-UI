@@ -226,6 +226,7 @@ test('Mihomo Smart reset action keeps its icon and label aligned on narrow scree
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-group-name="SMART"] .xk-mihomo-group-head').click();
   const mobile = await readLayout();
   expect(mobile).toMatchObject({
     buttonScrollWidth: mobile.buttonClientWidth,

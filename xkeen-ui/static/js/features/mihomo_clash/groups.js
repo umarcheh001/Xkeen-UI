@@ -1,3 +1,4 @@
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
 import { toastXkeen } from 'xk-core/js/features/xkeen_runtime.js';
@@ -1112,7 +1113,15 @@ function renderPickerOptions(group) {
     : '<li class="xk-mihomo-picker-empty">Ничего не найдено.</li>';
 }
 
+function groupUtilityActionsHtml(group) {
+  const automatic = AUTOMATIC_TYPES.has(String(group.type || '').toLowerCase());
+  const smart = String(group.type || '').toLowerCase() === 'smart';
+  return `${smart && smartWeightsAvailable ? `<button type="button" class="btn-secondary xk-mihomo-group-smart-flush" data-mihomo-smart-flush="1" data-group="${escapeHtml(group.name)}" aria-label="Сбросить Smart" data-tooltip="Сбросить историю и веса Smart для всех Smart-групп">${iconHtml('refresh')}<span class="xk-action-label">Сбросить Smart</span></button>` : ''}
+    ${automatic && group.fixed && capabilities.proxy_unfix === true ? `<button type="button" class="btn-secondary xk-mihomo-group-unfix" data-mihomo-group-unfix="1" data-group="${escapeHtml(group.name)}" aria-label="Вернуть автоматический выбор">${iconHtml('lock')}<span>Вернуть автоматический выбор</span></button>` : ''}`;
+}
+
 function renderCollapsedPicker(group, panelId) {
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
   const selectedNode = (group.nodes || []).find((node) => node.name === group.now);
   const selectedCountryCode = mihomoNodeCountryCode(selectedNode?.name);
   const selectedName = selectedNode
@@ -1132,10 +1141,12 @@ function renderCollapsedPicker(group, panelId) {
         ${pickerSelectedDelayHtml(group, selectedNode)}
         ${iconHtml('chevron-down', 'xk-mihomo-picker-chevron')}
       </button>
-      ${open ? `<dialog id="${pickerId}" class="xk-mihomo-picker-popover" aria-label="Узлы группы ${escapeHtml(group.name)}" ${window.matchMedia('(max-width: 720px)').matches ? '' : 'open'}>
+      ${open ? `<dialog id="${pickerId}" class="xk-mihomo-picker-popover" aria-label="Узлы группы ${escapeHtml(group.name)}" ${mobile ? '' : 'open'}>
         <div class="xk-mihomo-picker-heading">
           ${groupIconHtml(group)}<div><strong>${escapeHtml(group.name)}</strong><small>${escapeHtml(group.type)} · ${group.nodes?.length || 0} узлов</small></div>
-          <button type="button" class="btn-secondary btn-icon" data-mihomo-picker-close aria-label="Закрыть выбор узла">${iconHtml('close')}</button>
+          ${mobile ? groupUtilityActionsHtml(group) : ''}
+          ${mobile && (group.nodes || []).some(canProbeNode) ? `<button type="button" class="btn-secondary btn-icon xk-mihomo-picker-test" data-mihomo-group-delay="1" data-group="${escapeHtml(group.name)}" aria-label="Проверить пинг всех серверов группы ${escapeHtml(group.name)}" data-tooltip="Проверить пинг всех серверов группы">${iconHtml('ping')}</button>` : ''}
+          <button type="button" class="btn-secondary btn-icon" data-mihomo-picker-close aria-label="Закрыть выбор узла" ${mobile ? 'autofocus' : ''}>${iconHtml('close')}</button>
         </div>
         <div class="xk-mihomo-picker-current">${selectedNode ? pickerNodeIconHtml(selectedNode) : ''}<span>${escapeHtml(selectedName)}</span>${pickerSelectedDelayHtml(group, selectedNode)}</div>
         <label class="xk-mihomo-picker-search">
@@ -1156,14 +1167,10 @@ function renderGroup(group) {
   // A search result must never stay hidden inside a previously collapsed group.
   // Keep the persisted disclosure state and only expand matches for the duration
   // of the active filter.
-  const mobile = window.matchMedia('(max-width: 720px)').matches;
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
   const collapsed = mobile || (collapsedGroups.has(group.name) && !filterText.trim());
   const panelId = `mihomo-group-${encodeURIComponent(group.name).replace(/%/g, '-').replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  const automatic = AUTOMATIC_TYPES.has(String(group.type || '').toLowerCase());
-  const canUnfix = automatic && !!group.fixed && capabilities.proxy_unfix === true;
   const canTestGroup = nodes.some(canProbeNode);
-  const smart = String(group.type || '').toLowerCase() === 'smart';
-  const canFlushSmart = smart && smartWeightsAvailable;
   return `
     <section class="xk-mihomo-group" data-group-name="${escapeHtml(group.name)}">
       <header class="xk-mihomo-group-head${collapsed ? ' is-collapsed' : ''}" data-group="${escapeHtml(group.name)}"
@@ -1175,8 +1182,7 @@ function renderGroup(group) {
           ${groupFixedStatusHtml(group)}
         </div>
         <div class="xk-mihomo-group-actions">
-          ${canFlushSmart ? `<button type="button" class="btn-secondary xk-mihomo-group-smart-flush" data-mihomo-smart-flush="1" data-group="${escapeHtml(group.name)}" aria-label="Сбросить Smart" data-tooltip="Сбросить историю и веса Smart для всех Smart-групп">${iconHtml('refresh')}<span class="xk-action-label">Сбросить Smart</span></button>` : ''}
-          ${canUnfix ? `<button type="button" class="btn-secondary xk-mihomo-group-unfix" data-mihomo-group-unfix="1" data-group="${escapeHtml(group.name)}" aria-label="Вернуть автоматический выбор">${iconHtml('lock')}<span>Вернуть автоматический выбор</span></button>` : ''}
+          ${mobile ? '' : groupUtilityActionsHtml(group)}
           ${collapsed || !canTestGroup ? '' : `<button type="button" class="btn-secondary xk-mihomo-group-test" data-mihomo-group-delay="1"
             data-group="${escapeHtml(group.name)}">${iconHtml('ping')}<span class="xk-action-label">Тест группы</span></button>`}
         </div>
@@ -1192,7 +1198,7 @@ function renderGroup(group) {
 
 function render() {
   if (!root) return;
-  const mobile = window.matchMedia('(max-width: 720px)').matches;
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
   if (!mobile && pickerGroup && (!collapsedGroups.has(pickerGroup) || filterText.trim())) pickerGroup = '';
   const previousPicker = root.querySelector('.xk-mihomo-picker-popover');
   const searchFocused = !!previousPicker?.querySelector('[data-mihomo-picker-search]:focus');
@@ -1264,7 +1270,7 @@ function closePicker() {
 function togglePicker(name) {
   pickerGroup = pickerGroup === name ? '' : name;
   render();
-  if (pickerGroup && !window.matchMedia('(max-width: 720px)').matches) root.querySelector('[data-mihomo-picker-search]')?.focus();
+  if (pickerGroup && !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) root.querySelector('[data-mihomo-picker-search]')?.focus();
 }
 
 function setDelayActionTesting(button, testing, progress = null) {
@@ -1295,7 +1301,7 @@ function syncDelayControls(visibleExpandedNodes) {
   const visibleCount = Number.isFinite(visibleExpandedNodes)
     ? visibleExpandedNodes
     : filteredGroups().reduce(
-      (sum, group) => sum + (!window.matchMedia('(max-width: 720px)').matches && collapsedGroups.has(group.name) && !filterText.trim()
+      (sum, group) => sum + (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches && collapsedGroups.has(group.name) && !filterText.trim()
         ? 0
         : (group.nodes || []).filter(canProbeNode).length),
       0,
@@ -1915,7 +1921,7 @@ function cancelDelayQueue() {
 
 function visibleNodeQueue() {
   const visibleGroups = filteredGroups().filter((group) => (
-    window.matchMedia('(max-width: 720px)').matches || !collapsedGroups.has(group.name) || filterText.trim()
+    window.matchMedia(MOBILE_LAYOUT_QUERY).matches || !collapsedGroups.has(group.name) || filterText.trim()
   ));
   return nodeQueueFromGroups(visibleGroups);
 }
@@ -1954,7 +1960,7 @@ function bind() {
   });
   window.addEventListener('scroll', hideDelayHistory, true);
   window.addEventListener('resize', hideDelayHistory, true);
-  window.matchMedia('(max-width: 720px)').addEventListener('change', () => {
+  window.matchMedia(MOBILE_LAYOUT_QUERY).addEventListener('change', () => {
     if (pickerGroup) closePicker();
     else if (active) render();
   });
@@ -2036,7 +2042,7 @@ function bind() {
     if (target.classList.contains('xk-mihomo-group-head')) {
       if (event.target?.closest?.('button, input, select, a')) return;
       const name = String(target.dataset.group || '');
-      if (window.matchMedia('(max-width: 720px)').matches) {
+      if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
         togglePicker(name);
         return;
       }
@@ -2093,7 +2099,7 @@ function bind() {
     if (!header || event.target !== header || !root.contains(header)) return;
     event.preventDefault();
     const name = String(header.dataset.group || '');
-    if (window.matchMedia('(max-width: 720px)').matches) {
+    if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
       togglePicker(name);
       return;
     }

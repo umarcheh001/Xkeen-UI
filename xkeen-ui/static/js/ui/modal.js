@@ -1,3 +1,5 @@
+import { MOBILE_LAYOUT_QUERY } from './responsive.js';
+
 (() => {
   'use strict';
 
@@ -7,6 +9,7 @@
   XKeen.ui.modal = XKeen.ui.modal || {};
 
   const Modal = XKeen.ui.modal;
+  const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
   const _modalBindings = new Map();
 
   function noop() {}
@@ -212,7 +215,7 @@
   }
 
   function canRemember(modalEl) {
-    if (!modalEl) return false;
+    if (!modalEl || mobileLayout.matches) return false;
     try {
       if (modalEl.id === 'confirm-modal') return false;
       if (modalEl.classList && modalEl.classList.contains('modal-drawer')) return false;
@@ -223,7 +226,7 @@
   }
 
   function canResize(modalEl) {
-    if (!modalEl) return false;
+    if (!modalEl || mobileLayout.matches) return false;
     try {
       if (modalEl.id === 'confirm-modal') return false;
       if (modalEl.classList && modalEl.classList.contains('modal-drawer')) return false;
@@ -423,6 +426,8 @@
   }
 
   function ensureContentInViewport(modalEl) {
+    // Mobile dimensions belong to CSS; desktop clamping would pin a full-screen sheet.
+    if (mobileLayout.matches) return;
     if (!isVisibleModal(modalEl)) return;
     if (modalEl.classList && modalEl.classList.contains('modal-drawer')) return;
     if (modalEl.dataset && modalEl.dataset.modalNopos === '1') return;
@@ -949,6 +954,7 @@
     const cancelEv = (window.PointerEvent ? 'pointercancel' : 'mouseleave');
 
     document.addEventListener(downEv, (e) => {
+      if (mobileLayout.matches) return;
       // Left mouse button only (touch has button==0 too in pointer events).
       if (e && typeof e.button === 'number' && e.button !== 0) return;
 
@@ -1010,7 +1016,10 @@
     window.addEventListener('resize', () => {
       try {
         const open = document.querySelectorAll('.modal:not(.hidden)');
-        open.forEach((m) => ensureContentInViewport(m));
+        open.forEach((m) => {
+          if (mobileLayout.matches) resetContentPosition(getContent(m));
+          else ensureContentInViewport(m);
+        });
       } catch (e) {}
     }, { passive: true });
   }

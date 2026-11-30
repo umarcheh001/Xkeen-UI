@@ -1,3 +1,4 @@
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
 import {
@@ -21,6 +22,7 @@ let providersPayload = null;
 let capabilities = {};
 let requests = new Set();
 let query = '';
+let providerQuery = '';
 let providerKind = 'all';
 let pendingProviders = new Set();
 let providerBatch = null;
@@ -39,11 +41,40 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function setNotice(copy, tone = 'neutral') {
+function setNotice(copy, tone = 'neutral', quiet = false) {
   const notice = byId('mihomo-clash-rules-notice');
   if (!notice) return;
   notice.textContent = String(copy || '');
   notice.dataset.tone = tone;
+  notice.dataset.quiet = String(quiet);
+}
+
+function searchingProviders() {
+  return window.matchMedia(MOBILE_LAYOUT_QUERY).matches && root?.dataset.mobileView === 'providers';
+}
+
+function syncSearch() {
+  const providers = searchingProviders();
+  const input = byId('mihomo-clash-rules-filter');
+  if (input) {
+    const value = providers ? providerQuery : query;
+    if (input.value !== value) input.value = value;
+    input.placeholder = providers ? 'Название или тип провайдера' : 'Тип, условие или маршрут';
+    input.setAttribute('aria-label', providers ? 'Поиск провайдеров' : 'Поиск правил');
+  }
+  const clear = byId('mihomo-clash-rules-clear');
+  if (clear) clear.hidden = !input?.value;
+}
+
+function selectMobileView(view) {
+  if (!root) return;
+  root.dataset.mobileView = view;
+  root.querySelectorAll('[data-mihomo-rules-view]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.mihomoRulesView === view));
+  });
+  closeProviderInspector();
+  syncSearch();
+  renderProviders();
 }
 
 function ruleSearchText(rule) {
@@ -75,19 +106,23 @@ function renderRules() {
   const visible = filteredRules();
   rows.innerHTML = visible.map((rule) => `<tr data-rule-index="${Number(rule.index) || 0}" tabindex="0">
     <td data-label="#"><strong>${Number(rule.index) + 1}</strong></td>
-    <td data-label="Тип"><strong>${escapeHtml(rule.type || '—')}</strong>${rule.disabled === true ? '<small>временно отключено</small>' : ''}${ruleCounterMarkup(rule)}</td>
-    <td data-label="Payload"><strong>${escapeHtml(rule.payload || '—')}</strong></td>
-    <td data-label="Маршрут"><strong>${escapeHtml(rule.target || '—')}</strong></td>
+    <td data-label="Тип"><strong>${escapeHtml(rule.type || '—')}</strong></td>
+    <td data-label="Условие"><span class="xk-mihomo-rule-type">${escapeHtml(rule.type || '—')} · </span><strong>${escapeHtml(rule.payload || (String(rule.type).toLowerCase() === 'match' ? 'Все остальные' : '—'))}</strong>${rule.size != null ? ` <span class="xk-mihomo-rule-size">(${escapeHtml(rule.size)})</span>` : ''}${rule.disabled === true ? '<small>Временно отключено</small>' : ''}${ruleCounterMarkup(rule)}</td>
+    <td data-label="Маршрут"><strong class="xk-mihomo-rule-target" data-target="${escapeHtml(rule.target || '')}">${iconHtml('forward')}<span>${escapeHtml(rule.target || '—')}</span></strong></td>
   </tr>`).join('');
   empty.hidden = visible.length > 0;
   empty.textContent = rulesPayload && !visible.length ? 'Правила по текущему фильтру не найдены.' : 'Правила загружаются.';
   if (count) count.textContent = `${rulesPayload?.total_rules || 0} правил`;
+  const mobileCount = byId('mihomo-clash-rules-mobile-count');
+  if (mobileCount) mobileCount.textContent = query.trim() ? `${visible.length}/${rulesPayload?.total_rules || 0}` : String(rulesPayload?.total_rules || 0);
 }
 
 function providerKey(provider) { return `${provider.kind}:${provider.name}`; }
 function filteredProviders() {
   const source = Array.isArray(providersPayload?.providers) ? providersPayload.providers : [];
-  return source.filter((provider) => providerKind === 'all' || provider.kind === providerKind);
+  const needle = searchingProviders() ? providerQuery.trim().toLocaleLowerCase('ru') : '';
+  return source.filter((provider) => (providerKind === 'all' || provider.kind === providerKind)
+    && (!needle || [provider.name, provider.kind, provider.vehicle_type, provider.behavior, provider.format].join(' ').toLocaleLowerCase('ru').includes(needle)));
 }
 
 function providerActionEnabled(capability) {
@@ -190,7 +225,10 @@ function renderProviders() {
     </article>`;
   }).join('');
   empty.hidden = providers.length > 0;
+  empty.textContent = providerQuery.trim() && searchingProviders() ? 'Провайдеры по текущему фильтру не найдены.' : 'Провайдеры не настроены или не подходят под выбранный тип.';
   if (count) count.textContent = `${providersPayload?.total_providers || 0} providers`;
+  const mobileCount = byId('mihomo-clash-providers-mobile-count');
+  if (mobileCount) mobileCount.textContent = String(providersPayload?.total_providers || 0);
   renderBatchAction();
 }
 
@@ -284,14 +322,20 @@ function openProviderInspector(provider) {
   const input = byId('mihomo-clash-provider-filter');
   if (input) input.value = '';
   renderProviderInspector();
+  if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+    root.querySelector('[data-mihomo-provider-inspector-close]')?.focus();
+  }
   void loadProviderInspector({ reset: true });
 }
 
 function closeProviderInspector() {
+  const focused = byId('mihomo-clash-provider-inspector')?.contains(document.activeElement);
+  const card = [...(root?.querySelectorAll('[data-provider-key]') || [])].find(el => el.dataset.providerKey === `rule:${inspectedProvider}`);
   window.clearTimeout(inspectorSearchTimer);
   if (inspectorRequest) { try { inspectorRequest.abort(); } catch (error) {} }
   inspectorRequest = null; inspectedProvider = ''; inspectorPayload = null; inspectorOffset = 0; inspectorLoading = false;
   renderProviderInspector();
+  if (focused && active) card?.focus();
 }
 
 function abortRequests() {
@@ -319,7 +363,7 @@ async function loadRuntime(runGeneration, { preserveNotice = false } = {}) {
       const counterState = nextRules?.rule_counters?.available
         ? 'Счётчики hits/misses получены от Mihomo.'
         : 'Счётчики hits/misses недоступны для этой версии Mihomo.';
-      setNotice(`Правила read-only. ${counterState} Обновление providers выполняется только вручную.`, 'neutral');
+      setNotice(`Правила read-only. ${counterState} Обновление providers выполняется только вручную.`, 'neutral', true);
     }
   } catch (error) {
     if (active && generation === runGeneration
@@ -417,7 +461,18 @@ async function updateHttpProviders() {
 function bind() {
   if (!root || root.dataset.bound === '1') return;
   root.dataset.bound = '1';
-  byId('mihomo-clash-rules-filter')?.addEventListener('input', (event) => { query = event.target.value || ''; renderRules(); });
+  byId('mihomo-clash-rules-filter')?.addEventListener('input', (event) => {
+    if (searchingProviders()) { providerQuery = event.target.value || ''; renderProviders(); }
+    else { query = event.target.value || ''; renderRules(); }
+    syncSearch();
+  });
+  byId('mihomo-clash-rules-clear')?.addEventListener('click', () => {
+    if (searchingProviders()) { providerQuery = ''; renderProviders(); }
+    else { query = ''; renderRules(); }
+    syncSearch();
+    byId('mihomo-clash-rules-filter')?.focus();
+  });
+  window.matchMedia(MOBILE_LAYOUT_QUERY).addEventListener('change', () => { syncSearch(); renderProviders(); });
   byId('mihomo-clash-provider-kind')?.addEventListener('change', (event) => { providerKind = event.target.value || 'all'; renderProviders(); });
   byId('mihomo-clash-providers-update-http')?.addEventListener('click', () => { void updateHttpProviders(); });
   byId('mihomo-clash-rules-refresh')?.addEventListener('click', () => { if (active) void loadRuntime(generation); });
@@ -429,6 +484,8 @@ function bind() {
   byId('mihomo-clash-provider-previous')?.addEventListener('click', () => { inspectorOffset = Math.max(0, inspectorOffset - PROVIDER_PAGE_SIZE); void loadProviderInspector(); });
   byId('mihomo-clash-provider-next')?.addEventListener('click', () => { inspectorOffset += PROVIDER_PAGE_SIZE; void loadProviderInspector(); });
   root.addEventListener('click', (event) => {
+    const view = event.target.closest?.('[data-mihomo-rules-view]');
+    if (view) { selectMobileView(view.dataset.mihomoRulesView); return; }
     if (event.target.closest?.('[data-mihomo-provider-inspector-close]')) { closeProviderInspector(); return; }
     const card = event.target.closest?.('[data-provider-key]');
     if (!card) return;
@@ -439,6 +496,7 @@ function bind() {
     if (provider?.kind === 'rule' && !event.target.closest?.('button, select, input, a')) openProviderInspector(provider);
   });
   root.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && inspectedProvider) { closeProviderInspector(); return; }
     if (!['Enter', ' '].includes(event.key)) return;
     const card = event.target.closest?.('[data-provider-key].is-inspectable');
     if (!card || event.target.closest?.('button, select, input, a')) return;
@@ -452,7 +510,7 @@ function bind() {
 export function initMihomoClashRules() {
   root = byId('mihomo-clash-rules');
   if (!root) return false;
-  bind(); renderRules(); renderProviders(); renderProviderInspector(); return true;
+  bind(); syncSearch(); renderRules(); renderProviders(); renderProviderInspector(); return true;
 }
 
 export function activateMihomoClashRules(nextCapabilities = {}) {
@@ -471,8 +529,7 @@ export function deactivateMihomoClashRules() {
 
 export function focusMihomoClashRule(rule, payload = '') {
   query = [rule, payload].filter(Boolean).join(' ');
-  const filter = byId('mihomo-clash-rules-filter');
-  if (filter) filter.value = query;
+  selectMobileView('rules');
   renderRules();
 }
 

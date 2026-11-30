@@ -892,9 +892,10 @@ class FrontendAssetHelper:
 
     def frontend_page_entry_url(self, entry_name: str) -> str:
         filename = self.resolve_frontend_page_entry_filename(entry_name)
-        # Bridge files intentionally keep stable names.  Give every deployment
-        # a revisioned URL anyway, otherwise a browser may combine an old bridge
-        # with newly installed source modules until the user performs Ctrl+F5.
+        return self.frontend_static_url(filename)
+
+    def frontend_static_url(self, filename: str) -> str:
+        # Stable asset names need a new URL after updates, including CSS and bridges.
         try:
             revision = os.stat(str(Path(self.static_folder) / filename)).st_mtime_ns
         except OSError:
@@ -1000,6 +1001,7 @@ def init_ui_assets_helpers(app: Flask) -> FrontendAssetHelper:
     helper = FrontendAssetHelper(static_folder=str(getattr(app, "static_folder", "") or ""))
     app.extensions[_APP_EXTENSIONS_KEY] = helper
     app.add_template_global(helper.frontend_page_entry_url, name="frontend_page_entry_url")
+    app.add_template_global(helper.frontend_static_url, name="frontend_static_url")
     app.add_template_global(helper.frontend_page_config, name="frontend_page_config")
     app.add_template_global(helper.frontend_module_importmap, name="frontend_module_importmap")
     app.add_template_global(ui_endpoint_available, name="ui_endpoint_available")

@@ -1,0 +1,164 @@
+import { devices } from '@playwright/test';
+import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
+
+test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
+const sizes = [{ width: 320, height: 580 }, { width: 393, height: 700 }, { width: 900, height: 360 }];
+
+async function openPanel(page) {
+  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: { ...statusPayload(), capabilities: { ...statusPayload().capabilities, runtime_mode_switch: true } } }));
+  await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
+  await page.route('**/api/xkeen/core', r => r.fulfill({ json: { ok: true, cores: ['xray', 'mihomo'], currentCore: 'mihomo' } }));
+  await page.route('**/api/cores/versions', r => r.fulfill({ json: { ok: true, cores: { xray: { installed: true, version: '26.11.9' }, mihomo: { installed: true, version: '1.19.33-r12' } } } }));
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await expect(page.locator('.xk-mihomo-picker-trigger').first()).toBeVisible();
+}
+
+async function checkMenu(page, menu) {
+  await expect(menu).toBeVisible();
+  const layout = await menu.evaluate(el => ({
+    box: el.getBoundingClientRect().toJSON(),
+    nav: document.querySelector('.xk-mihomo-workspace-tabs').getBoundingClientRect().toJSON(),
+    overflow: el.scrollWidth > el.clientWidth + 1,
+    heading: ['color', 'fontSize', 'fontWeight'].map(key => getComputedStyle(el.querySelector('.xk-header-popover-heading strong'))[key]),
+  }));
+  const viewport = page.viewportSize();
+  expect(layout.box.left).toBeGreaterThanOrEqual(8);
+  expect(layout.box.right).toBeLessThanOrEqual(viewport.width - 8);
+  expect(layout.box.top).toBeGreaterThanOrEqual(0);
+  expect(layout.box.bottom).toBeLessThanOrEqual(layout.nav.top);
+  expect(layout.overflow).toBe(false);
+  await menu.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const close = menu.locator('[data-xk-menu-close]');
+  const box = await close.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(layout.box.top);
+  expect(box.y + box.height).toBeLessThanOrEqual(layout.box.bottom);
+  await close.tap();
+  await expect(menu).toBeHidden();
+  return layout.heading;
+}
+
+async function checkDialog(page, selector) {
+  const modal = page.locator(selector);
+  await expect(modal).toBeVisible();
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    const layout = await modal.evaluate(el => {
+      const content = el.querySelector('.modal-content'), body = content.querySelector('.modal-body');
+      return {
+        frame: content.getBoundingClientRect().toJSON(), header: content.querySelector('.modal-header').getBoundingClientRect().toJSON(),
+        body: body.getBoundingClientRect().toJSON(), footer: content.querySelector('.modal-actions')?.getBoundingClientRect().toJSON(),
+        overflow: body.scrollWidth > body.clientWidth + 1, frameOverflow: content.scrollHeight > content.clientHeight + 1,
+      };
+    });
+    expect(layout.frame.left, selector).toBeGreaterThanOrEqual(0);
+    expect(layout.frame.right, selector).toBeLessThanOrEqual(size.width);
+    expect(layout.frame.top, selector).toBeGreaterThanOrEqual(0);
+    expect(layout.frame.bottom, selector).toBeLessThanOrEqual(size.height);
+    expect(layout.header.bottom, selector).toBeLessThanOrEqual(layout.body.top);
+    expect(layout.body.height, selector).toBeGreaterThanOrEqual(80);
+    if (layout.footer?.height) expect(layout.body.bottom, selector).toBeLessThanOrEqual(layout.footer.top);
+    expect(layout.overflow, selector).toBe(false);
+    expect(layout.frameOverflow, selector).toBe(false);
+    if (await modal.locator('.modal-resizer').count()) await expect(modal.locator('.modal-resizer')).toBeHidden();
+    await modal.locator('.modal-body').evaluate(el => { el.scrollTop = el.scrollHeight; });
+  }
+  await modal.locator('.modal-close, [data-core-source-action="close"]').first().tap();
+  await expect(modal).toBeHidden();
+}
+
+test('phone menus share a bounded sheet with a reachable close button in both orientations', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openPanel(page);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      const headings = [];
+      for (const name of ['sections', 'panel', 'service', 'parameters']) {
+        const trigger = page.locator(`[aria-controls="xk-mihomo-${name}-menu"]`);
+        await trigger.tap();
+        headings.push(await checkMenu(page, page.locator(`#xk-mihomo-${name}-menu`)));
+        await expect(trigger).toBeFocused();
+      }
+      await page.locator('#mihomo-clash-tab-logs').tap();
+      await page.locator('#mihomo-clash-logs .xk-xlog-menu > summary').tap();
+      await expect(page.locator('.xk-mihomo-logs-view-title')).toBeHidden();
+      headings.push(await checkMenu(page, page.locator('#mihomo-clash-logs .xk-xlog-menu-panel')));
+      expect(new Set(headings.map(style => JSON.stringify(style))).size).toBe(1);
+      await page.locator('#mihomo-clash-tab-control').tap();
+    }
+    await openMihomoConfig(page);
+    await page.locator('.xk-mihomo-menu > summary').tap();
+    await checkMenu(page, page.locator('.xk-mihomo-menu-panel'));
+    await page.locator('#mihomo-clash-tab-control').tap();
+  }
+});
+
+test('phone editor dialogs keep their title, close button and actions outside the scrolling body', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openPanel(page);
+  await openMihomoConfig(page);
+  for (const [button, modal] of [
+    ['mihomo-import-node-btn', '#mihomo-import-modal'],
+    ['mihomo-hwid-sub-btn', '#mihomo-hwid-modal'],
+    ['mihomo-proxy-tools-btn', '#mihomo-proxy-tools-modal'],
+  ]) {
+    await page.locator('.xk-mihomo-menu > summary').tap();
+    await page.locator(`#${button}`).tap();
+    await checkDialog(page, modal);
+  }
+  await page.locator('#mihomo-dns-btn').tap();
+  await checkDialog(page, '#mihomo-dns-modal');
+  await page.locator('#xk-resource-monitor').tap();
+  await checkDialog(page, '#xk-resource-dashboard-modal');
+});
+
+test('phone settings and core windows ignore saved desktop geometry without overwriting it', async ({ page }) => {
+  test.setTimeout(60_000);
+  const saved = JSON.stringify({ v: 1, x: 100, y: 60, w: 700, h: 500 });
+  await page.addInitScript(saved => localStorage.setItem('xk.modal.state.v1.ui-settings-modal', saved), saved);
+  await openPanel(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('[aria-controls="xk-mihomo-panel-menu"]').tap();
+  await page.locator('#ui-settings-open-btn').tap();
+  await expect(page.locator('#ui-settings-modal .modal-content')).toHaveCSS('position', 'fixed');
+  await checkDialog(page, '#ui-settings-modal');
+  expect(await page.evaluate(() => localStorage.getItem('xk.modal.state.v1.ui-settings-modal'))).toBe(saved);
+  await page.locator('.xk-brand-service-trigger').tap();
+  await page.locator('#xk-mihomo-service-menu [data-xk-svc-core][data-core="mihomo"]').tap();
+  await checkDialog(page, '#core-modal');
+  await page.locator('.xk-brand-service-trigger').tap();
+  await page.locator('#xk-mihomo-service-menu [data-xk-svc-core][data-core="mihomo"]').tap();
+  await page.locator('#core-modal [data-core-engine="mihomo"] [data-core-source-action="open"]').tap();
+  await checkDialog(page, '#mihomo-core-source-modal');
+  await page.locator('#core-modal-close-btn').tap();
+});
+
+test('phone mode confirmation and notifications keep their close and cancel controls reachable', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openPanel(page);
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').tap();
+    await page.locator('#mihomo-clash-status-mode').tap();
+    const mode = page.locator('[data-mihomo-runtime-mode="direct"]');
+    await mode.tap();
+    const confirm = page.locator('#confirm-modal');
+    await expect(confirm).toBeVisible();
+    const layout = await confirm.locator('.modal-content').boundingBox();
+    expect(layout.y).toBeGreaterThanOrEqual(0);
+    expect(layout.y + layout.height).toBeLessThanOrEqual(size.height);
+    await confirm.locator('#confirm-modal-cancel-btn').tap();
+    await expect(confirm).toBeHidden();
+    await page.locator('.xk-notification-trigger').tap();
+    const notification = page.locator('#xk-notification-popover');
+    await expect(notification).toBeVisible();
+    const box = await notification.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    await notification.locator('.xk-notification-close').tap();
+    await expect(notification).toBeHidden();
+  }
+});

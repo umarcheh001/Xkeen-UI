@@ -1,9 +1,10 @@
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import {
   fetchMihomoClashTrafficAnalytics,
   traceMihomoClashDomain,
 } from './client.js';
-import { mihomoTrafficChartSvg } from './visuals.js';
+import { aggregateMihomoTraffic, mihomoTrafficChartSvg } from './visuals.js';
 
 let root = null;
 let workspaceRoot = null;
@@ -18,6 +19,8 @@ let trafficRequest = null;
 let trafficFilters = { device: '', route: '' };
 const trafficVisibleSeries = new Set(['mihomo', 'outside', 'download', 'upload']);
 const TRAFFIC_SERIES_STORAGE_KEY = 'xkeen.mihomo.traffic.visible-series.v1';
+let mobileTrafficMetric = 'mihomo';
+let mobileTrafficSelection = null;
 const TRAFFIC_SOURCE_NAMES = new Map([
   ['mihomo-internal', 'Служебный трафик Mihomo'],
   ['unknown', 'Трафик без адреса источника'],
@@ -279,15 +282,22 @@ function renderTrafficSummary(summary = {}) {
 function renderTrafficChart(payload) {
   const target = byId('mihomo-clash-traffic-chart');
   if (!target) return;
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
+  target.setAttribute('role', mobile ? 'group' : 'img');
+  target.setAttribute('aria-label', mobile ? 'Столбчатый график общего трафика по интервалам' : 'График трафика по пятиминутным интервалам. Стрелки влево и вправо показывают значения точек');
+  target.tabIndex = mobile ? -1 : 0;
+  target.onkeydown = null;
+  target.onblur = null;
   const rows = Array.isArray(payload?.series) ? payload.series : [];
   const points = rows.filter((item) => Number.isFinite(Number(item?.at))).sort((a, b) => Number(a.at) - Number(b.at));
   if (!points.some((item) => Number(item.total_bytes) > 0)) {
     target.classList.add('is-empty');
     target.innerHTML = '<div class="xk-mihomo-traffic-empty">Данных для графика пока нет.</div>';
-    renderTrafficChartStats([]);
+    renderTrafficChartStats([], mobile ? [mobileTrafficMetric] : undefined);
     return;
   }
   target.classList.remove('is-empty');
+  if (mobile) { renderMobileTrafficChart(target, points); return; }
   const visibleSeries = Object.keys(TRAFFIC_SERIES).filter((key) => trafficVisibleSeries.has(key));
   const width = Math.max(320, Math.round(target.clientWidth || 1000));
   const height = 234;
@@ -430,6 +440,54 @@ function renderTrafficChart(payload) {
   target.onblur = hidePoint;
 }
 
+function renderMobileTrafficChart(target, points) {
+  const key = mobileTrafficMetric, series = TRAFFIC_SERIES[key], field = series.field;
+  const buckets = aggregateMihomoTraffic(points, field);
+  const timeSpan = buckets.at(-1).until - buckets[0].at;
+  const peak = Math.max(0, ...buckets.map(bucket => bucket[field]));
+  const focused = target.contains(document.activeElement) ? document.activeElement : null;
+  const focusedStep = focused?.dataset.chartStep;
+  let selected = mobileTrafficSelection == null ? buckets.length - 1
+    : buckets.findIndex(bucket => bucket.at <= mobileTrafficSelection && bucket.until > mobileTrafficSelection);
+  if (selected < 0) selected = buckets.length - 1;
+  target.innerHTML = `<div class="xk-mihomo-mobile-chart-scale"><span>Общий трафик роутера</span><span>Макс. ${escapeHtml(formatBytes(peak))}</span></div>
+    <div class="xk-mihomo-mobile-chart-reading"><button type="button" class="btn-secondary btn-icon" data-chart-step="-1" aria-label="Предыдущий интервал">${iconHtml('back')}</button><div data-chart-reading role="status" aria-live="polite"></div><button type="button" class="btn-secondary btn-icon" data-chart-step="1" aria-label="Следующий интервал">${iconHtml('forward')}</button></div>
+    <div class="xk-mihomo-mobile-bars" data-series="${key}" role="slider" tabindex="0" aria-label="${escapeHtml(series.label)} по интервалам" aria-valuemin="1" aria-valuemax="${buckets.length}" style="--bar-count:${buckets.length}">
+      ${buckets.map(bucket => `<span class="xk-mihomo-mobile-bar${bucket.samples ? '' : ' is-gap'}" data-bytes="${bucket[field]}" style="--bar-height:${bucket[field] ? Math.max(2, bucket[field] / peak * 100) : 0}%" aria-hidden="true"><i></i></span>`).join('')}
+    </div><div class="xk-mihomo-mobile-chart-axis"><span>${escapeHtml(formatChartTime(buckets[0].at, timeSpan))}</span><span>${escapeHtml(formatChartTime(buckets[Math.floor(buckets.length / 2)].at, timeSpan))}</span><span>${escapeHtml(formatChartTime(buckets.at(-1).until, timeSpan))}</span></div>
+    <p class="xk-mihomo-mobile-chart-note">Столбик — сумма за интервал. Нажмите, чтобы увидеть значение.${buckets.some(bucket => !bucket.samples) ? ' Штриховка — нет снимков.' : ''}</p>`;
+  const track = target.querySelector('.xk-mihomo-mobile-bars');
+  const show = index => {
+    selected = Math.max(0, Math.min(buckets.length - 1, index));
+    const bucket = buckets[selected];
+    mobileTrafficSelection = selected === buckets.length - 1 ? null : bucket.at;
+    const interval = `${formatChartDate(bucket.at)} — ${formatChartDate(bucket.until)}`;
+    const amount = bucket.samples ? formatBytes(bucket[field]) : 'Нет снимков';
+    track.setAttribute('aria-valuenow', String(selected + 1));
+    track.setAttribute('aria-valuetext', `${interval}: ${amount}`);
+    track.querySelectorAll('.xk-mihomo-mobile-bar').forEach((bar, i) => bar.classList.toggle('is-selected', i === selected));
+    target.querySelector('[data-chart-reading]').innerHTML = `<strong>${escapeHtml(amount)}</strong><span>${escapeHtml(interval)}</span>`;
+    target.querySelector('[data-chart-step="-1"]').disabled = selected === 0;
+    target.querySelector('[data-chart-step="1"]').disabled = selected === buckets.length - 1;
+  };
+  track.addEventListener('click', event => {
+    const box = track.getBoundingClientRect();
+    show(Math.floor((event.clientX - box.left) / box.width * buckets.length));
+  });
+  track.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    show(event.key === 'Home' ? 0 : event.key === 'End' ? buckets.length - 1 : selected + (event.key === 'ArrowLeft' ? -1 : 1));
+  });
+  target.querySelectorAll('[data-chart-step]').forEach(button => button.addEventListener('click', () => show(selected + Number(button.dataset.chartStep))));
+  show(selected);
+  if (focused) {
+    const button = focusedStep ? target.querySelector(`[data-chart-step="${focusedStep}"]`) : null;
+    (button && !button.disabled ? button : track).focus({ preventScroll: true });
+  }
+  renderTrafficChartStats(buckets.filter(bucket => bucket.samples), [key]);
+}
+
 function formatChartTime(value, rangeSeconds = 0) {
   const date = new Date(Number(value || 0) * 1000);
   if (Number(rangeSeconds) > 48 * 3600) {
@@ -453,10 +511,9 @@ function syncTrafficSeriesButtons() {
   });
 }
 
-function renderTrafficChartStats(points) {
+function renderTrafficChartStats(points, visibleSeries = Object.keys(TRAFFIC_SERIES).filter((key) => trafficVisibleSeries.has(key))) {
   const target = byId('mihomo-clash-traffic-chart-stats');
   if (!target) return;
-  const visibleSeries = Object.keys(TRAFFIC_SERIES).filter((key) => trafficVisibleSeries.has(key));
   target.innerHTML = visibleSeries.map((key) => {
     const field = TRAFFIC_SERIES[key].field;
     const values = points.map((point) => Number(point[field]) || 0);
@@ -466,7 +523,7 @@ function renderTrafficChartStats(points) {
     const current = values.at(-1) || 0;
     return `<div class="xk-mihomo-traffic-chart-stat" data-series="${key}">
       <header><i></i><span>${escapeHtml(TRAFFIC_SERIES[key].label)}</span></header>
-      <dl><div><dt>Мин</dt><dd>${escapeHtml(formatBytes(min))}</dd></div><div><dt>Сред.</dt><dd>${escapeHtml(formatBytes(avg))}</dd></div><div><dt>Макс</dt><dd>${escapeHtml(formatBytes(max))}</dd></div><div><dt>Сейчас</dt><dd>${escapeHtml(formatBytes(current))}</dd></div></dl>
+      <dl><div><dt>Мин</dt><dd>${escapeHtml(formatBytes(min))}</dd></div><div><dt>Сред.</dt><dd>${escapeHtml(formatBytes(avg))}</dd></div><div><dt>Макс</dt><dd>${escapeHtml(formatBytes(max))}</dd></div><div><dt>${window.matchMedia(MOBILE_LAYOUT_QUERY).matches ? 'Последний' : 'Сейчас'}</dt><dd>${escapeHtml(formatBytes(current))}</dd></div></dl>
     </div>`;
   }).join('');
 }
@@ -483,6 +540,11 @@ function routeBar(route, total) {
 function renderTrafficDevices(devices = []) {
   const target = byId('mihomo-clash-traffic-devices');
   if (!target) return;
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
+  const expanded = new Set(mobile && target.dataset.mobile === 'true'
+    ? [...target.querySelectorAll('.xk-mihomo-device-route-details[open]')].map(details => details.closest('[data-traffic-device]').dataset.trafficDevice)
+    : []);
+  target.dataset.mobile = String(mobile);
   target.innerHTML = devices.slice(0, 24).map((device) => {
     const total = Number(device.total_bytes) || 0;
     const mihomo = Number(device.mihomo_bytes) || 0;
@@ -490,12 +552,12 @@ function renderTrafficDevices(devices = []) {
     const routes = Array.isArray(device.routes) ? device.routes : [];
     const source = trafficDeviceIp(device) || (device.ip === 'mihomo-internal'
       ? 'Внутренние соединения ядра' : 'IP источника не передан Mihomo');
-    return `<article class="xk-mihomo-traffic-device">
+    return `<article class="xk-mihomo-traffic-device" data-traffic-device="${escapeHtml(device.ip || '')}">
       <header><div><strong>${escapeHtml(trafficDeviceName(device))}</strong><span>${escapeHtml(source)}</span></div><em>${escapeHtml(formatBytes(total))}</em></header>
       <div class="xk-mihomo-device-split" role="img" aria-label="${escapeHtml(`Через Mihomo ${formatBytes(mihomo)}, вне Mihomo ${formatBytes(outside)}`)}"><i class="is-mihomo" style="width:${total ? mihomo * 100 / total : 0}%"></i><i class="is-outside" style="width:${total ? outside * 100 / total : 0}%"></i></div>
       <div class="xk-mihomo-device-meta"><span>↓ <strong>${escapeHtml(formatBytes(deviceDownload(device)))}</strong></span><span>↑ <strong>${escapeHtml(formatBytes(deviceUpload(device)))}</strong></span><span>Через Mihomo <strong>${escapeHtml(formatBytes(mihomo))}</strong></span><span>Оценочный остаток <strong>${escapeHtml(formatBytes(outside))}</strong></span></div>
       ${routes.length
-    ? `<div class="xk-mihomo-device-routes">${routes.map((route) => routeBar(route, Math.max(mihomo, 1))).join('')}</div>`
+    ? `<details class="xk-mihomo-device-route-details" ${!mobile || expanded.has(String(device.ip || '')) ? 'open' : ''}><summary>Маршруты · ${routes.length}${iconHtml('chevron-down')}</summary><div class="xk-mihomo-device-routes">${routes.map((route) => routeBar(route, Math.max(mihomo, 1))).join('')}</div></details>`
     : '<small class="xk-mihomo-device-no-routes">Маршруты ещё не накоплены</small>'}
     </article>`;
   }).join('') || '<div class="xk-mihomo-traffic-empty">Устройства появятся после накопления трафика.</div>';
@@ -504,7 +566,7 @@ function renderTrafficDevices(devices = []) {
 function renderTrafficTables({ routes = [] } = {}) {
   const routeBody = byId('mihomo-clash-traffic-routes');
   if (routeBody) {
-    routeBody.innerHTML = routes.slice(0, 24).map((item) => `<tr><td>${escapeHtml(item.route || '—')}</td><td>${escapeHtml(item.node || '—')}</td><td>${Number(item.device_count) || 0}</td><td>${escapeHtml(formatBytes(item.download))}</td><td>${escapeHtml(formatBytes(item.upload))}</td></tr>`).join('') || '<tr><td colspan="5">Данных по фильтру нет.</td></tr>';
+    routeBody.innerHTML = routes.slice(0, 24).map((item) => `<tr><td data-label="Маршрут">${escapeHtml(item.route || '—')}</td><td data-label="Узел">${escapeHtml(item.node || '—')}</td><td data-label="Устройств">${Number(item.device_count) || 0}</td><td data-label="↓">${escapeHtml(formatBytes(item.download))}</td><td data-label="↑">${escapeHtml(formatBytes(item.upload))}</td></tr>`).join('') || '<tr class="xk-mihomo-traffic-empty-row"><td colspan="5">Данных по фильтру нет.</td></tr>';
   }
 }
 
@@ -814,6 +876,25 @@ export function initMihomoClashDiagnostics() {
   workspaceRoot = byId('view-mihomo') || root;
   if (!root) return false;
   restoreTrafficSeries();
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  const syncMobile = () => {
+    for (const id of ['mihomo-clash-traffic-quality-details', 'mihomo-clash-traffic-filter-details']) {
+      const details = byId(id);
+      if (details) details.open = !mobile.matches;
+    }
+    renderFilteredTraffic();
+    if (trafficPayload) renderTrafficChart(trafficPayload);
+  };
+  mobile.addEventListener('change', syncMobile);
+  syncMobile();
+  let chartWidth = 0;
+  const chart = byId('mihomo-clash-traffic-chart');
+  if (chart) new ResizeObserver(() => {
+    const width = Math.round(chart.clientWidth);
+    if (width === chartWidth || !width) return;
+    chartWidth = width;
+    if (active && currentView === 'traffic' && trafficPayload) renderTrafficChart(trafficPayload);
+  }).observe(chart);
   byId('mihomo-clash-diagnostics-tabs')?.addEventListener('click', (event) => {
     const view = event.target.closest('[data-mihomo-diagnostics-view]')?.dataset.mihomoDiagnosticsView;
     if (view) switchView(view);
@@ -838,6 +919,11 @@ export function initMihomoClashDiagnostics() {
     if (event.target.closest('#mihomo-clash-traffic-export-json')) exportTraffic('json');
   });
   root.addEventListener('change', (event) => {
+    if (event.target?.id === 'mihomo-clash-traffic-mobile-metric' && Object.hasOwn(TRAFFIC_SERIES, event.target.value)) {
+      mobileTrafficMetric = event.target.value;
+      mobileTrafficSelection = null;
+      if (trafficPayload) renderTrafficChart(trafficPayload);
+    }
     if (event.target?.id === 'mihomo-clash-traffic-range') void refreshTraffic();
     if (event.target?.id === 'mihomo-clash-traffic-device') {
       trafficFilters.device = event.target.value || '';

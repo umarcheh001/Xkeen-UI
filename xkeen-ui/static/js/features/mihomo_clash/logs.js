@@ -1,3 +1,4 @@
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import {
   mihomoClashLogsWsUrl,
   requestMihomoClashWsToken,
@@ -67,6 +68,7 @@ function render(force = false) {
     : "Пауза";
   pause.hidden = stopped;
   byId("mihomo-clash-logs-play").hidden = !stopped;
+  byId("mihomo-clash-logs-filter-clear").hidden = !s.filters.query;
   byId("mihomo-clash-logs-order").setAttribute(
     "aria-pressed",
     String(s.order === "newest"),
@@ -309,6 +311,33 @@ function initView() {
 function bind() {
   if (root.dataset.bound === "1") return;
   root.dataset.bound = "1";
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  const moves = [
+    ['mihomo-clash-logs-level', '.xk-mihomo-logs-mobile-level'],
+    ['mihomo-log-local-level', '.xk-mihomo-logs-mobile-filter'],
+    ['mihomo-log-fullscreen', '.xk-xlog-menu-panel'],
+  ].map(([id, selector]) => {
+    const node = byId(id), anchor = document.createComment('desktop log control');
+    node.before(anchor);
+    return { node, anchor, host: root.querySelector(selector) };
+  });
+  function syncMobileControls() {
+    for (const { node, anchor, host } of moves) {
+      node.closest('label')?.classList.add('xk-mihomo-logs-menu-select');
+      if (mobile.matches && node.parentElement !== host) host.append(node);
+      else if (!mobile.matches && node.parentElement !== anchor.parentElement) anchor.after(node);
+    }
+    byId('mihomo-clash-logs-filter').placeholder = mobile.matches ? 'Поиск по логам' : 'Поиск: домен, IP, группа, узел…';
+    byId('mihomo-clash-logs-level').querySelector('[value="all"]').textContent = mobile.matches ? 'Info' : 'Info (обычный)';
+  }
+  mobile.addEventListener('change', syncMobileControls);
+  syncMobileControls();
+  byId('mihomo-log-mobile-tools').addEventListener('click', () => {
+    const open = root.classList.toggle('is-mobile-tools-open');
+    byId('mihomo-log-mobile-tools').setAttribute('aria-expanded', String(open));
+    root.querySelector('.xk-xlog-menu').open = false;
+    view?.refresh();
+  });
   root.addEventListener("click", (event) => {
     const f = event.target.closest("[data-filter]");
     if (f) {
@@ -352,6 +381,12 @@ function bind() {
   byId("mihomo-clash-logs-filter").addEventListener("input", (event) => {
     model.setFilters({ query: event.target.value });
     render(true);
+  });
+  byId("mihomo-clash-logs-filter-clear").addEventListener('click', () => {
+    byId('mihomo-clash-logs-filter').value = '';
+    model.setFilters({ query: '' });
+    render(true);
+    byId('mihomo-clash-logs-filter').focus();
   });
   byId("mihomo-log-local-level").addEventListener("change", (event) => {
     localLevel = event.target.value;

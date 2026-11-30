@@ -219,7 +219,7 @@ test('Mihomo header preserves controls, service state and navigation in both the
             const rect = await row.boundingBox();
             expect(rect.width).toBeCloseTo(box.width - 26, 0);
             await expect(row).toHaveCSS('text-align', 'left');
-            await expect(row).toHaveCSS('border-top-width', '1px');
+            await expect(row).toHaveCSS('border-top-width', width <= 720 ? '0px' : '1px');
             expect(await row.evaluate(el => getComputedStyle(el, '::after').display)).toBe('none');
           }
         }

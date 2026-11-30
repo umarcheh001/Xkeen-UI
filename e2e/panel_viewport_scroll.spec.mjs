@@ -258,7 +258,7 @@ test('UI settings can keep either panel scroll surface without allowing both off
 });
 
 
-test('sticky header follows document scroll without covering settings', async ({ page }) => {
+test('desktop sticky header and mobile flowing header keep settings accessible', async ({ page }) => {
   test.setTimeout(120_000);
 
   for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 400 }]) {
@@ -277,7 +277,9 @@ test('sticky header follows document scroll without covering settings', async ({
     await page.locator('#ui-settings-close-btn').click();
     await page.evaluate(() => window.scrollTo(0, 500));
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    expect(await page.locator('.panel-header').evaluate((node) => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1);
+    const firstTop = await page.locator('.panel-header').evaluate((node) => node.getBoundingClientRect().top);
+    if (viewport.width > 720) expect(firstTop).toBeGreaterThanOrEqual(-1);
+    else expect(firstTop).toBeLessThan(-20);
     await page.evaluate(() => window.scrollTo(0, 0));
 
     await openScrollSettings(page);
@@ -293,8 +295,9 @@ test('sticky header follows document scroll without covering settings', async ({
       scrollY: window.scrollY,
     }));
     expect(pinned.scrollY).toBeGreaterThan(0);
-    expect(pinned.position).toBe('sticky');
-    expect(pinned.top).toBeGreaterThanOrEqual(-1);
+    expect(pinned.position).toBe(viewport.width > 720 ? 'sticky' : 'relative');
+    if (viewport.width > 720) expect(pinned.top).toBeGreaterThanOrEqual(-1);
+    else expect(pinned.top).toBeLessThan(-20);
     expect(pinned.height).toBeLessThan(pinned.viewportHeight / 2);
 
     await openScrollSettings(page);

@@ -1,4 +1,5 @@
 import { test, expect, selectPanelView } from "./fixtures.mjs";
+import { devices } from '@playwright/test';
 
 async function open(page, groups = [], globalGroup = null, start = true) {
   await page.addInitScript(() => {
@@ -556,6 +557,105 @@ test("mobile layout stays within viewport and hidden reactivation shows rows", a
   await expect(
     page.locator("#mihomo-clash-logs-list .tr").first(),
   ).toBeVisible();
+});
+
+test.describe('phone logs', () => {
+  test.use({ userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true, deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
+
+  test('cards and controls stay compact in both themes and search and level filters work', async ({ page }) => {
+    await page.route('**/api/system/resources', r => r.fulfill({ json: { ok: true, cpu: { percent: 12 }, memory: { percent: 46.8 } } }));
+    await open(page);
+    await emit(page, Array.from({ length: 80 }, (_, i) => dto(i, i % 2 ? 'REJECT' : 'DIRECT')));
+    const host = page.locator('#mihomo-clash-logs-list');
+    const rows = host.locator('.tr');
+    await expect(rows.first()).toContainText('host79.test');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      for (const width of [320, 360, 393, 430, 900]) {
+        await page.setViewportSize({ width, height: width > 720 ? 360 : 700 });
+        const layout = await host.evaluate(el => ({
+          overflow: document.documentElement.scrollWidth > innerWidth || el.scrollWidth > el.clientWidth,
+          top: el.getBoundingClientRect().top,
+          toolbarHeight: document.querySelector('#mihomo-clash-logs .xk-xlog-head').getBoundingClientRect().height,
+          cards: [...el.shadowRoot.querySelectorAll('.tr')].map(row => {
+            const box = row.getBoundingClientRect(), text = row.querySelector('.mobile-message').getBoundingClientRect(), meta = row.querySelector('.mobile-meta').getBoundingClientRect(), copy = row.querySelector('.mobile-copy').getBoundingClientRect();
+            return { height: box.height, left: box.left, right: box.right, metaLeft: meta.left, copyGap: copy.top - meta.bottom, timeRight: row.querySelector('.time').getBoundingClientRect().right, textBottom: text.bottom, bottom: box.bottom, font: parseFloat(getComputedStyle(row.querySelector('.mobile-message')).fontSize) };
+          }),
+        }));
+        expect(layout.overflow).toBe(false);
+        expect(layout.top).toBeLessThan(230);
+        expect(layout.toolbarHeight).toBeLessThan(110);
+        expect(layout.cards.length).toBeLessThan(40);
+        for (const card of layout.cards) {
+          expect(card.height).toBe(96);
+          expect(card.font).toBeGreaterThanOrEqual(13);
+          expect(card.textBottom).toBeLessThanOrEqual(card.bottom);
+          expect(card.metaLeft - card.left).toBeLessThanOrEqual(12);
+          expect(card.timeRight).toBeGreaterThanOrEqual(card.right - 36);
+          expect(card.copyGap).toBeLessThanOrEqual(6);
+        }
+      }
+      await page.setViewportSize({ width: 393, height: 700 });
+      await page.evaluate(async () => {
+        window.scrollTo(0, 0); document.querySelector('#view-mihomo').scrollTop = 0;
+        await Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
+      });
+      await page.screenshot({ path: `.tmp/mobile-logs-${theme}.png` });
+    }
+    await page.locator('#mihomo-clash-logs-filter').fill('host79.test');
+    await expect(rows).toHaveCount(1);
+    await page.locator('#mihomo-clash-logs-filter-clear').click();
+    await expect(rows.first()).toContainText('host79.test');
+    await page.locator('#mihomo-log-local-level').selectOption('error');
+    await expect(host.locator('.empty')).toContainText('по текущему фильтру');
+    await page.locator('#mihomo-log-local-level').selectOption('all');
+    await page.locator('#mihomo-clash-logs-level').selectOption('warning');
+    await expect.poll(() => page.evaluate(() => window.__logs.filter(s => s.url.includes('/logs') && !s.closed).length)).toBe(1);
+    await page.locator('#mihomo-clash-logs .xk-xlog-menu > summary').click();
+    await page.locator('#mihomo-log-mobile-tools').click();
+    await expect(page.locator('#mihomo-log-chips')).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await expect(host.locator('.header')).toBeVisible();
+    await page.locator('#mihomo-clash-logs .xk-xlog-menu > summary').click();
+    await expect(page.locator('.xk-xlog-menu-panel #mihomo-log-local-level')).toBeVisible();
+    await expect(page.locator('#mihomo-clash-logs .xk-xlog-head > #mihomo-log-fullscreen')).toBeVisible();
+  });
+
+  test('long text opens fully and selection, pause and virtual scrolling preserve records', async ({ page }) => {
+    await open(page);
+    const items = Array.from({ length: 80 }, (_, i) => dto(i));
+    items.at(-1).message += ' ' + 'very-long-raw-text-'.repeat(40);
+    await emit(page, items);
+    const host = page.locator('#mihomo-clash-logs-list');
+    const first = host.locator('[data-id="80"]');
+    await first.locator('.check').click();
+    await expect(page.locator('#mihomo-log-selection [data-count]')).toHaveText('1');
+    await first.locator('.mobile-message').click();
+    await expect(host.locator('.detail pre')).toHaveText(items.at(-1).message);
+    await host.locator('[data-action="copy-raw"]').click();
+    await expect.poll(() => page.evaluate(() => window.__clipboard)).toBe(items.at(-1).message);
+    const overlap = await host.evaluate(el => {
+      const detail = el.shadowRoot.querySelector('.detail').getBoundingClientRect();
+      return detail.bottom - el.shadowRoot.querySelector('[data-id="79"]').getBoundingClientRect().top;
+    });
+    expect(overlap).toBeLessThanOrEqual(1);
+    await first.locator('.mobile-message').click();
+    await page.locator('#mihomo-clash-logs-pause').click();
+    await emit(page, [dto(80)]);
+    await expect(first).toBeVisible();
+    await page.locator('#mihomo-clash-logs-pause').click();
+    await expect(host.locator('.tr').first()).toContainText('host80.test');
+    await host.evaluate(el => { el.scrollTop = 1200; });
+    const before = await host.evaluate(el => {
+      const top = el.getBoundingClientRect().top;
+      const row = [...el.shadowRoot.querySelectorAll('.tr')].find(r => r.getBoundingClientRect().bottom > top);
+      return { id: row.dataset.id, offset: row.getBoundingClientRect().top - top };
+    });
+    await emit(page, [dto(81)]);
+    await expect.poll(() => host.locator(`[data-id="${before.id}"]`).evaluate(el => el.getBoundingClientRect().top - el.getRootNode().host.getBoundingClientRect().top)).toBeCloseTo(before.offset, 0);
+    await page.locator('#mihomo-clash-logs-stop').click();
+    await expect.poll(() => page.evaluate(() => window.__logs.filter(s => s.url.includes('/logs') && !s.closed).length)).toBe(0);
+  });
 });
 
 test("detail buttons keep identity while records arrive", async ({ page }) => {

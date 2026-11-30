@@ -289,24 +289,31 @@
     </div>
 
     <div id="mihomo-clash-panel-rules" class="xk-mihomo-runtime-panel" data-mihomo-clash-panel="rules" role="tabpanel" aria-labelledby="mihomo-clash-tab-rules" hidden>
-      <div id="mihomo-clash-rules" class="xk-mihomo-rules" aria-busy="false">
+      <div id="mihomo-clash-rules" class="xk-mihomo-rules" data-mobile-view="rules" aria-busy="false">
+        <div class="xk-mihomo-rules-views">
+          <div class="xk-mihomo-rules-view-switch" role="group" aria-label="Правила и провайдеры">
+            <button type="button" class="btn-secondary" data-mihomo-rules-view="rules" aria-pressed="true" aria-controls="mihomo-clash-rules-section">Правила <span id="mihomo-clash-rules-mobile-count">0</span></button>
+            <button type="button" class="btn-secondary" data-mihomo-rules-view="providers" aria-pressed="false" aria-controls="mihomo-clash-providers-section">Провайдеры <span id="mihomo-clash-providers-mobile-count">0</span></button>
+          </div>
+        </div>
         <div class="xk-mihomo-rules-toolbar" role="toolbar" aria-label="Правила и providers Mihomo">
           <label class="xk-mihomo-rules-search" for="mihomo-clash-rules-filter">
-            {{ op_icon('search') }}<input id="mihomo-clash-rules-filter" type="search" placeholder="Тип, payload или маршрут" autocomplete="off">
+            {{ op_icon('search') }}<input id="mihomo-clash-rules-filter" type="search" placeholder="Тип, условие или маршрут" aria-label="Поиск правил" autocomplete="off">
           </label>
+          <button type="button" id="mihomo-clash-rules-clear" class="btn-secondary btn-icon" aria-label="Очистить поиск" hidden>{{ op_icon('close') }}</button>
           <span id="mihomo-clash-rules-count" class="xk-mihomo-rules-count">0 правил</span>
           <button type="button" id="mihomo-clash-rules-refresh" class="btn-secondary btn-icon" aria-label="Обновить правила и providers">{{ op_icon('refresh') }}</button>
         </div>
         <div id="mihomo-clash-rules-notice" class="xk-mihomo-rules-notice" role="status" aria-live="polite">Правила загружаются только при открытом экране.</div>
         <div class="xk-mihomo-rules-layout">
-          <section class="xk-mihomo-rules-section" aria-labelledby="mihomo-clash-rules-title">
-            <div class="xk-mihomo-rules-section-head"><h3 id="mihomo-clash-rules-title">Правила маршрутизации</h3><span>Read-only · порядок Mihomo</span></div>
+          <section id="mihomo-clash-rules-section" class="xk-mihomo-rules-section" aria-labelledby="mihomo-clash-rules-title">
+            <div class="xk-mihomo-rules-section-head"><h3 id="mihomo-clash-rules-title">Правила маршрутизации</h3><span>Только просмотр · порядок Mihomo</span></div>
             <div class="xk-mihomo-rules-table-wrap">
               <table class="xk-mihomo-rules-table"><thead><tr><th>#</th><th>Тип</th><th>Payload</th><th>Маршрут</th></tr></thead><tbody id="mihomo-clash-rules-rows"></tbody></table>
               <div id="mihomo-clash-rules-empty" class="xk-mihomo-rules-empty">Правила загружаются.</div>
             </div>
           </section>
-          <section class="xk-mihomo-providers-section" aria-labelledby="mihomo-clash-providers-title">
+          <section id="mihomo-clash-providers-section" class="xk-mihomo-providers-section" aria-labelledby="mihomo-clash-providers-title">
             <div class="xk-mihomo-rules-section-head">
               <h3 id="mihomo-clash-providers-title">Providers</h3>
               <span id="mihomo-clash-providers-count">0 providers</span>
@@ -342,27 +349,31 @@
       <section id="mihomo-clash-logs" class="xk-mihomo-logs-workspace" aria-labelledby="mihomo-clash-logs-title">
         <div class="xk-xlog-card" data-xlog-file="access">
           <div class="xk-xlog-head">
+            <div class="xk-mihomo-logs-mobile-level"></div>
+            <div class="xk-mihomo-logs-mobile-filter"></div>
             <h3 id="mihomo-clash-logs-title" class="xk-xlog-title">Логи Mihomo</h3>
             <span id="mihomo-clash-logs-state" class="xk-xlog-live" role="status" aria-live="polite">Ожидание</span>
             <div class="xk-xlog-seg" role="group" aria-label="Просмотр потока">
-              <button type="button" id="mihomo-clash-logs-play" class="xk-xlog-seg-btn" hidden>{{ op_icon('play') }}<span>Пуск</span></button>
+              <button type="button" id="mihomo-clash-logs-play" class="xk-xlog-seg-btn" aria-label="Начать просмотр логов" hidden>{{ op_icon('play') }}<span>Пуск</span></button>
               <button type="button" id="mihomo-clash-logs-pause" class="xk-xlog-seg-btn" aria-label="Пауза логов" aria-pressed="false">{{ op_icon('pause') }}<span>Пауза</span></button>
-              <button type="button" id="mihomo-clash-logs-stop" class="xk-xlog-seg-btn" title="Отключить просмотр потока. Настройки Mihomo сохраняются.">{{ op_icon('stop') }}<span>Стоп</span></button>
+              <button type="button" id="mihomo-clash-logs-stop" class="xk-xlog-seg-btn" aria-label="Отключить поток логов" title="Отключить просмотр потока. Настройки Mihomo сохраняются.">{{ op_icon('stop') }}<span>Стоп</span></button>
             </div>
             <span class="xk-xlog-spacer"></span>
-            <div class="xk-xlog-search">{{ op_icon('search') }}<input id="mihomo-clash-logs-filter" class="xray-log-filter" type="search" placeholder="Поиск: домен, IP, группа, узел…" aria-label="Фильтр логов" autocomplete="off"><kbd class="xk-xlog-kbd">/</kbd></div>
+            <div class="xk-xlog-search">{{ op_icon('search') }}<input id="mihomo-clash-logs-filter" class="xray-log-filter" type="search" placeholder="Поиск: домен, IP, группа, узел…" aria-label="Фильтр логов" autocomplete="off"><button type="button" id="mihomo-clash-logs-filter-clear" class="xk-xlog-search-clear" aria-label="Очистить поиск логов" hidden>{{ op_icon('close') }}</button><kbd class="xk-xlog-kbd">/</kbd></div>
             <button type="button" id="mihomo-clash-logs-order" class="btn-secondary xk-xlog-icon-btn" aria-label="Порядок логов" aria-pressed="true">{{ op_icon('sort') }}</button>
             <details class="dt-log-menu xk-xlog-menu"><summary class="btn-secondary xk-xlog-icon-btn" aria-label="Ещё">{{ op_icon('more') }}</summary>
               <div class="dt-log-menu-panel xk-xlog-menu-panel">
-                <div class="xk-xlog-menu-title">Вид</div>
+                <div class="xk-header-popover-heading"><strong>Действия с логами</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню логов">{{ op_icon('close') }}</button></div>
+                <button type="button" id="mihomo-log-mobile-tools" class="xk-xlog-menu-item xk-mihomo-logs-mobile-label" aria-expanded="false" aria-controls="mihomo-log-summary mihomo-log-chips">{{ op_icon('filter') }}Фильтры и сводка</button>
+                <div class="xk-xlog-menu-title xk-mihomo-logs-view-title">Вид</div>
                 <label class="xk-xlog-menu-item">Показывать уровень<select id="mihomo-log-local-level" aria-label="Фильтр уровня"><option value="all">Все</option><option value="debug">Debug</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option></select></label>
-                <label class="xk-xlog-menu-item" title="Минимальный уровень получаемого потока. Настройки ядра не меняются.">Получать события<select id="mihomo-clash-logs-level" aria-label="Уровень потока"><option value="all">Обычный поток (info)</option><option value="debug">Debug (до 5 минут)</option><option value="info">Info</option><option value="warning">Warning и Error</option><option value="error">Error</option></select></label>
+                <label class="xk-xlog-menu-item" title="Минимальный уровень получаемого потока. Настройки ядра не меняются.">Получать события<select id="mihomo-clash-logs-level" aria-label="Уровень потока"><option value="all">Info (обычный)</option><option value="debug">Debug (до 5 минут)</option><option value="info">Info</option><option value="warning">Warning и Error</option><option value="error">Error</option></select></label>
                 <div class="xk-xlog-menu-sep"></div><div class="xk-xlog-menu-title">Данные</div>
                 <button type="button" class="xk-xlog-menu-item" id="mihomo-clash-logs-copy">{{ op_icon('duplicate') }}Копировать видимое</button>
                 <button type="button" class="xk-xlog-menu-item" id="mihomo-clash-logs-clear">{{ op_icon('broom') }}Очистить экран</button>
               </div>
             </details>
-            <button type="button" id="mihomo-log-fullscreen" class="btn-secondary xk-xlog-icon-btn" aria-label="Полный экран" aria-pressed="false">{{ op_icon('fullscreen') }}</button>
+            <button type="button" id="mihomo-log-fullscreen" class="btn-secondary xk-xlog-icon-btn" aria-label="Полный экран" aria-pressed="false">{{ op_icon('fullscreen') }}<span class="xk-mihomo-logs-mobile-label">Полный экран</span></button>
           </div>
           <div id="mihomo-log-summary" class="xk-xlog-summary" aria-label="Сводка по соединениям">
             <button type="button" class="xk-xlog-summary-head" data-mlog-summary-toggle aria-expanded="false" aria-controls="mihomo-log-summary-body"><span class="t">Сводка</span><span class="xk-xlog-mini" data-mlog-summary-mini></span><span class="xk-xlog-grp" data-mlog-summary-extra></span><span class="xk-xlog-summary-tog"><span data-label>Развернуть</span>{{ op_icon('chevron-down') }}</span></button>
@@ -382,8 +393,8 @@
     <div id="mihomo-clash-panel-diagnostics" class="xk-mihomo-runtime-panel" data-mihomo-clash-panel="diagnostics" role="tabpanel" aria-labelledby="mihomo-clash-tab-diagnostics" hidden>
       <section id="mihomo-clash-diagnostics" class="xk-mihomo-diagnostics" aria-labelledby="mihomo-clash-diagnostics-title">
         <div id="mihomo-clash-diagnostics-tabs" class="xk-mihomo-diagnostics-tabs" role="tablist" aria-label="Разделы диагностики">
-          <button type="button" class="is-active" id="mihomo-clash-diagnostics-tab-traffic" data-mihomo-diagnostics-view="traffic" role="tab" aria-selected="true" aria-controls="mihomo-clash-diagnostics-view-traffic">{{ op_icon('dashboard') }}<span>Аналитика трафика</span></button>
-          <button type="button" id="mihomo-clash-diagnostics-tab-trace" data-mihomo-diagnostics-view="trace" role="tab" aria-selected="false" aria-controls="mihomo-clash-diagnostics-view-trace">{{ op_icon('ping') }}<span>Трассировка домена</span></button>
+          <button type="button" class="is-active" id="mihomo-clash-diagnostics-tab-traffic" data-mihomo-diagnostics-view="traffic" role="tab" aria-selected="true" aria-controls="mihomo-clash-diagnostics-view-traffic">{{ op_icon('dashboard') }}<span>Трафик</span></button>
+          <button type="button" id="mihomo-clash-diagnostics-tab-trace" data-mihomo-diagnostics-view="trace" role="tab" aria-selected="false" aria-controls="mihomo-clash-diagnostics-view-trace">{{ op_icon('ping') }}<span>Трассировка</span></button>
         </div>
 
         <div id="mihomo-clash-diagnostics-view-traffic" class="xk-mihomo-traffic-dashboard" data-mihomo-diagnostics-panel="traffic" role="tabpanel" aria-labelledby="mihomo-clash-diagnostics-tab-traffic">
@@ -400,13 +411,15 @@
                 <option value="14d">14 дней</option>
                 <option value="30d">Месяц</option>
               </select>
-              <button type="button" id="mihomo-clash-traffic-refresh" class="btn-secondary">{{ op_icon('refresh') }}<span>Обновить</span></button>
+              <button type="button" id="mihomo-clash-traffic-refresh" class="btn-secondary" aria-label="Обновить статистику трафика">{{ op_icon('refresh') }}<span>Обновить</span></button>
             </div>
           </div>
           <div id="mihomo-clash-traffic-notice" class="xk-mihomo-diagnostics-notice xk-mihomo-traffic-status" role="status" aria-live="polite">Сборщик накапливает данные локально. Первые значения появятся после двух снимков.</div>
           <div id="mihomo-clash-traffic-content" hidden>
             <div id="mihomo-clash-traffic-summary" class="xk-mihomo-diagnostic-summary xkm-kpis"></div>
-            <div class="xk-mihomo-traffic-filters" role="toolbar" aria-label="Фильтры и экспорт аналитики трафика">
+            <details id="mihomo-clash-traffic-filter-details" class="xk-mihomo-traffic-filter-details" open>
+              <summary>Фильтры и экспорт {{ op_icon('chevron-down') }}</summary>
+              <div class="xk-mihomo-traffic-filters" role="toolbar" aria-label="Фильтры и экспорт аналитики трафика">
               <label><span>Устройство</span><select id="mihomo-clash-traffic-device" aria-label="Фильтр по устройству"><option value="">Все устройства</option></select></label>
               <label><span>VPN / узел</span><select id="mihomo-clash-traffic-route" aria-label="Фильтр по VPN или узлу"><option value="">Все маршруты</option></select></label>
               <div class="xk-mihomo-traffic-filter-actions">
@@ -414,19 +427,22 @@
                 <button type="button" id="mihomo-clash-traffic-export-csv" class="btn-secondary">{{ op_icon('download') }}<span>CSV</span></button>
                 <button type="button" id="mihomo-clash-traffic-export-json" class="btn-secondary">{{ op_icon('export') }}<span>JSON</span></button>
               </div>
-            </div>
-            <section class="xk-mihomo-traffic-quality xkm-panel" aria-labelledby="mihomo-clash-traffic-quality-title">
-              <div class="xk-mihomo-diagnostic-steps-head xkm-panel-h">
+              </div>
+            </details>
+            <details id="mihomo-clash-traffic-quality-details" class="xk-mihomo-traffic-quality xkm-panel" aria-labelledby="mihomo-clash-traffic-quality-title" open>
+              <summary class="xk-mihomo-diagnostic-steps-head xkm-panel-h">
                 <h4 id="mihomo-clash-traffic-quality-title">Качество данных</h4>
                 <span id="mihomo-clash-traffic-quality-state">—</span>
-              </div>
+                {{ op_icon('chevron-down') }}
+              </summary>
               <div id="mihomo-clash-traffic-quality" class="xk-mihomo-traffic-quality-grid"></div>
               <p id="mihomo-clash-traffic-quality-note">Статистика VPN является наблюдаемой нижней границей: короткие соединения между снимками могут быть пропущены.</p>
-            </section>
+            </details>
             <section class="xk-mihomo-traffic-chart-section xkm-panel" aria-labelledby="mihomo-clash-traffic-chart-title">
               <div class="xk-mihomo-diagnostic-steps-head xkm-panel-h">
                 <h4 id="mihomo-clash-traffic-chart-title">Общий трафик по времени</h4>
                 <div class="xk-mihomo-traffic-chart-tools">
+                  <label class="xk-mihomo-traffic-mobile-metric" for="mihomo-clash-traffic-mobile-metric"><span>Показатель</span><select id="mihomo-clash-traffic-mobile-metric" aria-label="Показатель столбчатого графика"><option value="mihomo">Через Mihomo</option><option value="download">Загрузка</option><option value="upload">Отдача</option><option value="outside">Оценочный остаток</option><option value="unmatched">Mihomo без пары</option></select></label>
                   <div id="mihomo-clash-traffic-series" class="xk-mihomo-traffic-series" role="toolbar" aria-label="Серии графика">
                     <button type="button" class="is-active" data-mihomo-traffic-series="mihomo" aria-pressed="true"><i></i><span>Через Mihomo</span></button>
                     <button type="button" class="is-active" data-mihomo-traffic-series="outside" aria-pressed="true"><i></i><span>Оценочный остаток</span></button>
@@ -464,14 +480,14 @@
               <h3>Диагностика маршрута</h3>
               <p>Показывает, как Mihomo разрешает домен, какое правило срабатывает и через какой узел проходит новое HTTPS-соединение (TCP/443). Настройки и соединения не изменяются.</p>
             </div>
-            <button type="button" id="mihomo-clash-diagnostics-copy" class="btn-secondary" disabled>{{ op_icon('duplicate') }}<span>Скопировать отчёт</span></button>
+            <button type="button" id="mihomo-clash-diagnostics-copy" class="btn-secondary" aria-label="Скопировать отчёт" disabled>{{ op_icon('duplicate') }}<span>Скопировать отчёт</span></button>
           </div>
           <div class="xk-mihomo-diagnostics-toolbar" role="toolbar" aria-label="Трассировка домена">
             <label for="mihomo-clash-diagnostics-domain">
               {{ op_icon('search') }}
               <input id="mihomo-clash-diagnostics-domain" type="text" inputmode="url" autocomplete="off" placeholder="например: github.com" aria-label="Домен для диагностики">
             </label>
-            <button type="button" id="mihomo-clash-diagnostics-run" class="btn-primary">{{ op_icon('ping') }}<span>Проверить маршрут</span></button>
+            <button type="button" id="mihomo-clash-diagnostics-run" class="btn-primary" aria-label="Проверить маршрут">{{ op_icon('ping') }}<span>Проверить маршрут</span></button>
           </div>
           <div id="mihomo-clash-diagnostics-notice" class="xk-mihomo-diagnostics-notice" role="status" aria-live="polite">Диагностика запускается только вручную и ничего не изменяет.</div>
           <div id="mihomo-clash-diagnostics-result" hidden>
@@ -538,6 +554,7 @@
           <summary class="terminal-tool-btn xk-mihomo-menu-trigger" data-tooltip="Меню" aria-label="Меню">{{ op_icon('more') }}</summary>
 
           <div class="dt-log-menu-panel xk-mihomo-menu-panel">
+            <div class="xk-header-popover-heading"><strong>Конфигурация</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню конфигурации">{{ op_icon('close') }}</button></div>
             <div class="terminal-menu-section" aria-label="Шаблоны">
               <div class="terminal-menu-title">Шаблоны</div>
               <select id="mihomo-template-select" class="xray-log-select xk-mihomo-menu-select">

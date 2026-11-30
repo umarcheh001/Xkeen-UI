@@ -1,3 +1,4 @@
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import {
   countryFlag,
   nodeCountryCode,
@@ -32,6 +33,12 @@ const CSS = `
 .detail{position:absolute;left:0;right:0;display:grid;gap:8px;padding:12px 18px;background:var(--op-surface);border:1px solid var(--op-border);z-index:2}.detail pre{min-width:0;font:11px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;user-select:text;margin:0;padding:8px;border:1px dashed var(--op-border);border-radius:6px;background:var(--op-editor);color:var(--op-muted)}.detail .acts{display:flex;flex-wrap:wrap;gap:6px}.detail button{border:1px solid var(--op-border);background:var(--op-surface-2);border-radius:6px;padding:6px 9px}.detail dl{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:11px;margin:0}.detail dl:empty{display:none}.detail dt{color:var(--op-muted)}.detail dd{margin:0;overflow-wrap:anywhere}.empty{padding:35px;color:var(--op-muted);text-align:center}
 @media(max-width:900px){.header,.tr{grid-template-columns:24px 65px minmax(110px,.8fr) minmax(130px,1fr) minmax(160px,1.1fr) 68px 22px;gap:6px}.rule{display:none}.message{grid-column:3/7}.device small{display:none}}
 @media(max-width:600px){.header,.tr{grid-template-columns:20px 58px minmax(110px,1fr) minmax(130px,1.2fr) 22px;padding:0 4px}.device,.port{display:none!important}.message{grid-column:3/5}.time{font-size:10px}.pill{padding:0 4px;font-size:10px}}
+@media ${MOBILE_LAYOUT_QUERY}{
+:host{font:13px system-ui}.header{display:none}.tr{display:flex;flex-direction:column;align-items:stretch;gap:4px;height:96px;padding:8px 10px;border:1px solid var(--op-border);border-radius:13px;background:var(--op-surface-2)}
+.mobile-meta{display:flex;align-items:center;gap:8px;flex:none;height:16px;color:var(--op-muted);font-size:11px}.mobile-meta .time{margin-left:auto;font:11px system-ui}.mobile-meta .level{font:10px system-ui;color:var(--op-accent)}.mobile-meta .level.warning{color:var(--op-warning)}.mobile-meta .level.error{color:var(--op-danger)}.mobile-meta .level.debug{color:var(--op-muted)}
+.mobile-meta .check{flex:none;width:16px;height:16px}.mobile-meta .check::before{content:"";position:absolute;inset:-8px}.mobile-expand .ic{display:block;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.75}.mobile-expand.is-open{transform:rotate(180deg)}.mobile-message{display:flex;align-items:flex-start;flex:1;min-height:0;padding:0;border:0;background:none;text-align:left;font:13px/18px system-ui;overflow:hidden}.mobile-copy{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap}
+.detail{padding:10px;border-radius:10px}.detail pre{font:12px/1.5 var(--mono)}.detail .acts button{min-height:32px}.empty{padding:24px 12px;font-size:13px}
+}
 `;
 
 export function logNodeHtml(name, light = false) {
@@ -63,10 +70,14 @@ export function createMihomoLogView({
     detailH = 0;
   const nodes = new Map();
   const more = host.parentElement.querySelector("[data-mlog-new]");
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  // Three preview lines keep virtual row offsets stable; details show the full record.
+  let rowHeight = mobile.matches ? 104 : ROW;
+  const headerHeight = () => mobile.matches ? 0 : 30;
   const getOpenIndex = () =>
     snapshot?.visible.findIndex((r) => r.id === openId) ?? -1;
   const topOf = (i, open = getOpenIndex()) =>
-    i * ROW + (open >= 0 && i > open ? detailH : 0);
+    i * rowHeight + (open >= 0 && i > open ? detailH : 0);
   const edge = () =>
     !snapshot || snapshot.order === "newest"
       ? host.scrollTop < 24
@@ -88,6 +99,7 @@ export function createMihomoLogView({
   }
   function rowHtml(r) {
     const check = `<button class="check" data-action="select" aria-label="Выбрать строку" role="checkbox" aria-checked="${snapshot.selected.includes(r.id)}"></button>`;
+    if (mobile.matches) return `<div class="mobile-meta">${check}<span>${r.id}</span><span class="level ${e(r.level)}">${e(r.level.toUpperCase())}</span><span class="time">${e(r.time || '—')}</span><span class="mobile-expand${openId === r.id ? ' is-open' : ''}" aria-hidden="true">${iconHtml('chevron-down', 'ic')}</span></div><button type="button" class="mobile-message" data-action="detail" aria-expanded="${openId === r.id}" title="Полный текст и действия"><span class="mobile-copy">${e(r.raw)}</span></button>`;
     const arrow = `<button class="chev" data-action="detail" aria-label="Подробности" aria-expanded="${openId === r.id}">${iconHtml('chevron-down', 'ic')}</button>`;
     if (r.type !== "connection")
       return `${check}<span class="time">${e(r.time || "—")}</span><span class="message"><span class="level">${e(r.kind === "dns" ? "DNS" : r.level.toUpperCase())}</span>　${e(r.raw)}</span>${arrow}`;
@@ -115,7 +127,7 @@ export function createMihomoLogView({
         detailEl.className = "detail";
         body.append(detailEl);
       }
-      detailEl.style.top = `${open * ROW + ROW}px`;
+      detailEl.style.top = `${(open + 1) * rowHeight}px`;
       if (detailEl.dataset.id !== String(r.id)) {
         detailEl.dataset.id = r.id;
         detailEl.innerHTML = `<b>${e(r.destination || r.level.toUpperCase())}</b>${r.rule ? `<div>Правило: ${e(r.rule)}</div>` : ""}<dl>${Object.entries(r.fields).map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`).join("")}</dl><pre>${e(r.raw)}</pre><div class="acts"><button data-action="copy-raw">Копировать строку</button>${r.sourceIp ? '<button data-action="filter-device">Только это устройство</button>' : ""}${r.destination ? '<button data-action="filter-domain">Только этот домен</button>' : ""}${r.kind === "proxy" ? '<button data-action="filter-node">Только этот узел</button>' : ""}</div>`;
@@ -128,19 +140,19 @@ export function createMihomoLogView({
     }
     const selected = rows.filter(r => snapshot.selected.includes(r.id)).length;
     shadow.querySelector('[data-action="select-all"]').setAttribute('aria-checked', selected ? (selected === rows.length ? 'true' : 'mixed') : 'false');
-    const total = rows.length * ROW + detailH;
+    const total = rows.length * rowHeight + detailH;
     body.style.height = `${total}px`;
     empty.hidden = !!rows.length;
     empty.textContent = snapshot.records.length
       ? "Записи по текущему фильтру не найдены."
       : "Новые записи появятся здесь в реальном времени. История до открытия вкладки не загружается.";
-    const y = Math.max(0, host.scrollTop - 30),
+    const y = Math.max(0, host.scrollTop - headerHeight()),
       height = host.clientHeight || 500;
     let first = Math.max(
       0,
-      Math.floor((y - (open >= 0 && y > topOf(open) ? detailH : 0)) / ROW) - 8,
+      Math.floor((y - (open >= 0 && y > topOf(open) ? detailH : 0)) / rowHeight) - 8,
     );
-    const last = Math.min(rows.length, first + Math.ceil(height / ROW) + 20),
+    const last = Math.min(rows.length, first + Math.ceil(height / rowHeight) + 20),
       keep = new Set();
     let cursor = body.firstElementChild;
     for (let i = first; i < last; i++) {
@@ -157,7 +169,7 @@ export function createMihomoLogView({
       }
       el.style.top = `${topOf(i, open)}px`;
       el.classList.toggle("selected", snapshot.selected.includes(r.id));
-      const key = `${openId === r.id}|${snapshot.selected.includes(r.id)}`;
+      const key = `${mobile.matches}|${openId === r.id}|${snapshot.selected.includes(r.id)}`;
       if (el._key !== key) {
         el.innerHTML = rowHtml(r);
         el._key = key;
@@ -337,7 +349,7 @@ export function createMihomoLogView({
   // measured on the geometry currently on screen: an expanded row above the eye
   // shifts every row below it by its measured height.
   function anchorAt(scrollTop, openIndex) {
-    const y = Math.max(0, scrollTop - 30);
+    const y = Math.max(0, scrollTop - headerHeight());
     let i = 0;
     while (
       i + 1 < (snapshot?.visible.length ?? 0) &&
@@ -362,7 +374,7 @@ export function createMihomoLogView({
       const index = next.visible.findIndex((r) => r.id === oldAnchor.id);
       host.scrollTop =
         index >= 0
-          ? 30 + topOf(index, getOpenIndex()) - oldAnchor.offset
+          ? headerHeight() + topOf(index, getOpenIndex()) - oldAnchor.offset
           : previousTop;
     }
     if (old && !atEdge) {
@@ -435,6 +447,12 @@ export function createMihomoLogView({
   shadow.addEventListener("dblclick", onDouble);
   host.addEventListener("keydown", onKey);
   const resize = new ResizeObserver(() => {
+    const nextHeight = mobile.matches ? 104 : ROW;
+    if (rowHeight !== nextHeight) {
+      const index = Math.floor(Math.max(0, host.scrollTop - (rowHeight === ROW ? 30 : 0)) / rowHeight);
+      rowHeight = nextHeight;
+      host.scrollTop = headerHeight() + topOf(index);
+    }
     if (snapshot) paint();
   });
   resize.observe(host);
