@@ -1137,6 +1137,7 @@ def _connection_dto(raw_connection: Any, device_map: Mapping[str, Any], *, inclu
         return {
             "id": connection_id,
             "metadata": {
+                "type": _text(metadata.get("type"), 48),
                 "source_ip": source_ip,
                 "source_name": _device_name(device_map, source_ip),
                 "destination_ip": _text(metadata.get("destinationIP"), 64),

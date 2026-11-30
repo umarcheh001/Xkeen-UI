@@ -38,6 +38,10 @@ MAX_ROUTE_ROWS_PER_BUCKET = 64
 MAX_RESOURCE_ROWS_PER_BUCKET = 32
 MAX_RESOURCE_NAME_CHARS = 253
 MAX_PENDING_BUCKETS = 3  # Keep three five-minute buckets while storage is unavailable.
+_SOURCE_NAMES = {
+    "mihomo-internal": "Служебный трафик Mihomo",
+    "unknown": "Трафик без адреса источника",
+}
 
 
 def _mapping(value: Any) -> Mapping[str, Any]:
@@ -93,9 +97,17 @@ def _bucket(timestamp: float | int) -> int:
 
 def _device(connection: Mapping[str, Any]) -> tuple[str, str]:
     metadata = _mapping(connection.get("metadata"))
+    if _text(metadata.get("type")).lower() == "inner":
+        return "mihomo-internal", _SOURCE_NAMES["mihomo-internal"]
     address = _text(metadata.get("source_ip"), 64)
     name = _text(metadata.get("source_name"), 96)
-    return address or "unknown", name or address or "Неизвестное устройство"
+    address = address or "unknown"
+    return address, _source_name(address, name)
+
+
+def _source_name(address: str, name: str) -> str:
+    # Old history has no connection type, so keep its attribution unspecified.
+    return _SOURCE_NAMES.get(address, name or address)
 
 
 def _route(connection: Mapping[str, Any]) -> tuple[str, str]:
@@ -782,6 +794,7 @@ class MihomoTrafficAnalyticsCollector:
         client_device_ips: set[str] = set()
         with self._summary_rows(start) as (route_rows, resource_rows, total_rows, resource_count):
             for bucket, device_ip, device_name, route, node, download, upload, has_mihomo, has_client in route_rows:
+                device_name = _source_name(device_ip, device_name)
                 down, up = _counter(download), _counter(upload)
                 unmatched = not has_client
                 if not has_mihomo:
@@ -869,6 +882,7 @@ class MihomoTrafficAnalyticsCollector:
                     mihomo_download=raw_total_row[8],
                     mihomo_upload=raw_total_row[9],
                 )
+                device_name = _source_name(device_ip, device_name)
                 down, up = _counter(download), _counter(upload)
                 outside_down, outside_up = _counter(outside_download), _counter(outside_upload)
                 rci_samples += _counter(samples)
@@ -906,6 +920,7 @@ class MihomoTrafficAnalyticsCollector:
                 device["total_upload"] += up
 
             for bucket, device_ip, device_name, resource, route, download, upload in resource_rows:
+                device_name = _source_name(device_ip, device_name)
                 down, up = _counter(download), _counter(upload)
                 item = resources.setdefault(
                     str(resource),

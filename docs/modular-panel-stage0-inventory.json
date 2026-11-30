@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 166,
-      "size_bytes": 3989460,
+      "size_bytes": 3995072,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -17413,7 +17413,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_service",
       "path": "xkeen-ui/services/mihomo_clash_dto.py",
-      "size_bytes": 49865,
+      "size_bytes": 49922,
       "depends_on": [
         "core",
         "tool.editor",
@@ -17905,7 +17905,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_service",
       "path": "xkeen-ui/services/mihomo_traffic_analytics.py",
-      "size_bytes": 52480,
+      "size_bytes": 53129,
       "depends_on": [
         "core",
         "tool.editor"
@@ -18041,7 +18041,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_clash_contract.py",
-      "size_bytes": 21850,
+      "size_bytes": 22286,
       "depends_on": [
         "core",
         "tool.editor"
@@ -18971,7 +18971,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_traffic_analytics.py",
-      "size_bytes": 28539,
+      "size_bytes": 30897,
       "depends_on": [
         "core",
         "tool.editor"
@@ -19575,7 +19575,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js",
-      "size_bytes": 40622,
+      "size_bytes": 41345,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20517,7 +20517,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_diagnostics.spec.mjs",
-      "size_bytes": 31679,
+      "size_bytes": 33068,
       "depends_on": [
         "core",
         "tool.editor"

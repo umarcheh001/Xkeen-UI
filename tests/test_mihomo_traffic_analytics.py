@@ -139,6 +139,51 @@ def test_upstream_truncation_is_reported_after_dto_normalization(tmp_path):
     assert collector.summary(range_seconds=3600)["quality"]["connections"]["truncated_samples"] == 1
 
 
+def test_internal_connections_are_grouped_separately_without_losing_traffic(tmp_path):
+    clock = Clock()
+    rows = [
+        {"id": "dns", "metadata": {"type": "Inner", "source_ip": ""}, "download": 0},
+        {"id": "missing", "metadata": {"type": "TProxy", "source_ip": ""}, "download": 0},
+    ]
+    collector, _ = _ticking_collector(tmp_path, lambda: {"connections": rows}, clock)
+    collector._sample_connections(clock())
+    rows[0]["download"] = 50
+    rows[1]["download"] = 30
+    clock.value += 10
+    collector._sample_connections(clock())
+    for flush in (False, True):
+        if flush:
+            collector._flush_pending()
+        payload = collector.summary(range_seconds=3600)
+        sources = {device["ip"]: device for device in payload["devices"]}
+        assert sources["mihomo-internal"]["name"] == "Служебный трафик Mihomo"
+        assert sources["mihomo-internal"]["mihomo_bytes"] == 50
+        assert sources["unknown"]["name"] == "Трафик без адреса источника"
+        assert sources["unknown"]["mihomo_bytes"] == 30
+        assert payload["summary"]["mihomo_bytes"] == 80
+
+
+def test_legacy_unknown_history_gets_a_clear_label_without_reclassifying_bytes(tmp_path):
+    clock = Clock()
+    collector, _ = _ticking_collector(tmp_path, lambda: {}, clock)
+    bucket = _bucket(clock())
+    connection = collector._connect()
+    try:
+        connection.execute("INSERT INTO traffic_route VALUES (?, ?, ?, ?, ?, ?, ?)",
+                           (bucket, "unknown", "Неизвестное устройство", "VPN", "node", 50, 10))
+        connection.execute("INSERT INTO traffic_resource VALUES (?, ?, ?, ?, ?, ?, ?)",
+                           (bucket, "unknown", "Неизвестное устройство", "example.test", "VPN", 50, 10))
+        connection.commit()
+    finally:
+        connection.close()
+    payload = collector.summary(range_seconds=3600)
+    assert payload["devices"][0]["ip"] == "unknown"
+    assert payload["devices"][0]["name"] == "Трафик без адреса источника"
+    assert payload["routes"][0]["breakdown"][0]["name"] == "Трафик без адреса источника"
+    assert payload["resources"][0]["devices"] == ["Трафик без адреса источника"]
+    assert payload["summary"]["mihomo_bytes"] == 60
+
+
 class Clock:
     def __init__(self, value: float = 1_800_000_000.0):
         self.value = value

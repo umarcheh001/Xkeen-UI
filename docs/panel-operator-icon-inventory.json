@@ -2304,7 +2304,7 @@
           "accessible_label": "Загрузка"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L87",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L111",
           "control_type": "runtime-action",
           "accessible_label": "Загрузка"
         },
@@ -2741,7 +2741,7 @@
       "tabler_asset": "stopwatch",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L87",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L99",
           "control_type": "runtime-action",
           "accessible_label": "Проверить задержку"
         },
@@ -2971,7 +2971,7 @@
           "accessible_label": "Обновить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L100",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L112",
           "control_type": "runtime-action",
           "accessible_label": "Обновить"
         },

@@ -583,6 +583,27 @@ test('unmatched Mihomo bytes stay in the canonical total', async ({ page }) => {
   await expect(cards).toHaveCount(6);
   await expect(cards.nth(0)).toContainText('1000 МБ');
   await expect(cards.nth(3)).toContainText('1000 МБ');
-  await expect(page.locator('#mihomo-clash-traffic-devices')).toContainText('Неизвестное устройство');
+  await expect(page.locator('#mihomo-clash-traffic-devices')).toContainText('Трафик без адреса источника');
   await expect(page.locator('#mihomo-clash-traffic-quality')).toContainText('Без пары');
+});
+
+test('internal and legacy traffic sources have clear labels and working filters', async ({ page }) => {
+  const payload = mismatchTrafficPayload();
+  payload.devices.push({ ...payload.devices.at(-1), ip: 'mihomo-internal', name: 'Служебный трафик Mihomo' });
+  await openDiagnostics(page, { width: 1440, height: 900 }, payload);
+  const devices = page.locator('#mihomo-clash-traffic-devices');
+  await expect(devices).toContainText('Служебный трафик Mihomo');
+  await expect(devices).toContainText('Внутренние соединения ядра');
+  await expect(devices).toContainText('Трафик без адреса источника');
+  await expect(devices).not.toContainText('unknown');
+  await expect(devices).not.toContainText('Неизвестное устройство');
+  const filter = page.locator('#mihomo-clash-traffic-device');
+  await expect(filter).not.toContainText('unknown');
+  await expect(filter).not.toContainText('mihomo-internal');
+  await filter.selectOption('mihomo-internal');
+  await expect(devices.locator('article')).toHaveCount(1);
+  await expect(devices).toContainText('Служебный трафик Mihomo');
+  await filter.selectOption('unknown');
+  await expect(devices.locator('article')).toHaveCount(1);
+  await expect(devices).toContainText('IP источника не передан Mihomo');
 });

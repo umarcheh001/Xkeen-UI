@@ -590,3 +590,12 @@ def test_analytics_projection_matches_browser_fields_without_routing_details(mon
         assert set(row) == {"id", "download", "upload", "metadata", "chains"}
         assert all(row[key] == expected[key] for key in ("id", "download", "upload", "chains"))
         assert all(value == expected["metadata"][key] for key, value in row["metadata"].items())
+
+
+def test_analytics_projection_preserves_inner_connection_type():
+    from services.mihomo_clash_dto import build_mihomo_clash_connections_dto
+    dto = build_mihomo_clash_connections_dto({"connections": [
+        {"id": "dns", "metadata": {"type": "Inner", "sourceIP": ""}},
+    ]}, include_details=False)
+    assert dto["connections"][0]["metadata"]["type"] == "Inner"
+    assert dto["connections"][0]["metadata"]["source_ip"] == ""

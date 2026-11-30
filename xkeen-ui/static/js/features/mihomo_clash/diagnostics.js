@@ -18,6 +18,18 @@ let trafficRequest = null;
 let trafficFilters = { device: '', route: '' };
 const trafficVisibleSeries = new Set(['mihomo', 'outside', 'download', 'upload']);
 const TRAFFIC_SERIES_STORAGE_KEY = 'xkeen.mihomo.traffic.visible-series.v1';
+const TRAFFIC_SOURCE_NAMES = new Map([
+  ['mihomo-internal', 'Служебный трафик Mihomo'],
+  ['unknown', 'Трафик без адреса источника'],
+]);
+
+function trafficDeviceName(device) {
+  return TRAFFIC_SOURCE_NAMES.get(device.ip) || device.name || device.ip || 'Устройство';
+}
+
+function trafficDeviceIp(device) {
+  return TRAFFIC_SOURCE_NAMES.has(device.ip) ? '' : device.ip || '';
+}
 const TRAFFIC_SERIES = Object.freeze({
   mihomo: { field: 'mihomo_bytes', label: 'Через Mihomo', tone: 'mihomo' },
   outside: { field: 'outside_bytes', label: 'Оценочный остаток', tone: 'outside' },
@@ -476,8 +488,10 @@ function renderTrafficDevices(devices = []) {
     const mihomo = Number(device.mihomo_bytes) || 0;
     const outside = Number(device.outside_bytes) || 0;
     const routes = Array.isArray(device.routes) ? device.routes : [];
+    const source = trafficDeviceIp(device) || (device.ip === 'mihomo-internal'
+      ? 'Внутренние соединения ядра' : 'IP источника не передан Mihomo');
     return `<article class="xk-mihomo-traffic-device">
-      <header><div><strong>${escapeHtml(device.name || device.ip || 'Устройство')}</strong><span>${escapeHtml(device.ip || '')}</span></div><em>${escapeHtml(formatBytes(total))}</em></header>
+      <header><div><strong>${escapeHtml(trafficDeviceName(device))}</strong><span>${escapeHtml(source)}</span></div><em>${escapeHtml(formatBytes(total))}</em></header>
       <div class="xk-mihomo-device-split" role="img" aria-label="${escapeHtml(`Через Mihomo ${formatBytes(mihomo)}, вне Mihomo ${formatBytes(outside)}`)}"><i class="is-mihomo" style="width:${total ? mihomo * 100 / total : 0}%"></i><i class="is-outside" style="width:${total ? outside * 100 / total : 0}%"></i></div>
       <div class="xk-mihomo-device-meta"><span>↓ <strong>${escapeHtml(formatBytes(deviceDownload(device)))}</strong></span><span>↑ <strong>${escapeHtml(formatBytes(deviceUpload(device)))}</strong></span><span>Через Mihomo <strong>${escapeHtml(formatBytes(mihomo))}</strong></span><span>Оценочный остаток <strong>${escapeHtml(formatBytes(outside))}</strong></span></div>
       ${routes.length
@@ -572,7 +586,10 @@ function syncTrafficFilters(payload) {
   if (deviceSelect) {
     const selected = trafficFilters.device;
     deviceSelect.replaceChildren(new Option('Все устройства', ''));
-    devices.forEach((device) => deviceSelect.add(new Option(`${device.name || device.ip} · ${device.ip}`, device.ip)));
+    devices.forEach((device) => {
+      const address = trafficDeviceIp(device);
+      deviceSelect.add(new Option(`${trafficDeviceName(device)}${address ? ` · ${address}` : ''}`, device.ip));
+    });
     trafficFilters.device = devices.some((device) => device.ip === selected) ? selected : '';
     deviceSelect.value = trafficFilters.device;
   }
@@ -657,12 +674,12 @@ function exportTraffic(format) {
   ]];
   view.devices.forEach((device) => {
     (device.routes || []).forEach((route) => rows.push([
-      'route', device.name, device.ip, route.route, route.node,
+      'route', trafficDeviceName(device), trafficDeviceIp(device), route.route, route.node,
       Number(route.download) || 0, Number(route.upload) || 0, 0,
     ]));
     if (Number(device.outside_bytes) > 0) {
       rows.push([
-        'outside_estimated', device.name, device.ip, '', '',
+        'outside_estimated', trafficDeviceName(device), trafficDeviceIp(device), '', '',
         Number(device.outside_download) || 0,
         Number(device.outside_upload) || 0,
         Number(device.outside_bytes) || 0,
