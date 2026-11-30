@@ -356,7 +356,7 @@ def _build_accordions(elements: list[dict[str, object]]) -> list[dict[str, objec
                 "control_locator": _locator(str(element["tag"]), attrs, int(element["line"])),
                 "toggle_key": attrs.get("data-xk-toggle") or None,
                 "target_id": target_id or None,
-                "target_present": target is not None if target_id else None,
+                "target_present": all(_find_target(elements, item) is not None for item in target_id.split()) if target_id else None,
                 "initial_expanded": expanded == "true",
                 "states": ["collapsed", "expanded"],
             }

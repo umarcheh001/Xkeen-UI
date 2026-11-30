@@ -31,7 +31,7 @@ ACCESSIBLE_LABELS = {
     "compare": "Сравнить", "dashboard": "Открыть панель", "detach": "Отсоединиться",
     "devices": "Устройства", "dns": "Показать доменные имена", "download": "Скачать", "drag": "Перетащить",
     "duplicate": "Копировать", "edit": "Редактировать", "export": "Экспорт",
-    "file-add": "Создать файл", "folder-add": "Создать папку", "format": "Форматировать",
+    "file-add": "Создать файл", "filter": "Фильтры", "folder-add": "Создать папку", "format": "Форматировать",
     "forward": "Вперёд", "fullscreen": "Полный экран", "fullscreen-exit": "Восстановить",
     "github": "GitHub", "help": "Справка", "home": "Домой", "hwid": "HWID",
     "import": "Импортировать", "info": "Информация", "list-details": "Список",

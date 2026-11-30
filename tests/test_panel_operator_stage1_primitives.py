@@ -124,7 +124,9 @@ def test_stage1_primitives_use_low_specificity_scope_and_existing_anchors():
 def test_stage1_flat_effect_and_geometry_contract_is_static():
     css = read_style_source(OPERATOR_CSS)
 
-    assert not re.search(r"(?:linear|radial|conic|repeating-linear|repeating-radial)-gradient\(", css)
+    # Hatching marks missing traffic samples; decorative surfaces remain flat.
+    surfaces = re.sub(r"body\.panel-page #view-mihomo \.xk-mihomo-mobile-bar\.is-gap\s*\{[^{}]*\}", "", css)
+    assert not re.search(r"(?:linear|radial|conic|repeating-linear|repeating-radial)-gradient\(", surfaces)
     assert "--op-control-h: 32px;" in css
     assert "--op-control-compact-h: 28px;" in css
     assert "--op-touch-target: 40px;" in css

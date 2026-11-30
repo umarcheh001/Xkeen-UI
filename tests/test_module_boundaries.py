@@ -360,6 +360,7 @@ CORE_PUBLIC_SURFACE = [
     "js/ui/module_styles.js",
     "js/ui/operator_icons.js",
     "js/ui/prettier_loader.js",
+    "js/ui/responsive.js",
     "js/ui/schema_quickfixes.js",
     "js/ui/schema_semantic_validation.js",
     "js/ui/yaml_schema.js",

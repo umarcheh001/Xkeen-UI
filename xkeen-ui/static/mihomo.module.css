@@ -10530,7 +10530,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page .xk-mihomo-picker-value { font-size: calc(12px * var(--xk-font-scale, 1)); font-weight: 500; }
   body.panel-page .xk-mihomo-picker-delay { padding: 4px 5px; border-radius: 20px; background: var(--op-editor); font-size: calc(11px * var(--xk-font-scale, 1)); }
 
-  html:has(.xk-mihomo-picker-popover:modal) { overflow: hidden; }
+  html:has(body.panel-page .xk-mihomo-picker-popover:modal) { overflow: hidden; }
   body.panel-page .xk-mihomo-picker-popover:modal {
     position: fixed;
     inset: 12px 12px auto;

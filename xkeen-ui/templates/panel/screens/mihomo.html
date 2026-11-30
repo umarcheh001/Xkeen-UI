@@ -240,7 +240,7 @@
             <select id="mihomo-clash-connections-sort" class="xk-mihomo-connections-mobile-control" aria-label="Сортировка соединений">
               <option value="traffic">По трафику</option><option value="destination">По хосту</option><option value="source">По устройству</option><option value="route">По маршруту</option><option value="age">По времени</option>
             </select>
-            <button type="button" id="mihomo-clash-connections-sort-direction" class="btn-secondary btn-icon xk-mihomo-connections-mobile-control" data-mihomo-connection-sort="traffic" aria-label="Изменить направление сортировки"><span aria-hidden="true">↓</span></button>
+            <button type="button" id="mihomo-clash-connections-sort-direction" class="btn-secondary btn-icon xk-mihomo-connections-mobile-control" data-mihomo-connection-sort="traffic" aria-label="Изменить направление сортировки"><span aria-hidden="true">{{ op_icon('move-down') }}</span></button>
             <button type="button" id="mihomo-clash-connections-refresh" class="btn-secondary btn-icon" aria-label="Обновить соединения">{{ op_icon('refresh') }}</button>
             <button type="button" id="mihomo-clash-disconnect-all" class="btn-danger" aria-label="Завершить все соединения" disabled>{{ op_icon('trash') }}<span>Завершить все</span></button>
           </div>
@@ -249,11 +249,11 @@
         <div id="mihomo-clash-connections-table-wrap" class="xk-mihomo-connections-table-wrap">
           <table class="xk-mihomo-connections-table">
             <thead><tr>
-              <th><button type="button" data-mihomo-connection-sort="source">Источник <span aria-hidden="true">↕</span></button></th>
-              <th><button type="button" data-mihomo-connection-sort="destination">Назначение <span aria-hidden="true">↕</span></button></th>
-              <th><button type="button" data-mihomo-connection-sort="route">Маршрут <span aria-hidden="true">↕</span></button></th>
-              <th><button type="button" data-mihomo-connection-sort="traffic">Трафик <span aria-hidden="true">↕</span></button></th>
-              <th><button type="button" data-mihomo-connection-sort="age">Возраст <span aria-hidden="true">↕</span></button></th>
+              <th><button type="button" data-mihomo-connection-sort="source">Источник <span aria-hidden="true">{{ op_icon('sort') }}</span></button></th>
+              <th><button type="button" data-mihomo-connection-sort="destination">Назначение <span aria-hidden="true">{{ op_icon('sort') }}</span></button></th>
+              <th><button type="button" data-mihomo-connection-sort="route">Маршрут <span aria-hidden="true">{{ op_icon('sort') }}</span></button></th>
+              <th><button type="button" data-mihomo-connection-sort="traffic">Трафик <span aria-hidden="true">{{ op_icon('sort') }}</span></button></th>
+              <th><button type="button" data-mihomo-connection-sort="age">Возраст <span aria-hidden="true">{{ op_icon('sort') }}</span></button></th>
               <th><span class="xk-visually-hidden">Действия</span></th>
             </tr></thead>
             <tbody id="mihomo-clash-connections-rows"></tbody>

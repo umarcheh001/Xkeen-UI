@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 687,
-      "size_bytes": 9191211,
+      "size_bytes": 9192327,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 163,
-      "size_bytes": 4383119,
+      "size_bytes": 4383126,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 24,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 168,
-      "size_bytes": 4151419,
+      "size_bytes": 4151757,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -6815,7 +6815,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_module_boundaries.py",
-      "size_bytes": 21422,
+      "size_bytes": 21449,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7748,7 +7748,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_editor_menus.py",
-      "size_bytes": 4356,
+      "size_bytes": 4363,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7808,7 +7808,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage0_contract.py",
-      "size_bytes": 11222,
+      "size_bytes": 12064,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7828,7 +7828,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage1_primitives.py",
-      "size_bytes": 8509,
+      "size_bytes": 8702,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7848,7 +7848,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage2_shell_grid.py",
-      "size_bytes": 6865,
+      "size_bytes": 6872,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7868,7 +7868,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage3_routing_cards.py",
-      "size_bytes": 14430,
+      "size_bytes": 14437,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7908,7 +7908,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage4_files.py",
-      "size_bytes": 6597,
+      "size_bytes": 6604,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7948,7 +7948,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage4_ports.py",
-      "size_bytes": 4229,
+      "size_bytes": 4236,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7968,7 +7968,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage4_routing_data.py",
-      "size_bytes": 6956,
+      "size_bytes": 6963,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15488,7 +15488,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/operator_icons_manifest.js",
-      "size_bytes": 1207,
+      "size_bytes": 1219,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -19235,7 +19235,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage4_mihomo_forms.py",
-      "size_bytes": 10416,
+      "size_bytes": 10423,
       "depends_on": [
         "core",
         "tool.editor"
@@ -19594,7 +19594,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/connections.js",
-      "size_bytes": 45615,
+      "size_bytes": 45634,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20545,7 +20545,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_connections.spec.mjs",
-      "size_bytes": 27784,
+      "size_bytes": 27967,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21028,7 +21028,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 390763,
+      "size_bytes": 390779,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21112,7 +21112,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/mihomo.html",
-      "size_bytes": 65143,
+      "size_bytes": 65256,
       "depends_on": [
         "core",
         "tool.editor"
@@ -22799,7 +22799,7 @@
       "module_id": "engine.xray",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_xray_preflight.py",
-      "size_bytes": 1969,
+      "size_bytes": 1976,
       "depends_on": [
         "core",
         "tool.editor"

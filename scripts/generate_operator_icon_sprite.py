@@ -30,6 +30,7 @@ ICONS = {
     "duplicate": "copy",
     "edit": "file-pencil",
     "export": "file-export",
+    "filter": "filter",
     "format": "sparkles",
     "forward": "arrow-right",
     "github": "brand-github",

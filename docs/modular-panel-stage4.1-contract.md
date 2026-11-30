@@ -11,10 +11,10 @@
 - Stage 0 inventory: `docs/modular-panel-stage0-inventory.json`;
 - machine-readable contract: `docs/modular-panel-stage4.1-contract.json`;
 - пересборка: `python .\scripts\generate_modular_panel_stage4_1_contract.py --root .`;
-- UTF-8 размер: `477409` байт;
+- UTF-8 размер: `477522` байт;
 - строк: `6092`;
 - статических `id`: `1398`, дубликатов: `0`;
-- SHA-256 текущего baseline: `d08aeed4cf6f58e47699f515839613ad4f4f986572539d72de5530cb7a920edb`.
+- SHA-256 текущего baseline: `2a2f242cc36f2a32c46da033fd5c6aa503d50da27dcb4748d2437f6cf373f3ca`.
 
 ## Правила composition
 

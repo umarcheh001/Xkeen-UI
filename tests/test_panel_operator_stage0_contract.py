@@ -87,6 +87,17 @@ def test_stage0_inventory_snapshot_is_reproducible(tmp_path):
     )
 
 
+def test_accordion_inventory_requires_every_aria_controls_target(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from scripts.generate_panel_operator_inventory import TemplateParser, _build_accordions
+
+    parser = TemplateParser()
+    parser.feed('<button aria-expanded="false" aria-controls="summary chips"></button>'
+                '<div id="summary"></div><div id="chips"></div>')
+    assert _build_accordions(parser.elements)[0]["target_present"] is True
+    assert _build_accordions(parser.elements[:-1])[0]["target_present"] is False
+
+
 def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_path):
     payload = _generate(tmp_path)
 
@@ -103,9 +114,12 @@ def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_pat
     # Mihomo import keeps existing managed-subscription actions in a disclosure
     # so its source step stays compact without removing those actions.
     # The Mihomo log summary is now collapsible, matching the Xray log summary.
-    assert len(accordions) == 16
+    # Mobile rules/providers disclosures and the log tools menu add three controls.
+    assert len(accordions) == 19
     assert all(item["target_id"] and item["target_present"] for item in accordions)
     assert all(item["states"] == ["collapsed", "expanded"] for item in accordions)
+    log_tools = next(item for item in accordions if item["control_id"] == "mihomo-log-mobile-tools")
+    assert log_tools["target_id"].split() == ["mihomo-log-summary", "mihomo-log-chips"]
     # the diagnostics window's menu replaced the old DNS guidance disclosure
     more_menu = next(item for item in accordions if item["control_id"] == "xk-resource-more")
     assert more_menu["target_id"] == "xk-resource-more-menu"

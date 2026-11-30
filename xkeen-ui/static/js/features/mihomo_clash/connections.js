@@ -359,7 +359,7 @@ function renderRows() {
     button.classList.toggle('is-active', activeSort);
     button.setAttribute('aria-sort', activeSort ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none');
     const indicator = button.querySelector('span');
-    if (indicator) indicator.textContent = activeSort ? (sortDirection === 'asc' ? '↑' : '↓') : '↕';
+    if (indicator) indicator.innerHTML = iconHtml(activeSort ? (sortDirection === 'asc' ? 'move-up' : 'move-down') : 'sort');
   });
 }
 

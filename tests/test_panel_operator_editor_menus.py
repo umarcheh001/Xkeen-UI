@@ -110,4 +110,4 @@ def test_operator_editors_share_panel_canvas_and_schema_hover_is_readable():
     ):
         assert fragment in monaco
 
-    assert "filename='panel-operator.css', v='" in template
+    assert "frontend_static_url('panel-operator.css')" in template

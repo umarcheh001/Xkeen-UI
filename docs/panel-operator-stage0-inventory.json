@@ -288,7 +288,7 @@
       "control_locator": "#mihomo-log-mobile-tools",
       "toggle_key": null,
       "target_id": "mihomo-log-summary mihomo-log-chips",
-      "target_present": false,
+      "target_present": true,
       "initial_expanded": false,
       "states": [
         "collapsed",

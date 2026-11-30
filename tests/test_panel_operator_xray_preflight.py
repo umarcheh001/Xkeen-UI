@@ -43,4 +43,4 @@ def test_xray_preflight_operator_layer_is_flat_and_state_aware():
 
 def test_xray_preflight_stylesheet_has_cache_key():
     template = TEMPLATE
-    assert "filename='panel-operator.css', v='" in template
+    assert "frontend_static_url('panel-operator.css')" in template

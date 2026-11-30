@@ -375,21 +375,24 @@ test('Mihomo connections mobile cards stay dense and keep filtering, sorting and
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
     for (const width of [320, 360, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
-      const layout = await page.locator('#mihomo-clash-connections-rows tr').first().evaluate(row => {
-        const box = row.getBoundingClientRect();
-        const host = row.querySelector('[data-label="Назначение"]').getBoundingClientRect();
-        const age = row.querySelector('[data-label="Возраст"]').getBoundingClientRect();
-        const route = row.querySelector('[data-label="Маршрут"]').getBoundingClientRect();
-        const close = row.querySelector('[data-label="Действие"]').getBoundingClientRect();
-        return { display: getComputedStyle(row).display, height: box.height, top: box.top, tabsTop: document.querySelector('.xk-mihomo-connections-view-tabs').getBoundingClientRect().top, headerBottom: document.querySelector('.panel-header').getBoundingClientRect().bottom, hostRight: host.right, ageLeft: age.left, routeRight: route.right, closeLeft: close.left, overflow: document.documentElement.scrollWidth > innerWidth };
-      });
-      expect(layout.display).toBe('grid');
-      expect(layout.overflow).toBe(false);
-      expect(layout.height).toBeLessThanOrEqual(110);
-      expect(layout.top).toBeLessThan(240);
-      expect(layout.tabsTop).toBeGreaterThanOrEqual(layout.headerBottom);
-      expect(layout.routeRight).toBeLessThanOrEqual(layout.closeLeft);
-      expect(layout.hostRight - 75).toBeLessThanOrEqual(layout.ageLeft);
+      // Resizing can replace a row between resolving the locator and measuring it.
+      await expect(async () => {
+        const layout = await page.locator('#mihomo-clash-connections-rows tr').first().evaluate(row => {
+          const box = row.getBoundingClientRect();
+          const host = row.querySelector('[data-label="Назначение"]').getBoundingClientRect();
+          const age = row.querySelector('[data-label="Возраст"]').getBoundingClientRect();
+          const route = row.querySelector('[data-label="Маршрут"]').getBoundingClientRect();
+          const close = row.querySelector('[data-label="Действие"]').getBoundingClientRect();
+          return { display: getComputedStyle(row).display, height: box.height, top: box.top, tabsTop: document.querySelector('.xk-mihomo-connections-view-tabs').getBoundingClientRect().top, headerBottom: document.querySelector('.panel-header').getBoundingClientRect().bottom, hostRight: host.right, ageLeft: age.left, routeRight: route.right, closeLeft: close.left, overflow: document.documentElement.scrollWidth > innerWidth };
+        });
+        expect(layout.display).toBe('grid');
+        expect(layout.overflow).toBe(false);
+        expect(layout.height).toBeLessThanOrEqual(110);
+        expect(layout.top).toBeLessThan(240);
+        expect(layout.tabsTop).toBeGreaterThanOrEqual(layout.headerBottom);
+        expect(layout.routeRight).toBeLessThanOrEqual(layout.closeLeft);
+        expect(layout.hostRight - 75).toBeLessThanOrEqual(layout.ageLeft);
+      }).toPass({ timeout: 5000 });
       await expect(page.locator('#mihomo-clash-connections-sort')).toBeVisible();
     }
     await page.screenshot({ path: `.tmp/mihomo-connections-mobile-${theme}.png` });

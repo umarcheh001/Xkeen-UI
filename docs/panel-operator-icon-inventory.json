@@ -3,10 +3,8 @@
   "generated_from": "scripts/generate_operator_icon_inventory.py",
   "sprite": "xkeen-ui/static/icons/operator.svg",
   "license": "xkeen-ui/static/icons/tabler-icons.LICENSE",
-  "item_count": 83,
-  "unknown_direct_semantic_names": [
-    "filter"
-  ],
+  "item_count": 84,
+  "unknown_direct_semantic_names": [],
   "unused_semantic_names": [],
   "items": [
     {
@@ -1775,6 +1773,22 @@
       ]
     },
     {
+      "semantic_name": "filter",
+      "tabler_asset": "filter",
+      "usage": [
+        {
+          "location": "xkeen-ui/static/js/features/xray_logs.js:L3209",
+          "control_type": "runtime-action",
+          "accessible_label": "Фильтры"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L1465",
+          "control_type": "text+icon",
+          "accessible_label": "Фильтры и сводка"
+        }
+      ]
+    },
+    {
       "semantic_name": "folder-add",
       "tabler_asset": "folder-plus",
       "usage": [
@@ -2606,6 +2620,11 @@
           "accessible_label": "Вниз"
         },
         {
+          "location": "xkeen-ui/static/js/features/mihomo_clash/connections.js:L362",
+          "control_type": "runtime-action",
+          "accessible_label": "Вниз"
+        },
+        {
           "location": "xkeen-ui/static/js/ui/diff_modal.js:L171",
           "control_type": "runtime-action",
           "accessible_label": "Вниз"
@@ -2614,6 +2633,11 @@
           "location": "xkeen-ui/static/js/ui/editor_toolbar.js:L33",
           "control_type": "runtime-action",
           "accessible_label": "Вниз"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L1341",
+          "control_type": "icon-only",
+          "accessible_label": "Изменить направление сортировки"
         },
         {
           "location": "xkeen-ui/templates/panel.html:L2478",
@@ -2643,6 +2667,11 @@
         },
         {
           "location": "xkeen-ui/static/js/features/file_manager/context_menu.js:L143",
+          "control_type": "runtime-action",
+          "accessible_label": "Вверх"
+        },
+        {
+          "location": "xkeen-ui/static/js/features/mihomo_clash/connections.js:L362",
           "control_type": "runtime-action",
           "accessible_label": "Вверх"
         },
@@ -3733,9 +3762,39 @@
       "tabler_asset": "arrows-sort",
       "usage": [
         {
+          "location": "xkeen-ui/static/js/features/mihomo_clash/connections.js:L362",
+          "control_type": "runtime-action",
+          "accessible_label": "sort"
+        },
+        {
           "location": "xkeen-ui/templates/panel.html:L1079",
           "control_type": "icon-only",
           "accessible_label": "Порядок: старые сверху"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L1350",
+          "control_type": "text+icon",
+          "accessible_label": "Источник"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L1351",
+          "control_type": "text+icon",
+          "accessible_label": "Назначение"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L1352",
+          "control_type": "text+icon",
+          "accessible_label": "Маршрут"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L1353",
+          "control_type": "text+icon",
+          "accessible_label": "Трафик"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L1354",
+          "control_type": "text+icon",
+          "accessible_label": "Возраст"
         },
         {
           "location": "xkeen-ui/templates/panel.html:L1461",

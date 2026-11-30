@@ -30,6 +30,7 @@ const OPERATOR_ICON_NAMES = Object.freeze([
   "engine-xray",
   "export",
   "file-add",
+  "filter",
   "folder-add",
   "format",
   "forward",
