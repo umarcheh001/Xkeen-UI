@@ -466,4 +466,78 @@ test.describe('mobile rules', () => {
     await expect(page.locator('#mihomo-clash-rules-filter')).toHaveValue('DomainSuffix example.test');
     await expect(page.locator('#mihomo-clash-rules-rows tr')).toHaveCount(1);
   });
+
+  test('rule preview eyes open matching providers in a compact searchable mobile window', async ({ page }) => {
+    await mockPr9(page);
+    const providerNames = ['fixture-rules', 'fixture-ipcidr'];
+    await page.route('**/api/mihomo/clash/providers', route => route.fulfill({ json: {
+      ...providersPayload(), total_providers: 3,
+      providers: [...providersPayload().providers, { ...providersPayload().providers[1], name: providerNames[1] }],
+    } }));
+    await page.route('**/api/mihomo/clash/rules', route => route.fulfill({ json: {
+      ok: true, total_rules: 3, rules: [
+        { index: 0, type: 'RuleSet', payload: 'fixture-rules', target: 'DIRECT' },
+        { index: 1, type: 'OR', payload: '((RuleSet,fixture-rules) || (RuleSet,fixture-ipcidr))', target: 'AUTO' },
+        { index: 2, type: 'Domain', payload: 'fixture-rules', target: 'DIRECT' },
+      ],
+    } }));
+    await page.route('**/api/mihomo/clash/providers/rule/*/content?**', route => {
+      const payload = providerContentPayload(route.request().url());
+      payload.provider.name = decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-2));
+      return route.fulfill({ json: payload });
+    });
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await page.locator('#mihomo-clash-tab-rules').tap();
+    const rows = page.locator('#mihomo-clash-rules-rows tr');
+    const preview = rows.first().locator('[data-mihomo-rule-provider]');
+    await expect(preview).toBeVisible();
+    await expect(rows.nth(1).locator('[data-mihomo-rule-provider]')).toHaveCount(2);
+    await expect(rows.nth(2).locator('[data-mihomo-rule-provider]')).toHaveCount(0);
+    const inspector = page.locator('#mihomo-clash-provider-inspector');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      for (const size of [{ width: 320, height: 580 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
+        await page.setViewportSize(size);
+        await preview.tap();
+        await expect(inspector).toBeVisible();
+        await expect(page.locator('#mihomo-clash-provider-rules li')).toHaveCount(200);
+        const layout = await inspector.evaluate(el => {
+          const box = el.getBoundingClientRect(), close = el.querySelector('[data-mihomo-provider-inspector-close]').getBoundingClientRect(), icon = el.querySelector('[data-mihomo-provider-inspector-close] svg').getBoundingClientRect();
+          const list = el.querySelector('.xk-mihomo-provider-rules');
+          return { ...box.toJSON(), headerBottom: document.querySelector('.panel-header-shell').getBoundingClientRect().bottom,
+            navTop: document.querySelector('.xk-mihomo-workspace-tabs').getBoundingClientRect().top,
+            columns: getComputedStyle(list).gridTemplateColumns.split(' ').length, scrollable: list.scrollHeight > list.clientHeight,
+            overflow: el.scrollWidth > el.clientWidth, close: close.toJSON(), border: getComputedStyle(el.querySelector('[data-mihomo-provider-inspector-close]')).borderTopWidth,
+            dx: (close.left + close.right - icon.left - icon.right) / 2, dy: (close.top + close.bottom - icon.top - icon.bottom) / 2 };
+        });
+        expect(layout.top).toBeCloseTo(Math.max(12, Math.round(layout.headerBottom + 8)), 0);
+        expect(layout.bottom).toBeLessThanOrEqual(layout.navTop);
+        expect(layout.columns).toBe(1);
+        expect(layout.scrollable).toBe(true);
+        expect(layout.overflow).toBe(false);
+        expect(layout.close.width).toBe(32);
+        expect(layout.close.height).toBe(32);
+        expect(layout.border).toBe('1px');
+        expect(Math.abs(layout.dx)).toBeLessThan(1);
+        expect(Math.abs(layout.dy)).toBeLessThan(1);
+        if (size.width === 393) await page.screenshot({ path: `.tmp/mobile-rule-preview-${theme}.png` });
+        await inspector.locator('[data-mihomo-provider-inspector-close]').tap();
+        await expect(inspector).toBeHidden();
+        await expect(preview).toBeFocused();
+      }
+    }
+    await page.setViewportSize({ width: 393, height: 700 });
+    await rows.nth(1).getByRole('button', { name: 'Просмотреть содержимое rule-provider fixture-ipcidr', exact: true }).tap();
+    await expect(page.locator('#mihomo-clash-provider-inspector-title')).toHaveText('fixture-ipcidr');
+    await page.locator('#mihomo-clash-provider-next').tap();
+    await expect(page.locator('#mihomo-clash-provider-rules li').first()).toContainText('page-rule-201.test');
+    await page.locator('#mihomo-clash-provider-filter').fill('filtered');
+    await expect(page.locator('#mihomo-clash-provider-rules li')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(inspector).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await expect(preview).toBeHidden();
+    await expect(page.locator('[data-provider-key="rule:fixture-rules"] [data-mihomo-provider-inspect]')).toBeVisible();
+  });
 });

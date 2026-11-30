@@ -34,6 +34,7 @@ let inspectorOffset = 0;
 let inspectorRequest = null;
 let inspectorSearchTimer = 0;
 let inspectorLoading = false;
+let inspectorTrigger = null;
 
 function byId(id) { return document.getElementById(id); }
 function escapeHtml(value) {
@@ -98,6 +99,16 @@ function filteredRules() {
   return source.filter((rule) => !needle || ruleSearchText(rule).includes(needle)).slice(0, MAX_RULE_ROWS);
 }
 
+function ruleProviderLinks(rule) {
+  const payload = String(rule.payload || '');
+  const names = /^rule-?set$/i.test(rule.type)
+    ? [payload]
+    : [...payload.matchAll(/(?:^|[(,])\s*rule-?set\s*,\s*([^,()]+)/gi)].map(match => match[1].trim());
+  const providers = (providersPayload?.providers || []).filter(provider => provider.kind === 'rule' && names.includes(provider.name));
+  if (!providers.length) return '';
+  return `<span class="xk-mihomo-rule-provider-links">${providers.map(provider => `<button type="button" class="btn-secondary" data-mihomo-rule-provider="${escapeHtml(provider.name)}" aria-label="Просмотреть содержимое rule-provider ${escapeHtml(provider.name)}">${iconHtml('preview')}${providers.length > 1 ? `<span>${escapeHtml(provider.name)}</span>` : ''}</button>`).join('')}</span>`;
+}
+
 function renderRules() {
   const rows = byId('mihomo-clash-rules-rows');
   const empty = byId('mihomo-clash-rules-empty');
@@ -108,7 +119,7 @@ function renderRules() {
     <td data-label="#"><strong>${Number(rule.index) + 1}</strong></td>
     <td data-label="Тип"><strong>${escapeHtml(rule.type || '—')}</strong></td>
     <td data-label="Условие"><span class="xk-mihomo-rule-type">${escapeHtml(rule.type || '—')} · </span><strong>${escapeHtml(rule.payload || (String(rule.type).toLowerCase() === 'match' ? 'Все остальные' : '—'))}</strong>${rule.size != null ? ` <span class="xk-mihomo-rule-size">(${escapeHtml(rule.size)})</span>` : ''}${rule.disabled === true ? '<small>Временно отключено</small>' : ''}${ruleCounterMarkup(rule)}</td>
-    <td data-label="Маршрут"><strong class="xk-mihomo-rule-target" data-target="${escapeHtml(rule.target || '')}">${iconHtml('forward')}<span>${escapeHtml(rule.target || '—')}</span></strong></td>
+    <td data-label="Маршрут"><strong class="xk-mihomo-rule-target" data-target="${escapeHtml(rule.target || '')}">${iconHtml('forward')}<span>${escapeHtml(rule.target || '—')}</span></strong>${ruleProviderLinks(rule)}</td>
   </tr>`).join('');
   empty.hidden = visible.length > 0;
   empty.textContent = rulesPayload && !visible.length ? 'Правила по текущему фильтру не найдены.' : 'Правила загружаются.';
@@ -315,15 +326,22 @@ async function loadProviderInspector({ reset = false } = {}) {
   }
 }
 
-function openProviderInspector(provider) {
+function positionProviderInspector() {
+  const bottom = document.querySelector('.panel-header-shell')?.getBoundingClientRect().bottom || 0;
+  root?.style.setProperty('--xk-provider-inspector-top', `${Math.max(12, Math.round(bottom + 8))}px`);
+}
+
+function openProviderInspector(provider, trigger) {
   if (!provider || provider.kind !== 'rule') return;
+  inspectorTrigger = trigger;
   inspectedProvider = provider.name;
   inspectorPayload = null; inspectorOffset = 0; inspectorQuery = ''; inspectorLoading = false;
   const input = byId('mihomo-clash-provider-filter');
   if (input) input.value = '';
   renderProviderInspector();
   if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
-    root.querySelector('[data-mihomo-provider-inspector-close]')?.focus();
+    positionProviderInspector();
+    root.querySelector('[data-mihomo-provider-inspector-close]')?.focus({ preventScroll: true });
   }
   void loadProviderInspector({ reset: true });
 }
@@ -335,7 +353,8 @@ function closeProviderInspector() {
   if (inspectorRequest) { try { inspectorRequest.abort(); } catch (error) {} }
   inspectorRequest = null; inspectedProvider = ''; inspectorPayload = null; inspectorOffset = 0; inspectorLoading = false;
   renderProviderInspector();
-  if (focused && active) card?.focus();
+  if (focused && active) (inspectorTrigger?.isConnected ? inspectorTrigger : card)?.focus({ preventScroll: true });
+  inspectorTrigger = null;
 }
 
 function abortRequests() {
@@ -473,6 +492,7 @@ function bind() {
     byId('mihomo-clash-rules-filter')?.focus();
   });
   window.matchMedia(MOBILE_LAYOUT_QUERY).addEventListener('change', () => { syncSearch(); renderProviders(); });
+  window.addEventListener('resize', () => { if (inspectedProvider) positionProviderInspector(); });
   byId('mihomo-clash-provider-kind')?.addEventListener('change', (event) => { providerKind = event.target.value || 'all'; renderProviders(); });
   byId('mihomo-clash-providers-update-http')?.addEventListener('click', () => { void updateHttpProviders(); });
   byId('mihomo-clash-rules-refresh')?.addEventListener('click', () => { if (active) void loadRuntime(generation); });
@@ -487,13 +507,15 @@ function bind() {
     const view = event.target.closest?.('[data-mihomo-rules-view]');
     if (view) { selectMobileView(view.dataset.mihomoRulesView); return; }
     if (event.target.closest?.('[data-mihomo-provider-inspector-close]')) { closeProviderInspector(); return; }
+    const preview = event.target.closest?.('[data-mihomo-rule-provider]');
+    if (preview) { openProviderInspector(providerByKey(`rule:${preview.dataset.mihomoRuleProvider}`), preview); return; }
     const card = event.target.closest?.('[data-provider-key]');
     if (!card) return;
     const provider = providerByKey(card.dataset.providerKey);
-    if (event.target.closest?.('[data-mihomo-provider-inspect]')) { openProviderInspector(provider); return; }
+    if (event.target.closest?.('[data-mihomo-provider-inspect]')) { openProviderInspector(provider, card); return; }
     if (event.target.closest?.('[data-mihomo-provider-update]')) void providerAction(provider, 'update');
     if (event.target.closest?.('[data-mihomo-provider-healthcheck]')) void providerAction(provider, 'healthcheck');
-    if (provider?.kind === 'rule' && !event.target.closest?.('button, select, input, a')) openProviderInspector(provider);
+    if (provider?.kind === 'rule' && !event.target.closest?.('button, select, input, a')) openProviderInspector(provider, card);
   });
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && inspectedProvider) { closeProviderInspector(); return; }
@@ -503,7 +525,7 @@ function bind() {
     const provider = providerByKey(card.dataset.providerKey);
     if (!provider) return;
     event.preventDefault();
-    openProviderInspector(provider);
+    openProviderInspector(provider, card);
   });
 }
 
