@@ -104,6 +104,7 @@ test('phone selector keeps metadata and ping inside large tiles when the list is
       await page.setViewportSize({ width: 393, height });
       await sheet.locator('.xk-mihomo-picker-options').evaluate(el => { el.scrollTop = el.scrollHeight; });
       const layout = await sheet.evaluate(el => ({
+        top: el.getBoundingClientRect().top,
         bottom: el.getBoundingClientRect().bottom,
         scrollable: el.querySelector('.xk-mihomo-picker-options').scrollHeight > el.querySelector('.xk-mihomo-picker-options').clientHeight,
         tiles: [...el.querySelectorAll('.xk-mihomo-picker-option')].map(tile => {
@@ -111,7 +112,10 @@ test('phone selector keeps metadata and ping inside large tiles when the list is
           return { height: box.height, top: box.top, bottom: box.bottom, metaTop: meta.top, metaBottom: meta.bottom, pingBottom: ping.bottom, metaRight: meta.right, pingLeft: ping.left };
         }),
       }));
-      expect(layout.bottom).toBeLessThanOrEqual(height);
+      expect(layout.top).toBeGreaterThanOrEqual(8);
+      expect(layout.top).toBeLessThanOrEqual(16);
+      expect(layout.bottom).toBeGreaterThanOrEqual(height - 16);
+      expect(layout.bottom).toBeLessThanOrEqual(height - 8);
       expect(layout.scrollable).toBe(true);
       for (const tile of layout.tiles) {
         expect(tile.height).toBeGreaterThanOrEqual(80);
@@ -123,6 +127,41 @@ test('phone selector keeps metadata and ping inside large tiles when the list is
     }
     await page.screenshot({ path: `.tmp/mihomo-phone-selector-${theme}.png` });
   }
+});
+
+test('short Smart selector opens near the top with centered outlined header buttons', async ({ page }) => {
+  await openPhone(page, phoneGroups());
+  await page.locator('[data-group-name="Smart"] .xk-mihomo-group-head').click();
+  const sheet = page.locator('.xk-mihomo-picker-popover:modal');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const viewport of [{ width: 320, height: 580 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(viewport);
+      const layout = await sheet.evaluate(el => ({
+        ...el.getBoundingClientRect().toJSON(),
+        buttons: [...el.querySelectorAll('.xk-mihomo-picker-heading > button')].map(button => {
+          const box = button.getBoundingClientRect(), icon = button.querySelector('svg').getBoundingClientRect();
+          return { width: box.width, height: box.height, border: getComputedStyle(button).borderTopWidth,
+            dx: (box.left + box.right - icon.left - icon.right) / 2, dy: (box.top + box.bottom - icon.top - icon.bottom) / 2 };
+        }),
+      }));
+      expect(layout.top).toBeGreaterThanOrEqual(8);
+      expect(layout.top).toBeLessThanOrEqual(16);
+      expect(layout.bottom).toBeLessThanOrEqual(viewport.height - 8);
+      expect(layout.height).toBeLessThan(400);
+      for (const button of layout.buttons) {
+        expect(button.border).toBe('1px');
+        expect(button.width).toBe(32);
+        expect(button.height).toBe(32);
+        expect(Math.abs(button.dx)).toBeLessThan(1);
+        expect(Math.abs(button.dy)).toBeLessThan(1);
+      }
+    }
+    await page.setViewportSize({ width: 393, height: 700 });
+    await page.screenshot({ path: `.tmp/mihomo-smart-selector-${theme}.png` });
+  }
+  await sheet.locator('[data-mihomo-picker-close]').tap();
+  await expect(sheet).toHaveCount(0);
 });
 
 test('compact header frame contains its controls when the viewport or workspace height is constrained', async ({ page }) => {

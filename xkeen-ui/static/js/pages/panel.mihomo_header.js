@@ -29,6 +29,17 @@ export function initPanelOperatorHeader() {
     return el;
   };
   const menus = [];
+  function positionMobileMenu() {
+    const top = Math.max(12, Math.round(header.getBoundingClientRect().bottom + 8));
+    document.body.style.setProperty('--xk-mobile-menu-top', `${top}px`);
+  }
+  document.addEventListener('toggle', (event) => {
+    if (event.target.open && event.target.matches('details.xk-mihomo-menu, details.xk-xlog-menu')) {
+      positionMobileMenu();
+      const content = event.target.querySelector('.xk-mihomo-menu-panel, .xk-xlog-menu-panel');
+      if (content) content.scrollTop = 0;
+    }
+  }, true);
   document.addEventListener('click', (event) => {
     const close = event.target.closest('[data-xk-menu-close]');
     const details = close?.closest('details');
@@ -77,6 +88,8 @@ export function initPanelOperatorHeader() {
       content.hidden = !opening;
       trigger.setAttribute('aria-expanded', String(opening));
       if (opening) {
+        content.scrollTop = 0;
+        positionMobileMenu();
         content.style.translate = '';
         const rect = content.getBoundingClientRect();
         const shift = Math.max(12 - rect.left, Math.min(0, document.documentElement.clientWidth - 12 - rect.right));
@@ -97,7 +110,7 @@ export function initPanelOperatorHeader() {
       closeMenus(true);
     }
   });
-  window.addEventListener('resize', () => closeMenus());
+  window.addEventListener('resize', () => { closeMenus(); positionMobileMenu(); });
 
   const sections = disclosure('Разделы', 'xk-mihomo-sections-menu', 'xk-operator-shell-only xk-mihomo-shell-only');
   const panel = disclosure('Панель', 'xk-mihomo-panel-menu', 'xk-operator-shell-only xk-mihomo-shell-only');

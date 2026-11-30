@@ -19,20 +19,30 @@ async function checkMenu(page, menu) {
   await expect(menu).toBeVisible();
   const layout = await menu.evaluate(el => ({
     box: el.getBoundingClientRect().toJSON(),
-    nav: document.querySelector('.xk-mihomo-workspace-tabs').getBoundingClientRect().toJSON(),
+    scrollTop: el.scrollTop,
+    nav: document.querySelector('.xk-mihomo-workspace-tabs').getBoundingClientRect().height
+      ? document.querySelector('.xk-mihomo-workspace-tabs').getBoundingClientRect().toJSON() : { top: innerHeight },
+    header: document.querySelector('.panel-header-shell').getBoundingClientRect().toJSON(),
     overflow: el.scrollWidth > el.clientWidth + 1,
     heading: ['color', 'fontSize', 'fontWeight'].map(key => getComputedStyle(el.querySelector('.xk-header-popover-heading strong'))[key]),
+    buttons: [...el.querySelectorAll('button, a[href], #last-load')].filter(button => button.getClientRects().length && !button.matches('[data-xk-menu-close]')).map(button => ({ name: button.textContent.trim(), border: getComputedStyle(button).borderTopWidth, radius: getComputedStyle(button).borderRadius })),
   }));
   const viewport = page.viewportSize();
   expect(layout.box.left).toBeGreaterThanOrEqual(8);
   expect(layout.box.right).toBeLessThanOrEqual(viewport.width - 8);
   expect(layout.box.top).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(layout.box.top - Math.max(12, Math.round(layout.header.bottom + 8)))).toBeLessThanOrEqual(1);
   expect(layout.box.bottom).toBeLessThanOrEqual(layout.nav.top);
   expect(layout.overflow).toBe(false);
+  expect(layout.scrollTop).toBe(0);
+  for (const button of layout.buttons) {
+    expect(button.border, button.name).toBe('1px');
+    expect(button.radius, button.name).toBe('8px');
+  }
   await menu.evaluate(el => { el.scrollTop = el.scrollHeight; });
   const close = menu.locator('[data-xk-menu-close]');
   const box = await close.boundingBox();
-  expect(box.y).toBeGreaterThanOrEqual(layout.box.top);
+  expect(box.y).toBeGreaterThanOrEqual(layout.box.top + 6);
   expect(box.y + box.height).toBeLessThanOrEqual(layout.box.bottom);
   await close.tap();
   await expect(menu).toBeHidden();
@@ -89,6 +99,21 @@ test('phone menus share a bounded sheet with a reachable close button in both or
       expect(new Set(headings.map(style => JSON.stringify(style))).size).toBe(1);
       await page.locator('#mihomo-clash-tab-control').tap();
     }
+    await page.locator('#mihomo-clash-tab-connections').tap();
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      const centered = await page.locator('#mihomo-clash-connections-summary-toggle').evaluate(button => {
+        const box = button.getBoundingClientRect(), icon = button.querySelector('.xk-action-icon').getBoundingClientRect();
+        return { x: Math.abs(box.x + box.width / 2 - icon.x - icon.width / 2), y: Math.abs(box.y + box.height / 2 - icon.y - icon.height / 2) };
+      });
+      expect(centered.x).toBeLessThanOrEqual(1);
+      expect(centered.y).toBeLessThanOrEqual(1);
+      await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').tap();
+      const status = page.locator('#xk-mihomo-parameters-menu .xk-mihomo-status-strip');
+      await expect(status).toBeVisible();
+      expect((await status.boundingBox()).height).toBeLessThanOrEqual(85);
+      await checkMenu(page, page.locator('#xk-mihomo-parameters-menu'));
+    }
     await openMihomoConfig(page);
     await page.locator('.xk-mihomo-menu > summary').tap();
     await checkMenu(page, page.locator('.xk-mihomo-menu-panel'));
@@ -113,6 +138,18 @@ test('phone editor dialogs keep their title, close button and actions outside th
   await checkDialog(page, '#mihomo-dns-modal');
   await page.locator('#xk-resource-monitor').tap();
   await checkDialog(page, '#xk-resource-dashboard-modal');
+});
+
+test('phone Xray section and panel menus open below the header with bordered actions', async ({ page }) => {
+  await openPanel(page);
+  await selectPanelView(page, 'routing');
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    for (const name of ['sections', 'panel']) {
+      await page.locator(`[aria-controls="xk-mihomo-${name}-menu"]`).tap();
+      await checkMenu(page, page.locator(`#xk-mihomo-${name}-menu`));
+    }
+  }
 });
 
 test('phone settings and core windows ignore saved desktop geometry without overwriting it', async ({ page }) => {

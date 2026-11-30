@@ -562,6 +562,86 @@ test("mobile layout stays within viewport and hidden reactivation shows rows", a
 test.describe('phone logs', () => {
   test.use({ userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true, deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
 
+  test('summary uses full-width tiles, route filters align and selection has a square close button', async ({ page }) => {
+    await open(page);
+    const items = [dto(1), dto(2, 'DIRECT'), dto(3, 'REJECT')];
+    await emit(page, items);
+    await page.locator('#mihomo-clash-logs .xk-xlog-menu > summary').click();
+    await page.locator('#mihomo-log-mobile-tools').click();
+    await page.locator('[data-mlog-summary-toggle]').click();
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      for (const viewport of [{ width: 320, height: 700 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
+        await page.setViewportSize(viewport);
+        const tiles = await page.locator('#mihomo-log-summary .xk-xlog-tile').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+        expect(tiles).toHaveLength(4);
+        for (const [index, tile] of tiles.entries()) {
+          expect(tile.left).toBe(tiles[0].left);
+          expect(tile.width).toBe(tiles[0].width);
+          if (index) expect(tile.top).toBeGreaterThan(tiles[index - 1].bottom);
+        }
+        const chips = await page.locator('#mihomo-log-chips [data-filter="kind"]').evaluateAll(els => els.map(el => ({ ...el.getBoundingClientRect().toJSON(), overflow: el.scrollWidth > el.clientWidth })));
+        for (const [index, chip] of chips.entries()) {
+          expect(chip.height).toBeGreaterThanOrEqual(36);
+          expect(chip.overflow).toBe(false);
+          expect(chip.width).toBeCloseTo(chips[0].width, 0);
+          expect(chip.left).toBeCloseTo(chips[index % 2].left, 0);
+          if (index % 2) expect(chip.top).toBe(chips[index - 1].top);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      }
+      await page.setViewportSize({ width: 393, height: 700 });
+      await page.locator('#mihomo-log-summary').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `.tmp/mobile-logs-summary-${theme}.png` });
+      await page.locator('#mihomo-log-chips').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `.tmp/mobile-logs-routes-${theme}.png` });
+    }
+    await page.locator('#mihomo-log-chips [data-filter="kind"][data-value="direct"]').click();
+    await expect(page.locator('#mihomo-clash-logs-list .tr')).toHaveCount(2);
+    await page.locator('#mihomo-log-chips [data-filter="reset"]').click();
+    await expect(page.locator('#mihomo-clash-logs-list .tr')).toHaveCount(3);
+    await page.locator('#mihomo-clash-logs .xk-xlog-menu > summary').click();
+    await page.locator('#mihomo-log-mobile-tools').click();
+    await page.locator('#mihomo-clash-logs-list .tr').first().locator('.check').click();
+    const selection = page.locator('#mihomo-log-selection');
+    await expect(selection.locator('[data-count]')).toHaveText('1');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      for (const width of [320, 393, 900]) {
+        await page.setViewportSize({ width, height: width > 720 ? 360 : 700 });
+        await selection.scrollIntoViewIfNeeded();
+        const layout = await selection.evaluate(el => {
+          const box = el.getBoundingClientRect(), close = el.querySelector('[data-selection="clear-selection"]').getBoundingClientRect(), icon = el.querySelector('[data-selection="clear-selection"] svg').getBoundingClientRect();
+          return { ...box.toJSON(), close: close.toJSON(), border: getComputedStyle(el.querySelector('[data-selection="clear-selection"]')).borderTopWidth,
+            dx: (close.left + close.right - icon.left - icon.right) / 2, dy: (close.top + close.bottom - icon.top - icon.bottom) / 2,
+            copies: [...el.querySelectorAll('[data-selection^="copy-"]')].map(button => button.getBoundingClientRect().toJSON()) };
+        });
+        expect(layout.left).toBeGreaterThanOrEqual(8);
+        expect(layout.right).toBeLessThanOrEqual(width - 8);
+        expect(layout.close.width).toBe(32);
+        expect(layout.close.height).toBe(32);
+        expect(layout.close.top - layout.top).toBeGreaterThanOrEqual(8);
+        expect(layout.close.top - layout.top).toBeLessThan(14);
+        expect(layout.right - layout.close.right).toBeLessThan(14);
+        expect(layout.border).toBe('1px');
+        expect(Math.abs(layout.dx)).toBeLessThan(1);
+        expect(Math.abs(layout.dy)).toBeLessThan(1);
+        for (const copy of layout.copies) {
+          expect(copy.top).toBeGreaterThan(layout.close.bottom);
+          expect(copy.left).toBeGreaterThan(layout.left);
+          expect(copy.right).toBeLessThan(layout.right);
+        }
+      }
+      await page.setViewportSize({ width: 393, height: 700 });
+      await selection.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `.tmp/mobile-log-selection-${theme}.png` });
+    }
+    await selection.locator('[data-selection="copy-selected"]').tap();
+    await expect.poll(() => page.evaluate(() => window.__clipboard)).toBe(items.at(-1).message);
+    await selection.locator('[data-selection="clear-selection"]').tap();
+    await expect(selection).toBeHidden();
+  });
+
   test('cards and controls stay compact in both themes and search and level filters work', async ({ page }) => {
     await page.route('**/api/system/resources', r => r.fulfill({ json: { ok: true, cpu: { percent: 12 }, memory: { percent: 46.8 } } }));
     await open(page);

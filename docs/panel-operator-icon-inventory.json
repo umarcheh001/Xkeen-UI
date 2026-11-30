@@ -527,7 +527,7 @@
           "accessible_label": "Раскрыть"
         },
         {
-          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L209",
+          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L222",
           "control_type": "runtime-action",
           "accessible_label": "Раскрыть"
         },
@@ -774,7 +774,7 @@
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L67",
+          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L78",
           "control_type": "runtime-action",
           "accessible_label": "Закрыть"
         },
@@ -2310,7 +2310,7 @@
           "accessible_label": "Список"
         },
         {
-          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L104",
+          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L117",
           "control_type": "runtime-action",
           "accessible_label": "Список"
         },
@@ -2510,7 +2510,7 @@
           "accessible_label": "Дополнительные действия"
         },
         {
-          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L170",
+          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L183",
           "control_type": "runtime-action",
           "accessible_label": "Дополнительные действия"
         },
@@ -3676,7 +3676,7 @@
           "accessible_label": "Настройки"
         },
         {
-          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L106",
+          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L119",
           "control_type": "runtime-action",
           "accessible_label": "Настройки"
         },
@@ -3769,7 +3769,7 @@
           "accessible_label": "statistics"
         },
         {
-          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L182",
+          "location": "xkeen-ui/static/js/pages/panel.mihomo_header.js:L195",
           "control_type": "runtime-action",
           "accessible_label": "statistics"
         }
