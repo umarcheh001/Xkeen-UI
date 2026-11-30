@@ -1,10 +1,61 @@
 from __future__ import annotations
 
 import sys
+from types import SimpleNamespace
 
+import pytest
+
+from core.memory import MIB, cache_budget_bytes
 from services.cache_size import cache_value_size
 from services.geodat import cache as geodat
 from services import mihomo_rule_provider_inspector as inspector
+
+
+@pytest.mark.parametrize("ram_mib, budget_mib", [(128, 5.125), (256, 5.125), (512, 10.25), (1024, 41), (0, 10.25)])
+def test_combined_cache_budget_fits_small_routers(ram_mib, budget_mib):
+    budgets = [cache_budget_bytes(size * MIB, total_bytes=ram_mib * MIB) for size in (16, 8, 8, 8, 1)]
+    assert sum(budgets) == budget_mib * MIB
+
+
+def test_provider_pruning_keeps_recently_used_rules_and_releases_trace_results(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(inspector, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    inspector.clear_rule_provider_inspector_cache()
+    rules = inspector._CachedRules(("example.org",), 1, False, 11, None)
+    try:
+        inspector._cache_put(("rules",), rules)
+        inspector._trace_match_cache_put(("trace",), ("match", "reason"))
+        now[0] = 100
+        assert inspector._cache_get(("rules",)) is rules
+        now[0] = 121
+        assert inspector.prune_rule_provider_inspector_cache() == 1
+        assert inspector._trace_match_cache_bytes == 0
+        assert inspector._cache_bytes > 0
+        now[0] = 221
+        assert inspector.prune_rule_provider_inspector_cache() == 1
+        assert inspector._cache_bytes == 0
+    finally:
+        inspector.clear_rule_provider_inspector_cache()
+
+
+def test_geodat_prunes_expired_and_idle_data_without_another_request(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(geodat, "time", SimpleNamespace(time=lambda: now[0]))
+    geodat.clear_geodat_cache()
+    try:
+        geodat._geodat_cache_set(("expired",), {"ok": True}, 1)
+        geodat._geodat_cache_set(("idle",), {"ok": True}, 600)
+        geodat._geodat_cache_set(("hot",), {"ok": True}, 600)
+        now[0] = 200
+        assert geodat._geodat_cache_get(("hot",), 600) == {"ok": True}
+        now[0] = 221
+        assert geodat.prune_geodat_cache() == 2
+        assert list(geodat._GEODAT_CACHE) == [("hot",)]
+        now[0] = 321
+        assert geodat.prune_geodat_cache() == 1
+        assert geodat._GEODAT_CACHE_BYTES == 0
+    finally:
+        geodat.clear_geodat_cache()
 
 
 def test_size_estimator_counts_nested_data_and_rejects_unknown_objects():

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import builtins
+import time
 from pathlib import Path
 
 import pytest
@@ -126,7 +128,9 @@ def test_ambiguous_yaml_returns_safe_parse_diagnostic(tmp_path: Path):
 def test_discovery_reuses_yaml_parse_but_observes_content_changes(tmp_path, monkeypatch):
     root = tmp_path / "mihomo"
     config = write_config(root, "external-controller: 127.0.0.1:9090\nsecret: first\n")
-    target_module._parse_discovery_config.cache_clear()
+    target_module._read_discovery_config.cache_clear()
+    future = time.time() + 10
+    monkeypatch.setattr(target_module.time, "time", lambda: future)
     parse = target_module.parse_mihomo_clash_config
     calls = []
 
@@ -137,13 +141,14 @@ def test_discovery_reuses_yaml_parse_but_observes_content_changes(tmp_path, monk
     monkeypatch.setattr(target_module, "parse_mihomo_clash_config", counted_parse)
     assert discover_mihomo_clash_target(config, root).target.secret == "first"
     assert discover_mihomo_clash_target(config, root).target.secret == "first"
-    assert len(calls) == 1
+    assert len(calls) == (2 if os.name == "nt" else 1)
 
     previous = config.stat()
     config.write_text(config.read_text().replace("first", "other"), encoding="utf-8")
     os.utime(config, ns=(previous.st_atime_ns, previous.st_mtime_ns))
+    target_module._read_discovery_config.cache_clear()
     assert discover_mihomo_clash_target(config, root).target.secret == "other"
-    assert len(calls) == 2
+    assert len(calls) == (3 if os.name == "nt" else 2)
 
     config.write_text('external-controller: "unterminated\n', encoding="utf-8")
     result = discover_mihomo_clash_target(config, root)
@@ -166,3 +171,54 @@ def test_cached_yaml_does_not_cache_socket_readiness_or_port_permissions(tmp_pat
     assert "port_not_allowed" in diagnostic_codes(blocked)
     config.unlink()
     assert diagnostic_codes(discover_mihomo_clash_target(config, root)) == {"config_missing"}
+
+
+@pytest.mark.skipif(os.name == "nt", reason="router stat cache uses POSIX change time")
+def test_stable_config_reuses_disk_read_and_observes_edits_with_restored_mtime(tmp_path, monkeypatch):
+    root = tmp_path / "mihomo"
+    config = write_config(root, "external-controller: 127.0.0.1:9090\nsecret: first\n")
+    target_module._read_discovery_config.cache_clear()
+    real_time = time.time
+    future = real_time() + 10
+    monkeypatch.setattr(target_module.time, "time", lambda: future)
+    original = builtins.open
+    reads = []
+
+    def counted(path, *args, **kwargs):
+        if str(path) == str(config):
+            reads.append(path)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", counted)
+    assert discover_mihomo_clash_target(config, root).target.secret == "first"
+    assert discover_mihomo_clash_target(config, root).target.secret == "first"
+    assert len(reads) == 1
+    old = config.stat()
+    config.write_text(config.read_text().replace("first", "other"))
+    os.utime(config, ns=(old.st_atime_ns, old.st_mtime_ns))
+    # A same-tick write can have the same ctime on coarse filesystems.
+    monkeypatch.setattr(target_module.time, "time", real_time)
+    assert discover_mihomo_clash_target(config, root).target.secret == "other"
+    assert len(reads) == 2
+    config.rename(root / "old.yaml")
+    write_config(root, "external-controller: 127.0.0.1:9090\nsecret: third\n")
+    os.utime(config, ns=(old.st_atime_ns, old.st_mtime_ns))
+    assert discover_mihomo_clash_target(config, root).target.secret == "third"
+    assert len(reads) == 3
+
+
+@pytest.mark.skipif(os.name == "nt", reason="router stat cache uses POSIX change time")
+def test_failed_config_read_is_retried_without_a_file_change(tmp_path, monkeypatch):
+    root = tmp_path / "mihomo"
+    config = write_config(root, "external-controller: 127.0.0.1:9090\n")
+    future = time.time() + 10
+    monkeypatch.setattr(target_module.time, "time", lambda: future)
+    original = builtins.open
+    def blocked(path, *args, **kwargs):
+        if str(path) == str(config):
+            raise PermissionError("temporary read failure")
+        return original(path, *args, **kwargs)
+    with monkeypatch.context() as fault:
+        fault.setattr(builtins, "open", blocked)
+        assert diagnostic_codes(discover_mihomo_clash_target(config, root)) == {"config_read_failed"}
+    assert discover_mihomo_clash_target(config, root).target is not None

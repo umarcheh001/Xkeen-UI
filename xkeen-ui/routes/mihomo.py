@@ -68,12 +68,6 @@ from mihomo_server_core import (
 )
 from services.mihomo_proxy_parsers import parse_wireguard
 from services.mihomo_proxy_parsers import parse_openvpn, parse_tailscale
-from services.mihomo_node_import import build_mihomo_node_draft
-from services.amnezia_premium import (
-    import_connection_key as _amnezia_import_connection_key,
-    is_amnezia_premium_connection_key as _is_amnezia_premium_connection_key,
-    list_available_locations as _amnezia_list_available_locations,
-)
 from services.mihomo_proxy_config import (
     apply_proxy_insert,
     insert_proxy_into_groups,
@@ -96,11 +90,6 @@ from services.mihomo_dns import (
     diagnose_dns_runtime as diagnose_mihomo_dns,
     get_status as get_mihomo_dns_status,
 )
-from services.mihomo_xray_json import (
-    SubscriptionPlaceholderError as _XraySubscriptionPlaceholderError,
-    convert_subscription_source_text as _xray_convert_subscription_source_text,
-    format_proxies_section as _xray_format_proxies_section,
-)
 from services.mihomo_subscriptions import (
     apply_schedule_alignment as _mh_sub_apply_schedule_alignment,
     delete_subscription as _mh_sub_delete_subscription,
@@ -111,11 +100,6 @@ from services.mihomo_subscriptions import (
     sync_imported_xray_subscription as _mh_sub_sync_imported_xray_subscription,
     sync_from_generator_state as _mh_sub_sync_from_generator_state,
     update_subscription_settings as _mh_sub_update_subscription_settings,
-)
-from services.xray_subscriptions import (
-    SubscriptionPlaceholderError as _XrayFetchPlaceholderError,
-    fetch_subscription_body_for_xray as _xray_fetch_subscription_body_raw,
-    _happ_helper_error_message,
 )
 
 
@@ -133,6 +117,8 @@ from services.mihomo import (
 
 
 def _xray_fetch_subscription_body(url: str) -> tuple[str, Dict[str, str]]:
+    from services.xray_subscriptions import fetch_subscription_body_for_xray as _xray_fetch_subscription_body_raw
+
     result = _xray_fetch_subscription_body_raw(url)
     if not isinstance(result, tuple):
         raise RuntimeError("unexpected_subscription_fetch_result")
@@ -884,6 +870,8 @@ def create_mihomo_blueprint(
     @bp.post("/api/mihomo/provider/probe")
     def api_mihomo_provider_probe():
         """Probe regular provider subscription URL without HWID/Mihomo headers."""
+        from services.xray_subscriptions import SubscriptionPlaceholderError as _XrayFetchPlaceholderError
+
         data = request.get_json(silent=True) or {}
         url = (data.get("url") or "").strip()
         insecure = bool(data.get("insecure", False))
@@ -3139,6 +3127,8 @@ def create_mihomo_blueprint(
     @bp.post("/api/mihomo/parse/amnezia-premium")
     def api_mihomo_parse_amnezia_premium():
         """Resolve one or more Amnezia Premium locations to Mihomo proxies."""
+        from services.amnezia_premium import import_connection_key as _amnezia_import_connection_key
+
         guard = _patch_guard()
         if guard is not None:
             return guard
@@ -3247,6 +3237,8 @@ def create_mihomo_blueprint(
     @bp.post("/api/mihomo/amnezia-premium/locations")
     def api_mihomo_amnezia_premium_locations():
         """Return locations available to an Amnezia Premium connection key."""
+        from services.amnezia_premium import list_available_locations as _amnezia_list_available_locations
+
         guard = _patch_guard()
         if guard is not None:
             return guard
@@ -3343,6 +3335,12 @@ def create_mihomo_blueprint(
     @bp.post("/api/mihomo/node/import-draft")
     def api_mihomo_node_import_draft():
         """Parse node material and return a patched config draft without saving it."""
+        from services.mihomo_node_import import build_mihomo_node_draft
+        from services.amnezia_premium import (
+            import_connection_key as _amnezia_import_connection_key,
+            is_amnezia_premium_connection_key as _is_amnezia_premium_connection_key,
+        )
+
         guard = _patch_guard()
         if guard is not None:
             return guard
@@ -3378,6 +3376,11 @@ def create_mihomo_blueprint(
                 return _api_error("payload too large", 413, ok=False)
 
         def parse_xray_subscription(url: str, existing_names):
+            from services.mihomo_xray_json import (
+                SubscriptionPlaceholderError as _XraySubscriptionPlaceholderError,
+                convert_subscription_source_text as _xray_convert_subscription_source_text,
+            )
+
             body, _headers = _xray_fetch_subscription_body(url)
             try:
                 proxies, skipped, _source_format = _xray_convert_subscription_source_text(
@@ -3762,6 +3765,16 @@ def create_mihomo_blueprint(
           - ``size_limit`` (413): subscription body exceeded ``XKEEN_SUBSCRIPTION_MAX_BYTES``.
           - ``fetch_failed`` (502): network/HTTP error talking to upstream.
         """
+        from services.mihomo_xray_json import (
+            SubscriptionPlaceholderError as _XraySubscriptionPlaceholderError,
+            convert_subscription_source_text as _xray_convert_subscription_source_text,
+            format_proxies_section as _xray_format_proxies_section,
+        )
+        from services.xray_subscriptions import (
+            SubscriptionPlaceholderError as _XrayFetchPlaceholderError,
+            _happ_helper_error_message,
+        )
+
         guard = _patch_guard()
         if guard is not None:
             return guard

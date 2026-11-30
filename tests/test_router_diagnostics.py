@@ -227,6 +227,7 @@ def test_process_normalizer_keeps_bounded_top_cpu_and_memory_fields():
     assert payload["items"][0]["name"] == "ndm"
     assert payload["items"][0]["cpu_percent"] == 9.0
     assert payload["items"][0]["memory_bytes"] == 4 * 1024 * 1024
+    assert payload["items"][0]["memory_source"] == "virtual"
 
 
 def test_process_normalizer_understands_real_keenetic_comm_and_kb_fields():
@@ -248,7 +249,23 @@ def test_process_normalizer_understands_real_keenetic_comm_and_kb_fields():
 
     assert payload["items"][0]["name"] == "ndm"
     assert payload["items"][0]["memory_bytes"] == 48156 * 1024
+    assert payload["items"][0]["memory_source"] == "rss"
     assert payload["items"][0]["service"] == "KeeneticOS core"
+
+
+def test_process_memory_distinguishes_zero_rss_unknown_source_and_missing_data():
+    result = normalize_processes({"process": [
+        {"name": "zero", "pid": 1, "rss": 0, "vm-size": 2048},
+        {"name": "generic", "pid": 2, "memory": 2048},
+        {"name": "missing", "pid": 3},
+    ]}, sampled_at=42)
+    by_name = {item["name"]: item for item in result["items"]}
+    assert by_name["zero"]["memory_bytes"] == 0
+    assert by_name["zero"]["memory_source"] == "rss"
+    assert by_name["generic"]["memory_bytes"] == 2048 * 1024
+    assert by_name["generic"]["memory_source"] == "unknown"
+    assert by_name["missing"]["memory_bytes"] is None
+    assert by_name["missing"]["memory_source"] == "unknown"
 
 
 def test_process_normalizer_names_a_null_comm_after_its_service():

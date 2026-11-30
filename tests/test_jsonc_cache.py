@@ -19,6 +19,7 @@ from __future__ import annotations
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 
@@ -90,6 +91,26 @@ class TestInvalidation:
 
 
 class TestGuards:
+    def test_idle_configs_are_released_without_reopening_the_editor(self, tmp_path, monkeypatch):
+        now = [0.0]
+        monkeypatch.setattr(jsonio, "time", SimpleNamespace(time=time.time, monotonic=lambda: now[0]))
+        jsonio.clear_jsonc_cache()
+        hot, cold = (tmp_path / name for name in ("hot.json", "cold.json"))
+        try:
+            for path in (hot, cold):
+                _write(path, '{"a": 1}')
+                read_jsonc_text(str(path))
+            now[0] = 100
+            read_jsonc_text(str(hot))
+            now[0] = 121
+            assert jsonio.prune_jsonc_cache() == 1
+            assert list(jsonio._cache) == [str(hot)]
+            now[0] = 221
+            assert jsonio.prune_jsonc_cache() == 1
+            assert jsonio._cache_bytes == 0
+        finally:
+            jsonio.clear_jsonc_cache()
+
     def test_total_byte_budget_preserves_recent_config(self, tmp_path, monkeypatch) -> None:
         jsonio.clear_jsonc_cache()
         paths = [tmp_path / f"conf{index}.json" for index in range(3)]

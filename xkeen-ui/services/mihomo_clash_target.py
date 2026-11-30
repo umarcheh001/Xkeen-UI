@@ -13,6 +13,7 @@ import json
 import os
 import re
 import stat
+import time
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -232,13 +233,26 @@ def parse_mihomo_clash_config(text: str) -> dict[str, Any]:
 
 
 @lru_cache(maxsize=1)
-def _parse_discovery_config(text: str) -> dict[str, Any]:
-    # Keep only the last bounded YAML in backend memory; content changes miss
-    # immediately, while socket and access checks still run on every discovery.
-    return parse_mihomo_clash_config(text)
+def _read_discovery_config(path: str, signature: tuple) -> tuple[dict[str, Any] | None, str | None]:
+    """Retain only controller fields from the most recent config version."""
+    try:
+        with open(path, "rb") as stream:
+            raw = stream.read(MAX_CLASH_CONFIG_BYTES + 1)
+    except OSError:
+        return None, "config_read_failed"
+    if len(raw) > MAX_CLASH_CONFIG_BYTES:
+        return None, "config_too_large"
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, "config_encoding_invalid"
+    try:
+        return parse_mihomo_clash_config(text), None
+    except Exception:
+        return None, "config_parse_failed"
 
 
-def _read_config(config_path: Path, mihomo_root: Path) -> tuple[str | None, str | None]:
+def _read_config(config_path: Path, mihomo_root: Path) -> tuple[dict[str, Any] | None, str | None]:
     try:
         root = mihomo_root.expanduser().resolve(strict=True)
     except (OSError, RuntimeError):
@@ -253,19 +267,19 @@ def _read_config(config_path: Path, mihomo_root: Path) -> tuple[str | None, str 
         return None, "config_outside_root"
 
     try:
-        size = resolved.stat().st_size
-        if size > MAX_CLASH_CONFIG_BYTES:
+        info = resolved.stat()
+        if info.st_size > MAX_CLASH_CONFIG_BYTES:
             return None, "config_too_large"
-        raw = resolved.read_bytes()
     except OSError:
         return None, "config_read_failed"
-
-    if len(raw) > MAX_CLASH_CONFIG_BYTES:
-        return None, "config_too_large"
-    try:
-        return raw.decode("utf-8"), None
-    except UnicodeDecodeError:
-        return None, "config_encoding_invalid"
+    signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_mode)
+    # Windows ctime is creation time. Re-read there to observe edits with restored mtime.
+    if os.name == "nt" or time.time() - max(info.st_mtime, info.st_ctime) < 1.0:
+        return _read_discovery_config.__wrapped__(str(resolved), signature)
+    result = _read_discovery_config(str(resolved), signature)
+    if result[1] is not None:
+        _read_discovery_config.cache_clear()
+    return result
 
 
 def _scalar_text(value: Any) -> str:
@@ -352,15 +366,9 @@ def discover_mihomo_clash_target(
     """Resolve the active config to a safe backend-only Clash API target."""
 
     diagnostics: list[MihomoClashDiagnostic] = []
-    text, read_error = _read_config(Path(config_path), Path(mihomo_root))
+    config, read_error = _read_config(Path(config_path), Path(mihomo_root))
     if read_error:
         diagnostics.append(MihomoClashDiagnostic(read_error))
-        return MihomoClashDiscovery(configured=False, diagnostics=tuple(diagnostics))
-
-    try:
-        config = _parse_discovery_config(text or "")
-    except Exception:
-        diagnostics.append(MihomoClashDiagnostic("config_parse_failed"))
         return MihomoClashDiscovery(configured=False, diagnostics=tuple(diagnostics))
 
     try:

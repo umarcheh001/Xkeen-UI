@@ -50,6 +50,26 @@ def test_numbers_rounded(tmp_path):
     assert "12.3" in text
 
 
+def test_persistence_matches_legacy_rounding_without_mutating_live_history(tmp_path):
+    def legacy_round(value):
+        if isinstance(value, float):
+            return round(value, 1)
+        if isinstance(value, list):
+            return [legacy_round(item) for item in value]
+        if isinstance(value, dict):
+            return {key: legacy_round(item) for key, item in value.items()}
+        return value
+    store = HistoryStore(("cpu", "memory"))
+    store.add(T0, {"cpu": 12.3456789, "memory": None})
+    store.add(T0 + 15, {"cpu": 18.987654, "memory": 40.12345})
+    before = store.to_dict()
+    expected = dict(before, tiers=legacy_round(before["tiers"]))
+    path = tmp_path / "history.json"
+    save_history(str(path), store, [], now=T0 + 16)
+    assert json.loads(path.read_text())["store"] == expected
+    assert store.to_dict() == before
+
+
 def test_picks_freshest_of_tmp_and_flash(tmp_path):
     tmp = str(tmp_path / "tmp" / "h.json")
     flash = str(tmp_path / "flash" / "h.json")

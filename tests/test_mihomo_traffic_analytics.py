@@ -1,17 +1,142 @@
 from __future__ import annotations
 
 import gc
+import sqlite3
 import tracemalloc
 from pathlib import Path
+
+import pytest
 
 from services.mihomo_traffic_analytics import (
     BUCKET_SECONDS,
     DEFAULT_RETENTION_SECONDS,
     MAX_RESOURCE_ROWS_PER_BUCKET,
+    MAX_PENDING_BUCKETS,
+    MAX_ROUTE_ROWS_PER_BUCKET,
+    MAX_CONNECTIONS,
     MihomoTrafficAnalyticsCollector,
     _bucket,
 )
 from services.mihomo_traffic_simulator import MihomoTrafficScenario
+
+
+def test_storage_failure_retries_without_losing_or_duplicating_traffic(tmp_path, monkeypatch):
+    clock = Clock()
+    collector, calls = _ticking_collector(tmp_path, lambda: connection_snapshot(download=0, upload=0), clock)
+    collector._tick(clock())
+    bucket = _bucket(clock())
+    route = (bucket, "192.0.2.10", "Laptop", "VPN", "node")
+    resource = (bucket, "192.0.2.10", "Laptop", "example.test", "VPN")
+    total = (bucket, "192.0.2.10", "Laptop")
+    collector._pending_routes[route] = [50, 0]
+    collector._pending_resources[resource] = [50, 0]
+    collector._pending_totals[total] = [0, 0, 0, 0, 0, 50, 0]
+    connect = collector._connect
+    with monkeypatch.context() as fault:
+        fault.setattr(collector, "_connect", lambda: (_ for _ in ()).throw(sqlite3.OperationalError("database is locked")))
+        clock.value += 60
+        collector._tick(clock())
+    assert collector._pending_routes[route] == [50, 0]
+    assert collector._storage_error == "database is locked"
+    assert collector._connection_samples == 2
+    collector._pending_routes[route][0] += 20
+    collector._pending_resources[resource][0] += 20
+    collector._pending_totals[total][5] += 20
+    clock.value += 60
+    collector._tick(clock())
+    collector._flush_pending()
+    connection = connect()
+    try:
+        assert connection.execute("SELECT SUM(download) FROM traffic_route").fetchone()[0] == 70
+        assert connection.execute("SELECT SUM(download) FROM traffic_resource").fetchone()[0] == 70
+        assert connection.execute("SELECT SUM(mihomo_download) FROM traffic_total").fetchone()[0] == 70
+    finally:
+        connection.close()
+    assert not collector._storage_error
+
+
+@pytest.mark.parametrize("failure_stage", ["resource", "commit"])
+def test_partial_transaction_rolls_back_and_merges_concurrent_samples(tmp_path, monkeypatch, failure_stage):
+    collector, _ = _ticking_collector(tmp_path, lambda: {}, Clock())
+    key = (1_800_000_000, "ip", "Device", "VPN", "node")
+    collector._pending_routes[key] = [50, 0]
+    connect = collector._connect
+
+    class FailingConnection:
+        def __init__(self):
+            self.connection = connect()
+
+        def executemany(self, sql, rows):
+            if failure_stage == "resource" and "traffic_resource" in sql:
+                collector._pending_routes[key][0] += 20
+                raise sqlite3.OperationalError("disk full")
+            return self.connection.executemany(sql, rows)
+
+        def execute(self, *args):
+            return self.connection.execute(*args)
+
+        def commit(self):
+            collector._pending_routes[key][0] += 20
+            raise sqlite3.OperationalError("disk full")
+
+        def close(self):
+            self.connection.close()
+
+    with monkeypatch.context() as fault:
+        fault.setattr(collector, "_connect", FailingConnection)
+        with pytest.raises(sqlite3.OperationalError, match="disk full"):
+            collector._flush_pending()
+    assert collector._pending_routes[key] == [70, 0]
+    collector._flush_pending()
+    connection = connect()
+    try:
+        assert connection.execute("SELECT SUM(download) FROM traffic_route").fetchone()[0] == 70
+    finally:
+        connection.close()
+
+
+def test_long_storage_outage_keeps_bounded_retry_data(tmp_path, monkeypatch):
+    collector, _ = _ticking_collector(tmp_path, lambda: {}, Clock())
+    monkeypatch.setattr(collector, "_connect", lambda: (_ for _ in ()).throw(sqlite3.OperationalError("disk full")))
+    for bucket in range(10):
+        for index in range(MAX_CONNECTIONS + 5):
+            collector._pending_totals[(bucket * BUCKET_SECONDS, str(index), "Device")] = [0, 0, 0, 0, 0, index, 0]
+        for index in range(100):
+            collector._pending_routes[(bucket * BUCKET_SECONDS, "ip", "Device", str(index), "node")] = [index, 0]
+            collector._pending_resources[(bucket * BUCKET_SECONDS, "ip", "Device", str(index), "VPN")] = [index, 0]
+        with pytest.raises(sqlite3.OperationalError):
+            collector._flush_pending()
+        assert len(collector._pending_totals) <= MAX_PENDING_BUCKETS * MAX_CONNECTIONS
+        assert len(collector._pending_routes) <= MAX_PENDING_BUCKETS * MAX_ROUTE_ROWS_PER_BUCKET
+        assert len(collector._pending_resources) <= MAX_PENDING_BUCKETS * MAX_RESOURCE_ROWS_PER_BUCKET
+    assert collector._storage_dropped_rows > 0
+    assert min(key[0] for key in collector._pending_totals) == 7 * BUCKET_SECONDS
+
+
+def test_reconciliation_retains_only_clients_with_a_baseline(tmp_path):
+    clock = Clock()
+    snapshot = {"connections": []}
+    collector, _ = _ticking_collector(tmp_path, lambda: snapshot, clock)
+    collector._sample_connections(clock())
+    collector._sample_clients(clock())
+    for batch in range(10):
+        snapshot["connections"] = [
+            {"id": f"{batch}-{index}", "metadata": {"source_ip": f"2001:db8::{batch * 20 + index}"},
+             "download": 10} for index in range(20)
+        ]
+        collector._sample_connections(clock())
+        collector._sample_clients(clock())
+        clock.value += 30
+    assert not collector._mihomo_since_clients
+    assert sum(row[5] for row in collector._pending_totals.values()) == 2000
+
+
+def test_upstream_truncation_is_reported_after_dto_normalization(tmp_path):
+    collector, _ = _ticking_collector(tmp_path, lambda: {
+        "connections": [], "total_connections": 1010, "truncated": True,
+    }, Clock())
+    collector._sample_connections(1_800_000_000)
+    assert collector.summary(range_seconds=3600)["quality"]["connections"]["truncated_samples"] == 1
 
 
 class Clock:

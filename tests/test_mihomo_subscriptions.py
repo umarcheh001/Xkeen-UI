@@ -10,6 +10,8 @@ import pytest
 import yaml
 
 from mihomo_config_generator import build_full_config
+from services.mihomo_xray_json import convert_subscription_text
+from services import mihomo_xray_json, xray_subscriptions
 from services import mihomo_subscriptions as svc
 
 
@@ -107,7 +109,7 @@ def test_sync_from_generator_state_stores_managed_subscription(tmp_path):
 
 def test_refresh_subscription_replaces_managed_yaml_and_restarts(tmp_path, monkeypatch):
     old_body = _subscription_body("Old Node", "1.1.1.1", "11111111-1111-1111-1111-111111111111")
-    old_proxies, _ = svc.convert_subscription_text(old_body)
+    old_proxies, _ = convert_subscription_text(old_body)
     old_yaml = "\n\n".join(p.yaml.strip() for p in old_proxies)
     state = _state_with_managed_yaml(old_yaml)
     current_config = build_full_config(state)
@@ -118,8 +120,8 @@ def test_refresh_subscription_replaces_managed_yaml_and_restarts(tmp_path, monke
 
     new_body = _subscription_body("New Node", "2.2.2.2", "22222222-2222-2222-2222-222222222222")
     monkeypatch.setattr(
-        svc,
-        "fetch_subscription_body",
+        xray_subscriptions,
+        "fetch_subscription_body_for_xray",
         lambda url: (new_body, {}, {"fetch_mode": "happ_ua"}),
     )
 
@@ -154,7 +156,7 @@ def test_refresh_subscription_replaces_managed_yaml_and_restarts(tmp_path, monke
 
 def test_refresh_subscription_refuses_to_clobber_manual_active_config(tmp_path, monkeypatch):
     old_body = _subscription_body("Old Node", "1.1.1.1", "11111111-1111-1111-1111-111111111111")
-    old_proxies, _ = svc.convert_subscription_text(old_body)
+    old_proxies, _ = convert_subscription_text(old_body)
     old_yaml = "\n\n".join(p.yaml.strip() for p in old_proxies)
     state = _state_with_managed_yaml(old_yaml)
     current_config = build_full_config(state)
@@ -167,7 +169,7 @@ def test_refresh_subscription_refuses_to_clobber_manual_active_config(tmp_path, 
     def _fail_fetch(url):
         raise AssertionError("refresh should stop before fetching")
 
-    monkeypatch.setattr(svc, "fetch_subscription_body", _fail_fetch)
+    monkeypatch.setattr(xray_subscriptions, "fetch_subscription_body_for_xray", _fail_fetch)
 
     result = svc.refresh_subscription(
         str(tmp_path),
@@ -272,8 +274,8 @@ def test_imported_subscription_connection_options_survive_refresh(tmp_path, monk
         "  tls: true\n  client-fingerprint: chrome\n  reality-opts:\n"
         "    public-key: new-key\n    short-id: '5678'\n"
     )
-    monkeypatch.setattr(svc, "fetch_subscription_body", lambda url: ("ignored", {}, {}))
-    monkeypatch.setattr(svc, "convert_subscription_source_text", lambda body, **kwargs: (
+    monkeypatch.setattr(xray_subscriptions, "fetch_subscription_body_for_xray", lambda url: ("ignored", {}, {}))
+    monkeypatch.setattr(mihomo_xray_json, "convert_subscription_source_text", lambda body, **kwargs: (
         [type("Proxy", (), {"yaml": new_block})()], [], "xray-json",
     ))
     result = svc.refresh_subscription(
@@ -441,8 +443,8 @@ def test_refresh_config_subscription_supports_share_link_source(tmp_path, monkey
     )
     encoded = base64.b64encode(link.encode("utf-8")).decode("ascii")
     monkeypatch.setattr(
-        svc,
-        "fetch_subscription_body",
+        xray_subscriptions,
+        "fetch_subscription_body_for_xray",
         lambda url: (encoded, {}, {"fetch_mode": "happ_hwid"}),
     )
 
@@ -548,7 +550,7 @@ def test_delete_config_subscription_can_remove_proxy_blocks_from_editor_text(tmp
 
 def test_refresh_config_subscription_replaces_imported_proxy_blocks(tmp_path, monkeypatch):
     old_body = _subscription_body("Old Node", "1.1.1.1", "11111111-1111-1111-1111-111111111111")
-    old_proxies, _ = svc.convert_subscription_text(old_body)
+    old_proxies, _ = convert_subscription_text(old_body)
     old_yaml = "\n\n".join(p.yaml.strip() for p in old_proxies)
     old_name = old_proxies[0].name
     current_config = (
@@ -574,8 +576,8 @@ def test_refresh_config_subscription_replaces_imported_proxy_blocks(tmp_path, mo
 
     new_body = _subscription_body("New Node", "2.2.2.2", "22222222-2222-2222-2222-222222222222")
     monkeypatch.setattr(
-        svc,
-        "fetch_subscription_body",
+        xray_subscriptions,
+        "fetch_subscription_body_for_xray",
         lambda url: (new_body, {}, {"fetch_mode": "happ_ua"}),
     )
 
@@ -681,7 +683,7 @@ def _prepare_two_subscriptions(tmp_path, monkeypatch):
     """Two managed subscriptions with a provider that always returns fresh nodes."""
 
     def _yaml_for(remarks: str, address: str, uuid: str) -> str:
-        proxies, _ = svc.convert_subscription_text(_subscription_body(remarks, address, uuid))
+        proxies, _ = convert_subscription_text(_subscription_body(remarks, address, uuid))
         return "\n\n".join(p.yaml.strip() for p in proxies)
 
     state = _state_with_two_managed_subscriptions(
@@ -703,8 +705,8 @@ def _prepare_two_subscriptions(tmp_path, monkeypatch):
         ),
     }
     monkeypatch.setattr(
-        svc,
-        "fetch_subscription_body",
+        xray_subscriptions,
+        "fetch_subscription_body_for_xray",
         lambda url: (bodies[url], {}, {"fetch_mode": "happ_ua"}),
     )
 
@@ -729,7 +731,7 @@ def _set_due_offsets(tmp_path, offsets):
 def test_refresh_hot_apply_and_failure_recovery(tmp_path, monkeypatch, source, outcome):
     from services.mihomo_clash_client import MihomoClashClient, MihomoClashClientError
 
-    old = svc.convert_subscription_text(_subscription_body("Old", "old.example", "11111111-1111-1111-1111-111111111111"))[0][0]
+    old = convert_subscription_text(_subscription_body("Old", "old.example", "11111111-1111-1111-1111-111111111111"))[0][0]
     state = _state_with_managed_yaml(old.yaml)
     if source == "generator":
         content = build_full_config(state)
@@ -751,7 +753,7 @@ def test_refresh_hot_apply_and_failure_recovery(tmp_path, monkeypatch, source, o
         target=MihomoClashTarget(transport="tcp", port=9090, loopback_host="127.0.0.1"),
     ))
     body = _subscription_body("New", "new.example", "22222222-2222-2222-2222-222222222222")
-    monkeypatch.setattr(svc, "fetch_subscription_body", lambda url: (body, {}, {}))
+    monkeypatch.setattr(xray_subscriptions, "fetch_subscription_body_for_xray", lambda url: (body, {}, {}))
     reloads, restarts = [], []
 
     def reload(_self, text):
@@ -970,7 +972,7 @@ def test_align_schedule_brings_every_subscription_to_one_moment(tmp_path, monkey
     def _no_network(*_args, **_kwargs):
         raise AssertionError("выравнивание не должно скачивать подписки")
 
-    monkeypatch.setattr(svc, "fetch_subscription_body", _no_network)
+    monkeypatch.setattr(xray_subscriptions, "fetch_subscription_body_for_xray", _no_network)
 
     plan = svc.apply_schedule_alignment(str(tmp_path))
 

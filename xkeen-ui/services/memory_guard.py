@@ -16,11 +16,11 @@ import threading
 import time
 from typing import Any, Callable, Mapping
 
+from core.memory import MIB, read_process_rss_bytes, read_system_memory_bytes
 from core.paths import UI_STATE_DIR
 from services.ui_settings import load_settings
 
 
-MIB = 1024 * 1024
 MEMORY_BUDGET_OPTIONS = frozenset({"auto", "128", "192", "256", "384", "512", "off"})
 CHECK_INTERVAL_SECONDS = 15.0
 ACTION_COOLDOWN_SECONDS = 60.0
@@ -28,50 +28,6 @@ PRESSURE_RATIO = 0.85
 
 _DEFAULT_GC_THRESHOLDS = gc.get_threshold()
 _LOW_MEMORY_GC_THRESHOLDS = (350, 7, 7)
-
-
-def _parse_kib_value(line: str) -> int:
-    parts = line.partition(":")[2].strip().split()
-    if not parts:
-        return 0
-    try:
-        value = max(0, int(parts[0]))
-    except (TypeError, ValueError):
-        return 0
-    return value * 1024 if len(parts) > 1 and parts[1].lower() == "kb" else value
-
-
-def read_process_rss_bytes() -> int:
-    """Return physical resident memory, never VIRT/address-space size."""
-
-    try:
-        with open("/proc/self/status", "r", encoding="utf-8", errors="replace") as stream:
-            for line in stream:
-                if line.startswith("VmRSS:"):
-                    return _parse_kib_value(line)
-    except OSError:
-        return 0
-    return 0
-
-
-def read_system_memory_bytes() -> tuple[int, int]:
-    """Return ``(MemTotal, MemAvailable)`` using procfs only."""
-
-    values: dict[str, int] = {}
-    try:
-        with open("/proc/meminfo", "r", encoding="utf-8", errors="replace") as stream:
-            for line in stream:
-                key = line.partition(":")[0]
-                if key in {"MemTotal", "MemAvailable", "MemFree", "Buffers", "Cached"}:
-                    values[key] = _parse_kib_value(line)
-    except OSError:
-        return 0, 0
-
-    total = max(0, values.get("MemTotal", 0))
-    available = values.get("MemAvailable")
-    if available is None:
-        available = values.get("MemFree", 0) + values.get("Buffers", 0) + values.get("Cached", 0)
-    return total, max(0, min(total, int(available or 0)))
 
 
 def resolve_memory_budget_bytes(setting: Any, total_bytes: int) -> int | None:
@@ -87,6 +43,10 @@ def resolve_memory_budget_bytes(setting: Any, total_bytes: int) -> int | None:
 
     if total_bytes <= 0:
         return 192 * MIB
+    if total_bytes <= 256 * MIB:
+        return 80 * MIB
+    if total_bytes <= 512 * MIB:
+        return 96 * MIB
     auto_mb = int(total_bytes // MIB) // 4
     return max(128, min(256, auto_mb)) * MIB
 
@@ -136,6 +96,28 @@ def _clear_runtime_caches() -> dict[str, int]:
     return cleared
 
 
+def _prune_runtime_caches() -> dict[str, int]:
+    """Drop only expired/idle data, without importing optional services."""
+    pruned: dict[str, int] = {}
+    for name, module_name, method in (
+        ("mihomo", "services.mihomo_clash_cache", ""),
+        ("rule_providers", "services.mihomo_rule_provider_inspector", "prune_rule_provider_inspector_cache"),
+        ("geodat", "services.geodat.cache", "prune_geodat_cache"),
+        ("jsonc", "utils.jsonio", "prune_jsonc_cache"),
+    ):
+        module = sys.modules.get(module_name)
+        if module is None:
+            continue
+        try:
+            count = (module.get_shared_mihomo_clash_cache().prune() if name == "mihomo"
+                     else getattr(module, method)())
+            if count:
+                pruned[name] = int(count)
+        except Exception:
+            pass
+    return pruned
+
+
 def _malloc_trim() -> bool:
     """Ask glibc-compatible allocators to return unused arenas to the OS."""
 
@@ -161,6 +143,7 @@ class MemoryGuard:
         rss_reader: Callable[[], int] = read_process_rss_bytes,
         memory_reader: Callable[[], tuple[int, int]] = read_system_memory_bytes,
         cache_clearer: Callable[[], Mapping[str, int]] = _clear_runtime_caches,
+        cache_pruner: Callable[[], Mapping[str, int]] = _prune_runtime_caches,
         collector: Callable[[], int] = gc.collect,
         trimmer: Callable[[], bool] = _malloc_trim,
         threshold_setter: Callable[[int, int, int], None] = gc.set_threshold,
@@ -173,6 +156,7 @@ class MemoryGuard:
         self._rss_reader = rss_reader
         self._memory_reader = memory_reader
         self._cache_clearer = cache_clearer
+        self._cache_pruner = cache_pruner
         self._collector = collector
         self._trimmer = trimmer
         self._threshold_setter = threshold_setter
@@ -232,12 +216,14 @@ class MemoryGuard:
         cleared: Mapping[str, int] = {}
         reclaimed = 0
         rss_current = rss_before
-        acted = pressure and now - self._last_action_monotonic >= self.cooldown_seconds
-        if acted:
+        due = budget_bytes is not None and now - self._last_action_monotonic >= self.cooldown_seconds
+        if due:
             try:
-                cleared = self._cache_clearer()
+                cleared = self._cache_clearer() if pressure else self._cache_pruner()
             except Exception:
                 cleared = {}
+        acted = due and (pressure or any(cleared.values()))
+        if acted:
             try:
                 collected = max(0, int(self._collector() or 0))
             except Exception:
@@ -254,7 +240,7 @@ class MemoryGuard:
                 from core.logging import core_log
 
                 core_log(
-                    "warning",
+                    "warning" if pressure else "info",
                     "memory guard reclaimed runtime memory",
                     mode=mode,
                     rss_before=rss_before,

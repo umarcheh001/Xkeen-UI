@@ -11,10 +11,11 @@ import time
 from collections import OrderedDict
 from typing import Any, Dict, Tuple
 
+from core.memory import CACHE_IDLE_SECONDS, cache_budget_bytes
 from services.cache_size import cache_value_size
 
-MAX_GEODAT_CACHE_BYTES = 8 * 1024 * 1024
-_GEODAT_CACHE: OrderedDict[Tuple[Any, ...], Tuple[float, float, Any, int]] = OrderedDict()
+MAX_GEODAT_CACHE_BYTES = cache_budget_bytes(8 * 1024 * 1024)
+_GEODAT_CACHE: OrderedDict[Tuple[Any, ...], Tuple[float, float, Any, int, float]] = OrderedDict()
 _GEODAT_CACHE_BYTES = 0
 _GEODAT_CACHE_LOCK = threading.Lock()
 _GEODAT_INFLIGHT: Dict[Tuple[Any, ...], threading.Event] = {}
@@ -32,6 +33,17 @@ def clear_geodat_cache() -> int:
         return count
 
 
+def prune_geodat_cache() -> int:
+    global _GEODAT_CACHE_BYTES
+    now = time.time()
+    with _GEODAT_CACHE_LOCK:
+        cold = [key for key, (_, expires_at, _, _, used_at) in _GEODAT_CACHE.items()
+                if now > expires_at or now - used_at >= CACHE_IDLE_SECONDS]
+        for key in cold:
+            _GEODAT_CACHE_BYTES -= _GEODAT_CACHE.pop(key)[3]
+        return len(cold)
+
+
 def _geodat_cache_get(key: Tuple[Any, ...], ttl_s: int) -> Any | None:
     global _GEODAT_CACHE_BYTES
     if ttl_s <= 0:
@@ -41,12 +53,13 @@ def _geodat_cache_get(key: Tuple[Any, ...], ttl_s: int) -> Any | None:
         v = _GEODAT_CACHE.get(key)
         if not v:
             return None
-        ts, expires_at, payload, size = v
+        ts, expires_at, payload, size, _ = v
         if (now - ts) > ttl_s or now > expires_at:
             del _GEODAT_CACHE[key]
             _GEODAT_CACHE_BYTES -= size
             return None
         _GEODAT_CACHE.move_to_end(key)
+        _GEODAT_CACHE[key] = (ts, expires_at, payload, size, now)
         return payload
 
 
@@ -58,7 +71,7 @@ def _geodat_cache_set(key: Tuple[Any, ...], payload: Any, ttl_s: int, *, max_ite
     now = time.time()
     try:
         with _GEODAT_CACHE_LOCK:
-            for old_key, (_, expires_at, _, old_size) in list(_GEODAT_CACHE.items()):
+            for old_key, (_, expires_at, _, old_size, _) in list(_GEODAT_CACHE.items()):
                 if now > expires_at:
                     del _GEODAT_CACHE[old_key]
                     _GEODAT_CACHE_BYTES -= old_size
@@ -67,10 +80,10 @@ def _geodat_cache_set(key: Tuple[Any, ...], payload: Any, ttl_s: int, *, max_ite
                 _GEODAT_CACHE_BYTES -= old[3]
             if size > MAX_GEODAT_CACHE_BYTES:
                 return
-            _GEODAT_CACHE[key] = (now, now + ttl_s, payload, size)
+            _GEODAT_CACHE[key] = (now, now + ttl_s, payload, size, now)
             _GEODAT_CACHE_BYTES += size
             while len(_GEODAT_CACHE) > max(1, max_items) or _GEODAT_CACHE_BYTES > MAX_GEODAT_CACHE_BYTES:
-                _, (_, _, _, old_size) = _GEODAT_CACHE.popitem(last=False)
+                _, (_, _, _, old_size, _) = _GEODAT_CACHE.popitem(last=False)
                 _GEODAT_CACHE_BYTES -= old_size
     except Exception:
         return

@@ -1286,9 +1286,10 @@ def normalize_processes(payload: Any, *, sampled_at: int) -> dict[str, Any]:
         if identity in seen:
             continue
         seen.add(identity)
-        # RSS is the useful "memory in use" value. Older fixtures only expose
-        # vm-size, so keep it as the bounded fallback.
-        vm_kib = _kib(_first(raw, "vm-rss", "vm_rss", "rss", "memory", "vm-size", "vm_size"))
+        rss = _first(raw, "vm-rss", "vm_rss", "rss")
+        virtual = _first(raw, "vm-size", "vm_size")
+        memory_source = "rss" if rss is not None else "virtual" if virtual is not None else "unknown"
+        memory = rss if rss is not None else virtual if virtual is not None else raw.get("memory")
         service = raw.get("service") if isinstance(raw.get("service"), dict) else {}
         items.append({
             "pid": pid,
@@ -1296,10 +1297,11 @@ def normalize_processes(payload: Any, *, sampled_at: int) -> dict[str, Any]:
             "service": str(object_info.get("id") or raw.get("id") or "")[:128],
             "state": str(raw.get("state") or service.get("state") or "")[:48],
             "cpu_percent": _nested_cpu(raw),
-            "memory_bytes": vm_kib * 1024,
+            "memory_bytes": max(0, _kib(memory)) * 1024 if memory is not None else None,
+            "memory_source": memory_source,
             "threads": _integer(raw.get("threads")) or 0,
         })
-    items.sort(key=lambda item: (-item["cpu_percent"], -item["memory_bytes"], item["name"].lower()))
+    items.sort(key=lambda item: (-item["cpu_percent"], -(item["memory_bytes"] or 0), item["name"].lower()))
     return {
         "schema_version": 1,
         "sampled_at": sampled_at,

@@ -413,6 +413,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 }
 
 
+test('traffic analytics explains storage failures and limited retry data', async ({ page }) => {
+  const traffic = trafficPayload();
+  traffic.quality.storage.last_error = 'database is locked';
+  traffic.quality.storage.dropped_pending_rows = 12;
+  await openDiagnostics(page, { width: 1440, height: 900 }, traffic);
+  const quality = page.locator('#mihomo-clash-traffic-quality');
+  await expect(quality).toContainText('Запись истории');
+  await expect(quality).toContainText('database is locked');
+  await expect(quality).toContainText('12 записей');
+});
+
 test('traffic analytics offers a month range and clear button feedback', async ({ page }) => {
   await openDiagnostics(page, { width: 1440, height: 900 });
   const range = page.locator('#mihomo-clash-traffic-range');

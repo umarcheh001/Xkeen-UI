@@ -1755,18 +1755,25 @@ test('interfaces: human names, filter, errors', async ({ page }) => {
 });
 
 test('processes: notes, bars, sorting', async ({ page }) => {
-  const view = await openDashboard(page, { tools: { processes: processesFixture() } });
+  const processes = processesFixture();
+  processes.items[0].memory_source = 'rss';
+  processes.items[1].memory_source = 'unknown';
+  processes.items[2].memory_source = 'virtual';
+  const view = await openDashboard(page, { tools: { processes } });
   await tab(view, 'procs').click();
   await expect(view.locator('.xkt-row')).toHaveCount(3);
   await expect(view.locator('.xkt-row').first()).toContainText('xray');
   await expect(view.locator('.xkt-row').first()).toContainText('ядро прокси Xray');
   await expect(view.locator('.xkt-row').first()).toContainText('9,2 %');
+  await expect(view.locator('.xkt-row').first()).toContainText('RSS · занято в RAM');
+  await expect(view.locator('.xkt-row').nth(1)).toContainText('Источник не указан');
   // the bar starts under its header, not in the middle of a wide column
   const head = await rect(pane(view, 'procs').locator('.xkt-head > div').nth(1));
   const meter = await rect(view.locator('.xkt-row').first().locator('.xkt-meter'));
   expect(Math.abs(meter.left - head.left)).toBeLessThanOrEqual(1);
   await view.locator('[data-sort="memory"]').click();
   await expect(view.locator('.xkt-row').first()).toContainText('python3');
+  await expect(view.locator('.xkt-row').first()).toContainText('VIRT · виртуальная память');
   await expect(pane(view, 'procs').locator('.xkt-lead')).toContainText('по нагрузке на память');
 });
 

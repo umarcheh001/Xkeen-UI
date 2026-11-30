@@ -9,6 +9,8 @@ import threading
 import time
 from collections import OrderedDict
 
+from core.memory import CACHE_IDLE_SECONDS, cache_budget_bytes
+
 from .jsonc import strip_json_comments_text
 
 # Кэш конфигов со снятыми комментариями.
@@ -22,7 +24,7 @@ from .jsonc import strip_json_comments_text
 # и уберечь общий кэш можно было бы только `copy.deepcopy`, который на Python
 # дороже самого `json.loads`.
 _MAX_CACHED_BYTES = 1048576
-_MAX_CACHE_BYTES = 8 * 1024 * 1024
+_MAX_CACHE_BYTES = cache_budget_bytes(8 * 1024 * 1024)
 _MAX_CACHE_ENTRIES = 64
 
 # Штатный способ отладки в этом проекте — правка конфига прямо на роутере по
@@ -56,6 +58,7 @@ def read_jsonc_text(path: str) -> str:
     with _cache_lock:
         hit = _cache.get(path)
         if cacheable and hit is not None and hit[0] == key:
+            _cache[path] = (*hit[:3], time.monotonic())
             _cache.move_to_end(path)
             return hit[1]
         if hit is not None:
@@ -72,12 +75,22 @@ def read_jsonc_text(path: str) -> str:
                 previous = _cache.pop(path, None)
                 if previous is not None:
                     _cache_bytes -= previous[2]
-                _cache[path] = (key, text, size)
+                _cache[path] = (key, text, size, time.monotonic())
                 _cache_bytes += size
                 while len(_cache) > _MAX_CACHE_ENTRIES or _cache_bytes > _MAX_CACHE_BYTES:
-                    _, (_, _, old_size) = _cache.popitem(last=False)
+                    _, (_, _, old_size, _) = _cache.popitem(last=False)
                     _cache_bytes -= old_size
     return text
+
+
+def prune_jsonc_cache() -> int:
+    global _cache_bytes
+    now = time.monotonic()
+    with _cache_lock:
+        cold = [path for path, entry in _cache.items() if now - entry[3] >= CACHE_IDLE_SECONDS]
+        for path in cold:
+            _cache_bytes -= _cache.pop(path)[2]
+        return len(cold)
 
 
 def clear_jsonc_cache() -> int:

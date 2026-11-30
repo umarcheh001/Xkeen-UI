@@ -26,16 +26,6 @@ FORMAT_VERSION = 1
 TEMP_COPY_MAX_AGE_S = 900
 
 
-def _round(value: Any) -> Any:
-    if isinstance(value, float):
-        return round(value, 1)
-    if isinstance(value, list):
-        return [_round(v) for v in value]
-    if isinstance(value, dict):
-        return {k: _round(v) for k, v in value.items()}
-    return value
-
-
 def _tiers_meta() -> dict[str, list[int]]:
     return {name: [step, size] for name, (step, size) in TIERS.items()}
 
@@ -43,9 +33,8 @@ def _tiers_meta() -> dict[str, list[int]]:
 def save_history(
     path: str, store: HistoryStore, events: list[dict], *, now: float, meta: dict | None = None
 ) -> None:
-    dumped = store.to_dict()
     # Point start times and counters are exact integers; only values are rounded.
-    dumped["tiers"] = _round(dumped["tiers"])
+    dumped = store.to_dict(digits=1)
     payload = {
         "version": FORMAT_VERSION,
         "saved_at": now,

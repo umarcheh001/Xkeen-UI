@@ -12,13 +12,10 @@ import time
 from typing import Any, Callable, Dict, List, Sequence, Tuple
 from urllib.parse import urlparse
 
-from mihomo_config_generator import build_full_config
 from services.io.atomic import _atomic_write_json, _atomic_write_text
 from services.mihomo_proxy_config import apply_proxy_insert, insert_proxy_into_groups
-from services.mihomo_xray_json import convert_subscription_source_text, convert_subscription_text
 from services.subscription_schedule import plan_alignment
 from services.url_policy import env_flag
-from services.xray_subscriptions import fetch_subscription_body_for_xray as fetch_subscription_body
 from utils.fs import load_text
 
 
@@ -44,6 +41,8 @@ SaveCallback = Callable[[str], Any]
 
 
 def _fetch_xray_subscription_body(url: str, validators: Dict[str, str] | None = None) -> Tuple[str, Dict[str, str], Dict[str, Any]]:
+    from services.xray_subscriptions import fetch_subscription_body_for_xray as fetch_subscription_body
+
     result = fetch_subscription_body(str(url or ""), **({"validators": validators} if validators else {}))
     if not isinstance(result, tuple):
         raise RuntimeError("unexpected_subscription_fetch_result")
@@ -1226,6 +1225,8 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
         if meta.get('not_modified') or headers.get('x-xkeen-not-modified') == '1':
             blocks, skipped = [], []
         else:
+            from services.mihomo_xray_json import convert_subscription_source_text
+
             existing = [name for name in _all_proxy_names_from_config(active_text) if name not in set(old_names)]
             for other in state.get('subscriptions', []):
                 if other.get('id') != sub['id']:
@@ -1270,6 +1271,8 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
                 try:
                     import yaml
                 except ImportError:
+                    from mihomo_config_generator import build_full_config
+
                     patched = build_full_config(generator).rstrip('\n')
                 else:
                     groups = [group['name'] for group in (yaml.safe_load(active_text).get('proxy-groups') or [])

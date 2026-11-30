@@ -570,3 +570,23 @@ def test_connections_dto_is_bounded_and_resolves_source_device():
     assert dto["connections"][0]["metadata"]["uid"] == 1000
     assert dto["connections"][0]["chains"] == ["AUTO", "node-a"]
     assert "secret" not in json.dumps(dto).lower()
+
+
+def test_analytics_projection_matches_browser_fields_without_routing_details(monkeypatch):
+    from services import mihomo_clash_dto as dto
+
+    payload = fixture("connections-02.json")
+    devices = {"192.0.2.10": {"name": "Laptop"}}
+    full = dto.build_mihomo_clash_connections_dto(payload, device_map=devices, max_rows=1)
+    def unexpected(*args, **kwargs):
+        raise AssertionError("analytics must not build routing explanations")
+    monkeypatch.setattr(dto, "build_mihomo_clash_routing_explanation", unexpected)
+    small = dto.build_mihomo_clash_connections_dto(
+        payload, device_map=devices, max_rows=1, include_details=False,
+    )
+    assert small["total_connections"] == full["total_connections"]
+    assert small["truncated"] == full["truncated"]
+    for row, expected in zip(small["connections"], full["connections"]):
+        assert set(row) == {"id", "download", "upload", "metadata", "chains"}
+        assert all(row[key] == expected[key] for key in ("id", "download", "upload", "chains"))
+        assert all(value == expected["metadata"][key] for key, value in row["metadata"].items())

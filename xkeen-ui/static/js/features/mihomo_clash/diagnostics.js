@@ -550,6 +550,8 @@ function renderTrafficQuality(payload) {
     ['Снимки источников', `Mihomo ${formatAge(coverage.source_age_seconds?.mihomo)} · Keenetic ${formatAge(coverage.source_age_seconds?.keenetic)}`, 'neutral'],
     ['Локальная база', formatBytes(storage.database_size_bytes), 'neutral'],
   ];
+  if (storage.last_error) cards.push(['Запись истории', storage.last_error, 'warning']);
+  if (storage.dropped_pending_rows) cards.push(['Пропущено при сбое записи', `${storage.dropped_pending_rows} записей`, 'warning']);
   const target = byId('mihomo-clash-traffic-quality');
   if (target) {
     target.innerHTML = cards.map(([label, value, tone]) => `<div class="xk-mihomo-traffic-quality-item" data-tone="${tone}"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(value)}">${escapeHtml(value)}</strong></div>`).join('');

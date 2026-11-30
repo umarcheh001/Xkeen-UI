@@ -3,13 +3,15 @@ from __future__ import annotations
 import sys
 from types import SimpleNamespace
 
+import pytest
+
 from services.memory_guard import _clear_runtime_caches
 from services.memory_guard import MIB, MemoryGuard, resolve_memory_budget_bytes
 
 
 def test_auto_budget_is_router_sized_and_bounded():
-    assert resolve_memory_budget_bytes("auto", 512 * MIB) == 128 * MIB
-    assert resolve_memory_budget_bytes("auto", 256 * MIB) == 128 * MIB
+    assert resolve_memory_budget_bytes("auto", 512 * MIB) == 96 * MIB
+    assert resolve_memory_budget_bytes("auto", 256 * MIB) == 80 * MIB
     assert resolve_memory_budget_bytes("auto", 4 * 1024 * MIB) == 256 * MIB
     assert resolve_memory_budget_bytes("192", 512 * MIB) == 192 * MIB
     assert resolve_memory_budget_bytes("off", 512 * MIB) is None
@@ -89,6 +91,30 @@ def test_guard_does_not_collect_below_pressure_threshold():
     assert status["collections"] == 0
 
 
+def test_guard_returns_idle_memory_below_rss_threshold_and_respects_cooldown():
+    now = [100.0]
+    calls = []
+    guard = MemoryGuard(
+        settings_loader=lambda **_: {"runtime": {"memoryBudget": "auto"}},
+        rss_reader=lambda: 70 * MIB,
+        memory_reader=lambda: (512 * MIB, 200 * MIB),
+        cache_clearer=lambda: pytest.fail("hot caches must survive idle cleanup"),
+        cache_pruner=lambda: calls.append("prune") or {"mihomo": 2},
+        collector=lambda: calls.append("gc") or 0,
+        trimmer=lambda: calls.append("trim") or True,
+        threshold_setter=lambda *_: None,
+        clock=lambda: now[0],
+    )
+    status = guard.check()
+    assert status["pressure"] is False
+    assert status["collections"] == 1
+    assert status["cleared_caches"] == {"mihomo": 2}
+    assert calls == ["prune", "gc", "trim"]
+    now[0] += 10
+    guard.check()
+    assert calls == ["prune", "gc", "trim"]
+
+
 def test_off_disables_pressure_actions_and_restores_default_gc_mode():
     calls: list[str] = []
     thresholds: list[tuple[int, int, int]] = []
@@ -98,6 +124,7 @@ def test_off_disables_pressure_actions_and_restores_default_gc_mode():
         rss_reader=lambda: 300 * MIB,
         memory_reader=lambda: (512 * MIB, 10 * MIB),
         cache_clearer=lambda: calls.append("cache") or {},
+        cache_pruner=lambda: calls.append("prune") or {},
         collector=lambda: calls.append("gc") or 0,
         trimmer=lambda: calls.append("trim") or False,
         threshold_setter=lambda *values: thresholds.append(values),

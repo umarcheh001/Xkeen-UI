@@ -83,7 +83,7 @@ def test_parse_xray_json_with_inline_text(client):
 
 def test_parse_xray_json_url_fetched_through_fetcher(client):
     with patch(
-        "routes.mihomo._xray_fetch_subscription_body_raw",
+        "services.xray_subscriptions.fetch_subscription_body_for_xray",
         return_value=(
             _SAMPLE_XRAY_SUBSCRIPTION,
             {"content-type": "application/json"},
@@ -108,7 +108,7 @@ def test_parse_xray_json_url_converts_base64_share_link_subscription(client):
 
     body = base64.b64encode(link.encode("utf-8")).decode("ascii")
     with patch(
-        "routes.mihomo._xray_fetch_subscription_body_raw",
+        "services.xray_subscriptions.fetch_subscription_body_for_xray",
         return_value=(body, {"content-type": "text/plain"}, {"fetch_mode": "happ_hwid"}),
     ):
         response = client.post(
@@ -130,7 +130,7 @@ def test_parse_xray_json_url_rejects_unsupported_client_placeholder(client):
         "?security=tls&type=tcp#unsupported%20client"
     )
     with patch(
-        "routes.mihomo._xray_fetch_subscription_body_raw",
+        "services.xray_subscriptions.fetch_subscription_body_for_xray",
         return_value=(blocked, {"content-type": "text/plain"}, {}),
     ):
         response = client.post(
@@ -146,7 +146,7 @@ def test_parse_xray_json_url_rejects_unsupported_client_placeholder(client):
 
 def test_parse_xray_json_surfaces_placeholder_from_fetch_retry_pipeline(client):
     with patch(
-        "routes.mihomo._xray_fetch_subscription_body_raw",
+        "services.xray_subscriptions.fetch_subscription_body_for_xray",
         side_effect=SubscriptionPlaceholderError("unsupported-client"),
     ):
         response = client.post(

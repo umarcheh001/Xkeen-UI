@@ -20,19 +20,22 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import os
 import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
+from core.memory import CACHE_IDLE_SECONDS, cache_budget_bytes
 from services.cache_size import cache_value_size
 
 
 MIHOMO_CLASH_CACHE_SCHEMA_VERSION = 1
 DEFAULT_CACHE_MAX_ENTRIES = 128
-DEFAULT_CACHE_MAX_BYTES = 16 * 1024 * 1024
+DEFAULT_CACHE_MAX_BYTES = cache_budget_bytes(16 * 1024 * 1024)
 EXPIRY_SWEEP_SECONDS = 5.0
 
 
@@ -73,6 +76,7 @@ class _CacheEntry:
     expires_at: float | None
     generation: tuple[int, int]
     size_bytes: int
+    last_used_at: float
 
 
 class _Flight:
@@ -128,12 +132,13 @@ class MihomoClashCache:
             self._bytes -= entry.size_bytes
         return entry
 
-    def _expire_entries_locked(self, now: float, *, force: bool = False) -> None:
+    def _expire_entries_locked(self, now: float, *, force: bool = False, idle: bool = False) -> None:
         if not force and now < self._next_expiry_sweep:
             return
         self._next_expiry_sweep = now + EXPIRY_SWEEP_SECONDS
         for key, entry in list(self._entries.items()):
-            if entry.expires_at is not None and entry.expires_at <= now:
+            if ((entry.expires_at is not None and entry.expires_at <= now)
+                    or (idle and now - entry.last_used_at >= CACHE_IDLE_SECONDS)):
                 self._pop_entry_locked(key)
                 self._expirations += 1
 
@@ -173,6 +178,7 @@ class MihomoClashCache:
                     entry.expires_at is None or entry.expires_at > now
                 ):
                     self._entries.move_to_end(cache_key)
+                    entry.last_used_at = now
                     self._hits += 1
                     return MihomoCacheLookup(_copy(entry.value), True, waited)
                 if entry is not None:
@@ -255,6 +261,7 @@ class MihomoClashCache:
                     expires_at=expires_at,
                     generation=current_generation,
                     size_bytes=size_bytes,
+                    last_used_at=float(self._clock()),
                 )
                 self._bytes += size_bytes
                 self._entries.move_to_end(cache_key)
@@ -321,6 +328,13 @@ class MihomoClashCache:
     def clear(self) -> int:
         return self.invalidate()
 
+    def prune(self) -> int:
+        """Release expired/cold snapshots even when no browser is polling."""
+        with self._lock:
+            before = len(self._entries)
+            self._expire_entries_locked(float(self._clock()), force=True, idle=True)
+            return before - len(self._entries)
+
     def stats(self) -> dict[str, int]:
         with self._lock:
             self._expire_entries_locked(float(self._clock()))
@@ -357,25 +371,32 @@ def target_fingerprint(target: Any) -> str:
     return hashlib.sha256("|".join(parts).encode("utf-8", "replace")).hexdigest()[:32]
 
 
-def config_fingerprint(path: str | Path) -> str:
-    """Hash the active YAML file without retaining its content."""
-
-    candidate = Path(path).expanduser()
+@lru_cache(maxsize=1)
+def _config_digest(candidate: Path, signature: tuple) -> str:
     digest = hashlib.sha256()
-    try:
-        stat = candidate.stat()
-        digest.update(str(int(stat.st_mtime_ns)).encode("ascii"))
-        digest.update(b":")
-        digest.update(str(int(stat.st_size)).encode("ascii"))
-        with candidate.open("rb") as handle:
-            while True:
-                chunk = handle.read(64 * 1024)
-                if not chunk:
-                    break
-                digest.update(chunk)
-    except (OSError, ValueError):
-        digest.update(b"missing")
+    digest.update(str(signature[3]).encode("ascii"))
+    digest.update(b":")
+    digest.update(str(signature[2]).encode("ascii"))
+    with candidate.open("rb") as handle:
+        while True:
+            chunk = handle.read(64 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
     return digest.hexdigest()[:32]
+
+
+def config_fingerprint(path: str | Path) -> str:
+    """Reuse the digest of a stable config, observing replacement and direct edits."""
+    candidate = Path(path).expanduser().absolute()
+    try:
+        info = candidate.stat()
+        signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_mode)
+        if os.name == "nt" or time.time() - max(info.st_mtime, info.st_ctime) < 1.0:
+            return _config_digest.__wrapped__(candidate, signature)
+        return _config_digest(candidate, signature)
+    except (OSError, ValueError):
+        return hashlib.sha256(b"missing").hexdigest()[:32]
 
 
 def build_cache_key(

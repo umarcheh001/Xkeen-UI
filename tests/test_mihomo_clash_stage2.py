@@ -3,6 +3,7 @@ from __future__ import annotations
 from tests.support.style_sources import read_style_source
 
 import json
+import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +27,35 @@ class _Clock:
 
     def __call__(self):
         return self.value
+
+
+@pytest.mark.skipif(os.name == "nt", reason="router stat cache uses POSIX change time")
+def test_config_fingerprint_reuses_io_but_invalidates_same_size_and_mtime_edits(tmp_path, monkeypatch):
+    from pathlib import Path
+    from services import mihomo_clash_cache as cache_module
+    config = tmp_path / "config.yaml"
+    config.write_text("secret: first\n")
+    real_time = time.time
+    future = real_time() + 10
+    monkeypatch.setattr(cache_module.time, "time", lambda: future)
+    original = Path.open
+    reads = []
+    def counted(path, *args, **kwargs):
+        if path == config and args and args[0] == "rb":
+            reads.append(path)
+        return original(path, *args, **kwargs)
+    monkeypatch.setattr(Path, "open", counted)
+    first = cache_module.config_fingerprint(config)
+    assert cache_module.config_fingerprint(config) == first
+    assert len(reads) == 1
+    old = config.stat()
+    config.write_text("secret: other\n")
+    os.utime(config, ns=(old.st_atime_ns, old.st_mtime_ns))
+    monkeypatch.setattr(cache_module.time, "time", real_time)
+    assert cache_module.config_fingerprint(config) != first
+    assert len(reads) == 2
+    config.unlink()
+    assert cache_module.config_fingerprint(config) != first
 
 
 def test_common_cache_coalesces_equal_keys_and_reports_waiters():
@@ -105,6 +135,22 @@ def test_common_cache_does_not_retain_oversize_payload():
     assert cache.get_or_set("large", lambda: payload, ttl_seconds=60) == payload
     assert cache.stats()["entries"] == 0
     assert cache.stats()["skipped_oversize"] == 2
+
+
+def test_cache_prunes_expired_and_idle_snapshots_without_discarding_hot_data():
+    clock = _Clock()
+    cache = MihomoClashCache(clock=clock)
+    cache.get_or_set("short", lambda: {"value": 1}, ttl_seconds=1)
+    cache.get_or_set("cold", lambda: {"value": 2}, ttl_seconds=None)
+    cache.get_or_set("hot", lambda: {"value": 3}, ttl_seconds=None)
+    clock.value = 100
+    assert cache.fetch("hot", lambda: pytest.fail("hot miss"), ttl_seconds=None).hit
+    clock.value = 121
+    assert cache.prune() == 1  # short was already swept on the preceding hit
+    assert cache.stats()["entries"] == 1
+    clock.value = 221
+    assert cache.prune() == 1
+    assert cache.stats()["bytes"] == 0
 
 
 def test_common_cache_discards_expired_entries_on_other_key_hit():

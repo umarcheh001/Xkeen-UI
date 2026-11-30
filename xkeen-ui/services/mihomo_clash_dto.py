@@ -1126,13 +1126,27 @@ def build_mihomo_clash_routing_explanation(
     }
 
 
-def _connection_dto(raw_connection: Any, device_map: Mapping[str, Any]) -> dict[str, Any] | None:
+def _connection_dto(raw_connection: Any, device_map: Mapping[str, Any], *, include_details: bool = True) -> dict[str, Any] | None:
     connection = _mapping(raw_connection)
     connection_id = _text(connection.get("id"), 160)
     if not connection_id:
         return None
     metadata = _mapping(connection.get("metadata"))
     source_ip = _text(metadata.get("sourceIP"), 64)
+    if not include_details:
+        return {
+            "id": connection_id,
+            "metadata": {
+                "source_ip": source_ip,
+                "source_name": _device_name(device_map, source_ip),
+                "destination_ip": _text(metadata.get("destinationIP"), 64),
+                "host": _text(metadata.get("host"), 512),
+                "sniff_host": _text(metadata.get("sniffHost"), 512),
+            },
+            "upload": _nonnegative_int(connection.get("upload")),
+            "download": _nonnegative_int(connection.get("download")),
+            "chains": _string_list(connection.get("chains"), limit=32, item_limit=256),
+        }
     result = {
         "id": connection_id,
         "metadata": {
@@ -1183,13 +1197,14 @@ def build_mihomo_clash_connections_dto(
     device_map: Mapping[str, Any] | None = None,
     memory: Any | None = None,
     max_rows: int = MAX_CONNECTION_ROWS,
+    include_details: bool = True,
 ) -> dict[str, Any]:
     """Normalize a bounded connection snapshot for browser consumption."""
 
     payload = _mapping(connections_payload)
     raw_connections = payload.get("connections")
     source = (
-        list(raw_connections)
+        raw_connections
         if isinstance(raw_connections, Sequence) and not isinstance(raw_connections, (str, bytes, bytearray))
         else []
     )
@@ -1197,7 +1212,7 @@ def build_mihomo_clash_connections_dto(
     devices = device_map if isinstance(device_map, Mapping) else {}
     rows: list[dict[str, Any]] = []
     for raw in source[:limit]:
-        item = _connection_dto(raw, devices)
+        item = _connection_dto(raw, devices, include_details=include_details)
         if item is not None:
             rows.append(item)
 

@@ -927,6 +927,7 @@ def create_mihomo_clash_blueprint(
             response.payload,
             device_map=device_map_factory(),
             max_rows=1000,
+            include_details=False,
         )
 
     analytics_demo = str(

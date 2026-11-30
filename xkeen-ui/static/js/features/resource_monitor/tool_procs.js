@@ -40,10 +40,12 @@ export function createProcsTab(panel, ctx) {
     const rows = items.map((item) => {
       const cpu = toNumber(item.cpu_percent);
       const text = note(item) || item.service || "";
+      const memorySource = item.memory_source === "rss" ? "RSS · занято в RAM"
+        : item.memory_source === "virtual" ? "VIRT · виртуальная память" : "Источник не указан";
       return `<div class="xkt-row xkt-pr-cols" role="row">
         <div class="xkt-c xkt-ident"><b>${esc(item.name || "process")}</b><small>${esc(text)}</small></div>
         <div class="xkt-c xkt-cpu"><span class="xkt-meter"><i style="width:${Math.max(cpu ? 3 : 0, percentWidth(cpu, 0, Math.max(topCpu, 10))).toFixed(1)}%"></i></span><span class="xkt-num">${cpu == null ? "—" : `${num(cpu, 1)}${NBSP}%`}</span></div>
-        <div class="xkt-c xkt-num">${esc(bytesText(item.memory_bytes))}</div>
+        <div class="xkt-c xkt-num" title="${memorySource}">${esc(bytesText(item.memory_bytes))}<small>${esc(memorySource)}</small></div>
         <div class="xkt-c xkt-num">${esc(item.threads || "—")}</div>
         <div class="xkt-c xkt-num">${esc(item.pid || "—")}</div>
       </div>`;

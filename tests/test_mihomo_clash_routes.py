@@ -112,6 +112,7 @@ class StubClient:
             raise self.error
         return MihomoClashJSONResponse(None, 204, 1, 0)
 
+
     def set_runtime_mode(self, mode: str):
         self.runtime_modes.append(mode)
         if self.error:
@@ -1950,3 +1951,29 @@ def test_routes_registry_registers_mihomo_clash_facade(monkeypatch):
     assert "DELETE" in rules["/api/mihomo/clash/connections"]
     assert "DELETE" in rules["/api/mihomo/clash/connections/<path:connection_id>"]
     assert "DELETE" in rules["/api/mihomo/clash/connections/smart/<path:connection_id>"]
+
+def test_background_analytics_uses_compact_connection_projection(tmp_path, monkeypatch):
+    from services import mihomo_clash_dto
+    captured = {}
+    class Analytics:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+        def start(self):
+            pass
+    def unexpected(*args, **kwargs):
+        raise AssertionError("background analytics built a browser explanation")
+    monkeypatch.setenv("XKEEN_MIHOMO_TRAFFIC_ANALYTICS_ENABLE", "1")
+    monkeypatch.setenv("XKEEN_MIHOMO_TRAFFIC_DEMO", "0")
+    monkeypatch.setattr(mihomo_clash_routes, "MihomoTrafficAnalyticsCollector", Analytics)
+    monkeypatch.setattr(mihomo_clash_dto, "build_mihomo_clash_routing_explanation", unexpected)
+    client = StubClient({"connections_snapshot": MihomoClashJSONResponse({"connections": [
+        {"id": "one", "download": 25, "metadata": {"sourceIP": "192.0.2.1"}},
+    ]}, 200, 1, 10)})
+    create_mihomo_clash_blueprint(
+        mihomo_config_file="/safe/config.yaml", mihomo_root="/safe", ui_state_dir=str(tmp_path),
+        discovery_factory=lambda *_: ready_discovery(), client_factory=lambda _: client,
+        device_map_factory=lambda: {},
+    )
+    snapshot = captured["connections_factory"]()
+    assert snapshot["connections"][0]["download"] == 25
+    assert "routing_explanation" not in snapshot["connections"][0]

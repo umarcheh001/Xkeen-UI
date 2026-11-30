@@ -37,6 +37,7 @@ MAX_CONNECTIONS = 1000
 MAX_ROUTE_ROWS_PER_BUCKET = 64
 MAX_RESOURCE_ROWS_PER_BUCKET = 32
 MAX_RESOURCE_NAME_CHARS = 253
+MAX_PENDING_BUCKETS = 3  # Keep three five-minute buckets while storage is unavailable.
 
 
 def _mapping(value: Any) -> Mapping[str, Any]:
@@ -154,6 +155,8 @@ class MihomoTrafficAnalyticsCollector:
         self._last_client_at = 0.0
         self._last_flush_at = 0.0
         self._last_prune_at = 0.0
+        self._storage_error = ""
+        self._storage_dropped_rows = 0
         self._last_error = ""
         self._client_state = "waiting"
         self._connection_error = ""
@@ -209,12 +212,16 @@ class MihomoTrafficAnalyticsCollector:
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.db_path, timeout=3.0)
-        connection.execute("PRAGMA busy_timeout=3000")
-        connection.execute("PRAGMA synchronous=NORMAL")
         try:
-            connection.execute("PRAGMA journal_mode=WAL")
-        except sqlite3.DatabaseError:
-            pass
+            connection.execute("PRAGMA busy_timeout=3000")
+            connection.execute("PRAGMA synchronous=NORMAL")
+            try:
+                connection.execute("PRAGMA journal_mode=WAL")
+            except sqlite3.DatabaseError:
+                pass
+        except BaseException:
+            connection.close()
+            raise
         for suffix in ("", "-wal", "-shm"):
             try:
                 os.chmod(f"{self.db_path}{suffix}", 0o600)
@@ -321,13 +328,19 @@ class MihomoTrafficAnalyticsCollector:
                 # baseline all of that traffic would land in a single minute.
                 with self._lock:
                     self._previous_clients = {}
+                    self._mihomo_since_clients.clear()
             try:
                 self._sample_clients(started)
             except Exception as exc:  # noqa: BLE001 - collector must survive source outages
                 self._record_source_error("clients", exc)
             self._last_client_at = started
         if started - self._last_flush_at >= FLUSH_SECONDS:
-            self._flush_pending()
+            try:
+                self._flush_pending()
+            except (sqlite3.Error, OSError) as exc:
+                with self._lock:
+                    self._storage_error = str(exc)[:160]
+                    self._last_error = self._storage_error
             self._last_flush_at = started
         # Nothing to prune in a process that has never seen Mihomo.
         if self._connections_initialized and started - self._last_prune_at >= 3600:
@@ -344,10 +357,10 @@ class MihomoTrafficAnalyticsCollector:
                 self._client_errors += 1
                 self._client_error = message
                 self._client_state = "error"
-            self._last_error = self._connection_error or self._client_error
+            self._last_error = self._storage_error or self._connection_error or self._client_error
 
     def _sample_connections(self, now: float) -> None:
-        payload = self.connections_factory()
+        payload = _mapping(self.connections_factory())
         raw_connections = payload.get("connections") if isinstance(payload, Mapping) else None
         source_count = (
             len(raw_connections)
@@ -396,9 +409,11 @@ class MihomoTrafficAnalyticsCollector:
                 resource_value = self._pending_resources[resource_key]
                 resource_value[0] += delta_download
                 resource_value[1] += delta_upload
-                device_value = self._mihomo_since_clients[device_ip]
-                device_value[0] += delta_download
-                device_value[1] += delta_upload
+                # A new client has no baseline, so these deltas cannot be reconciled yet.
+                if device_ip in self._previous_clients:
+                    device_value = self._mihomo_since_clients[device_ip]
+                    device_value[0] += delta_download
+                    device_value[1] += delta_upload
                 total_value = self._pending_totals[(bucket, device_ip, device_name)]
                 total_value[5] += delta_download
                 total_value[6] += delta_upload
@@ -409,9 +424,10 @@ class MihomoTrafficAnalyticsCollector:
             self._last_connection_success_at = int(now)
             self._last_sample_at = int(now)
             self._connection_error = ""
-            if source_count > MAX_CONNECTIONS:
+            if (source_count > MAX_CONNECTIONS or _counter(payload.get("total_connections")) > MAX_CONNECTIONS
+                    or payload.get("truncated") is True):
                 self._connection_truncated_samples += 1
-            self._last_error = self._client_error
+            self._last_error = self._storage_error or self._client_error
 
     def _sample_clients(self, now: float) -> None:
         payload = self.clients_factory()
@@ -431,7 +447,7 @@ class MihomoTrafficAnalyticsCollector:
                 self._last_client_success_at = int(now)
                 self._last_sample_at = int(now)
                 self._client_error = ""
-                self._last_error = self._connection_error
+                self._last_error = self._storage_error or self._connection_error
             return
         with self._lock:
             pending_mihomo = {
@@ -465,8 +481,14 @@ class MihomoTrafficAnalyticsCollector:
                 value[3] += outside_upload
                 value[4] += 1
         with self._lock:
-            for device_ip in current:
-                self._mihomo_since_clients.pop(device_ip, None)
+            for device_ip, consumed in pending_mihomo.items():
+                value = self._mihomo_since_clients.get(device_ip)
+                if value is None:
+                    continue
+                value[0] -= consumed[0]
+                value[1] -= consumed[1]
+                if device_ip not in current or not any(value):
+                    self._mihomo_since_clients.pop(device_ip, None)
             self._previous_clients = current
             self._clients_initialized = True
             self._client_state = "available" if available and current else "unavailable"
@@ -474,7 +496,7 @@ class MihomoTrafficAnalyticsCollector:
             self._last_client_success_at = int(now)
             self._last_sample_at = int(now)
             self._client_error = ""
-            self._last_error = self._connection_error
+            self._last_error = self._storage_error or self._connection_error
 
     @staticmethod
     def _top_rows(
@@ -504,8 +526,9 @@ class MihomoTrafficAnalyticsCollector:
                 return
             route_rows = self._top_rows(routes, per_bucket=MAX_ROUTE_ROWS_PER_BUCKET)
             resource_rows = self._top_rows(resources, per_bucket=MAX_RESOURCE_ROWS_PER_BUCKET)
-            connection = self._connect()
+            connection = None
             try:
+                connection = self._connect()
                 connection.executemany(
                     """
                     INSERT INTO traffic_route
@@ -579,8 +602,40 @@ class MihomoTrafficAnalyticsCollector:
                         (bucket, bucket, MAX_RESOURCE_ROWS_PER_BUCKET),
                     )
                 connection.commit()
+            except (sqlite3.Error, OSError) as exc:
+                with self._lock:
+                    self._storage_error = str(exc)[:160]
+                    self._last_error = self._storage_error
+                    for pending, saved in ((self._pending_routes, routes),
+                                           (self._pending_resources, resources),
+                                           (self._pending_totals, totals)):
+                        for key, values in saved.items():
+                            current = pending[key]
+                            for index, value in enumerate(values):
+                                current[index] += value
+                    self._limit_pending_after_failure()
+                raise
+            else:
+                with self._lock:
+                    self._storage_error = ""
+                    self._last_error = self._connection_error or self._client_error
             finally:
-                self._close_connection(connection)
+                if connection is not None:
+                    self._close_connection(connection)
+
+    def _limit_pending_after_failure(self) -> None:
+        """Bound retry data after a full/locked disk, while holding _lock."""
+        buckets = sorted({key[0] for key in self._pending_totals}
+                         | {key[0] for key in self._pending_routes}
+                         | {key[0] for key in self._pending_resources})[-MAX_PENDING_BUCKETS:]
+        for pending, limit in ((self._pending_routes, MAX_ROUTE_ROWS_PER_BUCKET),
+                               (self._pending_resources, MAX_RESOURCE_ROWS_PER_BUCKET),
+                               (self._pending_totals, MAX_CONNECTIONS)):
+            eligible = {key: value for key, value in pending.items() if key[0] in buckets}
+            kept = self._top_rows(eligible, per_bucket=limit)
+            self._storage_dropped_rows += len(pending) - len(kept)
+            pending.clear()
+            pending.update(kept)
 
     def _prune(self, now: int) -> None:
         cutoff = _bucket(now - self.retention_seconds)
@@ -1029,6 +1084,8 @@ class MihomoTrafficAnalyticsCollector:
                 quality_state = "partial"
             else:
                 quality_state = "healthy"
+            if self._storage_error or self._storage_dropped_rows:
+                quality_state = "degraded"
             collection = {
                 "state": "collecting" if self.running else "stopped",
                 "started_at": self._started_at or None,
@@ -1067,6 +1124,8 @@ class MihomoTrafficAnalyticsCollector:
                     "last_error": self._client_error or None,
                 },
                 "storage": {
+                    "last_error": self._storage_error or None,
+                    "dropped_pending_rows": self._storage_dropped_rows,
                     "database_size_bytes": database_size,
                     "rows": storage_rows,
                 },

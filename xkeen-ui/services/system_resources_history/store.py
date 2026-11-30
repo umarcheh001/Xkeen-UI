@@ -136,8 +136,10 @@ class _Tier:
         return out
 
 
-def _clean(value: float) -> float | None:
-    return None if math.isnan(value) else value
+def _clean(value: float, digits: int | None = None) -> float | None:
+    if math.isnan(value):
+        return None
+    return value if digits is None else round(value, digits)
 
 
 class HistoryStore:
@@ -346,7 +348,7 @@ class HistoryStore:
             if value is not None:
                 setattr(self, name, value + seconds)
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, *, digits: int | None = None) -> dict[str, Any]:
         tiers: dict[str, Any] = {}
         for name, tier in self._tiers.items():
             tiers[name] = {
@@ -354,11 +356,11 @@ class HistoryStore:
                 "cur": tier.cur,
                 "metrics": {
                     m: {
-                        "avg": [_clean(v) for v in tier.avg[i]],
-                        "max": [_clean(v) for v in tier.peak[i]],
-                        "sum": tier.sum[i],
+                        "avg": [_clean(v, digits) for v in tier.avg[i]],
+                        "max": [_clean(v, digits) for v in tier.peak[i]],
+                        "sum": _clean(tier.sum[i], digits),
                         "cnt": tier.cnt[i],
-                        "mx": _clean(tier.mx[i]),
+                        "mx": _clean(tier.mx[i], digits),
                     }
                     for m, i in self._index.items()
                 },

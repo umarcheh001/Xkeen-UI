@@ -535,7 +535,7 @@ Endpoint = fi-edge.example:51820
 AllowedIPs = 0.0.0.0/0
 """
     with patch(
-        "routes.mihomo._amnezia_import_connection_key",
+        "services.amnezia_premium.import_connection_key",
         return_value=wireguard_config,
     ) as importer:
         response = http.post(
@@ -558,7 +558,7 @@ def test_amnezia_premium_locations_route_only_loads_available_locations(client):
         {"code": "DE", "name": "Germany"},
     ]
     with patch(
-        "routes.mihomo._amnezia_list_available_locations",
+        "services.amnezia_premium.list_available_locations",
         return_value=locations,
     ) as list_locations:
         response = http.post(
@@ -589,7 +589,7 @@ AllowedIPs = 0.0.0.0/0
 """
 
     with patch(
-        "routes.mihomo._amnezia_import_connection_key",
+        "services.amnezia_premium.import_connection_key",
         side_effect=issue_config,
     ):
         response = http.post(
@@ -630,7 +630,7 @@ Endpoint = fi-edge.example:51820
 AllowedIPs = 0.0.0.0/0
 """
     with patch(
-        "routes.mihomo._amnezia_import_connection_key",
+        "services.amnezia_premium.import_connection_key",
         return_value=wireguard_config,
     ) as importer:
         response = http.post(
@@ -713,7 +713,7 @@ def test_import_draft_route_registers_xray_auto_update_when_requested(client):
         "routes.mihomo._xray_fetch_subscription_body",
         return_value=("xray-json", {}),
     ), patch(
-        "routes.mihomo._xray_convert_subscription_source_text",
+        "services.mihomo_xray_json.convert_subscription_source_text",
         return_value=(proxies, [], "xray-json"),
     ), patch("routes.mihomo._mh_sub_sync_imported_xray_subscription") as register:
         response = http.post(

@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from core.memory import CACHE_IDLE_SECONDS, cache_budget_bytes
 from services.cache_size import cache_value_size
 
 try:
@@ -44,9 +45,9 @@ MAX_RULE_CHARS = 4096
 MAX_YAML_NODES = 50_000
 MAX_YAML_ALIASES = 1_000
 MAX_CACHE_ENTRIES = 8
-MAX_CACHE_BYTES = 8 * 1024 * 1024
+MAX_CACHE_BYTES = cache_budget_bytes(8 * 1024 * 1024)
 MAX_TRACE_MATCH_CACHE_ENTRIES = 256
-MAX_TRACE_MATCH_CACHE_BYTES = 1 * 1024 * 1024
+MAX_TRACE_MATCH_CACHE_BYTES = cache_budget_bytes(1 * 1024 * 1024)
 MAX_TRACE_MATCH_RULES = 250_000
 CONVERT_TIMEOUT_SECONDS = 12
 _ALLOWED_FORMATS = {"yaml", "text", "mrs"}
@@ -83,9 +84,9 @@ class _CachedRules:
     mtime_ns: int | None
 
 
-_cache: OrderedDict[tuple[Any, ...], tuple[_CachedRules, int]] = OrderedDict()
+_cache: OrderedDict[tuple[Any, ...], tuple[_CachedRules, int, float]] = OrderedDict()
 _cache_bytes = 0
-_trace_match_cache: OrderedDict[tuple[Any, ...], tuple[tuple[str, str], int]] = OrderedDict()
+_trace_match_cache: OrderedDict[tuple[Any, ...], tuple[tuple[str, str], int, float]] = OrderedDict()
 _trace_match_cache_bytes = 0
 _cache_lock = threading.Lock()
 _mrs_converter_lock = threading.Lock()
@@ -100,6 +101,23 @@ def clear_rule_provider_inspector_cache() -> int:
         _cache_bytes = 0
         _trace_match_cache_bytes = 0
         return count
+
+
+def prune_rule_provider_inspector_cache() -> int:
+    global _cache_bytes, _trace_match_cache_bytes
+    now = time.monotonic()
+    removed = 0
+    with _cache_lock:
+        for cache in (_cache, _trace_match_cache):
+            cold = [key for key, (_, _, used_at) in cache.items() if now - used_at >= CACHE_IDLE_SECONDS]
+            for key in cold:
+                _, size, _ = cache.pop(key)
+                if cache is _cache:
+                    _cache_bytes -= size
+                else:
+                    _trace_match_cache_bytes -= size
+            removed += len(cold)
+    return removed
 
 
 def _read_bounded(
@@ -652,6 +670,7 @@ def _trace_match_cache_get(key: tuple[Any, ...]) -> tuple[str, str] | None:
     with _cache_lock:
         entry = _trace_match_cache.get(key)
         if entry is not None:
+            _trace_match_cache[key] = (*entry[:2], time.monotonic())
             _trace_match_cache.move_to_end(key)
             return entry[0]
         return None
@@ -666,11 +685,11 @@ def _trace_match_cache_put(key: tuple[Any, ...], value: tuple[str, str]) -> None
             _trace_match_cache_bytes -= old[1]
         if size > MAX_TRACE_MATCH_CACHE_BYTES:
             return
-        _trace_match_cache[key] = (value, size)
+        _trace_match_cache[key] = (value, size, time.monotonic())
         _trace_match_cache_bytes += size
         _trace_match_cache.move_to_end(key)
         while len(_trace_match_cache) > MAX_TRACE_MATCH_CACHE_ENTRIES or _trace_match_cache_bytes > MAX_TRACE_MATCH_CACHE_BYTES:
-            _, (_, old_size) = _trace_match_cache.popitem(last=False)
+            _, (_, old_size, _) = _trace_match_cache.popitem(last=False)
             _trace_match_cache_bytes -= old_size
 
 
@@ -918,6 +937,7 @@ def _cache_get(key: tuple[Any, ...]) -> _CachedRules | None:
     with _cache_lock:
         entry = _cache.get(key)
         if entry is not None:
+            _cache[key] = (*entry[:2], time.monotonic())
             _cache.move_to_end(key)
             return entry[0]
         return None
@@ -932,11 +952,11 @@ def _cache_put(key: tuple[Any, ...], value: _CachedRules) -> None:
             _cache_bytes -= old[1]
         if size > MAX_CACHE_BYTES:
             return
-        _cache[key] = (value, size)
+        _cache[key] = (value, size, time.monotonic())
         _cache_bytes += size
         _cache.move_to_end(key)
         while len(_cache) > MAX_CACHE_ENTRIES or _cache_bytes > MAX_CACHE_BYTES:
-            _, (_, old_size) = _cache.popitem(last=False)
+            _, (_, old_size, _) = _cache.popitem(last=False)
             _cache_bytes -= old_size
 
 
