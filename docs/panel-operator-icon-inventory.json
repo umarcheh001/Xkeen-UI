@@ -709,6 +709,11 @@
           "accessible_label": "Закрыть"
         },
         {
+          "location": "xkeen-ui/static/js/features/notification_center.js:L113",
+          "control_type": "runtime-action",
+          "accessible_label": "Закрыть"
+        },
+        {
           "location": "xkeen-ui/static/js/features/outbounds.js:L4248",
           "control_type": "runtime-action",
           "accessible_label": "Закрыть"

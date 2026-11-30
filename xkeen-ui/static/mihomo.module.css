@@ -9537,43 +9537,6 @@ body.panel-page .xk-mihomo-provider-actions { display: flex; align-items: center
   body.panel-page .xk-mihomo-provider-inspector-toolbar label { max-width: none; min-width: 0; }
   body.panel-page .xk-mihomo-provider-rules li { grid-template-columns: 40px minmax(0, 1fr); }
 }
-@media (max-width: 700px) {
-  body.panel-page .xk-mihomo-dns-query-row {
-    grid-template-columns: auto minmax(0, 1fr) 78px;
-  }
-
-  body.panel-page .xk-mihomo-dns-query-row label:nth-of-type(2) {
-    display: none;
-  }
-
-  body.panel-page .xk-mihomo-dns-query-row select {
-    grid-column: 1 / 2;
-  }
-
-  body.panel-page .xk-mihomo-dns-query-row button {
-    grid-column: 2 / -1;
-  }
-
-  body.panel-page .xk-mihomo-dns-maintenance {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  body.panel-page .xk-mihomo-dns-maintenance-actions {
-    width: 100%;
-  }
-}
-@media (max-width: 480px) {
-  body.panel-page .xk-mihomo-dns-maintenance-actions {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-
-  body.panel-page .xk-mihomo-dns-maintenance-actions > button {
-    width: 100%;
-    min-width: 0;
-  }
-}
 body.panel-page #mihomo-dns-modal :is(.mihomo-dns-geodata-toggle, .mihomo-dns-option-switch) {
   display: inline-flex;
   align-items: center;
@@ -10416,6 +10379,21 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
 
 /* Mobile proxy workspace: frequent actions above the grid, navigation below it. */
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.panel-page #view-mihomo .xk-mihomo-dns-diagnostics { --op-touch-target: 36px; gap: 8px; margin: 8px 0; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-head h3 { font-size: 14px; }
+  body.panel-page #view-mihomo :is(.xk-mihomo-dns-head p, .xk-mihomo-dns-maintenance span, .xk-mihomo-dns-state) { font-size: 11px; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-query-row { grid-template-columns: 78px minmax(0, 1fr); align-items: stretch; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-query-row label { grid-column: 1 / -1; font-size: 11px; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-query-row label[for="mihomo-clash-dns-type"] { display: none; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-query-row :is(input, select) { box-sizing: border-box; width: 100%; height: 36px; font-size: 16px; }
+  body.panel-page #view-mihomo #mihomo-clash-dns-name { grid-column: 1 / -1; }
+  body.panel-page #view-mihomo #mihomo-clash-dns-type { grid-column: 1; }
+  body.panel-page #view-mihomo #mihomo-clash-dns-query { grid-column: 2; }
+  body.panel-page #view-mihomo #mihomo-clash-dns-route-check { grid-column: 1 / -1; }
+  body.panel-page #view-mihomo :is(.xk-mihomo-dns-query-row, .xk-mihomo-dns-maintenance-actions) > button { min-width: 0; padding: 6px 10px; font-size: 12px; }
+  body.panel-page #view-mihomo :is(.xk-mihomo-dns-result, .xk-mihomo-dns-route-result) { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-maintenance { flex-direction: column; align-items: stretch; gap: 8px; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-maintenance-actions { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; gap: 6px; }
   body.panel-page #view-mihomo {
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
     scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));

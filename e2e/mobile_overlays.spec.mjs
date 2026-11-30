@@ -5,8 +5,8 @@ import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs'
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
 const sizes = [{ width: 320, height: 580 }, { width: 393, height: 700 }, { width: 900, height: 360 }];
 
-async function openPanel(page) {
-  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: { ...statusPayload(), capabilities: { ...statusPayload().capabilities, runtime_mode_switch: true } } }));
+async function openPanel(page, capabilities = {}) {
+  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: { ...statusPayload(), capabilities: { ...statusPayload().capabilities, runtime_mode_switch: true, ...capabilities } } }));
   await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
   await page.route('**/api/xkeen/core', r => r.fulfill({ json: { ok: true, cores: ['xray', 'mihomo'], currentCore: 'mihomo' } }));
   await page.route('**/api/cores/versions', r => r.fulfill({ json: { ok: true, cores: { xray: { installed: true, version: '26.11.9' }, mihomo: { installed: true, version: '1.19.33-r12' } } } }));
@@ -178,6 +178,7 @@ test('phone mode confirmation and notifications keep their close and cancel cont
   await openPanel(page);
   for (const size of sizes) {
     await page.setViewportSize(size);
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, size.width === 320 ? 'light' : 'dark');
     await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').tap();
     await page.locator('#mihomo-clash-status-mode').tap();
     const mode = page.locator('[data-mihomo-runtime-mode="direct"]');
@@ -195,7 +196,55 @@ test('phone mode confirmation and notifications keep their close and cancel cont
     const box = await notification.boundingBox();
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    const close = await notification.locator('.xk-notification-close').evaluate(el => {
+      const button = el.getBoundingClientRect(), icon = el.querySelector('svg').getBoundingClientRect();
+      return { width: button.width, height: button.height, border: getComputedStyle(el).borderTopWidth,
+        dx: (button.left + button.right - icon.left - icon.right) / 2, dy: (button.top + button.bottom - icon.top - icon.bottom) / 2 };
+    });
+    expect(close.width).toBe(32);
+    expect(close.height).toBe(32);
+    expect(close.border).toBe('1px');
+    expect(Math.abs(close.dx)).toBeLessThan(1);
+    expect(Math.abs(close.dy)).toBeLessThan(1);
+    if (size.width === 393) await page.screenshot({ path: '.tmp/mobile-notifications-close.png' });
     await notification.locator('.xk-notification-close').tap();
     await expect(notification).toBeHidden();
   }
+});
+
+test('phone DNS diagnostics fills the name row and keeps compact actions aligned in either orientation', async ({ page }) => {
+  await page.route('**/api/mihomo/clash/dns/query?**', route => route.fulfill({ json: { ok: true, rcode_name: 'NOERROR', answers: [{ data: '2001:db8::1', type: 'AAAA', ttl: 60 }] } }));
+  await openPanel(page, { dns_query: true, dns_flush: true, fake_ip_flush: true });
+  await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').tap();
+  await page.locator('#mihomo-clash-dns-toggle').tap();
+  const diagnostics = page.locator('#mihomo-clash-dns-diagnostics');
+  await expect(diagnostics).toBeVisible();
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      const layout = await diagnostics.locator('.xk-mihomo-dns-query-row').evaluate(el => {
+        const box = selector => el.querySelector(selector).getBoundingClientRect().toJSON();
+        return { row: el.getBoundingClientRect().toJSON(), label: box('label'), name: box('input'), type: box('select'), query: box('#mihomo-clash-dns-query'), listener: box('#mihomo-clash-dns-route-check'), overflow: document.documentElement.scrollWidth > innerWidth };
+      });
+      expect(layout.name.left).toBe(layout.row.left);
+      expect(layout.name.width).toBe(layout.row.width);
+      expect(layout.name.top - layout.label.bottom).toBeLessThanOrEqual(8);
+      expect(layout.type.top).toBe(layout.query.top);
+      expect(layout.listener.left).toBe(layout.row.left);
+      expect(layout.listener.width).toBe(layout.row.width);
+      expect(layout.row.height).toBeLessThan(150);
+      expect(layout.overflow).toBe(false);
+      for (const control of [layout.name, layout.type, layout.query, layout.listener]) expect(control.height).toBe(36);
+      if (size.width === 393) {
+        await diagnostics.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: `.tmp/mobile-dns-diagnostics-${theme}.png` });
+      }
+    }
+  }
+  await page.setViewportSize({ width: 393, height: 700 });
+  await page.getByLabel('Имя', { exact: true }).fill('example.com');
+  await page.getByLabel('Тип', { exact: true }).selectOption('AAAA');
+  await page.locator('#mihomo-clash-dns-query').tap();
+  await expect(page.locator('#mihomo-clash-dns-result')).toContainText('2001:db8::1');
 });

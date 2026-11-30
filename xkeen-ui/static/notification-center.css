@@ -146,6 +146,34 @@ body .xk-notification-popover .xk-notification-close:hover {
   background: var(--op-surface-3, rgba(148, 163, 184, .1));
 }
 
+body .xk-notification-popover .xk-notification-close .xk-action-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body .xk-notification-popover .xk-notification-close {
+    --op-touch-target: 32px;
+    box-sizing: border-box;
+    flex-basis: 32px;
+    align-self: flex-start;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px !important;
+    border-radius: 8px;
+    background: var(--op-surface-2, rgba(148, 163, 184, .06));
+  }
+}
+
 body .xk-notification-popover .xk-notification-list {
   display: grid;
   gap: 8px;

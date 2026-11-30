@@ -110,7 +110,7 @@ function createCenter() {
         <strong>Центр уведомлений</strong>
         <span class="xk-notification-status" aria-live="polite"></span>
       </div>
-      <button type="button" class="xk-notification-close" aria-label="Закрыть">×</button>
+      <button type="button" class="xk-notification-close" aria-label="Закрыть">${iconHtml('close')}</button>
     </div>
     <div class="xk-notification-list" aria-live="polite"></div>
     <div class="xk-notification-popover__foot">

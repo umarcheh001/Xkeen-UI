@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 687,
-      "size_bytes": 9187183,
+      "size_bytes": 9191211,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 168,
-      "size_bytes": 4141984,
+      "size_bytes": 4142860,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -12109,7 +12109,7 @@
       "module_id": "core",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/notification_center.js",
-      "size_bytes": 18164,
+      "size_bytes": 18182,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14093,7 +14093,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/mobile_overlays.spec.mjs",
-      "size_bytes": 11220,
+      "size_bytes": 14541,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15916,7 +15916,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/notification-center.css",
-      "size_bytes": 6595,
+      "size_bytes": 7284,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -21028,7 +21028,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 388009,
+      "size_bytes": 388885,
       "depends_on": [
         "core",
         "tool.editor"
