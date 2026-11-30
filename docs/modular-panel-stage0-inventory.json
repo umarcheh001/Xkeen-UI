@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 685,
-      "size_bytes": 9165486,
+      "size_bytes": 9167330,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -133,8 +133,8 @@
         "mihomo"
       ],
       "removable": true,
-      "unit_count": 166,
-      "size_bytes": 3995072,
+      "unit_count": 167,
+      "size_bytes": 4034761,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -146,7 +146,7 @@
         "frontend_entrypoint": 2,
         "frontend_feature": 30,
         "frontend_javascript": 6,
-        "frontend_test": 21,
+        "frontend_test": 22,
         "stylesheet": 1,
         "template": 6
       },
@@ -15927,7 +15927,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 603864,
+      "size_bytes": 605708,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -19545,7 +19545,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/connections.js",
-      "size_bytes": 44687,
+      "size_bytes": 45615,
       "depends_on": [
         "core",
         "tool.editor"
@@ -19667,7 +19667,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/groups.js",
-      "size_bytes": 92776,
+      "size_bytes": 96367,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20415,7 +20415,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/panel.mihomo_header.js",
-      "size_bytes": 16434,
+      "size_bytes": 19207,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20496,7 +20496,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_connections.spec.mjs",
-      "size_bytes": 24028,
+      "size_bytes": 27784,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20559,7 +20559,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_groups_workspace.spec.mjs",
-      "size_bytes": 40849,
+      "size_bytes": 41213,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20831,6 +20831,27 @@
     {
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
+      "path": "e2e/mihomo_mobile_layout.spec.mjs",
+      "size_bytes": 8293,
+      "depends_on": [
+        "core",
+        "tool.editor"
+      ],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "xkeen",
+        "mihomo"
+      ],
+      "environment_variables": [],
+      "removable": true
+    },
+    {
+      "module_id": "engine.mihomo",
+      "kind": "frontend_test",
       "path": "e2e/mihomo_module_parts.spec.mjs",
       "size_bytes": 5491,
       "depends_on": [
@@ -20853,7 +20874,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_operator_header.spec.mjs",
-      "size_bytes": 18091,
+      "size_bytes": 18243,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20937,7 +20958,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 329400,
+      "size_bytes": 347873,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21021,7 +21042,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/mihomo.html",
-      "size_bytes": 60511,
+      "size_bytes": 61870,
       "depends_on": [
         "core",
         "tool.editor"
@@ -37129,7 +37150,7 @@
       {
         "from": "engine.mihomo",
         "to": "core",
-        "unit_count": 166,
+        "unit_count": 167,
         "examples": [
           "xkeen-ui/bootstrap_mihomo_env.py",
           "xkeen-ui/mihomo_config_generator.py",
@@ -37177,7 +37198,7 @@
       {
         "from": "engine.mihomo",
         "to": "tool.editor",
-        "unit_count": 166,
+        "unit_count": 167,
         "examples": [
           "xkeen-ui/bootstrap_mihomo_env.py",
           "xkeen-ui/mihomo_config_generator.py",

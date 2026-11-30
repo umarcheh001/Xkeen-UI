@@ -156,7 +156,7 @@ test('Mihomo connections use HTTP fallback, local filters, inspector and confirm
   await expect(page.locator('#mihomo-clash-connections-filter')).toHaveValue('Laptop');
   await page.locator('#mihomo-clash-connections-filter').fill('');
 
-  const destinationSort = page.locator('[data-mihomo-connection-sort="destination"]');
+  const destinationSort = page.locator('thead [data-mihomo-connection-sort="destination"]');
   await destinationSort.click();
   await expect(destinationSort).toHaveAttribute('aria-sort', 'ascending');
   await destinationSort.click();
@@ -347,32 +347,84 @@ test('Mihomo connection summary can be hidden, keeps updating and remembers its 
   }
 });
 
-test('Mihomo connections mobile table becomes records without horizontal overflow', async ({ page }) => {
+test('Mihomo connections mobile cards stay dense and keep filtering, sorting and disconnect controls', async ({ page }) => {
+  test.setTimeout(90_000);
+  let ids = Array.from({ length: 12 }, (_, i) => `mobile-${i}`);
+  const disconnects = [];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/mihomo/clash/status', (route) => route.fulfill({ json: statusPayload() }));
-  await page.route('**/api/mihomo/clash/connections', (route) => route.fulfill({ json: connectionsPayload(['mobile-one']) }));
+  await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
+  await page.route(/\/api\/mihomo\/clash\/connections(?:\/.*)?$/, r => {
+    if (r.request().method() === 'DELETE') {
+      disconnects.push(decodeURIComponent(new URL(r.request().url()).pathname.split('/').pop()));
+      return r.fulfill({ json: { ok: true, disconnected: true } });
+    }
+    const payload = connectionsPayload(ids);
+    payload.connections.forEach((row, i) => {
+      row.metadata.host = i ? `video-${i}.example` : 'a-very-long-destination-name-for-mobile.example';
+      row.chains = ['DE AUTO', i ? 'DIRECT' : '🇩🇪 node-a'];
+    });
+    return r.fulfill({ json: payload });
+  });
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
-  await page.evaluate(async () => {
-    const mod = await (await import('xk-module/engine.mihomo')).load('clash');
-    mod.activateMihomoClashWorkspace({ reason: 'e2e-mobile' });
-  });
   await page.locator('#mihomo-clash-tab-connections').click();
-  await expect(page.locator('[data-connection-id="mobile-one"]')).toBeVisible();
-  await page.locator('[data-connection-id="mobile-one"]').click();
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(12);
+  await expect(page.locator('#mihomo-clash-connections-summary')).toBeHidden();
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const layout = await page.locator('#mihomo-clash-connections-rows tr').first().evaluate(row => {
+        const box = row.getBoundingClientRect();
+        const host = row.querySelector('[data-label="Назначение"]').getBoundingClientRect();
+        const age = row.querySelector('[data-label="Возраст"]').getBoundingClientRect();
+        const route = row.querySelector('[data-label="Маршрут"]').getBoundingClientRect();
+        const close = row.querySelector('[data-label="Действие"]').getBoundingClientRect();
+        return { display: getComputedStyle(row).display, height: box.height, top: box.top, tabsTop: document.querySelector('.xk-mihomo-connections-view-tabs').getBoundingClientRect().top, headerBottom: document.querySelector('.panel-header').getBoundingClientRect().bottom, hostRight: host.right, ageLeft: age.left, routeRight: route.right, closeLeft: close.left, overflow: document.documentElement.scrollWidth > innerWidth };
+      });
+      expect(layout.display).toBe('grid');
+      expect(layout.overflow).toBe(false);
+      expect(layout.height).toBeLessThanOrEqual(110);
+      expect(layout.top).toBeLessThan(240);
+      expect(layout.tabsTop).toBeGreaterThanOrEqual(layout.headerBottom);
+      expect(layout.routeRight).toBeLessThanOrEqual(layout.closeLeft);
+      expect(layout.hostRight - 75).toBeLessThanOrEqual(layout.ageLeft);
+      await expect(page.locator('#mihomo-clash-connections-sort')).toBeVisible();
+    }
+    await page.screenshot({ path: `.tmp/mihomo-connections-mobile-${theme}.png` });
+  }
+  await page.locator('#mihomo-clash-connections-sort').selectOption('destination');
+  await expect(page.locator('#mihomo-clash-connections-rows tr').first()).toHaveAttribute('data-connection-id', 'mobile-0');
+  await page.locator('#mihomo-clash-connections-sort-direction').click();
+  await expect(page.locator('#mihomo-clash-connections-rows tr').first()).not.toHaveAttribute('data-connection-id', 'mobile-0');
+  await page.locator('#mihomo-clash-connections-network').selectOption('tcp');
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(1);
+  await page.locator('#mihomo-clash-connections-network').selectOption('all');
+  await page.locator('#mihomo-clash-connections-filter').fill('video-3');
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(1);
+  await page.locator('#mihomo-clash-connections-filter').fill('');
+  await page.locator('[data-connection-id="mobile-0"]').press('Enter');
   await expect(page.locator('#mihomo-clash-connection-inspector')).toBeVisible();
-  const layout = await page.locator('[data-connection-id="mobile-one"]').evaluate((row) => ({
-    display: getComputedStyle(row).display,
-    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  }));
-  expect(layout).toEqual({ display: 'grid', overflow: false });
   const inspectorLayout = await page.locator('#mihomo-clash-connection-inspector').evaluate((inspector) => ({
     width: inspector.getBoundingClientRect().width,
+    bottom: inspector.getBoundingClientRect().bottom,
     viewport: document.documentElement.clientWidth,
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
   }));
   expect(inspectorLayout.width).toBeLessThanOrEqual(inspectorLayout.viewport);
+  expect(inspectorLayout.bottom).toBeLessThan(780);
   expect(inspectorLayout.overflow).toBe(false);
+  await page.locator('[data-mihomo-connection-inspector-close]').click();
+  await page.locator('tr [data-mihomo-connection-close="mobile-0"]').click();
+  await expect(page.locator('#confirm-modal')).toBeVisible();
+  expect(disconnects).toEqual([]);
+  await page.locator('#confirm-modal-ok-btn').click();
+  await expect.poll(() => disconnects).toEqual(['mobile-0']);
+  ids = ids.slice(1);
+  await expect(page.locator('#mihomo-clash-closed-count')).toHaveText('1');
+  await page.locator('#mihomo-clash-connections-closed-tab').click();
+  await expect(page.locator('[data-connection-id="mobile-0"]')).toHaveAttribute('data-connection-state', 'closed');
 });
 
 

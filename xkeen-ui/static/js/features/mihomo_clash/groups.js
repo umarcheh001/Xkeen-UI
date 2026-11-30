@@ -1098,7 +1098,7 @@ function renderPickerOption(group, node) {
         ${selectionDisabled ? 'aria-disabled="true" data-tooltip="Этот узел нельзя зафиксировать в автоматической группе."' : ''}
         ${!selectable || selected || selectPending || selection || selectionDisabled ? 'disabled' : ''}>
         ${pickerNodeIconHtml(node)}
-        <span>${escapeHtml(displayName)}</span>
+        <span class="xk-mihomo-picker-node-copy"><span>${escapeHtml(displayName)}</span><small>${escapeHtml(node.type || 'Unknown')}${node.udp ? ' / udp' : ''}</small></span>
         ${selected ? `<span class="xk-visually-hidden">Текущий выбор</span>${iconHtml('check')}` : ''}
       </button>
       ${renderNodeProbe(group, node)}
@@ -1125,14 +1125,19 @@ function renderCollapsedPicker(group, panelId) {
   return `
     <div class="xk-mihomo-group-picker" data-mihomo-group-picker="${escapeHtml(group.name)}">
       <button type="button" class="xk-mihomo-picker-trigger" data-mihomo-picker-toggle="1"
-        data-group="${escapeHtml(group.name)}" role="combobox" aria-haspopup="listbox"
+        data-group="${escapeHtml(group.name)}" role="combobox" aria-haspopup="dialog"
         aria-expanded="${open ? 'true' : 'false'}" aria-controls="${pickerId}" ${locked ? 'aria-disabled="true" disabled data-tooltip="LoadBalance управляется автоматически."' : ''}>
         ${selectedNode ? pickerNodeIconHtml(selectedNode) : `<span class="xk-mihomo-picker-node-icon xk-mihomo-picker-node-icon--default" aria-hidden="true">${iconHtml('dns')}</span>`}
         <span class="xk-mihomo-picker-value">${escapeHtml(selectedName)}</span>
         ${pickerSelectedDelayHtml(group, selectedNode)}
         ${iconHtml('chevron-down', 'xk-mihomo-picker-chevron')}
       </button>
-      ${open ? `<div id="${pickerId}" class="xk-mihomo-picker-popover">
+      ${open ? `<dialog id="${pickerId}" class="xk-mihomo-picker-popover" aria-label="Узлы группы ${escapeHtml(group.name)}" ${window.matchMedia('(max-width: 720px)').matches ? '' : 'open'}>
+        <div class="xk-mihomo-picker-heading">
+          ${groupIconHtml(group)}<div><strong>${escapeHtml(group.name)}</strong><small>${escapeHtml(group.type)} · ${group.nodes?.length || 0} узлов</small></div>
+          <button type="button" class="btn-secondary btn-icon" data-mihomo-picker-close aria-label="Закрыть выбор узла">${iconHtml('close')}</button>
+        </div>
+        <div class="xk-mihomo-picker-current">${selectedNode ? pickerNodeIconHtml(selectedNode) : ''}<span>${escapeHtml(selectedName)}</span>${pickerSelectedDelayHtml(group, selectedNode)}</div>
         <label class="xk-mihomo-picker-search">
           ${iconHtml('search')}
           <span class="xk-visually-hidden">Поиск узла в группе ${escapeHtml(group.name)}</span>
@@ -1142,7 +1147,7 @@ function renderCollapsedPicker(group, panelId) {
         <ul class="xk-mihomo-picker-options" role="listbox" aria-label="Узлы группы ${escapeHtml(group.name)}">
           ${renderPickerOptions(group)}
         </ul>
-      </div>` : ''}
+      </dialog>` : ''}
     </div>`;
 }
 
@@ -1151,7 +1156,8 @@ function renderGroup(group) {
   // A search result must never stay hidden inside a previously collapsed group.
   // Keep the persisted disclosure state and only expand matches for the duration
   // of the active filter.
-  const collapsed = collapsedGroups.has(group.name) && !filterText.trim();
+  const mobile = window.matchMedia('(max-width: 720px)').matches;
+  const collapsed = mobile || (collapsedGroups.has(group.name) && !filterText.trim());
   const panelId = `mihomo-group-${encodeURIComponent(group.name).replace(/%/g, '-').replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   const automatic = AUTOMATIC_TYPES.has(String(group.type || '').toLowerCase());
   const canUnfix = automatic && !!group.fixed && capabilities.proxy_unfix === true;
@@ -1161,16 +1167,16 @@ function renderGroup(group) {
   return `
     <section class="xk-mihomo-group" data-group-name="${escapeHtml(group.name)}">
       <header class="xk-mihomo-group-head${collapsed ? ' is-collapsed' : ''}" data-group="${escapeHtml(group.name)}"
-        role="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="${panelId}">
+        role="button" tabindex="0" aria-expanded="${mobile ? String(pickerGroup === group.name) : String(!collapsed)}" aria-controls="${mobile ? `${panelId}-picker` : panelId}" ${mobile ? 'aria-haspopup="dialog"' : ''}>
         ${groupIconHtml(group)}
         <div class="xk-mihomo-group-title">
           <div><strong>${escapeHtml(group.name)}</strong>${group.hidden ? '<span class="xk-mihomo-group-flag">hidden</span>' : ''}</div>
-          <small>${escapeHtml(groupSummary(group))}</small>
+          <small title="${escapeHtml(groupSummary(group))}"><span class="xk-mihomo-group-summary-full">${escapeHtml(groupSummary(group))}</span><span class="xk-mihomo-group-summary-compact">${escapeHtml(group.type)} · ${nodes.length}</span></small>
           ${groupFixedStatusHtml(group)}
         </div>
         <div class="xk-mihomo-group-actions">
           ${canFlushSmart ? `<button type="button" class="btn-secondary xk-mihomo-group-smart-flush" data-mihomo-smart-flush="1" data-group="${escapeHtml(group.name)}" aria-label="Сбросить Smart" data-tooltip="Сбросить историю и веса Smart для всех Smart-групп">${iconHtml('refresh')}<span class="xk-action-label">Сбросить Smart</span></button>` : ''}
-          ${canUnfix ? `<button type="button" class="btn-secondary xk-mihomo-group-unfix" data-mihomo-group-unfix="1" data-group="${escapeHtml(group.name)}">${iconHtml('lock')}<span>Вернуть автоматический выбор</span></button>` : ''}
+          ${canUnfix ? `<button type="button" class="btn-secondary xk-mihomo-group-unfix" data-mihomo-group-unfix="1" data-group="${escapeHtml(group.name)}" aria-label="Вернуть автоматический выбор">${iconHtml('lock')}<span>Вернуть автоматический выбор</span></button>` : ''}
           ${collapsed || !canTestGroup ? '' : `<button type="button" class="btn-secondary xk-mihomo-group-test" data-mihomo-group-delay="1"
             data-group="${escapeHtml(group.name)}">${iconHtml('ping')}<span class="xk-action-label">Тест группы</span></button>`}
         </div>
@@ -1186,7 +1192,11 @@ function renderGroup(group) {
 
 function render() {
   if (!root) return;
-  if (pickerGroup && (!collapsedGroups.has(pickerGroup) || filterText.trim())) pickerGroup = '';
+  const mobile = window.matchMedia('(max-width: 720px)').matches;
+  if (!mobile && pickerGroup && (!collapsedGroups.has(pickerGroup) || filterText.trim())) pickerGroup = '';
+  const previousPicker = root.querySelector('.xk-mihomo-picker-popover');
+  const searchFocused = !!previousPicker?.querySelector('[data-mihomo-picker-search]:focus');
+  const pickerScroll = previousPicker?.querySelector('.xk-mihomo-picker-options')?.scrollTop || 0;
   hideDelayHistory();
   scheduleDelayFreshnessRender();
   const list = document.getElementById('mihomo-clash-groups-list');
@@ -1200,7 +1210,7 @@ function render() {
   const visibleGroups = filteredGroups();
   const visibleNodes = visibleGroups.reduce((sum, group) => sum + (group.nodes || []).length, 0);
   const visibleExpandedNodes = visibleGroups.reduce(
-    (sum, group) => sum + (collapsedGroups.has(group.name) && !filterText.trim()
+    (sum, group) => sum + (!mobile && collapsedGroups.has(group.name) && !filterText.trim()
       ? 0
       : (group.nodes || []).filter(canProbeNode).length),
     0,
@@ -1235,6 +1245,26 @@ function render() {
       ? visibleGroups.map(renderGroup).join('')
       : '<div class="xk-mihomo-groups-empty">Группы или узлы по текущему фильтру не найдены.</div>';
   syncDelayControls(visibleExpandedNodes);
+  const picker = root.querySelector('dialog.xk-mihomo-picker-popover');
+  if (picker && !picker.open) picker.showModal();
+  if (picker) {
+    picker.querySelector('.xk-mihomo-picker-options').scrollTop = pickerScroll;
+    if (searchFocused) picker.querySelector('[data-mihomo-picker-search]')?.focus({ preventScroll: true });
+  }
+}
+
+function closePicker() {
+  const name = pickerGroup;
+  pickerGroup = '';
+  pickerQueries.delete(name);
+  render();
+  root?.querySelector(`[data-mihomo-picker-toggle][data-group="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
+}
+
+function togglePicker(name) {
+  pickerGroup = pickerGroup === name ? '' : name;
+  render();
+  if (pickerGroup && !window.matchMedia('(max-width: 720px)').matches) root.querySelector('[data-mihomo-picker-search]')?.focus();
 }
 
 function setDelayActionTesting(button, testing, progress = null) {
@@ -1265,7 +1295,7 @@ function syncDelayControls(visibleExpandedNodes) {
   const visibleCount = Number.isFinite(visibleExpandedNodes)
     ? visibleExpandedNodes
     : filteredGroups().reduce(
-      (sum, group) => sum + (collapsedGroups.has(group.name) && !filterText.trim()
+      (sum, group) => sum + (!window.matchMedia('(max-width: 720px)').matches && collapsedGroups.has(group.name) && !filterText.trim()
         ? 0
         : (group.nodes || []).filter(canProbeNode).length),
       0,
@@ -1467,6 +1497,12 @@ async function selectProxy(group, node) {
     return;
   }
   const disconnectAffected = document.getElementById('mihomo-clash-disconnect-after-select')?.checked === true;
+  // The shared confirmation must be above the mobile picker in the top layer.
+  const modalPicker = root?.querySelector('.xk-mihomo-picker-popover:modal');
+  if (modalPicker) {
+    pickerGroup = '';
+    modalPicker.close();
+  }
   const accepted = await confirmMihomoAction({
     title: `Переключить группу «${group}»?`,
     message: disconnectAffected
@@ -1476,7 +1512,14 @@ async function selectProxy(group, node) {
     cancelText: 'Отменить',
     danger: disconnectAffected,
   }, `Переключить ${group} на ${node}?`);
-  if (!accepted || !active) return;
+  if (!accepted || !active) {
+    if (modalPicker && active) {
+      pickerGroup = group;
+      render();
+      root.querySelector('[data-mihomo-picker-search]')?.focus({ preventScroll: true });
+    }
+    return;
+  }
   pickerGroup = '';
   selection = { group, node };
   render();
@@ -1495,6 +1538,7 @@ async function selectProxy(group, node) {
   } finally {
     selection = null;
     render();
+    if (modalPicker) root?.querySelector(`[data-mihomo-picker-toggle][data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
   }
 }
 
@@ -1871,7 +1915,7 @@ function cancelDelayQueue() {
 
 function visibleNodeQueue() {
   const visibleGroups = filteredGroups().filter((group) => (
-    !collapsedGroups.has(group.name) || filterText.trim()
+    window.matchMedia('(max-width: 720px)').matches || !collapsedGroups.has(group.name) || filterText.trim()
   ));
   return nodeQueueFromGroups(visibleGroups);
 }
@@ -1910,6 +1954,15 @@ function bind() {
   });
   window.addEventListener('scroll', hideDelayHistory, true);
   window.addEventListener('resize', hideDelayHistory, true);
+  window.matchMedia('(max-width: 720px)').addEventListener('change', () => {
+    if (pickerGroup) closePicker();
+    else if (active) render();
+  });
+  root.addEventListener('cancel', (event) => {
+    if (!event.target.matches('.xk-mihomo-picker-popover')) return;
+    event.preventDefault();
+    closePicker();
+  }, true);
   bindControls('input', (event) => {
     if (event.target?.id === 'mihomo-clash-groups-filter') {
       filterText = String(event.target.value || '');
@@ -1951,6 +2004,11 @@ function bind() {
     render();
   });
   bindControls('click', (event) => {
+    const picker = event.target?.closest?.('.xk-mihomo-picker-popover');
+    if (event.target?.closest?.('[data-mihomo-picker-close]') || (picker === event.target && picker?.matches(':modal'))) {
+      closePicker();
+      return;
+    }
     const target = event.target?.closest?.('[data-mihomo-groups-retry], [data-mihomo-groups-collapse], .xk-mihomo-group-head, [data-mihomo-picker-toggle], [data-mihomo-group-select], [data-mihomo-group-unfix], [data-mihomo-smart-flush], [data-mihomo-node-delay], [data-mihomo-group-delay], [data-mihomo-delay-visible], #mihomo-clash-show-timeout-hidden');
     if (!target) {
       if (pickerGroup && !event.target?.closest?.('[data-mihomo-group-picker]')) {
@@ -1978,6 +2036,10 @@ function bind() {
     if (target.classList.contains('xk-mihomo-group-head')) {
       if (event.target?.closest?.('button, input, select, a')) return;
       const name = String(target.dataset.group || '');
+      if (window.matchMedia('(max-width: 720px)').matches) {
+        togglePicker(name);
+        return;
+      }
       if (collapsedGroups.has(name)) collapsedGroups.delete(name);
       else collapsedGroups.add(name);
       pickerGroup = '';
@@ -1986,9 +2048,7 @@ function bind() {
     }
     if (target.hasAttribute('data-mihomo-picker-toggle')) {
       const name = String(target.dataset.group || '');
-      pickerGroup = pickerGroup === name ? '' : name;
-      render();
-      if (pickerGroup) root.querySelector('[data-mihomo-picker-search]')?.focus();
+      togglePicker(name);
     }
     if (target.hasAttribute('data-mihomo-group-select')) void selectProxy(target.dataset.group, target.dataset.node);
     if (target.hasAttribute('data-mihomo-group-unfix')) void unfixProxy(target.dataset.group);
@@ -2025,18 +2085,18 @@ function bind() {
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && pickerGroup) {
       event.preventDefault();
-      const name = pickerGroup;
-      pickerGroup = '';
-      pickerQueries.delete(name);
-      render();
-      root.querySelector(`[data-mihomo-picker-toggle][data-group="${CSS.escape(name)}"]`)?.focus();
+      closePicker();
       return;
     }
     if (!['Enter', ' '].includes(event.key)) return;
     const header = event.target?.closest?.('.xk-mihomo-group-head');
-    if (!header || !root.contains(header)) return;
+    if (!header || event.target !== header || !root.contains(header)) return;
     event.preventDefault();
     const name = String(header.dataset.group || '');
+    if (window.matchMedia('(max-width: 720px)').matches) {
+      togglePicker(name);
+      return;
+    }
     if (collapsedGroups.has(name)) collapsedGroups.delete(name);
     else collapsedGroups.add(name);
     if (pickerGroup === name) pickerGroup = '';

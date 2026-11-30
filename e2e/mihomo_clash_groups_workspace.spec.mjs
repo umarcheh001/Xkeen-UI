@@ -154,8 +154,12 @@ test('Mihomo node tiles keep compact metadata and reserve room for latency', asy
   const desktop = await geometry();
   expect(desktop.endpointRight).toBeLessThanOrEqual(desktop.probeLeft + 1);
   await page.setViewportSize({ width: 375, height: 800 });
-  const mobile = await geometry();
-  expect(mobile.endpointRight).toBeLessThanOrEqual(mobile.probeLeft + 1);
+  await page.locator('[data-group-name="AUTO"] .xk-mihomo-group-head').click();
+  const mobile = await page.locator('.xk-mihomo-picker-option[data-node-name="node-a"]').evaluate(row => ({
+    name: row.querySelector('.xk-mihomo-picker-node-copy > span').getBoundingClientRect().bottom,
+    probe: row.querySelector('.xk-mihomo-node-probe').getBoundingClientRect().top,
+  }));
+  expect(mobile.name).toBeLessThanOrEqual(mobile.probe + 1);
 });
 
 
@@ -360,6 +364,7 @@ test('Mihomo DNS diagnostics toggle keeps action labels inline', async ({ page }
   }));
   expect(mobileLayout.display).toBe('grid');
   expect(mobileLayout.overflow).toBe(false);
+  await openMihomoGroupsMenu(page);
   await expect(page.locator('#mihomo-clash-dns-toggle')).toBeVisible();
   await toggle.click();
   await expect(diagnostics).toBeHidden();

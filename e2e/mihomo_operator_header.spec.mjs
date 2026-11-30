@@ -129,19 +129,21 @@ test('Mihomo header preserves controls, service state and navigation in both the
       expect(iconBox.width).toBeGreaterThan(0);
       await expect(parameters).toHaveAttribute('aria-label', 'Настройки групп Mihomo');
       await expect(page.locator('.xk-mihomo-groups-toolbar > .xk-mihomo-toolbar-field')).toHaveCount(0);
-      await expect(page.locator('.xk-mihomo-groups-toolbar > .xk-mihomo-groups-search')).toHaveCount(0);
+      await expect(page.locator('.xk-mihomo-groups-toolbar > .xk-mihomo-groups-search')).toHaveCount(width <= 720 ? 1 : 0);
       await expect(page.locator('#mihomo-clash-groups-count')).toHaveCount(0);
       expect(await page.locator('.xk-mihomo-groups-toolbar').evaluate(el => el.parentElement?.classList.contains('xk-mihomo-workspace-head'))).toBe(true);
       await expect(page.locator('#mihomo-clash-groups-collapse > span')).toBeHidden();
       const menuRect = await parameters.boundingBox();
       const collapseRect = await page.locator('#mihomo-clash-groups-collapse').boundingBox();
       const testVisibleRect = await page.locator('#mihomo-clash-test-visible').boundingBox();
-      expect(Math.abs(menuRect.width - collapseRect.width)).toBeLessThanOrEqual(1);
-      expect(Math.abs(menuRect.height - collapseRect.height)).toBeLessThanOrEqual(1);
+      if (width > 720) {
+        expect(Math.abs(menuRect.width - collapseRect.width)).toBeLessThanOrEqual(1);
+        expect(Math.abs(menuRect.height - collapseRect.height)).toBeLessThanOrEqual(1);
+      } else await expect(page.locator('#mihomo-clash-groups-collapse')).toBeHidden();
       expect(menuRect.width).toBeLessThanOrEqual(width <= 720 ? 40 : 26);
       expect(testVisibleRect.height).toBeLessThanOrEqual(width <= 720 ? 40 : 26);
       const tab = page.locator('#mihomo-clash-tab-control');
-      expect(await tab.evaluate(el => getComputedStyle(el).borderBottomColor)).toBe(await tab.evaluate(el => {
+      if (width > 720) expect(await tab.evaluate(el => getComputedStyle(el).borderBottomColor)).toBe(await tab.evaluate(el => {
         const probe = document.createElement('span'); probe.style.color = 'var(--op-accent)'; el.append(probe);
         const color = getComputedStyle(probe).color; probe.remove(); return color;
       }));

@@ -3,7 +3,7 @@
   <div class="xk-mihomo-workspace-head">
     <div class="xk-mihomo-workspace-tabs" role="tablist" aria-label="Рабочая область Mihomo">
       <button type="button" class="xk-mihomo-workspace-tab is-active" id="mihomo-clash-tab-control" data-mihomo-clash-subview="control" role="tab" aria-selected="true" aria-controls="mihomo-clash-panel-control">
-        {{ op_icon('dashboard') }}<span>Управление</span>
+        {{ op_icon('dashboard') }}<span class="xk-mihomo-desktop-tab-label">Управление</span><span class="xk-mihomo-mobile-tab-label">Прокси</span>
       </button>
       <button type="button" class="xk-mihomo-workspace-tab" id="mihomo-clash-tab-connections" data-mihomo-clash-subview="connections" role="tab" aria-selected="false" aria-controls="mihomo-clash-panel-connections">
         {{ op_icon('transfer') }}<span>Соединения</span>
@@ -223,19 +223,27 @@
         </div>
         <div class="xk-mihomo-connections-view-tabs" role="tablist" aria-label="Состояние соединений">
           <button type="button" id="mihomo-clash-connections-active-tab" class="xk-mihomo-connections-view-tab is-active" data-mihomo-connections-view="active" role="tab" aria-selected="true" aria-controls="mihomo-clash-connections-table-wrap">Активные <span id="mihomo-clash-active-tab-count">0</span></button>
-          <button type="button" id="mihomo-clash-connections-closed-tab" class="xk-mihomo-connections-view-tab" data-mihomo-connections-view="closed" role="tab" aria-selected="false" aria-controls="mihomo-clash-connections-table-wrap">Недавно закрытые <span id="mihomo-clash-closed-count">0</span></button>
-          <button type="button" id="mihomo-clash-closed-clear" class="btn-secondary" hidden>{{ op_icon('clear') }}<span class="xk-action-label">Очистить историю</span></button>
+          <button type="button" id="mihomo-clash-connections-closed-tab" class="xk-mihomo-connections-view-tab" data-mihomo-connections-view="closed" role="tab" aria-selected="false" aria-controls="mihomo-clash-connections-table-wrap"><span class="xk-mihomo-desktop-tab-label">Недавно закрытые</span><span class="xk-mihomo-mobile-tab-label">Закрытые</span> <span id="mihomo-clash-closed-count">0</span></button>
+          <button type="button" id="mihomo-clash-closed-clear" class="btn-secondary" aria-label="Очистить историю закрытых соединений" hidden>{{ op_icon('clear') }}<span class="xk-action-label">Очистить историю</span></button>
         </div>
         <div class="xk-mihomo-connections-toolbar" role="toolbar" aria-label="Фильтры соединений Mihomo">
-          <label class="xk-mihomo-connections-search" for="mihomo-clash-connections-filter">
-            {{ op_icon('search') }}
-            <input id="mihomo-clash-connections-filter" type="search" placeholder="Устройство, host, IP, правило или цепочка" autocomplete="off">
-          </label>
-          <select id="mihomo-clash-connections-network" aria-label="Фильтр по протоколу">
-            <option value="all">TCP и UDP</option><option value="tcp">TCP</option><option value="udp">UDP</option>
-          </select>
-          <button type="button" id="mihomo-clash-connections-refresh" class="btn-secondary btn-icon" aria-label="Обновить соединения">{{ op_icon('refresh') }}</button>
-          <button type="button" id="mihomo-clash-disconnect-all" class="btn-danger" disabled>{{ op_icon('trash') }}<span>Завершить все</span></button>
+          <div class="xk-mihomo-connections-filters">
+            <label class="xk-mihomo-connections-search" for="mihomo-clash-connections-filter">
+              {{ op_icon('search') }}
+              <input id="mihomo-clash-connections-filter" type="search" placeholder="Хост, IP, устройство" aria-label="Поиск соединений по устройству, хосту, IP, правилу или маршруту" autocomplete="off">
+            </label>
+            <select id="mihomo-clash-connections-network" aria-label="Фильтр по протоколу">
+              <option value="all">Все</option><option value="tcp">TCP</option><option value="udp">UDP</option>
+            </select>
+          </div>
+          <div class="xk-mihomo-connections-actions">
+            <select id="mihomo-clash-connections-sort" class="xk-mihomo-connections-mobile-control" aria-label="Сортировка соединений">
+              <option value="traffic">По трафику</option><option value="destination">По хосту</option><option value="source">По устройству</option><option value="route">По маршруту</option><option value="age">По времени</option>
+            </select>
+            <button type="button" id="mihomo-clash-connections-sort-direction" class="btn-secondary btn-icon xk-mihomo-connections-mobile-control" data-mihomo-connection-sort="traffic" aria-label="Изменить направление сортировки"><span aria-hidden="true">↓</span></button>
+            <button type="button" id="mihomo-clash-connections-refresh" class="btn-secondary btn-icon" aria-label="Обновить соединения">{{ op_icon('refresh') }}</button>
+            <button type="button" id="mihomo-clash-disconnect-all" class="btn-danger" aria-label="Завершить все соединения" disabled>{{ op_icon('trash') }}<span>Завершить все</span></button>
+          </div>
         </div>
         <div id="mihomo-clash-connections-notice" class="xk-mihomo-connections-notice" role="status" aria-live="polite" aria-atomic="true">Соединения загружаются только пока открыт этот экран.</div>
         <div id="mihomo-clash-connections-table-wrap" class="xk-mihomo-connections-table-wrap">

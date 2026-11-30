@@ -12513,8 +12513,15 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
 }
 
 @media (max-width: 720px) {
-  body.panel-page.xk-operator-header-active .panel-header-shell-main { gap: 8px; padding: 8px; }
-  body.panel-page.xk-operator-header-active .header-right { flex: 1 1 100%; justify-content: flex-end; }
+  body.panel-page.xk-operator-header-active .panel-header-shell-main { flex-wrap: nowrap; gap: 8px; min-height: 48px; padding: 6px 8px; }
+  body.panel-page.xk-operator-header-active .panel-shell-identity { min-width: 0; align-items: center; gap: 8px; }
+  body.panel-page.xk-operator-header-active .panel-shell-brand { min-width: 0; }
+  body.panel-page.xk-operator-header-active .panel-shell-branding { min-width: 0; }
+  body.panel-page.xk-operator-header-active .panel-header #xk-brand-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; }
+  body.panel-page.xk-operator-header-active .header-right { flex: 0 0 auto; width: auto; gap: 0; justify-content: flex-end; }
+  body.panel-page.xk-operator-header-active .header-right > .xk-notification-center { margin-right: 0; }
+  body.panel-page.xk-operator-header-active .panel-header :is(.xk-header-sections-trigger, .xk-header-panel-trigger, .xk-notification-trigger) { width: 32px; min-width: 32px; min-height: 36px; padding: 0; justify-content: center; }
+  body.panel-page.xk-operator-header-active .xk-header-sections-trigger .xk-action-label { display: none; }
               }
 /* Tablet: keep the editor first and move the inspector below it before either
  * workspace becomes too narrow to scan comfortably. */
@@ -17087,6 +17094,14 @@ body.panel-page .xk-resource-dashboard-body { display: grid; align-content: star
   body.panel-page .xk-resource-dashboard-header { align-items: stretch; flex-flow: column nowrap; height: auto; min-height: 0; }
   body.panel-page .xk-resource-dashboard-actions { width: 100%; min-width: 0; justify-content: flex-start; margin-left: 0; }
   body.panel-page .xk-resource-dashboard-actions > :is(#xk-resource-dashboard-refresh, #xk-resource-dashboard-close) { flex: 0 0 auto; }
+}
+@media (max-width: 720px) {
+  body.panel-page.xk-operator-header-active .xk-resource-monitor { display: grid; flex: none; gap: 3px; min-height: 32px; padding: 0; }
+  body.panel-page.xk-operator-header-active .xk-resource-monitor .xk-resource-monitor-item { display: grid; grid-template-columns: 18px 30px 12px; gap: 4px; min-width: 0; }
+  body.panel-page.xk-operator-header-active .xk-resource-monitor .xk-resource-monitor-label { display: inline; font-size: 8.5px; line-height: 1.2; }
+  body.panel-page.xk-operator-header-active .xk-resource-monitor strong { font-size: 10.5px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  body.panel-page.xk-operator-header-active .xk-resource-monitor .xk-resource-meter { grid-column: 3; grid-row: 1; width: 12px; height: 2px; margin: 0; }
+  body.panel-page.xk-operator-header-active .xk-resource-monitor-stale { font-size: 8px; line-height: 1; }
 }
 @media (max-width: 560px) {
   body.panel-page .xk-resource-dashboard-body { padding: 9px; }

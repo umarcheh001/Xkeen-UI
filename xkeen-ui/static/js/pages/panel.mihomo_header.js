@@ -110,6 +110,21 @@ export function initPanelOperatorHeader() {
   shellMove(byId('last-load'), panel.content);
   byId('last-load')?.append(create('span', 'xk-last-activity-menu-label', 'Последняя операция'));
 
+  const resources = header.querySelector('.xk-resource-monitor');
+  const resourcesAnchor = document.createComment('desktop resource summary');
+  resources?.before(resourcesAnchor);
+  const mobileHeader = window.matchMedia('(max-width: 720px)');
+  function syncHeaderResources() {
+    if (!resources) return;
+    const focused = document.activeElement === resources;
+    const inline = mobileHeader.matches && document.body.classList.contains('xk-operator-header-active');
+    const identity = header.querySelector('.panel-shell-identity');
+    if (inline && resources.parentElement !== identity) identity.append(resources);
+    else if (!inline && resources.parentElement !== resourcesAnchor.parentElement) resourcesAnchor.after(resources);
+    if (focused && document.activeElement !== resources) resources.focus({ preventScroll: true });
+  }
+  mobileHeader.addEventListener('change', syncHeaderResources);
+
   if (mihomoView) {
     const titleActions = create('div', 'xk-mihomo-operator-actions');
     for (const id of ['mihomo-clash-egress-toggle', 'mihomo-clash-dns-toggle']) {
@@ -133,15 +148,19 @@ export function initPanelOperatorHeader() {
     params.trigger.setAttribute('aria-label', 'Настройки групп Mihomo');
     params.trigger.setAttribute('data-tooltip', 'Настройки групп Mihomo');
     const summary = byId('mihomo-clash-connections-summary');
+    const mobile = window.matchMedia('(max-width: 720px)');
     const summaryToggle = create('button', 'btn-secondary');
     summaryToggle.id = 'mihomo-clash-connections-summary-toggle';
     summaryToggle.type = 'button';
     summaryToggle.hidden = true;
     summaryToggle.setAttribute('aria-controls', 'mihomo-clash-connections-summary');
+    summaryToggle.setAttribute('aria-label', 'Сводка соединений');
     setIcon(summaryToggle, 'statistics', { label: 'Сводка' });
     const summaryStorageKey = 'xkeen:mihomo-clash-connections-summary-visible';
-    let summaryVisible = true;
-    try { summaryVisible = localStorage.getItem(summaryStorageKey) !== '0'; } catch (_) {}
+    let summaryPreference = null;
+    try { summaryPreference = localStorage.getItem(summaryStorageKey); } catch (_) {}
+    let summaryCustomized = summaryPreference !== null;
+    let summaryVisible = summaryCustomized ? summaryPreference !== '0' : !mobile.matches;
     function syncSummary() {
       if (summary) summary.hidden = !summaryVisible;
       summaryToggle.setAttribute('aria-expanded', String(summaryVisible));
@@ -149,9 +168,13 @@ export function initPanelOperatorHeader() {
       summaryToggle.setAttribute('data-tooltip', summaryVisible ? 'Скрыть сводку соединений' : 'Показать сводку соединений');
     }
     summaryToggle.addEventListener('click', () => {
+      summaryCustomized = true;
       summaryVisible = !summaryVisible;
       syncSummary();
       try { localStorage.setItem(summaryStorageKey, summaryVisible ? '1' : '0'); } catch (_) {}
+    });
+    mobile.addEventListener('change', () => {
+      if (!summaryCustomized) { summaryVisible = !mobile.matches; syncSummary(); }
     });
     syncSummary();
     function wrapSelect(select) {
@@ -179,19 +202,21 @@ export function initPanelOperatorHeader() {
         const title = create('div', 'xk-mihomo-menu-title', label);
         if (controlOnly) title.classList.add('xk-mihomo-menu-control-only');
         params.content.append(title);
+        return title;
       };
       const menuSeparator = (controlOnly = false) => {
         const separator = create('div', 'xk-mihomo-menu-sep');
         if (controlOnly) separator.classList.add('xk-mihomo-menu-control-only');
         params.content.append(separator);
+        return separator;
       };
-      menuTitle('Поиск', true);
+      const searchTitle = menuTitle('Поиск', true);
       const search = toolbar.querySelector('.xk-mihomo-groups-search');
       if (search) {
         search.classList.add('xk-mihomo-menu-control-only');
         params.content.append(search);
       }
-      menuSeparator();
+      const searchDivider = menuSeparator();
       menuTitle('Вид');
       const latencyPreset = byId('mihomo-clash-latency-preset');
       const hiddenToggle = toolbar.querySelector('.xk-mihomo-groups-hidden-toggle');
@@ -232,6 +257,10 @@ export function initPanelOperatorHeader() {
       params.container.after(summaryToggle);
       const count = byId('mihomo-clash-groups-count');
       if (count) count.remove();
+      const searchAnchor = document.createComment('desktop group search');
+      search?.before(searchAnchor);
+      const actionsAnchor = document.createComment('desktop IP and DNS actions');
+      titleActions.before(actionsAnchor);
       let activeSubview = '';
       function syncSubview() {
         // A runtime-state mutation is also observed below. Do not close the
@@ -240,6 +269,7 @@ export function initPanelOperatorHeader() {
         // workspace intercept the next click. Only the local parameters menu
         // needs to reset when the active Mihomo subview changes.
         const subview = mihomoView.querySelector('[data-mihomo-clash-subview][aria-selected="true"]')?.id || '';
+        const subviewChanged = subview !== activeSubview;
         if (subview !== activeSubview && !params.content.hidden) {
           params.content.hidden = true;
           params.trigger.setAttribute('aria-expanded', 'false');
@@ -248,20 +278,32 @@ export function initPanelOperatorHeader() {
         const control = byId('mihomo-clash-tab-control')?.getAttribute('aria-selected') === 'true';
         const configuration = config?.getAttribute('aria-selected') === 'true';
         const diagnostics = byId('mihomo-clash-tab-diagnostics')?.getAttribute('aria-selected') === 'true';
-        summaryToggle.hidden = !summary || byId('mihomo-clash-tab-connections')?.getAttribute('aria-selected') !== 'true';
+        const connections = byId('mihomo-clash-tab-connections')?.getAttribute('aria-selected') === 'true';
+        summaryToggle.hidden = !summary || !connections;
+        const toolbarHost = mobile.matches && connections ? byId('mihomo-clash-connections')?.querySelector('.xk-mihomo-connections-view-tabs') : workspaceHead;
+        if (toolbarHost && toolbar.parentElement !== toolbarHost) toolbarHost.append(toolbar);
         titleActions.hidden = configuration;
         toolbar.hidden = configuration;
         if (diagnosticsTabs) diagnosticsTabs.hidden = !diagnostics;
         toolbar.dataset.controlReady = String(control && !controlContent?.hidden);
+        const inlineSearch = mobile.matches && control;
+        if (inlineSearch && search?.parentElement !== toolbar) toolbar.prepend(search);
+        else if (!inlineSearch && search && search.parentElement !== params.content) searchAnchor.after(search);
+        searchTitle.hidden = inlineSearch;
+        searchDivider.hidden = inlineSearch;
+        if (mobile.matches && titleActions.parentElement !== params.content) params.content.append(titleActions);
+        else if (!mobile.matches && titleActions.parentElement !== workspaceHead) actionsAnchor.after(titleActions);
         if (configuration) {
           // Keep a visible entry point in the tablist while its selected tab is hidden.
           byId('mihomo-clash-tab-control').tabIndex = 0;
           mihomoView.querySelector('[data-xk-toggle="mihomo-card"]')?.focus({ preventScroll: true });
         }
+        if (subviewChanged && mobile.matches) window.scrollTo(0, 0);
       }
       if (tabs) new MutationObserver(syncSubview).observe(tabs, { attributes: true, attributeFilter: ['aria-selected'], subtree: true });
       if (config) new MutationObserver(syncSubview).observe(config, { attributes: true, attributeFilter: ['aria-selected'] });
       if (controlContent) new MutationObserver(syncSubview).observe(controlContent, { attributes: true, attributeFilter: ['hidden'] });
+      mobile.addEventListener('change', syncSubview);
       syncSubview();
     }
   }
@@ -303,6 +345,7 @@ export function initPanelOperatorHeader() {
       if (active && node.parentNode !== target) target.append(node);
       else if (!active && anchor.nextSibling !== node) anchor.after(node);
     }
+    syncHeaderResources();
     if (focused && focused.isConnected && document.activeElement !== focused
       && typeof focused.focus === 'function') {
       try { focused.focus({ preventScroll: true }); } catch (_) {}

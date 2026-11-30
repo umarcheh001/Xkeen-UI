@@ -217,7 +217,7 @@ function routeEvidenceBadge(explanation) {
 function searchText(row) {
   const metadata = row?.metadata || {};
   return [
-    row?.id, metadata.source_name, metadata.source_ip, metadata.host, metadata.sniff_host,
+    row?.id, metadata.source_name, metadata.source_ip, metadata.host, metadata.sniff_host, metadata.network,
     metadata.destination_ip, metadata.remote_destination, metadata.dns_mode,
     metadata.source_ip_asn, metadata.destination_ip_asn,
     ...(Array.isArray(metadata.source_geoip) ? metadata.source_geoip : []),
@@ -280,7 +280,7 @@ function setFallbackNotice() {
   const bounded = snapshot?.truncated
     ? ` Показаны первые ${snapshot.connections.length} соединений из ${snapshot.total_connections}.`
     : '';
-  setNotice(`HTTP fallback активен: обновление каждые 2 секунды.${bounded}`, 'warning');
+  setNotice(`HTTP fallback активен: обновление каждые 2 секунды.${bounded}`, bounded ? 'warning' : 'neutral');
 }
 
 function updateRates(next, receivedAt = Date.now()) {
@@ -323,17 +323,17 @@ function rowMarkup(row) {
   const origin = source(row);
   const metadata = row?.metadata || {};
   const network = String(metadata.network || '—').toUpperCase();
-  const traffic = `${formatBytes(row?.download || 0)} ↓ · ${formatBytes(row?.upload || 0)} ↑`;
+  const traffic = `<span class="xk-mihomo-connection-download">${iconHtml('download')}<span class="xk-visually-hidden">Получено: </span>${escapeHtml(formatBytes(row?.download || 0))}</span><span class="xk-mihomo-connection-upload">${iconHtml('upload')}<span class="xk-visually-hidden">Отправлено: </span>${escapeHtml(formatBytes(row?.upload || 0))}</span>`;
   const route = routeText(row);
   const rule = [row?.rule, row?.rule_payload].filter(Boolean).join(' · ') || 'Правило —';
   const sourceFilter = origin.name || metadata.source_ip;
   const closed = connectionView === 'closed';
   const smartBlock = String(metadata.smart_block || '').toLowerCase() === 'normal';
   return `<tr data-connection-id="${escapeHtml(row.id)}" data-connection-state="${closed ? 'closed' : 'active'}" tabindex="0" aria-label="Открыть детали соединения ${escapeHtml(destination(row))}">
-    <td data-label="Источник"><strong>${filterButton(sourceFilter, 'источнику', `${escapeHtml(origin.address)}${deviceNameMarkup(origin.name, metadata.source_ip)}`)}</strong><small>${filterButton(metadata.network, 'протоколу', escapeHtml(network))}</small></td>
+    <td data-label="Источник"><strong>${filterButton(sourceFilter, 'источнику', `<span class="xk-mihomo-connection-source-address">${escapeHtml(origin.address)}</span>${deviceNameMarkup(origin.name, metadata.source_ip)}`)}</strong><small>${filterButton(metadata.network, 'протоколу', escapeHtml(network))}</small></td>
     <td data-label="Назначение"><strong>${filterButton(destinationHost(row), 'назначению', escapeHtml(destination(row)))}</strong><small>${escapeHtml(metadata.destination_ip || '')}</small></td>
     <td data-label="Маршрут"><strong>${filterButton((row?.chains || [])[0] || route, 'маршруту', routeMarkup(row), 'xk-mihomo-connection-route-filter')}</strong><small>${filterButton(row?.rule_payload || row?.rule, 'правилу', escapeHtml(rule))}</small></td>
-    <td data-label="Трафик"><strong>${escapeHtml(traffic)}</strong></td>
+    <td data-label="Трафик"><strong class="xk-mihomo-connection-traffic">${traffic}</strong></td>
     <td data-label="Возраст"><strong>${escapeHtml(formatAge(row))}</strong></td>
     <td data-label="Действие">${closed ? '<span class="xk-mihomo-closed-mark">Закрыто</span>' : `<span class="xk-mihomo-connection-actions">${smartBlock ? `<button type="button" class="btn-secondary btn-icon xk-mihomo-connection-smart-block" data-mihomo-connection-smart-block="${escapeHtml(row.id)}" aria-label="Заблокировать узел Smart для этого хоста" title="Smart: заблокировать узел для этого хоста" ${pendingSmartBlockId ? 'disabled' : ''}>${pendingSmartBlockId === row.id ? iconHtml('loading') : iconHtml('alert')}</button>` : ''}<button type="button" class="btn-secondary btn-icon xk-mihomo-connection-close" data-mihomo-connection-close="${escapeHtml(row.id)}" aria-label="Завершить соединение" title="Завершить соединение" ${pendingId ? 'disabled' : ''}>${pendingId === row.id ? iconHtml('loading') : iconHtml('close')}</button></span>`}</td>
   </tr>`;
@@ -350,6 +350,10 @@ function renderRows() {
     ? 'Соединения по текущему фильтру не найдены.'
     : (connectionView === 'closed' ? 'Недавно закрытых соединений нет.' : 'Активных соединений нет.');
   if (connectionView === 'active' && snapshot?.truncated) setNotice(`Показаны первые ${snapshot.connections.length} соединений из ${snapshot.total_connections}.`, 'warning');
+  const sortSelect = byId('mihomo-clash-connections-sort');
+  if (sortSelect) sortSelect.value = sortMode;
+  const sortDirectionButton = byId('mihomo-clash-connections-sort-direction');
+  if (sortDirectionButton) sortDirectionButton.dataset.mihomoConnectionSort = sortMode;
   root?.querySelectorAll('[data-mihomo-connection-sort]').forEach((button) => {
     const activeSort = button.dataset.mihomoConnectionSort === sortMode;
     button.classList.toggle('is-active', activeSort);
@@ -787,6 +791,11 @@ function bind() {
   root.dataset.bound = '1';
   byId('mihomo-clash-connections-filter')?.addEventListener('input', (event) => { filterText = event.target.value || ''; renderRows(); });
   byId('mihomo-clash-connections-network')?.addEventListener('change', (event) => { networkFilter = event.target.value || 'all'; renderRows(); });
+  byId('mihomo-clash-connections-sort')?.addEventListener('change', (event) => {
+    sortMode = event.target.value;
+    sortDirection = ['source', 'destination', 'route'].includes(sortMode) ? 'asc' : 'desc';
+    renderRows();
+  });
   byId('mihomo-clash-connections-refresh')?.addEventListener('click', () => {
     if (active) activateMihomoClashConnections(capabilities);
   });
@@ -833,7 +842,7 @@ function bind() {
   });
   root.addEventListener('keydown', (event) => {
     const row = event.target.closest?.('[data-connection-id]');
-    if (row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); selectedId = row.dataset.connectionId || ''; renderInspector(); }
+    if (row && event.target === row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); selectedId = row.dataset.connectionId || ''; renderInspector(); }
     if (event.key === 'Escape' && selectedId) { selectedId = ''; renderInspector(); }
   });
 }
