@@ -179,6 +179,7 @@ async function openStage4Routing(page, theme, text = STAGE4_ROUTING) {
 
 async function expectRecordGeometry(page, width) {
   await page.setViewportSize({ width, height: 960 });
+  if (width <= 720) await page.locator('[data-routing-mobile-tab="rules"]').click();
   await expect(page.locator('#routing-rules-list .routing-rule-card')).toHaveCount(4);
 
   const geometry = await page.evaluate(() => {

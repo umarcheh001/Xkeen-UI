@@ -95,7 +95,7 @@ test.describe('Routing editor menu', () => {
     await trigger.click();
     await expect(panel).toBeVisible();
     // A click inside the menu, past its buttons, keeps it open.
-    await panel.locator('.terminal-menu-title').first().click();
+    await panel.locator('.terminal-menu-title:visible').first().click();
     await expect(panel).toBeVisible();
 
     // Меню выпадает над правой частью редактора: щёлкаем в его левую часть.

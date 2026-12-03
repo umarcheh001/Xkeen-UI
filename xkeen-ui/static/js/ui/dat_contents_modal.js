@@ -1175,6 +1175,12 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     try { refreshUsedTags(); } catch (e) {}
     renderTags();
     await refreshItemsView();
+    if (window.matchMedia('(max-width: 720px), (max-height: 520px) and (pointer: coarse)').matches
+        && !el(IDS.modal)?.classList.contains('hidden')) {
+      el(IDS.itemsList)?.closest('.dat-contents-items')?.scrollIntoView({
+        block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    }
   }
 
   function openModal() {

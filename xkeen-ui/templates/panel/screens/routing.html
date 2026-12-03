@@ -1,11 +1,19 @@
 {% from "panel/macros.html" import op_icon %}
     <div id="view-routing" class="view-section" data-xk-section="routing">
+    <nav class="xk-routing-mobile-nav" aria-label="Разделы Xray">
+      <button type="button" data-routing-mobile-tab="config" data-routing-mobile-header="routing-header" aria-pressed="true">{{ op_icon('edit') }}<span>Конфиг</span></button>
+      <button type="button" data-routing-mobile-tab="rules" data-routing-mobile-header="routing-rules-header" aria-pressed="false">{{ op_icon('list-details') }}<span>Правила</span></button>
+      <button type="button" data-routing-mobile-tab="outbounds" data-routing-mobile-header="outbounds-header" aria-pressed="false">{{ op_icon('dashboard') }}<span>Прокси</span></button>
+      <button type="button" data-routing-mobile-tab="inbounds" data-routing-mobile-header="inbounds-header" aria-pressed="false">{{ op_icon('transfer') }}<span>Входы</span></button>
+      <button type="button" data-routing-mobile-tab="dat" data-routing-mobile-header="routing-dat-header" aria-pressed="false">{{ op_icon('catalog') }}<span>Геобазы</span></button>
+      <button type="button" data-routing-mobile-tab="backups" data-routing-mobile-header="routing-backups-header" aria-pressed="false">{{ op_icon('archive') }}<span>Бэкапы</span></button>
+    </nav>
 <!-- Routing editor + Mihomo config -->
     <div class="layout-2col routing-layout">
 
             <div class="layout-side routing-side">
         <div class="routing-side-grid">
-    <section class="card routing-dat-card routing-side-card">
+    <section class="card routing-dat-card routing-side-card" data-routing-pane="dat">
               <div class="commands-header" id="routing-dat-header" role="button" tabindex="0" aria-controls="routing-dat-body" aria-expanded="false">
                 <h2>Базы GeoIP и GeoSite</h2>
                 <span id="routing-dat-arrow">▼</span>
@@ -123,7 +131,7 @@
             </section>
 
     <!-- Inbounds mode -->
-    <section class="card routing-side-card routing-side-card--inbounds">
+    <section class="card routing-side-card routing-side-card--inbounds" data-routing-pane="inbounds">
       <div class="commands-header" id="inbounds-header" role="button" tabindex="0" aria-controls="inbounds-body" aria-expanded="false">
         <h2>Входящие подключения</h2>
         <span id="inbounds-arrow">▼</span>
@@ -187,7 +195,7 @@
 	    </section>
 
 	    <!-- Routing scenario switcher -->
-	    <section class="card routing-side-card routing-side-card--scenario xk-only-routing">
+	    <section class="card routing-side-card routing-side-card--scenario xk-only-routing" data-routing-pane="rules">
 	      <div class="commands-header" id="routing-scenario-header" role="button" tabindex="0" aria-controls="routing-scenario-body" aria-expanded="false">
 	        <h2>Сценарий маршрутизации</h2>
 	        <span id="routing-scenario-badge">—</span>
@@ -245,7 +253,7 @@
 	    </section>
 
 	    <!-- Outbounds VLESS editor -->
-	    <section class="card routing-side-card routing-side-card--outbounds">
+	    <section class="card routing-side-card routing-side-card--outbounds" data-routing-pane="outbounds">
       <div class="commands-header" id="outbounds-header" role="button" tabindex="0" aria-controls="outbounds-body" aria-expanded="false">
         <h2>Прокси-серверы</h2>
         <span id="outbounds-arrow">▼</span>
@@ -391,7 +399,7 @@
     {% endfor %}
 
     <!-- Help block -->
-    <section class="card routing-side-card routing-side-card--help">
+    <section class="card routing-side-card routing-side-card--help" data-routing-pane="config">
       <div class="commands-header" id="routing-help-header" role="button" tabindex="0" aria-controls="routing-help-body" aria-expanded="false">
         <h2>Справка и ссылки</h2>
           <span id="routing-help-arrow">▼</span>
@@ -430,7 +438,7 @@
       </div>
 
 <div class="routing-col routing-col-center">
-        <section id="routing-rules-card" class="card routing-rules-card xk-only-routing" data-focus-role="gui">
+        <section id="routing-rules-card" class="card routing-rules-card xk-only-routing" data-focus-role="gui" data-routing-pane="rules">
           <div class="commands-header" id="routing-rules-header" role="button" tabindex="0" aria-controls="routing-rules-body" aria-expanded="false">
             <h2>Правила маршрутизации</h2>
             <span id="routing-rules-arrow">▼</span>
@@ -485,7 +493,7 @@
 
         <!-- Сворачиваемый блок routing -->
 
-        <section id="routing-editor-card" class="card" data-focus-role="raw">
+        <section id="routing-editor-card" class="card" data-focus-role="raw" data-routing-pane="config">
           <div class="commands-header" id="routing-header" role="button" tabindex="0">
             <h2>
               Редактор конфигурации Xray
@@ -513,7 +521,7 @@
               </div>
 
               {# Right side: service controls live near the editor toolbar (keeps fileline clean). #}
-              <div class="xk-routing-toolbararea">
+              <div class="xk-routing-toolbararea xk-editor-toolbar-shell" id="routing-editor-toolbar" role="toolbar" aria-label="Действия Xray">
                 <button
                   id="routing-save-btn"
                   type="button"
@@ -521,18 +529,7 @@
                   data-tooltip="Сохранить текущий файл (routing.json или выбранный фрагмент)."
                   aria-label="Сохранить файл"
                 >
-                  {{ op_icon('save') }}
-                </button>
-
-                <button
-                  id="routing-reset-btn"
-                  type="button"
-                  class="terminal-tool-btn xk-save-btn xk-reset-btn xk-icon-btn"
-                  data-tooltip="Откатить несохранённые изменения и вернуть текст к последней сохранённой версии."
-                  aria-label="Откатить изменения"
-                  disabled
-                >
-                  {{ op_icon('restore') }}
+                  {{ op_icon('save') }}<span class="xk-editor-primary-label">Сохранить</span>
                 </button>
 
                 <button
@@ -547,10 +544,12 @@
 
                 {% for server_diagnostics_xray_partial in page_context.server_diagnostics_xray_partials %}{% include server_diagnostics_xray_partial %}{% endfor %}
 
+                <button id="routing-fullscreen-btn" type="button" class="terminal-tool-btn xk-editor-fullscreen-btn" aria-label="Полный экран" data-tooltip="Полный экран">{{ op_icon('fullscreen') }}</button>
                 <details class="dt-log-menu xk-routing-menu">
-                  <summary class="terminal-tool-btn xk-routing-menu-trigger" data-tooltip="Меню" aria-label="Меню">{{ op_icon('more') }}</summary>
+                  <summary class="terminal-tool-btn xk-routing-menu-trigger" data-tooltip="Все действия редактора" aria-label="Ещё">{{ op_icon('more') }}<span class="xk-editor-primary-label">Ещё</span></summary>
 
                   <div class="dt-log-menu-panel xk-routing-menu-panel">
+                    <div class="xk-header-popover-heading"><strong>Действия редактора</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню редактора">{{ op_icon('close') }}</button></div>
                     <div class="terminal-menu-section" aria-label="Файл">
                       <div class="terminal-menu-title">Файл</div>
                       <code id="routing-file-code">{{ routing_file }}</code>
@@ -566,6 +565,8 @@
 
                     <div class="terminal-menu-section" aria-label="Действия">
                       <div class="terminal-menu-title">Действия</div>
+
+                      <button id="routing-reset-btn" type="button" class="terminal-tool-btn xk-save-btn xk-reset-btn" data-tooltip="Откатить несохранённые изменения и вернуть текст к последней сохранённой версии." aria-label="Откатить изменения" disabled>{{ op_icon('restore') }}<span class="xk-action-label">Откатить изменения</span></button>
 
                       <button id="routing-format-btn" type="button" class="terminal-tool-btn"
                               data-tooltip="Отформатировать JSON (красивые отступы).">{{ op_icon('format') }}<span class="xk-action-label">Форматировать JSON</span></button>
@@ -619,7 +620,7 @@
 </section>
 
         <!-- Restart log (Routing) -->
-        <section class="card log-card xk-restart-log-card xk-routing-log-card">
+        <section class="card log-card xk-restart-log-card xk-routing-log-card" data-routing-pane="config">
           {% include "panel/journal_card.html" %}
         </section>
 

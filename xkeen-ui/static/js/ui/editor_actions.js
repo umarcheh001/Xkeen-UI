@@ -352,6 +352,8 @@
 
   function portalToolbarForFullscreen(toolbar, active, fallbackParent) {
     if (!toolbar || !toolbar.nodeType || !document || !document.body) return false;
+    // The phone editor portals its complete action row, including this menu.
+    if (toolbar.closest('.xk-editor-toolbar-mobile')) return false;
     const st = toolbar.__xkeenFullscreenPortal || (toolbar.__xkeenFullscreenPortal = {
       active: false,
       parent: null,

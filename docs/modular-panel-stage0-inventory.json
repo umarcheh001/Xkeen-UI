@@ -38,8 +38,8 @@
         "gevent-websocket (optional)"
       ],
       "removable": false,
-      "unit_count": 688,
-      "size_bytes": 9206950,
+      "unit_count": 692,
+      "size_bytes": 9267178,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -51,8 +51,8 @@
         "frontend_feature": 45,
         "frontend_javascript": 40,
         "frontend_runtime": 2,
-        "frontend_test": 83,
-        "frontend_ui": 20,
+        "frontend_test": 86,
+        "frontend_ui": 21,
         "stylesheet": 9,
         "template": 34
       },
@@ -87,8 +87,8 @@
         "xray"
       ],
       "removable": true,
-      "unit_count": 163,
-      "size_bytes": 4383126,
+      "unit_count": 165,
+      "size_bytes": 4398845,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 24,
@@ -97,8 +97,8 @@
         "editor_schema": 4,
         "frontend_bundle": 1,
         "frontend_entrypoint": 1,
-        "frontend_feature": 39,
-        "frontend_test": 14,
+        "frontend_feature": 40,
+        "frontend_test": 15,
         "frontend_ui": 1,
         "template": 5
       },
@@ -133,8 +133,8 @@
         "mihomo"
       ],
       "removable": true,
-      "unit_count": 168,
-      "size_bytes": 4174675,
+      "unit_count": 169,
+      "size_bytes": 4186014,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -146,7 +146,7 @@
         "frontend_entrypoint": 2,
         "frontend_feature": 30,
         "frontend_javascript": 6,
-        "frontend_test": 23,
+        "frontend_test": 24,
         "stylesheet": 1,
         "template": 6
       },
@@ -180,7 +180,7 @@
       ],
       "removable": true,
       "unit_count": 25,
-      "size_bytes": 834385,
+      "size_bytes": 834899,
       "kind_counts": {
         "frontend_javascript": 3,
         "frontend_ui": 22
@@ -215,7 +215,7 @@
       ],
       "removable": true,
       "unit_count": 47,
-      "size_bytes": 485146,
+      "size_bytes": 486862,
       "kind_counts": {
         "backend_route": 1,
         "backend_service": 1,
@@ -291,7 +291,7 @@
       "system_requirements": [],
       "removable": true,
       "unit_count": 8,
-      "size_bytes": 105229,
+      "size_bytes": 105257,
       "kind_counts": {
         "backend_route": 1,
         "backend_service": 2,
@@ -13969,7 +13969,27 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/editor_compare_button.spec.mjs",
-      "size_bytes": 4702,
+      "size_bytes": 4710,
+      "depends_on": [],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "python3",
+        "flask",
+        "gevent (optional)",
+        "gevent-websocket (optional)"
+      ],
+      "environment_variables": [],
+      "removable": false
+    },
+    {
+      "module_id": "core",
+      "kind": "frontend_test",
+      "path": "e2e/editor_mobile_toolbar.spec.mjs",
+      "size_bytes": 7393,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14376,6 +14396,26 @@
     {
       "module_id": "core",
       "kind": "frontend_test",
+      "path": "e2e/operations_journal_mobile.spec.mjs",
+      "size_bytes": 6578,
+      "depends_on": [],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "python3",
+        "flask",
+        "gevent (optional)",
+        "gevent-websocket (optional)"
+      ],
+      "environment_variables": [],
+      "removable": false
+    },
+    {
+      "module_id": "core",
+      "kind": "frontend_test",
       "path": "e2e/operator_scrollbar_theme.spec.mjs",
       "size_bytes": 2716,
       "depends_on": [],
@@ -14579,7 +14619,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage3_routing_cards.spec.mjs",
-      "size_bytes": 18293,
+      "size_bytes": 18437,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14679,7 +14719,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage4_routing_data.spec.mjs",
-      "size_bytes": 19727,
+      "size_bytes": 19812,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14699,7 +14739,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage5_editors.spec.mjs",
-      "size_bytes": 42250,
+      "size_bytes": 42385,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15142,6 +15182,26 @@
     {
       "module_id": "core",
       "kind": "frontend_test",
+      "path": "e2e/terminal_mobile.spec.mjs",
+      "size_bytes": 8006,
+      "depends_on": [],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "python3",
+        "flask",
+        "gevent (optional)",
+        "gevent-websocket (optional)"
+      ],
+      "environment_variables": [],
+      "removable": false
+    },
+    {
+      "module_id": "core",
+      "kind": "frontend_test",
       "path": "e2e/terminal_quick_commands_menu.spec.mjs",
       "size_bytes": 4420,
       "depends_on": [],
@@ -15346,6 +15406,35 @@
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/country_flags.js",
       "size_bytes": 28433,
+      "depends_on": [],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [
+        "devtools-page",
+        "mihomo-generator-page",
+        "modules-page",
+        "panel-core",
+        "panel-mihomo",
+        "panel-routing",
+        "terminal-lazy",
+        "xkeen-page"
+      ],
+      "system_requirements": [
+        "python3",
+        "flask",
+        "gevent (optional)",
+        "gevent-websocket (optional)"
+      ],
+      "environment_variables": [],
+      "removable": false
+    },
+    {
+      "module_id": "core",
+      "kind": "frontend_ui",
+      "path": "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
+      "size_bytes": 2749,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15996,7 +16085,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 612547,
+      "size_bytes": 645269,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16318,7 +16407,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/commands.html",
-      "size_bytes": 24695,
+      "size_bytes": 25004,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16558,7 +16647,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/routing.html",
-      "size_bytes": 46651,
+      "size_bytes": 48750,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20284,7 +20373,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_panel.js",
-      "size_bytes": 130594,
+      "size_bytes": 130803,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20991,6 +21080,27 @@
     {
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
+      "path": "e2e/mihomo_profiles_mobile.spec.mjs",
+      "size_bytes": 4875,
+      "depends_on": [
+        "core",
+        "tool.editor"
+      ],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "xkeen",
+        "mihomo"
+      ],
+      "environment_variables": [],
+      "removable": true
+    },
+    {
+      "module_id": "engine.mihomo",
+      "kind": "frontend_test",
       "path": "e2e/mihomo_quick_fixes.spec.mjs",
       "size_bytes": 1898,
       "depends_on": [
@@ -21055,7 +21165,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 391139,
+      "size_bytes": 396981,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21139,7 +21249,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/mihomo.html",
-      "size_bytes": 65732,
+      "size_bytes": 66145,
       "depends_on": [
         "core",
         "tool.editor"
@@ -23855,7 +23965,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_bundle",
       "path": "xkeen-ui/static/js/pages/xray.module.bundle.js",
-      "size_bytes": 2708,
+      "size_bytes": 2800,
       "depends_on": [
         "core",
         "tool.editor"
@@ -23976,7 +24086,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing.js",
-      "size_bytes": 220191,
+      "size_bytes": 220384,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24426,7 +24536,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing_cards/rules/dat_bridge.js",
-      "size_bytes": 11982,
+      "size_bytes": 12082,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24787,6 +24897,36 @@
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
       "size_bytes": 47701,
+      "depends_on": [
+        "core",
+        "tool.editor"
+      ],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [
+        "devtools-page",
+        "mihomo-generator-page",
+        "modules-page",
+        "panel-core",
+        "panel-mihomo",
+        "panel-routing",
+        "terminal-lazy",
+        "xkeen-page"
+      ],
+      "system_requirements": [
+        "xkeen",
+        "xray"
+      ],
+      "environment_variables": [],
+      "removable": true
+    },
+    {
+      "module_id": "engine.xray",
+      "kind": "frontend_feature",
+      "path": "xkeen-ui/static/js/features/routing_mobile.js",
+      "size_bytes": 2775,
       "depends_on": [
         "core",
         "tool.editor"
@@ -25278,6 +25418,27 @@
       "kind": "frontend_test",
       "path": "e2e/xray_log_rules.spec.mjs",
       "size_bytes": 33608,
+      "depends_on": [
+        "core",
+        "tool.editor"
+      ],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "xkeen",
+        "xray"
+      ],
+      "environment_variables": [],
+      "removable": true
+    },
+    {
+      "module_id": "engine.xray",
+      "kind": "frontend_test",
+      "path": "e2e/xray_mobile_workspace.spec.mjs",
+      "size_bytes": 12559,
       "depends_on": [
         "core",
         "tool.editor"
@@ -27431,7 +27592,7 @@
       "module_id": "tool.backups",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/slots/backups_xray_card.html",
-      "size_bytes": 3483,
+      "size_bytes": 3511,
       "depends_on": [
         "core"
       ],
@@ -27633,7 +27794,7 @@
       "module_id": "tool.editor",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/dat_contents_modal.js",
-      "size_bytes": 50520,
+      "size_bytes": 50888,
       "depends_on": [
         "core",
         "engine.xray"
@@ -27714,7 +27875,7 @@
       "module_id": "tool.editor",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/editor_actions.js",
-      "size_bytes": 25775,
+      "size_bytes": 25921,
       "depends_on": [
         "core"
       ],
@@ -30933,7 +31094,7 @@
       "module_id": "tool.terminal",
       "kind": "frontend_terminal",
       "path": "xkeen-ui/static/js/terminal/chrome.js",
-      "size_bytes": 13657,
+      "size_bytes": 14840,
       "depends_on": [
         "core"
       ],
@@ -31375,7 +31536,7 @@
       "module_id": "tool.terminal",
       "kind": "frontend_terminal",
       "path": "xkeen-ui/static/js/terminal/core/xterm_manager.js",
-      "size_bytes": 40309,
+      "size_bytes": 40842,
       "depends_on": [
         "core"
       ],
@@ -34388,7 +34549,7 @@
     {
       "id": "panel-core",
       "root": "xkeen-ui/static/js/pages/panel.entry.js",
-      "file_count": 331,
+      "file_count": 333,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -34565,6 +34726,7 @@
         "xkeen-ui/static/js/features/routing_cards/rules/state.js",
         "xkeen-ui/static/js/features/routing_cards_namespace.js",
         "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
+        "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/features/routing_shell.js",
         "xkeen-ui/static/js/features/routing_templates.js",
         "xkeen-ui/static/js/features/service_status.js",
@@ -34690,6 +34852,7 @@
         "xkeen-ui/static/js/ui/editor_links.js",
         "xkeen-ui/static/js/ui/editor_schema.js",
         "xkeen-ui/static/js/ui/editor_toolbar.js",
+        "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
         "xkeen-ui/static/js/ui/formatters.js",
         "xkeen-ui/static/js/ui/happ_decryptor_link.js",
         "xkeen-ui/static/js/ui/json_editor_modal.js",
@@ -34738,7 +34901,7 @@
     {
       "id": "panel-routing",
       "root": "xkeen-ui/static/js/pages/panel.routing.bundle.js",
-      "file_count": 125,
+      "file_count": 127,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -34829,6 +34992,7 @@
         "xkeen-ui/static/js/features/routing_cards/rules/state.js",
         "xkeen-ui/static/js/features/routing_cards_namespace.js",
         "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
+        "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/features/routing_shell.js",
         "xkeen-ui/static/js/features/routing_templates.js",
         "xkeen-ui/static/js/features/xkeen_runtime.js",
@@ -34858,6 +35022,7 @@
         "xkeen-ui/static/js/ui/country_flags.js",
         "xkeen-ui/static/js/ui/dat_contents_modal.js",
         "xkeen-ui/static/js/ui/editor_schema.js",
+        "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
         "xkeen-ui/static/js/ui/formatters.js",
         "xkeen-ui/static/js/ui/happ_decryptor_link.js",
         "xkeen-ui/static/js/ui/module_styles.js",
@@ -34878,7 +35043,7 @@
     {
       "id": "panel-mihomo",
       "root": "xkeen-ui/static/js/pages/panel.mihomo.bundle.js",
-      "file_count": 125,
+      "file_count": 127,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -34969,6 +35134,7 @@
         "xkeen-ui/static/js/features/routing_cards/rules/state.js",
         "xkeen-ui/static/js/features/routing_cards_namespace.js",
         "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
+        "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/features/routing_shell.js",
         "xkeen-ui/static/js/features/routing_templates.js",
         "xkeen-ui/static/js/features/xkeen_runtime.js",
@@ -34998,6 +35164,7 @@
         "xkeen-ui/static/js/ui/country_flags.js",
         "xkeen-ui/static/js/ui/dat_contents_modal.js",
         "xkeen-ui/static/js/ui/editor_schema.js",
+        "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
         "xkeen-ui/static/js/ui/formatters.js",
         "xkeen-ui/static/js/ui/happ_decryptor_link.js",
         "xkeen-ui/static/js/ui/module_styles.js",
@@ -35018,7 +35185,7 @@
     {
       "id": "terminal-lazy",
       "root": "xkeen-ui/static/js/pages/terminal.lazy.entry.js",
-      "file_count": 253,
+      "file_count": 255,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -35166,6 +35333,7 @@
         "xkeen-ui/static/js/features/routing_cards/rules/state.js",
         "xkeen-ui/static/js/features/routing_cards_namespace.js",
         "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
+        "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/features/routing_shell.js",
         "xkeen-ui/static/js/features/routing_templates.js",
         "xkeen-ui/static/js/features/terminal_debug.js",
@@ -35258,6 +35426,7 @@
         "xkeen-ui/static/js/ui/editor_links.js",
         "xkeen-ui/static/js/ui/editor_schema.js",
         "xkeen-ui/static/js/ui/editor_toolbar.js",
+        "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
         "xkeen-ui/static/js/ui/formatters.js",
         "xkeen-ui/static/js/ui/happ_decryptor_link.js",
         "xkeen-ui/static/js/ui/module_styles.js",
@@ -35335,7 +35504,7 @@
     {
       "id": "devtools-page",
       "root": "xkeen-ui/static/js/pages/devtools.entry.js",
-      "file_count": 331,
+      "file_count": 333,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -35512,6 +35681,7 @@
         "xkeen-ui/static/js/features/routing_cards/rules/state.js",
         "xkeen-ui/static/js/features/routing_cards_namespace.js",
         "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
+        "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/features/routing_shell.js",
         "xkeen-ui/static/js/features/routing_templates.js",
         "xkeen-ui/static/js/features/service_status.js",
@@ -35637,6 +35807,7 @@
         "xkeen-ui/static/js/ui/editor_links.js",
         "xkeen-ui/static/js/ui/editor_schema.js",
         "xkeen-ui/static/js/ui/editor_toolbar.js",
+        "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
         "xkeen-ui/static/js/ui/formatters.js",
         "xkeen-ui/static/js/ui/happ_decryptor_link.js",
         "xkeen-ui/static/js/ui/json_editor_modal.js",
@@ -35734,7 +35905,7 @@
     {
       "id": "xkeen-page",
       "root": "xkeen-ui/static/js/pages/xkeen.entry.js",
-      "file_count": 331,
+      "file_count": 333,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -35911,6 +36082,7 @@
         "xkeen-ui/static/js/features/routing_cards/rules/state.js",
         "xkeen-ui/static/js/features/routing_cards_namespace.js",
         "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
+        "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/features/routing_shell.js",
         "xkeen-ui/static/js/features/routing_templates.js",
         "xkeen-ui/static/js/features/service_status.js",
@@ -36036,6 +36208,7 @@
         "xkeen-ui/static/js/ui/editor_links.js",
         "xkeen-ui/static/js/ui/editor_schema.js",
         "xkeen-ui/static/js/ui/editor_toolbar.js",
+        "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
         "xkeen-ui/static/js/ui/formatters.js",
         "xkeen-ui/static/js/ui/happ_decryptor_link.js",
         "xkeen-ui/static/js/ui/json_editor_modal.js",
@@ -36084,7 +36257,7 @@
     {
       "id": "mihomo-generator-page",
       "root": "xkeen-ui/static/js/pages/mihomo_generator.entry.js",
-      "file_count": 331,
+      "file_count": 333,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -36261,6 +36434,7 @@
         "xkeen-ui/static/js/features/routing_cards/rules/state.js",
         "xkeen-ui/static/js/features/routing_cards_namespace.js",
         "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
+        "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/features/routing_shell.js",
         "xkeen-ui/static/js/features/routing_templates.js",
         "xkeen-ui/static/js/features/service_status.js",
@@ -36386,6 +36560,7 @@
         "xkeen-ui/static/js/ui/editor_links.js",
         "xkeen-ui/static/js/ui/editor_schema.js",
         "xkeen-ui/static/js/ui/editor_toolbar.js",
+        "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
         "xkeen-ui/static/js/ui/formatters.js",
         "xkeen-ui/static/js/ui/happ_decryptor_link.js",
         "xkeen-ui/static/js/ui/json_editor_modal.js",
@@ -36434,7 +36609,7 @@
     {
       "id": "modules-page",
       "root": "xkeen-ui/static/js/pages/modules.entry.js",
-      "file_count": 331,
+      "file_count": 333,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -36611,6 +36786,7 @@
         "xkeen-ui/static/js/features/routing_cards/rules/state.js",
         "xkeen-ui/static/js/features/routing_cards_namespace.js",
         "xkeen-ui/static/js/features/routing_jsonc_preserve.js",
+        "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/features/routing_shell.js",
         "xkeen-ui/static/js/features/routing_templates.js",
         "xkeen-ui/static/js/features/service_status.js",
@@ -36736,6 +36912,7 @@
         "xkeen-ui/static/js/ui/editor_links.js",
         "xkeen-ui/static/js/ui/editor_schema.js",
         "xkeen-ui/static/js/ui/editor_toolbar.js",
+        "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
         "xkeen-ui/static/js/ui/formatters.js",
         "xkeen-ui/static/js/ui/happ_decryptor_link.js",
         "xkeen-ui/static/js/ui/json_editor_modal.js",
@@ -37260,7 +37437,7 @@
       {
         "from": "engine.mihomo",
         "to": "core",
-        "unit_count": 168,
+        "unit_count": 169,
         "examples": [
           "xkeen-ui/bootstrap_mihomo_env.py",
           "xkeen-ui/mihomo_config_generator.py",
@@ -37308,7 +37485,7 @@
       {
         "from": "engine.mihomo",
         "to": "tool.editor",
-        "unit_count": 168,
+        "unit_count": 169,
         "examples": [
           "xkeen-ui/bootstrap_mihomo_env.py",
           "xkeen-ui/mihomo_config_generator.py",
@@ -37323,7 +37500,7 @@
       {
         "from": "engine.xray",
         "to": "core",
-        "unit_count": 163,
+        "unit_count": 165,
         "examples": [
           "xkeen-ui/routes/routing/__init__.py",
           "xkeen-ui/routes/routing/blueprint.py",
@@ -37365,7 +37542,7 @@
       {
         "from": "engine.xray",
         "to": "tool.editor",
-        "unit_count": 163,
+        "unit_count": 165,
         "examples": [
           "xkeen-ui/routes/routing/__init__.py",
           "xkeen-ui/routes/routing/blueprint.py",
@@ -37744,7 +37921,7 @@
       {
         "from": "engine.xray",
         "to": "core",
-        "unit_count": 92,
+        "unit_count": 93,
         "examples": [
           "xkeen-ui/routes/routing/__init__.py",
           "xkeen-ui/routes/routing/blueprint.py",
@@ -37785,7 +37962,7 @@
       {
         "from": "engine.xray",
         "to": "tool.editor",
-        "unit_count": 92,
+        "unit_count": 93,
         "examples": [
           "xkeen-ui/routes/routing/__init__.py",
           "xkeen-ui/routes/routing/blueprint.py",
@@ -38432,11 +38609,11 @@
       "evidence": {
         "tool.editor": {
           "unit_count": 25,
-          "size_bytes": 834385
+          "size_bytes": 834899
         },
         "tool.terminal": {
           "unit_count": 47,
-          "size_bytes": 485146
+          "size_bytes": 486862
         },
         "tool.files": {
           "unit_count": 86,

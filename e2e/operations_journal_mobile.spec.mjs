@@ -1,0 +1,111 @@
+import { devices } from '@playwright/test';
+import { test, expect, selectPanelView, openMihomoConfig, settleAnimations } from './fixtures.mjs';
+import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
+
+test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
+
+async function mockJournal(page) {
+  await page.route('**/api/restart-log', r => r.fulfill({ json: { lines: [
+    '[2026-12-01 20:15:28] source=mihomo-dns result=OK\n',
+    '[2026-12-02 00:51:34] source=xray-subscription-refresh result=OK changed=3 xray_restarted=True\n',
+    '[2026-12-03 09:51:51] source=job-restart result=OK runtime_core=mihomo runtime_status=running\n',
+    'time="2026-12-03T10:00:00Z" level=error msg="Invalid configuration in /opt/etc/xray/configs/very-long-configuration-filename-without-spaces.json"\n',
+    '[2026-12-03 10:00:01] source=xray-preflight result=FAIL file=very-long-configuration-filename-without-spaces.json phase=validation returncode=23\n',
+  ] } }));
+  await page.route('**/api/ws-token', r => r.fulfill({ status: 503, json: { ok: false } }));
+  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: statusPayload() }));
+  await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
+  await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'dark'));
+}
+
+test('mobile journal keeps controls and full-width messages readable, including expanded errors', async ({ page }, testInfo) => {
+  await mockJournal(page);
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  const card = page.locator('#view-mihomo .xk-restart-log-card');
+  const rows = card.locator('.xk-jr-row');
+  await expect(rows).toHaveCount(4);
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    for (const viewport of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(viewport);
+      await settleAnimations(card.locator('.xk-jr-title'));
+      const layout = await card.evaluate(element => {
+        const head = element.querySelector('.xk-jr-head');
+        const row = element.querySelector('.xk-jr-row');
+        const rect = row.getBoundingClientRect();
+        const message = row.querySelector('.msg').getBoundingClientRect();
+        return {
+          headHeight: head.getBoundingClientRect().height,
+          iconSizes: [...head.querySelectorAll('.xk-jr-icon-btn')].map(button => [button.getBoundingClientRect().width, button.getBoundingClientRect().height]),
+          overflow: [...element.querySelectorAll('.xk-jr-head, .xk-jr-row, .xk-jr-box')].some(node => node.scrollWidth > node.clientWidth + 1),
+          messageInset: message.left - rect.left,
+        };
+      });
+      expect(layout.headHeight).toBeLessThan(105);
+      expect(layout.iconSizes).toEqual([[32, 32], [32, 32], [32, 32]]);
+      expect(layout.overflow).toBe(false);
+      expect(layout.messageInset).toBeLessThanOrEqual(12);
+      const error = rows.filter({ hasText: 'Проверка конфигурации Xray' });
+      await error.click();
+      await expect(error).toHaveAttribute('aria-expanded', 'true');
+      await expect(card.locator('.xk-jr-out')).toContainText('Invalid configuration');
+      expect(await card.locator('.xk-jr-more').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      expect(await card.locator('.xk-jr-out').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await error.click();
+      await card.locator('.xk-jr-menu summary').click();
+      await settleAnimations(card.locator('.xk-jr-menu-panel'));
+      const menu = await card.locator('.xk-jr-menu-panel').boundingBox();
+      expect(menu.x).toBeGreaterThanOrEqual(0);
+      expect(menu.x + menu.width).toBeLessThanOrEqual(viewport.width);
+      await card.locator('.xk-jr-menu summary').click();
+    }
+    await page.setViewportSize({ width: 393, height: 1400 });
+    await settleAnimations(card.locator('.xk-jr-title'));
+    await card.scrollIntoViewIfNeeded();
+    await page.locator('#view-mihomo').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await settleAnimations(card.locator('.xk-jr-title'));
+    const cardBounds = await card.boundingBox();
+    const dockBounds = await page.locator('.xk-mihomo-workspace-tabs').boundingBox();
+    expect(cardBounds.y + cardBounds.height).toBeLessThanOrEqual(dockBounds.y);
+    await card.screenshot({ path: testInfo.outputPath(`operations-journal-${theme}.png`) });
+  }
+  await card.locator('[data-xk-restart-log-filter="errors"]').click();
+  await expect(rows).toHaveCount(1);
+  await card.locator('[data-xk-restart-log-filter="all"]').click();
+  const search = card.getByRole('searchbox');
+  await search.fill('mihomo-dns');
+  await expect(rows).toHaveCount(1);
+  await card.getByRole('button', { name: 'Очистить поиск' }).click();
+  await expect(rows).toHaveCount(4);
+  await card.locator('[data-xk-restart-log-action="order"]').click();
+  await expect(rows.first()).toHaveClass(/k-err/);
+  for (const viewport of [{ width: 320, height: 580 }, { width: 900, height: 360 }]) {
+    await page.setViewportSize(viewport);
+    const fullscreen = card.locator('[data-xk-restart-log-action="fullscreen"]');
+    await fullscreen.click();
+    await expect(card).toHaveClass(/is-fullscreen/);
+    await settleAnimations(card.locator('.xk-jr-box'));
+    const box = await card.locator('.xk-jr-box').boundingBox();
+    expect(box.height).toBeGreaterThan(90);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    await fullscreen.click();
+    await expect(card).not.toHaveClass(/is-fullscreen/);
+  }
+});
+
+test('shared journal uses the same mobile layout in the other four panels', async ({ page }) => {
+  await mockJournal(page);
+  await page.setViewportSize({ width: 320, height: 580 });
+  await page.goto('/');
+  for (const view of ['routing', 'xkeen', 'commands', 'xray-logs']) {
+    await selectPanelView(page, view);
+    const card = page.locator(`#view-${view} .xk-restart-log-card`);
+    await expect(card.locator('.xk-jr-row')).toHaveCount(4);
+    await settleAnimations(card);
+    await expect(card.locator('.xk-jr-head')).toHaveCSS('display', 'grid');
+    expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+});

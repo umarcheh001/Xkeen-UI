@@ -418,14 +418,16 @@ test.describe('Operator Console Stage 3 routing cards', () => {
       expect(desktopGeometry.pageOverflow).toBeLessThanOrEqual(1);
 
       await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('[data-routing-mobile-tab="outbounds"]').click();
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const mobileGeometry = await collectNodeRowGeometry(page);
       expect(mobileGeometry.columns.split(' ').length).toBe(2);
       expect(mobileGeometry.overflow).toBe('hidden');
       expect(mobileGeometry.pageOverflow).toBeLessThanOrEqual(1);
 
+      await page.locator('[data-routing-mobile-tab="dat"]').click();
       const mobileDatGeometry = await collectDatCardGeometry(page);
-      expect(mobileDatGeometry.fieldsColumns).toBe(2);
+      expect(mobileDatGeometry.fieldsColumns).toBe(1);
       expect(mobileDatGeometry.actionColumns).toBe(2);
       expect(mobileDatGeometry.pageOverflow).toBeLessThanOrEqual(1);
     });

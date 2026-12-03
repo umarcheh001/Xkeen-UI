@@ -1,0 +1,129 @@
+import { devices } from '@playwright/test';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
+import { mockPty, mockPtyCapabilities } from './pty_terminal_mock.mjs';
+
+test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1 });
+const desktopGeometry = { x: 700, y: 400, w: 640, h: 480 };
+
+async function openTerminal(page, options = {}) {
+  await mockPtyCapabilities(page);
+  const inputs = await mockPty(page, options);
+  await page.goto('/');
+  await selectPanelView(page, 'commands');
+  await page.locator('#terminal-open-pty-btn:visible').click();
+  await expect(page.locator('.terminal-window')).toBeVisible();
+  await expect(page.locator('.xterm-helper-textarea')).toBeAttached();
+  return inputs;
+}
+
+test('phone terminal opens at the top, keeps compact actions and follows the keyboard viewport', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(geom => localStorage.setItem('xkeen_terminal_geom_v1', JSON.stringify(geom)), desktopGeometry);
+  await openTerminal(page);
+  const terminal = page.locator('.terminal-window');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    await expect.poll(() => terminal.evaluate(el => {
+      const theme = window.XKeen.terminal.__xtermManager.term.options.theme;
+      const style = getComputedStyle(el);
+      return theme.foreground === style.getPropertyValue('--op-text').trim() && theme.background === style.getPropertyValue('--op-editor').trim();
+    })).toBe(true);
+    for (const size of [{ width: 393, height: 850 }, { width: 320, height: 580 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await settleAnimations(terminal.locator('.terminal-header'));
+      const rect = await terminal.boundingBox();
+      expect(rect.y).toBeLessThanOrEqual(8);
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(size.width);
+      expect(rect.y + rect.height).toBeLessThanOrEqual(size.height);
+      expect(await terminal.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await expect.poll(() => terminal.evaluate(el => getComputedStyle(el.querySelector('.xterm-rows > div > span')).color === getComputedStyle(el.querySelector('.xterm')).color)).toBe(true);
+      const run = page.locator('.command-item-action').first();
+      expect((await run.boundingBox()).height).toBe(32);
+      expect((await run.boundingBox()).width).toBeLessThanOrEqual(90);
+      for (const id of ['terminal-btn-close', 'terminal-btn-fullscreen', 'terminal-btn-overflow', 'terminal-btn-view-menu', 'terminal-btn-buffer-menu', 'terminal-btn-commands']) {
+        expect((await page.locator(`#${id}`).boundingBox()).height).toBe(32);
+      }
+      for (const [button, menuId] of [['terminal-btn-overflow', 'terminal-overflow-menu'], ['terminal-btn-view-menu', 'terminal-view-menu'], ['terminal-btn-buffer-menu', 'terminal-buffer-menu'], ['terminal-btn-commands', 'terminal-commands-menu']]) {
+        await page.locator(`#${button}`).click();
+        const menu = page.locator(`#${menuId}`);
+        await expect(menu).toBeVisible();
+        const bounds = await menu.boundingBox();
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(size.width);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(size.height);
+        expect(await menu.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+      }
+    }
+  }
+  await page.setViewportSize({ width: 393, height: 850 });
+  await page.locator('#terminal-btn-fullscreen').click();
+  expect((await terminal.boundingBox()).height).toBe(838);
+  await page.locator('#terminal-btn-fullscreen').click();
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: 390 });
+    Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 20 });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(async () => (await terminal.boundingBox()).height).toBe(378);
+  expect((await terminal.boundingBox()).y).toBe(26);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xkeen_terminal_geom_v1')))).toEqual(desktopGeometry);
+  await page.evaluate(() => {
+    delete visualViewport.height;
+    delete visualViewport.offsetTop;
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await settleAnimations(terminal.locator('.terminal-header'));
+  await page.screenshot({ path: testInfo.outputPath('terminal-mobile.png') });
+  await page.locator('#terminal-btn-close').click();
+  await page.locator('.command-item[data-flag="-i"]').screenshot({ path: testInfo.outputPath('command-mobile.png') });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.locator('#terminal-open-pty-btn:visible').click();
+  await expect.poll(async () => (await terminal.boundingBox()).width).toBe(desktopGeometry.w);
+  expect((await terminal.boundingBox()).y).toBe(desktopGeometry.y);
+});
+
+test('phone input keeps hyphens, spaces, IME text and the cursor in sync', async ({ page }) => {
+  const inputs = await openTerminal(page, { echo: true });
+  const input = page.locator('.xterm-helper-textarea');
+  await input.focus();
+  for (const text of ['xkeen', ' ', '-', 'v']) await page.keyboard.insertText(text);
+  await expect.poll(() => inputs.join('')).toBe('xkeen -v');
+  await expect.poll(() => page.evaluate(() => window.XKeen.terminal.__xtermManager.term.buffer.active.cursorX)).toBe(8);
+  await expect.poll(() => page.locator('#terminal-xterm').evaluate(el => {
+    const term = window.XKeen.terminal.__xtermManager.term;
+    const cursor = el.querySelector('.xterm-cursor');
+    const screen = el.querySelector('.xterm-screen');
+    if (!cursor || !screen) return Infinity;
+    const expected = term.buffer.active.cursorX * term._core._renderService.dimensions.css.cell.width;
+    return Math.abs(cursor.getBoundingClientRect().x - screen.getBoundingClientRect().x - expected);
+  })).toBeLessThanOrEqual(1);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.insertText('help');
+  await expect.poll(() => inputs.join('')).toBe('xkeen -v\x7fhelp');
+  await input.evaluate(el => {
+    el.value = '';
+    el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    el.value = ' тест';
+    el.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: ' тест' }));
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, data: ' тест', inputType: 'insertCompositionText', isComposing: true }));
+    el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: ' тест' }));
+  });
+  await expect.poll(() => inputs.join('')).toBe('xkeen -v\x7fhelp тест');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => inputs.join('')).toBe('xkeen -v\x7fhelp тест\r');
+  const metrics = await input.evaluate(el => {
+    const term = window.XKeen.terminal.__xtermManager.term;
+    const style = getComputedStyle(el);
+    return { height: el.getBoundingClientRect().height, font: parseFloat(style.fontSize), cellHeight: term._core._renderService.dimensions.css.cell.height, expectedFont: term.options.fontSize, autocorrect: el.getAttribute('autocorrect'), autocapitalize: el.getAttribute('autocapitalize'), spellcheck: el.spellcheck };
+  });
+  expect(metrics.height).toBeLessThanOrEqual(metrics.cellHeight + 1);
+  expect(metrics.font).toBe(metrics.expectedFont);
+  expect(metrics.autocorrect).toBe('off');
+  expect(metrics.autocapitalize).toBe('off');
+  expect(metrics.spellcheck).toBe(false);
+  await page.locator('#terminal-btn-font-inc').evaluate(el => el.click());
+  expect(await input.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(metrics.font + 1);
+});

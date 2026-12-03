@@ -8,6 +8,7 @@ import {
   syncTerminalBodyScrollLock,
 } from './runtime.js';
 import { appendTerminalDebug, markTerminalDebugState } from '../features/terminal_debug.js';
+import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
 const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
   ? XKeen.ui.operatorIcons.html(name)
   : '');
@@ -25,6 +26,15 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
   const state = (core && core.state) ? core.state : ensureTerminalNamespaceBucket('__chrome_state');
 
   const GEOM_KEY = 'xkeen_terminal_geom_v1';
+  const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
+
+  function syncMobileViewport() {
+    const { overlay } = getEls();
+    if (!overlay) return;
+    const viewport = window.visualViewport;
+    overlay.style.setProperty('--xk-terminal-viewport-height', `${viewport ? viewport.height : window.innerHeight}px`);
+    overlay.style.setProperty('--xk-terminal-viewport-top', `${viewport ? viewport.offsetTop : 0}px`);
+  }
 
   let openBound = false;
   let openDisposers = [];
@@ -110,7 +120,7 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
   }
 
   function applyGeom(geom) {
-    if (isFullscreen) return;
+    if (isFullscreen || mobileLayout.matches) return;
     const { win } = getEls();
     if (!win || !geom) return;
 
@@ -139,6 +149,7 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
   // (e.g. when max-height clamps after we set explicit height). Re-clamp using
   // the *actual* rendered rect, ensuring the header stays reachable.
   function ensureInViewportNow() {
+    if (mobileLayout.matches) { syncMobileViewport(); return; }
     if (isFullscreen) return;
     const { win } = getEls();
     if (!win) return;
@@ -157,7 +168,7 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
   }
 
   function saveGeomNow() {
-    if (isFullscreen) return;
+    if (isFullscreen || mobileLayout.matches) return;
     const { win } = getEls();
     if (!win) return;
     const rect = win.getBoundingClientRect();
@@ -278,7 +289,7 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
 
     const onHeaderDown = (e) => {
       if (e.button !== 0) return;
-      if (isFullscreen) return;
+      if (isFullscreen || mobileLayout.matches) return;
       if (e.target && e.target.closest && e.target.closest('.terminal-toolbar')) return;
 
       const rect = win.getBoundingClientRect();
@@ -337,6 +348,7 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
           return;
         }
         if (roMutedUntil && now < roMutedUntil) return;
+        if (mobileLayout.matches) { fitXterm(); return; }
         if (isFullscreen) return;
         try {
           const r = win.getBoundingClientRect();
@@ -357,6 +369,8 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
     }
 
     const onWinResize = () => {
+      syncMobileViewport();
+      if (mobileLayout.matches) { fitXterm(); return; }
       if (isFullscreen) return;
       try {
         const r = win.getBoundingClientRect();
@@ -368,6 +382,13 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
       scheduleSave();
     };
     addOpenListener(window, 'resize', onWinResize);
+    addOpenListener(mobileLayout, 'change', () => {
+      syncMobileViewport();
+      if (!mobileLayout.matches) applyGeom(readGeom());
+      fitXterm();
+    });
+    addOpenListener(window.visualViewport, 'resize', () => { syncMobileViewport(); fitXterm(); });
+    addOpenListener(window.visualViewport, 'scroll', syncMobileViewport);
   }
 
   function unbindWhileOpen() {
@@ -386,12 +407,14 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
 
   // Call when overlay becomes visible
   function onOpen() {
+    syncMobileViewport();
     bindWhileOpen();
     updateFullscreenBtn();
 
     requestAnimationFrame(() => {
       const { win } = getEls();
       if (!win) return;
+      if (mobileLayout.matches) { fitXterm(); return; }
       const saved = readGeom();
       if (saved) {
         applyGeom(saved);

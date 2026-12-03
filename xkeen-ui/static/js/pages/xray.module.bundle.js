@@ -23,6 +23,7 @@ import '../features/routing_cards/rules/controls.js?v=20260317g';
 import '../features/routing_cards/rules/dns_over_vless.js?v=20260905b';
 import '../features/routing_cards/rules/dat_bridge.js?v=20260304h4';
 import { initRoutingCards } from '../features/routing_cards.js';
+import { initRoutingMobile } from '../features/routing_mobile.js';
 import '../features/compat/routing_cards.js';
 import '../features/local_io.js';
 import '../features/compat/local_io.js';
@@ -48,6 +49,7 @@ export function activate() {
   if (!routingBundleActivated) {
     routingBundleActivated = true;
     initRoutingCards();
+    initRoutingMobile();
     initCoreSources(document, 'xray');
     try { getLocalIoApi()?.init?.(); } catch (error) {}
   }

@@ -15,6 +15,8 @@ async function openPanel(page, theme, viewport = { width: 1440, height: 900 }) {
 async function openJsonEditor(page) {
   await selectPanelView(page, 'routing');
   await expect(page.locator('#view-routing')).toBeVisible();
+  const mobileTab = page.locator('[data-routing-mobile-tab="outbounds"]');
+  if (await mobileTab.isVisible()) await mobileTab.click();
   const outbounds = page.locator('#outbounds-body');
   if (!(await outbounds.isVisible())) await page.locator('#outbounds-header').click();
   await page.locator('#outbounds-open-editor-btn').waitFor({ state: 'visible' });

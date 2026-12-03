@@ -180,11 +180,11 @@ import { appendTerminalDebug, markTerminalDebugState } from '../../features/term
         currentTheme = (html && html.getAttribute('data-theme') === 'light') ? 'light' : 'dark';
       } catch (e0) {}
 
-      const bgRaw = _readCssVar(root, '--card-bg')
+      const bgRaw = _readCssVar(root, '--op-editor') || _readCssVar(root, '--card-bg')
         || _readCssVar(root, '--modal-body-bg')
         || _readCssVar(root, '--modal-bg')
         || _readCssVar(root, '--bg');
-      const fgRaw = _readCssVar(root, '--text') || _readCssVar(root, '--modal-text');
+      const fgRaw = _readCssVar(root, '--op-text') || _readCssVar(root, '--text') || _readCssVar(root, '--modal-text');
       const mutedRaw = _readCssVar(root, '--muted') || _readCssVar(root, '--modal-muted');
       const accentRaw = _readCssVar(root, '--accent')
         || _readCssVar(root, '--header-tab-active-bg')
@@ -538,11 +538,11 @@ function readPrefs(ctx) {
       paint(root, { bg: true, fg: true });
 
       try {
-        root.querySelectorAll('.xterm-viewport, .xterm-screen, .xterm-screen canvas, .xterm-helpers, .xterm-helper-textarea, .composition-view')
+        root.querySelectorAll('.xterm-viewport, .xterm-screen, .xterm-screen canvas, .xterm-rows, .xterm-helpers, .xterm-helper-textarea, .composition-view')
           .forEach((el) => {
             const isComposition = !!(el && el.classList && el.classList.contains('composition-view'));
             const isTextarea = !!(el && el.classList && el.classList.contains('xterm-helper-textarea'));
-            paint(el, { bg: true, fg: isComposition, caret: isTextarea });
+            paint(el, { bg: true, fg: isComposition || el.classList.contains('xterm-rows'), caret: isTextarea });
           });
       } catch (e2) {}
     }
@@ -872,6 +872,7 @@ function readPrefs(ctx) {
         }
       } catch (e) {}
 
+      syncInputMetrics();
       try { scheduleFit(16); } catch (e2) {}
     }
 
@@ -894,7 +895,14 @@ function readPrefs(ctx) {
           if (cb != null) term.options.cursorBlink = cb;
         }
       } catch (e) {}
+      syncInputMetrics();
       try { scheduleFit(16); } catch (e2) {}
+    }
+
+    function syncInputMetrics() {
+      // Shared field styles must not give the IME a different font than the cells.
+      if (term && term.element) term.element.style.setProperty('--xk-terminal-font-size', term.options.fontSize + 'px');
+      if (term && term.textarea) term.textarea.setAttribute('enterkeyhint', 'enter');
     }
 
     function detach() {
@@ -930,6 +938,8 @@ function readPrefs(ctx) {
       } else {
         hostEl = host;
       }
+
+      syncInputMetrics();
 
       // Resize observer -> throttled fit.
       // Observe an outer stable box instead of the xterm host itself to avoid

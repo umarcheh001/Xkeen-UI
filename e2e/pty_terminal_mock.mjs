@@ -51,7 +51,11 @@ export async function mockPty(page, options = {}) {
     ws.onMessage((raw) => {
       let message = null;
       try { message = JSON.parse(String(raw)); } catch (error) { message = null; }
-      if (message && message.type === 'input') inputs.push(String(message.data || ''));
+      if (message && message.type === 'input') {
+        const data = String(message.data || '');
+        inputs.push(data);
+        if (options.echo) ws.send(JSON.stringify({ type: 'output', data: data.replace(/\x7f/g, '\b \b').replace(/\r/g, '\r\n') }));
+      }
     });
     ws.send(JSON.stringify({ type: 'init', session_id: 'e2e-session', shell: '/bin/sh', reused: false, seq: 0 }));
   });

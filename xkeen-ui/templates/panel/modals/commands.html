@@ -79,12 +79,15 @@
         <input id="terminal-command"
                class="terminal-command"
                type="text"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                placeholder="Команда (например: ls -la /)">
 	        <div class="terminal-search-row" id="terminal-search-row" aria-label="Terminal search">
 	          <input id="terminal-search-input"
 	                 class="terminal-search-input"
 	                 type="text"
-	                 placeholder="Поиск в терминале (Ctrl+F / F3)"
+	                 placeholder="Поиск в терминале"
+	                 aria-label="Поиск в терминале"
+	                 title="Поиск в терминале (Ctrl+F / F3)"
 	                 autocomplete="off"
 	                 spellcheck="false">
 	          <button type="button" class="terminal-search-btn" id="terminal-search-prev" title="Предыдущее (Shift+F3)" aria-label="Предыдущее совпадение">{{ op_icon('move-up') }}</button>
@@ -146,6 +149,7 @@
           <input id="terminal-input"
                  class="terminal-input"
                  type="text"
+                 autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                  placeholder="Текст для подтверждения (например: yes). Пусто — просто Enter.">
           <button type="button" class="terminal-send" id="terminal-send-btn">Отправить</button>
         </div>

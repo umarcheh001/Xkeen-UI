@@ -1,6 +1,7 @@
 let routingModuleApi = null;
 
 import { getRoutingShellApi as getRoutingShellModuleApi } from './routing_shell.js';
+import { initEditorToolbarMenu } from 'xk-core/js/ui/editor_toolbar_menu.js';
 import { getRoutingCardsApi as getRoutingCardsModuleApi } from './routing_cards.js';
 import { loadBackupsFeatureApi } from 'xk-core/js/features/backup_actions_loader.js';
 import {
@@ -4241,6 +4242,8 @@ function _setRoutingMode(mode, reason) {
   }
 
   function wireUI() {
+    initEditorToolbarMenu('routing');
+    wireButton('routing-fullscreen-btn', () => toggleEditorFullscreen(_cm));
     // Main buttons
     wireButton(IDS.btnSave, () => {
       // keep legacy behavior: validate before save

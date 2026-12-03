@@ -526,21 +526,13 @@
           </div>
         </div>
 
-        <div class="xk-mihomo-toolbararea" role="toolbar" aria-label="Действия Mihomo">
+        <div class="xk-mihomo-toolbararea xk-editor-toolbar-shell" id="mihomo-editor-toolbar" role="toolbar" aria-label="Действия Mihomo">
         <button id="mihomo-save-btn"
                 type="button"
                 class="terminal-tool-btn xk-save-btn xk-save-btn-primary xk-icon-btn"
                 data-tooltip="Сохранить (авто‑бэкап, авто‑перезапуск по галке)"
                 aria-label="Сохранить config.yaml">
-          {{ op_icon('save') }}
-        </button>
-
-        <button id="mihomo-save-restart-btn"
-                type="button"
-                class="terminal-tool-btn xk-save-btn terminal-tool-btn-danger xk-icon-btn"
-                data-tooltip="Сохранить и перезапустить mihomo"
-                aria-label="Сохранить и перезапустить mihomo">
-          {{ op_icon('restart') }}
+          {{ op_icon('save') }}<span class="xk-editor-primary-label">Сохранить</span>
         </button>
 
         <button id="mihomo-dns-btn"
@@ -553,8 +545,9 @@
 
         {% for server_diagnostics_mihomo_partial in page_context.server_diagnostics_mihomo_partials %}{% include server_diagnostics_mihomo_partial %}{% endfor %}
 
+        <button id="mihomo-fullscreen-btn" type="button" class="terminal-tool-btn xk-editor-fullscreen-btn" aria-label="Полный экран" data-tooltip="Полный экран">{{ op_icon('fullscreen') }}</button>
         <details class="dt-log-menu xk-mihomo-menu">
-          <summary class="terminal-tool-btn xk-mihomo-menu-trigger" data-tooltip="Меню" aria-label="Меню">{{ op_icon('more') }}</summary>
+          <summary class="terminal-tool-btn xk-mihomo-menu-trigger" data-tooltip="Все действия редактора" aria-label="Ещё">{{ op_icon('more') }}<span class="xk-editor-primary-label">Ещё</span></summary>
 
           <div class="dt-log-menu-panel xk-mihomo-menu-panel">
             <div class="xk-header-popover-heading"><strong>Конфигурация</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню конфигурации">{{ op_icon('close') }}</button></div>
@@ -569,6 +562,8 @@
 
             <div class="terminal-menu-section" aria-label="Действия">
               <div class="terminal-menu-title">Действия</div>
+
+              <button id="mihomo-save-restart-btn" type="button" class="terminal-tool-btn xk-save-btn terminal-tool-btn-danger" data-tooltip="Сохранить и перезапустить mihomo" aria-label="Сохранить и перезапустить mihomo">{{ op_icon('restart') }}<span class="xk-action-label">Сохранить и перезапустить</span></button>
 
               <button id="mihomo-load-btn"
                       type="button"

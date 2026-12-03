@@ -1,4 +1,5 @@
 import { getMihomoConfigOperations } from './mihomo_config_operations.js';
+import { initEditorToolbarMenu } from 'xk-core/js/ui/editor_toolbar_menu.js';
 import {
   clearSharedMihomoEditor,
   confirmMihomoAction,
@@ -3170,6 +3171,8 @@ let mihomoPanelModuleApi = null;
     try { wireMihomoConfigChangeSyncOnce(); } catch (e) {}
 
     const finishInit = () => {
+      initEditorToolbarMenu('mihomo');
+      wireButton('mihomo-fullscreen-btn', () => toggleEditorFullscreen(getSharedEditor()));
       ensureEditor();
       void ensureMihomoSchemaDocument().catch(() => null);
       try { initEngineToggle(); } catch (e) {}

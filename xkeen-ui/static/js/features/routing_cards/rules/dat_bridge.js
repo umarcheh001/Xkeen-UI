@@ -38,6 +38,7 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
   const $ = (typeof C.$ === 'function') ? C.$ : (id) => document.getElementById(id);
 
   function ensureRulesCardOpen() {
+    document.dispatchEvent(new CustomEvent('xkeen:routing-reveal', { detail: { pane: 'rules' } }));
     const body = $(IDS.rulesBody);
     const arrow = $(IDS.rulesArrow);
     if (body && body.style.display === 'none') {
