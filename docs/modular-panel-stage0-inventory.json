@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 169,
-      "size_bytes": 4194548,
+      "size_bytes": 4194850,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -19710,7 +19710,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/connections.js",
-      "size_bytes": 46110,
+      "size_bytes": 46183,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21165,7 +21165,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 397375,
+      "size_bytes": 397604,
       "depends_on": [
         "core",
         "tool.editor"

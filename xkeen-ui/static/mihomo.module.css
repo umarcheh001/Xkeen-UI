@@ -7680,6 +7680,12 @@ body.panel-page .xk-mihomo-connection-value:focus-visible {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+body.panel-page .xk-mihomo-connections-table td small:has(.xk-mihomo-connection-protocol) {
+  display: inline-flex;
+  min-width: 24px;
+  overflow: visible;
+}
+body.panel-page .xk-mihomo-connection-protocol { min-width: 24px; }
 body.panel-page .xk-mihomo-connections-table tr[data-connection-state="closed"] { opacity: .72; }
 body.panel-page .xk-mihomo-closed-mark { color: var(--op-muted); font-size: calc(9px * var(--xk-font-scale, 1)); }
 body.panel-page .xk-mihomo-device-name {
@@ -10659,7 +10665,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo .xk-mihomo-connections-table td { min-width: 0; min-height: 0 !important; padding: 0; border: 0; }
   body.panel-page #view-mihomo .xk-mihomo-connections-table td::before { display: none; }
   body.panel-page #view-mihomo .xk-mihomo-connections-table td strong { font-weight: 500; }
-  body.panel-page #view-mihomo .xk-mihomo-connections-table .xk-mihomo-connection-value { --op-touch-target: 24px; min-width: 0; }
+  body.panel-page #view-mihomo .xk-mihomo-connections-table .xk-mihomo-connection-value { --op-touch-target: 24px; min-width: 24px; }
   body.panel-page #view-mihomo .xk-mihomo-connections-table td:nth-child(2) { grid-row: 1; grid-column: 1 / -1; padding-right: 75px; }
   body.panel-page #view-mihomo .xk-mihomo-connections-table td:nth-child(2) strong { font-size: 14px; font-weight: 600; }
   body.panel-page #view-mihomo .xk-mihomo-connections-table td:nth-child(2) small { display: none; }

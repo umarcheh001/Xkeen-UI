@@ -312,7 +312,7 @@ function renderSummary() {
 
 function filterButton(value, label, content, className = '') {
   if (!value) return escapeHtml(content || '—');
-  return `<button type="button" class="xk-mihomo-connection-value ${className}" data-mihomo-connection-filter="${escapeHtml(value)}" aria-label="Фильтровать по ${escapeHtml(label)}">${content || escapeHtml(value)}</button>`;
+  return `<button type="button" class="xk-mihomo-connection-value ${className}${label === 'протоколу' ? ' xk-mihomo-connection-protocol' : ''}" data-mihomo-connection-filter="${escapeHtml(value)}" aria-label="Фильтровать по ${escapeHtml(label)}">${content || escapeHtml(value)}</button>`;
 }
 
 function copyButton(value, label) {
