@@ -5,6 +5,7 @@ import {
   setMihomoClashRuntimeMode,
 } from './client.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
+import { animateScreenEnter } from 'xk-core/js/pages/screen_motion.js';
 import {
   activateMihomoClashGroups,
   deactivateMihomoClashGroups,
@@ -469,6 +470,7 @@ function applySubview(name, options = {}) {
 
   document.querySelectorAll('[data-mihomo-clash-panel]').forEach((panel) => {
     setHidden(panel, panel.dataset.mihomoClashPanel !== next);
+    if (!panel.hidden && options.reason !== 'init') animateScreenEnter(panel);
   });
   setHidden(runtimeRoot(), next === 'config');
   if (next === 'config') {

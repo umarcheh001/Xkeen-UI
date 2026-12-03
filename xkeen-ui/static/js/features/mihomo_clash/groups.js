@@ -1,6 +1,7 @@
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
+import { animatePickerEnter, animatePickerLeave, animateDisclosureResize } from 'xk-core/js/pages/screen_motion.js';
 import { toastXkeen } from 'xk-core/js/features/xkeen_runtime.js';
 import { mihomoCountryFlag, mihomoNodeCountryCode, mihomoNodeDisplayName } from './visuals.js';
 import {
@@ -1213,6 +1214,10 @@ function render() {
   const collapseButton = document.getElementById('mihomo-clash-groups-collapse');
   const timeoutButton = document.getElementById('mihomo-clash-show-timeout-hidden');
   if (!list) return;
+  const previousGroups = new Map([...list.querySelectorAll('.xk-mihomo-group')].map(group => [
+    group.dataset.groupName,
+    { rect: group.getBoundingClientRect(), expanded: group.querySelector('.xk-mihomo-group-head')?.getAttribute('aria-expanded') },
+  ]));
   const visibleGroups = filteredGroups();
   const visibleNodes = visibleGroups.reduce((sum, group) => sum + (group.nodes || []).length, 0);
   const visibleExpandedNodes = visibleGroups.reduce(
@@ -1250,25 +1255,43 @@ function render() {
     : visibleGroups.length
       ? visibleGroups.map(renderGroup).join('')
       : '<div class="xk-mihomo-groups-empty">Группы или узлы по текущему фильтру не найдены.</div>';
+  if (!mobile) list.querySelectorAll('.xk-mihomo-group').forEach(group => {
+    const previous = previousGroups.get(group.dataset.groupName);
+    if (previous && previous.expanded !== group.querySelector('.xk-mihomo-group-head')?.getAttribute('aria-expanded')) {
+      animateDisclosureResize(group, previous.rect.height);
+    }
+  });
   syncDelayControls(visibleExpandedNodes);
   const picker = root.querySelector('dialog.xk-mihomo-picker-popover');
   if (picker && !picker.open) picker.showModal();
+  if (picker && picker.id !== previousPicker?.id) animatePickerEnter(picker, mobile ? previousGroups.get(pickerGroup)?.rect : null);
   if (picker) {
     picker.querySelector('.xk-mihomo-picker-options').scrollTop = pickerScroll;
     if (searchFocused) picker.querySelector('[data-mihomo-picker-search]')?.focus({ preventScroll: true });
   }
 }
 
-function closePicker() {
+async function closePicker() {
   const name = pickerGroup;
+  if (!name) return;
+  const picker = root?.querySelector('.xk-mihomo-picker-popover');
+  const origin = window.matchMedia(MOBILE_LAYOUT_QUERY).matches
+    ? root?.querySelector(`[data-group-name="${CSS.escape(name)}"]`)?.getBoundingClientRect()
+    : null;
   pickerGroup = '';
   pickerQueries.delete(name);
+  if (picker) {
+    picker.inert = true;
+    await animatePickerLeave(picker, origin);
+  }
+  if (pickerGroup) return;
   render();
   root?.querySelector(`[data-mihomo-picker-toggle][data-group="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
 }
 
 function togglePicker(name) {
-  pickerGroup = pickerGroup === name ? '' : name;
+  if (pickerGroup === name) { void closePicker(); return; }
+  pickerGroup = name;
   render();
   if (pickerGroup && !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) root.querySelector('[data-mihomo-picker-search]')?.focus();
 }

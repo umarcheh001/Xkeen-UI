@@ -1,4 +1,5 @@
 import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
+import { animateMenuEnter, cancelAnimation } from './screen_motion.js';
 // Presentation only: move existing controls without cloning IDs or handlers.
 import { iconHtml, setIcon } from '../ui/operator_icons.js';
 import { syncModulesUpdateBadges } from '../features/module_manager/badge.js';
@@ -51,6 +52,7 @@ export function initPanelOperatorHeader() {
   function closeMenus(focus = false) {
     for (const menu of menus) {
       if (focus && !menu.content.hidden) menu.trigger.focus();
+      cancelAnimation(menu.content);
       menu.content.hidden = true;
       menu.trigger.setAttribute('aria-expanded', 'false');
     }
@@ -94,6 +96,7 @@ export function initPanelOperatorHeader() {
         const rect = content.getBoundingClientRect();
         const shift = Math.max(12 - rect.left, Math.min(0, document.documentElement.clientWidth - 12 - rect.right));
         content.style.translate = `${shift}px 0`;
+        animateMenuEnter(content);
       }
     });
     content.addEventListener('click', (event) => {
@@ -308,6 +311,7 @@ export function initPanelOperatorHeader() {
         const subview = mihomoView.querySelector('[data-mihomo-clash-subview][aria-selected="true"]')?.id || '';
         const subviewChanged = subview !== activeSubview;
         if (subview !== activeSubview && !params.content.hidden) {
+          cancelAnimation(params.content);
           params.content.hidden = true;
           params.trigger.setAttribute('aria-expanded', 'false');
         }

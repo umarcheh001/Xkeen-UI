@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from flask import Flask
 
 from routes.mihomo_clash import create_mihomo_clash_blueprint
@@ -580,6 +581,51 @@ def test_diagnostics_traffic_returns_local_aggregate_without_upstream_calls():
     assert response.get_json()["summary"]["total_bytes"] == 400
     assert response.headers["Cache-Control"] == "no-store"
     assert client.operations == []
+
+
+@pytest.mark.parametrize("compacted", [True, False])
+def test_diagnostics_traffic_clear_requires_confirmation_and_stays_local(compacted):
+    class Analytics:
+        calls = 0
+
+        def clear_history(self):
+            self.calls += 1
+            return compacted
+
+    analytics = Analytics()
+    upstream = StubClient()
+    client = make_app(ready_discovery(), upstream, traffic_analytics=analytics).test_client()
+    for body in ({}, {"confirmed": False}, {"confirmed": 1}, {"confirmed": True, "path": "other"}):
+        response = client.delete("/api/mihomo/clash/diagnostics/traffic", json=body)
+        assert response.status_code == 400
+        assert response.get_json()["code"] == "confirmation_required"
+    assert analytics.calls == 0
+    response = client.delete("/api/mihomo/clash/diagnostics/traffic", json={"confirmed": True})
+    assert response.status_code == 200
+    assert response.get_json() == {"ok": True, "cleared": True, "compacted": compacted}
+    assert analytics.calls == 1
+    assert upstream.operations == []
+
+
+def test_diagnostics_traffic_clear_reports_storage_failure_and_releases_guard():
+    class Analytics:
+        def clear_history(self):
+            raise OSError("fixture disk failure")
+
+    client = make_app(ready_discovery(), StubClient(), traffic_analytics=Analytics()).test_client()
+    for _ in range(2):
+        response = client.delete("/api/mihomo/clash/diagnostics/traffic", json={"confirmed": True})
+        assert response.status_code == 503
+        assert response.get_json()["code"] == "mihomo_traffic_clear_failed"
+
+
+@pytest.mark.parametrize("demo", ["0", "1"])
+def test_diagnostics_traffic_clear_is_unavailable_without_real_analytics(monkeypatch, demo):
+    monkeypatch.setenv("XKEEN_MIHOMO_TRAFFIC_DEMO", demo)
+    client = make_app(ready_discovery(), StubClient()).test_client()
+    response = client.delete("/api/mihomo/clash/diagnostics/traffic", json={"confirmed": True})
+    assert response.status_code == 503
+    assert response.get_json()["code"] == "mihomo_traffic_analytics_unavailable"
 
 
 def test_diagnostics_traffic_rejects_unknown_range():
@@ -1833,6 +1879,11 @@ def test_mutating_facade_uses_global_session_and_csrf_guard(monkeypatch, tmp_pat
     )
     assert unauthorized.status_code == 401
 
+    clear_unauthorized = client.delete(
+        "/api/mihomo/clash/diagnostics/traffic", json={"confirmed": True},
+    )
+    assert clear_unauthorized.status_code == 401
+
     with client.session_transaction() as session:
         session["auth"] = True
         session["user"] = "admin"
@@ -1844,6 +1895,12 @@ def test_mutating_facade_uses_global_session_and_csrf_guard(monkeypatch, tmp_pat
     )
     assert csrf_missing.status_code == 403
     assert csrf_missing.get_json()["error"] == "csrf_failed"
+
+    clear_csrf_missing = client.delete(
+        "/api/mihomo/clash/diagnostics/traffic", json={"confirmed": True},
+    )
+    assert clear_csrf_missing.status_code == 403
+    assert clear_csrf_missing.get_json()["error"] == "csrf_failed"
 
     allowed = client.post(
         "/api/mihomo/clash/delay",

@@ -2800,7 +2800,9 @@ body.panel-page .xk-mihomo-traffic-quality-item strong {
 body.panel-page .xk-mihomo-traffic-quality-item[data-tone="positive"] strong { color: var(--op-success); }
 body.panel-page .xk-mihomo-traffic-quality-item[data-tone="warning"] strong { color: var(--op-warning); }
 body.panel-page .xk-mihomo-traffic-quality-item[data-tone="danger"] strong { color: var(--op-danger); }
-body.panel-page .xk-mihomo-traffic-quality > p {
+body.panel-page .xk-mihomo-traffic-storage-actions > p {
+  flex: 1;
+  min-width: 180px;
   margin: 0;
   color: var(--op-muted);
   font-size: 12px;
@@ -10220,8 +10222,7 @@ body.panel-page .xk-mihomo-traffic-dashboard .xk-mihomo-traffic-quality-item str
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-body.panel-page .xk-mihomo-traffic-dashboard .xk-mihomo-traffic-quality > p {
-  padding: 0 10px 7px;
+body.panel-page .xk-mihomo-traffic-dashboard .xk-mihomo-traffic-storage-actions > p {
   font-size: 10.5px;
 }
 body.panel-page .xk-mihomo-traffic-dashboard .xk-mihomo-traffic-chart-section > .xkm-panel-h {
@@ -10361,6 +10362,8 @@ body.panel-page #view-mihomo #mihomo-clash-logs :is(.xk-mihomo-logs-mobile-level
 body.panel-page .xk-mihomo-traffic-mobile-metric,
 body.panel-page .xk-mihomo-traffic-filter-details > summary,
 body.panel-page .xk-mihomo-device-route-details > summary { display: none; }
+body.panel-page .xk-mihomo-traffic-storage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 10px 7px; }
+body.panel-page #mihomo-clash-traffic-clear { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; white-space: nowrap; font-size: 12px; }
 body.panel-page .xk-mihomo-traffic-quality > summary { cursor: pointer; list-style: none; }
 body.panel-page .xk-mihomo-traffic-quality > summary > .xk-action-icon { flex: none; width: 14px; height: 14px; }
 body.panel-page .xk-mihomo-traffic-quality[open] > summary > .xk-action-icon { transform: rotate(180deg); }
@@ -10840,7 +10843,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo .xk-mihomo-traffic-filters > label > span { flex: 0 0 74px; padding: 0 6px; font-size: 11px; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-filters select { min-width: 0; height: 32px; font-size: 16px; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-filter-actions { gap: 5px; }
-  body.panel-page #view-mihomo .xk-mihomo-traffic-filter-actions > button { flex: 1; min-width: 0; padding: 0 5px; font-size: 11px; }
+  body.panel-page #view-mihomo .xk-mihomo-traffic-filter-actions > button { flex: 1 1 auto; min-width: 0; padding: 0 5px; font-size: 11px; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-chart-section { order: 2; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-quality { order: 3; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-section { order: 4; }
@@ -10882,7 +10885,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo .xk-mihomo-traffic-quality-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px 5px; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-quality-item { padding: 7px 6px; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-quality-item strong { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
-  body.panel-page #view-mihomo .xk-mihomo-traffic-quality > p { font-size: 11px; }
+  body.panel-page #view-mihomo .xk-mihomo-traffic-storage-actions > p { font-size: 11px; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-section > .xkm-panel-h > span { display: none; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-devices { column-count: 1; padding: 6px; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-device { gap: 7px; padding: 10px; margin-bottom: 6px; border-radius: 11px; }

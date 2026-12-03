@@ -1,6 +1,9 @@
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { confirmMihomoAction } from '../mihomo_runtime.js';
+import { animateScreenEnter } from 'xk-core/js/pages/screen_motion.js';
 import {
+  clearMihomoClashTrafficHistory,
   fetchMihomoClashTrafficAnalytics,
   traceMihomoClashDomain,
 } from './client.js';
@@ -11,6 +14,7 @@ let workspaceRoot = null;
 let active = false;
 let busy = false;
 let trafficBusy = false;
+let trafficClearing = false;
 let lastResult = null;
 let trafficPayload = null;
 let currentView = 'traffic';
@@ -106,9 +110,11 @@ function setBusy(value) {
 
 function setTrafficBusy(value) {
   trafficBusy = !!value;
+  const clear = byId('mihomo-clash-traffic-clear');
+  if (clear) clear.disabled = trafficBusy || trafficClearing || trafficPayload?.demo === true;
   const button = byId('mihomo-clash-traffic-refresh');
   if (!button) return;
-  button.disabled = trafficBusy;
+  button.disabled = trafficBusy || trafficClearing;
   button.setAttribute('aria-busy', trafficBusy ? 'true' : 'false');
   button.innerHTML = trafficBusy
     ? `${iconHtml('loading')}<span>Обновляем…</span>`
@@ -637,7 +643,7 @@ function renderTrafficQuality(payload) {
     const truncated = Number(connections.truncated_samples) || 0;
     note.textContent = payload?.demo === true
       ? 'Синтетические данные предназначены только для проверки интерфейса и алгоритмов.'
-      : `Статистика VPN является наблюдаемой нижней границей: короткие соединения между снимками могут быть пропущены.${unmatchedBytes ? ` Не сопоставлено с Keenetic: ${formatBytes(unmatchedBytes)} (${unmatchedDevices} устройств).` : ''}${truncated ? ` Снимков с усечённым списком: ${truncated}.` : ''}`;
+      : `История хранится до 30 дней. Статистика VPN является наблюдаемой нижней границей: короткие соединения между снимками могут быть пропущены.${unmatchedBytes ? ` Не сопоставлено с Keenetic: ${formatBytes(unmatchedBytes)} (${unmatchedDevices} устройств).` : ''}${truncated ? ` Снимков с усечённым списком: ${truncated}.` : ''}`;
   }
 }
 
@@ -761,10 +767,11 @@ function resetTrafficFilters() {
   trafficFilters = { device: '', route: '' };
   syncTrafficFilters(trafficPayload);
   renderFilteredTraffic();
+  setTrafficNotice('Фильтры сброшены. Показаны все устройства и маршруты.', 'positive');
 }
 
 async function refreshTraffic({ quiet = false } = {}) {
-  if (trafficBusy || !active || currentView !== 'traffic') return false;
+  if (trafficBusy || trafficClearing || !active || currentView !== 'traffic') return false;
   setTrafficBusy(true);
   if (!quiet) setTrafficNotice('Читаем локальную историю трафика…', 'neutral');
   const controller = new AbortController();
@@ -799,6 +806,55 @@ async function refreshTraffic({ quiet = false } = {}) {
   }
 }
 
+async function clearTrafficHistory() {
+  if (trafficBusy || trafficClearing || trafficPayload?.demo === true) return false;
+  trafficClearing = true;
+  setTrafficBusy(trafficBusy);
+  const button = byId('mihomo-clash-traffic-clear');
+  try {
+    const accepted = await confirmMihomoAction({
+      title: 'Очистить историю трафика?',
+      message: 'Вся локальная статистика по устройствам, маршрутам и ресурсам будет удалена без возможности восстановления. Сбор статистики начнётся заново.',
+      okText: 'Очистить историю',
+      cancelText: 'Отмена',
+      danger: true,
+    });
+    if (!accepted || !active || currentView !== 'traffic') return false;
+    if (button) {
+      button.setAttribute('aria-busy', 'true');
+      button.innerHTML = `${iconHtml('loading')}<span>Очищаем…</span>`;
+    }
+    setTrafficNotice('Очищаем локальную историю трафика и освобождаем место…');
+    const result = await clearMihomoClashTrafficHistory();
+    trafficPayload = null;
+    trafficFilters = { device: '', route: '' };
+    mobileTrafficSelection = null;
+    const content = byId('mihomo-clash-traffic-content');
+    if (content) content.hidden = true;
+    trafficClearing = false;
+    const refreshed = await refreshTraffic();
+    setTrafficNotice(
+      !refreshed
+        ? 'История очищена, но статистику пока не удалось обновить. Нажмите «Обновить».'
+        : result?.compacted === false
+        ? 'История очищена, но сжать файл базы пока не удалось. Повторите очистку позже.'
+        : 'История очищена, место освобождено. Сбор статистики начат заново. Пустая база занимает небольшой служебный объём.',
+      !refreshed || result?.compacted === false ? 'warning' : 'positive',
+    );
+    return true;
+  } catch (error) {
+    setTrafficNotice(error?.message || 'Не удалось очистить историю трафика.', 'danger');
+    return false;
+  } finally {
+    trafficClearing = false;
+    if (button) {
+      button.setAttribute('aria-busy', 'false');
+      button.innerHTML = `${iconHtml('trash')}<span>Очистить историю</span>`;
+    }
+    setTrafficBusy(trafficBusy);
+  }
+}
+
 function scheduleTraffic() {
   if (trafficTimer) window.clearInterval(trafficTimer);
   trafficTimer = 0;
@@ -807,6 +863,7 @@ function scheduleTraffic() {
 }
 
 function switchView(view) {
+  const previous = currentView;
   currentView = view === 'trace' ? 'trace' : 'traffic';
   workspaceRoot?.querySelectorAll('[data-mihomo-diagnostics-view]').forEach((button) => {
     const selected = button.dataset.mihomoDiagnosticsView === currentView;
@@ -816,6 +873,7 @@ function switchView(view) {
   });
   root?.querySelectorAll('[data-mihomo-diagnostics-panel]').forEach((panel) => {
     panel.hidden = panel.dataset.mihomoDiagnosticsPanel !== currentView;
+    if (!panel.hidden && previous !== currentView) animateScreenEnter(panel);
   });
   if (currentView === 'traffic') {
     void refreshTraffic();
@@ -914,6 +972,7 @@ export function initMihomoClashDiagnostics() {
     if (event.target.closest('#mihomo-clash-diagnostics-run')) void run();
     if (event.target.closest('#mihomo-clash-diagnostics-copy')) void copyReport();
     if (event.target.closest('#mihomo-clash-traffic-refresh')) void refreshTraffic();
+    if (event.target.closest('#mihomo-clash-traffic-clear')) void clearTrafficHistory();
     if (event.target.closest('#mihomo-clash-traffic-filters-reset')) resetTrafficFilters();
     if (event.target.closest('#mihomo-clash-traffic-export-csv')) exportTraffic('csv');
     if (event.target.closest('#mihomo-clash-traffic-export-json')) exportTraffic('json');

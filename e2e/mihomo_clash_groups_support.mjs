@@ -117,7 +117,7 @@ export async function setHiddenGroupsVisible(page, visible = true) {
   // Mihomo control tab is ready. Wait for the explicit readiness state
   // instead of racing the temporary hidden controls.
   await expect(toolbar).toHaveAttribute('data-control-ready', 'true');
-  if (!(await menu.isVisible())) {
+  if (await menu.evaluate(element => element.hidden)) {
     await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').click();
     await expect(menu).toBeVisible();
   }
@@ -134,7 +134,7 @@ export async function setHiddenGroupsVisible(page, visible = true) {
 
 export async function openMihomoGroupsMenu(page) {
   const menu = page.locator('#xk-mihomo-parameters-menu');
-  if (!(await menu.isVisible())) {
+  if (await menu.evaluate(element => element.hidden)) {
     await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').click();
     await expect(menu).toBeVisible();
   }

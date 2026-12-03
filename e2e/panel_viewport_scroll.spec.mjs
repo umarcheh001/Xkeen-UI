@@ -173,8 +173,7 @@ test('panel workspaces keep a usable scroll region across desktop and short view
           deltaY: 120,
         }));
       }, viewId);
-      const afterWheel = await readScrollContract(page, viewId);
-      expect(afterWheel.outerScrollTop, label).toBeGreaterThan(0);
+      await expect.poll(async () => (await readScrollContract(page, viewId)).outerScrollTop, label).toBeGreaterThan(0);
 
       // The outer document and the active workspace retain independent
       // positions: a page scroll must not reset the focused workspace.

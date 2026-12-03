@@ -31065,3 +31065,109 @@ html[data-theme="light"] .xkeen-diff-modal .xkeen-diff-host .cm-collapsedLines:f
     }
 
 /* Mihomo import candidate/actions: explicit draft/save/apply result. */
+
+/* Shared motion: immediate response, soft deceleration, no persistent transforms. */
+:root {
+  --xk-motion-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --xk-motion-fast: 150ms;
+  --xk-motion-panel: 260ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal {
+    opacity: 0;
+    transition: opacity var(--xk-motion-panel) ease;
+  }
+  .modal:not(.hidden) { opacity: 1; }
+  .modal.hidden { pointer-events: none; transition: opacity var(--xk-motion-fast) ease, display var(--xk-motion-fast) allow-discrete; }
+  .modal > .modal-content {
+    translate: none;
+    scale: none;
+  }
+  .modal.hidden > .modal-content {
+    translate: 0 22px;
+    scale: 0.96;
+    transition: translate var(--xk-motion-fast) var(--xk-motion-ease), scale var(--xk-motion-fast) var(--xk-motion-ease);
+  }
+  .modal.modal-drawer.hidden > .modal-content { translate: 36px 0; scale: none; }
+  .modal.is-dragging > .modal-content { transition: none; translate: none; scale: none; }
+  @starting-style {
+    .modal:not(.hidden) { opacity: 0; }
+  }
+
+  .xk-header-popover,
+  details[class*="menu"] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel) {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    transform-origin: top right;
+    transition: opacity var(--xk-motion-fast) ease, transform 220ms var(--xk-motion-ease), display 220ms allow-discrete;
+  }
+  .xk-header-popover:not([hidden]),
+  details[open] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel) { opacity: 1; transform: none; }
+  .xk-header-popover[hidden] { pointer-events: none; }
+  details[class*="menu"]::details-content { transition: content-visibility 220ms allow-discrete; }
+  @starting-style {
+    details[open] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel) { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    details:not([class*="menu"])::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: height var(--xk-motion-panel) var(--xk-motion-ease), opacity 180ms ease, content-visibility var(--xk-motion-panel) allow-discrete;
+    }
+    details:not([class*="menu"])[open]::details-content {
+      height: auto;
+      opacity: 1;
+      overflow: visible;
+      transition: height var(--xk-motion-panel) var(--xk-motion-ease), opacity 180ms ease, content-visibility var(--xk-motion-panel) allow-discrete, overflow var(--xk-motion-panel) step-end allow-discrete;
+    }
+  }
+}
+
+/* Keep native select values, form submission, typeahead and keyboard navigation. */
+@supports (appearance: base-select) {
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]),
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select !important;
+  }
+  select::picker(select) {
+    color: var(--op-text, var(--modal-text, #e5e7eb));
+    background: var(--op-surface, var(--modal-bg, #182130));
+    border: 1px solid var(--op-border, #475569);
+    border-radius: 10px;
+    box-shadow: 0 12px 36px #0003;
+    padding: 5px;
+    margin-block: 5px;
+    min-width: anchor-size(width);
+    max-width: min(440px, calc(100vw - 24px));
+    max-height: min(340px, 60dvh);
+    overflow: auto;
+  }
+  select::picker-icon { color: var(--op-muted, currentColor); margin-inline-start: auto; }
+  select option { padding: 7px 10px; border-radius: 6px; }
+  select option:checked { color: var(--op-accent, #a5b4fc); background: var(--op-accent-soft, #6366f122); }
+  select option:not(:disabled):is(:hover, :focus) { background: var(--op-surface-2, #ffffff12); }
+  @media (prefers-reduced-motion: no-preference) {
+    select::picker(select) {
+      opacity: 0;
+      transform: translateY(-5px) scale(0.98);
+      transform-origin: top center;
+      transition: opacity var(--xk-motion-fast) ease, transform 200ms var(--xk-motion-ease), display 200ms allow-discrete, overlay 200ms allow-discrete;
+    }
+    select:open::picker(select) { opacity: 1; transform: none; }
+    select::picker-icon { transition: rotate 200ms var(--xk-motion-ease); }
+    select:open::picker-icon { rotate: 180deg; }
+    @starting-style {
+      select:open::picker(select) { opacity: 0; transform: translateY(-5px) scale(0.98); }
+    }
+  }
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  @media (prefers-reduced-motion: no-preference) {
+    .modal.hidden > .modal-content { translate: 0 44px; scale: 0.98; }
+  }
+}

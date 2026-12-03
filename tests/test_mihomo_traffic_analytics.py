@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import gc
 import sqlite3
+import threading
 import tracemalloc
 from pathlib import Path
 
@@ -222,6 +223,149 @@ def client_snapshot(*, received: int, sent: int):
             }
         ],
     }
+
+
+def test_clear_history_removes_saved_and_pending_rows_compacts_and_rebaselines(tmp_path):
+    clock = Clock()
+    state = {"download": 1000, "received": 5000}
+    collector = MihomoTrafficAnalyticsCollector(
+        db_path=str(tmp_path / "traffic.sqlite3"),
+        connections_factory=lambda: connection_snapshot(download=state["download"], upload=0),
+        clients_factory=lambda: client_snapshot(received=state["received"], sent=0),
+        clock=clock,
+    )
+    collector._tick(clock())
+    connection = collector._connect()
+    try:
+        connection.executemany(
+            "INSERT INTO traffic_resource VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [(_bucket(clock()), "192.0.2.10", "Ноутбук", f"{index}.example.test", "VPN", 100, 0)
+             for index in range(5000)],
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    before_size = Path(collector.db_path).stat().st_size
+    state.update(download=1300, received=5600)
+    clock.value += 30
+    collector._tick(clock())
+    assert collector._pending_totals
+    collector._storage_dropped_rows = 10
+
+    assert collector.clear_history() is True
+    cleared = collector.summary(range_seconds=3600)
+    assert cleared["summary"]["total_bytes"] == 0
+    assert cleared["devices"] == cleared["routes"] == cleared["resources"] == []
+    assert not any(cleared["quality"]["storage"]["rows"].values())
+    assert cleared["quality"]["storage"]["dropped_pending_rows"] == 0
+    assert 0 < Path(collector.db_path).stat().st_size < before_size
+    assert not collector._pending_routes and not collector._pending_resources and not collector._pending_totals
+
+    state.update(download=1_000_000, received=2_000_000)
+    clock.value += 30
+    collector._tick(clock())  # Fresh baselines exclude counters from before the clear.
+    assert collector.summary(range_seconds=3600)["summary"]["total_bytes"] == 0
+    state.update(download=1_000_050, received=2_000_080)
+    clock.value += 30
+    collector._tick(clock())
+    collector._flush_pending()
+    summary = collector.summary(range_seconds=3600)["summary"]
+    assert summary["mihomo_bytes"] == 50
+    assert summary["total_bytes"] == 80
+
+
+@pytest.mark.parametrize("failure_stage", ["delete", "vacuum"])
+def test_clear_history_distinguishes_delete_and_compaction_failures(tmp_path, monkeypatch, failure_stage):
+    collector, _ = _ticking_collector(tmp_path, lambda: {}, Clock())
+    key = (_bucket(collector.clock()), "192.0.2.10", "Ноутбук")
+    collector._pending_totals[key][5] = 50
+    collector._flush_pending()
+    collector._pending_totals[key][5] = 20
+    connect = collector._connect
+
+    class FailingConnection:
+        def __init__(self):
+            self.connection = connect()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return self.connection.__exit__(*args)
+
+        def execute(self, sql):
+            if (failure_stage == "delete" and "traffic_total" in sql) or sql == "VACUUM":
+                raise sqlite3.OperationalError("fixture storage failure")
+            return self.connection.execute(sql)
+
+        def close(self):
+            self.connection.close()
+
+    with monkeypatch.context() as fault:
+        fault.setattr(collector, "_connect", FailingConnection)
+        if failure_stage == "delete":
+            with pytest.raises(sqlite3.OperationalError):
+                collector.clear_history()
+        else:
+            assert collector.clear_history() is False
+    summary = collector.summary(range_seconds=3600)
+    assert summary["summary"]["mihomo_bytes"] == (70 if failure_stage == "delete" else 0)
+
+
+def test_clear_history_waits_for_an_inflight_sample(tmp_path):
+    clock = Clock()
+    collector, _ = _ticking_collector(tmp_path, lambda: connection_snapshot(download=100, upload=0), clock)
+    collector._tick(clock())
+    sample_started = threading.Event()
+    release_sample = threading.Event()
+    clear_finished = threading.Event()
+    outcomes = []
+
+    def slow_snapshot():
+        sample_started.set()
+        assert release_sample.wait(5)
+        return connection_snapshot(download=200, upload=0)
+
+    def clear():
+        try:
+            outcomes.append(collector.clear_history())
+        finally:
+            clear_finished.set()
+
+    collector.connections_factory = slow_snapshot
+    clock.value += 30
+    collector.start()
+    clearing = threading.Thread(target=clear)
+    try:
+        assert sample_started.wait(5)
+        clearing.start()
+        assert not clear_finished.wait(0.05)
+    finally:
+        collector._stop.set()
+        release_sample.set()
+        collector.stop()
+        if clearing.ident is not None:
+            clearing.join(timeout=5)
+    assert clear_finished.is_set() and outcomes == [True]
+    assert collector.summary(range_seconds=3600)["summary"]["total_bytes"] == 0
+
+
+def test_retention_prunes_only_history_older_than_the_window(tmp_path):
+    clock = Clock()
+    collector, _ = _ticking_collector(tmp_path, lambda: {}, clock)
+    cutoff = _bucket(clock() - DEFAULT_RETENTION_SECONDS)
+    for bucket in (cutoff - BUCKET_SECONDS, cutoff, _bucket(clock())):
+        collector._pending_routes[(bucket, "192.0.2.10", "Ноутбук", "VPN", "node")][0] = 10
+        collector._pending_resources[(bucket, "192.0.2.10", "Ноутбук", "example.test", "VPN")][0] = 10
+        collector._pending_totals[(bucket, "192.0.2.10", "Ноутбук")][5] = 10
+    collector._flush_pending()
+    collector._tick(clock())
+    connection = collector._connect()
+    try:
+        for table in ("traffic_route", "traffic_resource", "traffic_total"):
+            assert connection.execute(f"SELECT MIN(bucket), COUNT(*) FROM {table}").fetchone() == (cutoff, 2)
+    finally:
+        connection.close()
 
 
 def test_month_range_includes_older_retained_buckets(tmp_path: Path):

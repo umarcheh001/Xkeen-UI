@@ -83,6 +83,16 @@ export function fetchMihomoClashTrafficAnalytics(range = '24h', options = {}) {
   });
 }
 
+export function clearMihomoClashTrafficHistory() {
+  return requestJSON(DIAGNOSTICS_TRAFFIC_ENDPOINT, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirmed: true }),
+    timeoutMs: 30000,
+    retry: 0,
+  });
+}
+
 export function queryMihomoClashDns(name, type = 'A', options = {}) {
   const params = new URLSearchParams({
     name: String(name || '').trim(),

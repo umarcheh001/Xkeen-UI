@@ -1,5 +1,5 @@
 import { devices } from '@playwright/test';
-import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, settleAnimations } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
@@ -17,6 +17,7 @@ async function openPanel(page, capabilities = {}) {
 
 async function checkMenu(page, menu) {
   await expect(menu).toBeVisible();
+  await settleAnimations(menu);
   const layout = await menu.evaluate(el => ({
     box: el.getBoundingClientRect().toJSON(),
     scrollTop: el.scrollTop,
@@ -54,6 +55,7 @@ async function checkDialog(page, selector) {
   await expect(modal).toBeVisible();
   for (const size of sizes) {
     await page.setViewportSize(size);
+    await settleAnimations(modal);
     const layout = await modal.evaluate(el => {
       const content = el.querySelector('.modal-content'), body = content.querySelector('.modal-body');
       return {
@@ -185,6 +187,7 @@ test('phone mode confirmation and notifications keep their close and cancel cont
     await mode.tap();
     const confirm = page.locator('#confirm-modal');
     await expect(confirm).toBeVisible();
+    await settleAnimations(confirm);
     const layout = await confirm.locator('.modal-content').boundingBox();
     expect(layout.y).toBeGreaterThanOrEqual(0);
     expect(layout.y + layout.height).toBeLessThanOrEqual(size.height);

@@ -36,9 +36,9 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 
 | Module ID | Единиц | Размер | Routes | Background | UI surfaces | Removable |
 |---|---:|---:|---:|---:|---:|---|
-| `core` | 687 | 8.77 МБ | 108 | 4 | 37 | нет |
+| `core` | 688 | 8.78 МБ | 108 | 4 | 37 | нет |
 | `engine.xray` | 163 | 4.18 МБ | 70 | 3 | 14 | да |
-| `engine.mihomo` | 168 | 3.96 МБ | 97 | 4 | 6 | да |
+| `engine.mihomo` | 168 | 3.98 МБ | 98 | 4 | 6 | да |
 | `tool.editor` | 25 | 814.8 КБ | 0 | 0 | 2 | да |
 | `tool.terminal` | 47 | 473.8 КБ | 3 | 2 | 2 | да |
 | `tool.files` | 86 | 1.04 МБ | 42 | 1 | 1 | да |
@@ -49,7 +49,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 
 ## Backend routes и регистрация
 
-- Endpoint declarations: **365**.
+- Endpoint declarations: **366**.
 - Файлов с route decorators/WS dispatch: **52**.
 - Точек регистрации: **31**.
 

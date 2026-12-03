@@ -1,4 +1,5 @@
 import { MOBILE_LAYOUT_QUERY } from './responsive.js';
+import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
 
 (() => {
   'use strict';
@@ -479,6 +480,8 @@ import { MOBILE_LAYOUT_QUERY } from './responsive.js';
   }
 
   function onModalOpen(modalEl) {
+    modalEl.inert = false;
+    modalEl.removeAttribute('aria-hidden');
     const content = getContent(modalEl);
     if (!content) return;
 
@@ -505,8 +508,10 @@ import { MOBILE_LAYOUT_QUERY } from './responsive.js';
     // After layout, ensure it's on-screen (best effort).
     try {
       requestAnimationFrame(() => {
+        if (!isVisibleModal(modalEl)) return;
         ensureContentInViewport(modalEl);
         if (applied) refreshEmbeds(content);
+        animateModalEnter(content);
       });
     } catch (e) {
       try { ensureContentInViewport(modalEl); } catch (e2) {}
@@ -517,7 +522,11 @@ import { MOBILE_LAYOUT_QUERY } from './responsive.js';
     try { Modal.syncBodyScrollLock(); } catch (e3) {}
   }
 
-  function onModalClose() {
+  function onModalClose(modalEl) {
+    cancelAnimation(getContent(modalEl));
+    // The exit transition stays visible briefly, while the dialog is already closed.
+    modalEl.inert = true;
+    modalEl.setAttribute('aria-hidden', 'true');
     try { Modal.syncBodyScrollLock(); } catch (e) {}
   }
 
@@ -673,6 +682,7 @@ import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 
   function startDrag(e, modalEl, contentEl, handleEl) {
     if (!contentEl) return;
+    cancelAnimation(contentEl);
     let r;
     try { r = contentEl.getBoundingClientRect(); } catch (err) { r = null; }
     if (!r) return;
@@ -844,6 +854,7 @@ import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 
   function startResize(e, modalEl, contentEl, handleEl) {
     if (!contentEl) return;
+    cancelAnimation(contentEl);
     let r;
     try { r = contentEl.getBoundingClientRect(); } catch (err) { r = null; }
     if (!r) return;

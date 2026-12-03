@@ -293,6 +293,14 @@ test.describe('phone diagnostics', () => {
     await expect(bars).toHaveCount(24);
     await expect(chart.locator('.xk-mihomo-mobile-chart-axis > span').first()).toContainText(':');
     await page.locator('#mihomo-clash-traffic-filter-details > summary').click();
+    for (const width of [320, 393]) {
+      await page.setViewportSize({ width, height: 700 });
+      expect(await page.locator('.xk-mihomo-traffic-filter-actions > button').evaluateAll(
+        buttons => buttons.every(button => button.scrollWidth <= button.clientWidth),
+      )).toBe(true);
+    }
+    await page.getByRole('button', { name: 'Сбросить фильтры', exact: true }).click();
+    await expect(page.locator('#mihomo-clash-traffic-notice')).toContainText('Фильтры сброшены');
     await page.locator('#mihomo-clash-traffic-device').selectOption('192.0.2.10');
     await expect(page.locator('.xk-mihomo-traffic-device')).toHaveCount(1);
     const download = page.waitForEvent('download');
@@ -457,12 +465,17 @@ for (const viewport of [{ width: 1440, height: 900 }]) {
     expect((await jsonDownload).suggestedFilename()).toMatch(/^xkeen-mihomo-traffic-\d{4}-\d{2}-\d{2}\.json$/);
     await page.locator('#mihomo-clash-traffic-filters-reset').click();
     await expect(page.locator('#mihomo-clash-traffic-devices .xk-mihomo-traffic-device')).toHaveCount(2);
+    await expect(page.locator('#mihomo-clash-traffic-notice')).toContainText('Фильтры сброшены');
+    await expect(page.locator('#mihomo-clash-traffic-filters-reset')).toHaveAccessibleName('Сбросить фильтры');
     await page.locator('#mihomo-clash-traffic-route').selectOption(JSON.stringify(['AUTO', 'vpn-a']));
     await expect(page.locator('#mihomo-clash-traffic-routes tr')).toHaveCount(1);
     const csvDownload = page.waitForEvent('download');
     await page.locator('#mihomo-clash-traffic-export-csv').click();
     expect((await csvDownload).suggestedFilename()).toMatch(/^xkeen-mihomo-traffic-\d{4}-\d{2}-\d{2}\.csv$/);
     await page.locator('#mihomo-clash-traffic-filters-reset').click();
+    await expect(page.locator('#mihomo-clash-traffic-device')).toHaveValue('');
+    await expect(page.locator('#mihomo-clash-traffic-route')).toHaveValue('');
+    await expect(page.locator('#mihomo-clash-traffic-notice')).toContainText('Фильтры сброшены');
     const trafficButtons = await page.evaluate(() => (
       [
         'mihomo-clash-diagnostics-tab-traffic',
@@ -547,8 +560,72 @@ test('traffic analytics explains storage failures and limited retry data', async
   await expect(quality).toContainText('12 записей');
 });
 
+for (const width of [1440, 393]) {
+  test(`traffic history clear supports cancellation, confirmation and refresh at ${width}px`, async ({ page }) => {
+    let analytics = { ...trafficPayload(), demo: false };
+    await openDiagnostics(page, { width, height: 900 }, analytics);
+    if (width < 720) await page.locator('#mihomo-clash-traffic-quality-details > summary').click();
+    let clears = 0;
+    await page.route('**/api/mihomo/clash/diagnostics/traffic**', async route => {
+      if (route.request().method() === 'DELETE') {
+        expect(route.request().postDataJSON()).toEqual({ confirmed: true });
+        expect(route.request().headers()['x-csrf-token']).toBeTruthy();
+        clears += 1;
+        analytics = emptyTrafficPayload();
+        await route.fulfill({ json: { ok: true, cleared: true, compacted: true } });
+      } else {
+        await route.fulfill({ json: analytics });
+      }
+    });
+    const clear = page.getByRole('button', { name: 'Очистить историю', exact: true });
+    await expect(clear).toBeEnabled();
+    await clear.click();
+    await expect(page.locator('#confirm-modal')).toContainText('без возможности восстановления');
+    expect(clears).toBe(0);
+    await page.locator('#confirm-modal-close-btn').click();
+    await expect(page.locator('#confirm-modal')).toBeHidden();
+    expect(clears).toBe(0);
+    await expect(page.locator('.xk-mihomo-traffic-device')).toHaveCount(2);
+    await clear.click();
+    await page.locator('#confirm-modal-ok-btn').click();
+    await expect(page.locator('#mihomo-clash-traffic-notice')).toContainText('История очищена, место освобождено');
+    expect(clears).toBe(1);
+    await expect(page.locator('.xk-mihomo-traffic-device')).toHaveCount(0);
+    await expect(page.locator('#mihomo-clash-traffic-quality')).toContainText('72.0 КБ');
+    await expect(clear).toBeEnabled();
+    expect(await clear.evaluate(button => button.scrollWidth <= button.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await clear.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath(`traffic-cleared-${width}.png`) });
+  });
+}
+
+test('traffic history clear preserves data on failure and reports incomplete compaction', async ({ page }) => {
+  await openDiagnostics(page, { width: 1440, height: 900 }, { ...trafficPayload(), demo: false });
+  const clear = page.getByRole('button', { name: 'Очистить историю', exact: true });
+  await page.route('**/api/mihomo/clash/diagnostics/traffic', route => route.fulfill({
+    status: 503, json: { ok: false, error: 'Не удалось очистить локальную историю трафика.' },
+  }));
+  await clear.click();
+  await page.locator('#confirm-modal-ok-btn').click();
+  await expect(page.locator('#mihomo-clash-traffic-notice')).toContainText('Не удалось очистить');
+  await expect(page.locator('.xk-mihomo-traffic-device')).toHaveCount(2);
+  await expect(clear).toBeEnabled();
+  await page.route('**/api/mihomo/clash/diagnostics/traffic**', route => route.fulfill({
+    json: route.request().method() === 'DELETE'
+      ? { ok: true, cleared: true, compacted: false }
+      : emptyTrafficPayload(),
+  }));
+  await clear.click();
+  await page.locator('#confirm-modal-ok-btn').click();
+  await expect(page.locator('#mihomo-clash-traffic-notice')).toContainText('сжать файл базы пока не удалось');
+  await expect(page.locator('#mihomo-clash-traffic-notice')).toHaveAttribute('data-tone', 'warning');
+  await expect(page.locator('.xk-mihomo-traffic-device')).toHaveCount(0);
+});
+
 test('traffic analytics offers a month range and clear button feedback', async ({ page }) => {
   await openDiagnostics(page, { width: 1440, height: 900 });
+  await expect(page.locator('#mihomo-clash-traffic-clear')).toBeDisabled();
   const range = page.locator('#mihomo-clash-traffic-range');
   await expect(range.locator('option[value="7d"]')).toHaveText('Неделя');
   await expect(range.locator('option[value="14d"]')).toHaveText('14 дней');
@@ -584,7 +661,7 @@ test('traffic analytics offers a month range and clear button feedback', async (
     };
   });
   expect(density.summaryHeight).toBeLessThanOrEqual(70);
-  expect(density.qualityHeight).toBeLessThanOrEqual(125);
+  expect(density.qualityHeight).toBeLessThanOrEqual(140);
   expect(density.filterAlignment).toBeLessThanOrEqual(1);
   expect(density.chartStatHeight).toBeLessThanOrEqual(60);
   await expect(page.locator('#mihomo-clash-traffic-notice')).toHaveCSS('border-top-style', 'solid');

@@ -159,6 +159,7 @@ class MihomoTrafficAnalyticsCollector:
         self.retention_seconds = max(3600, min(DEFAULT_RETENTION_SECONDS, int(retention_seconds)))
         self.clock = clock
         self._lock = threading.RLock()
+        self._sample_lock = threading.Lock()
         self._snapshot_lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -221,6 +222,42 @@ class MihomoTrafficAnalyticsCollector:
         if thread and thread is not threading.current_thread():
             thread.join(timeout=2.0)
         self._flush_pending()
+
+    def clear_history(self) -> bool:
+        """Clear saved/live history and rebaseline the sampler; return compaction status."""
+        with self._sample_lock, self._snapshot_lock, self._lock:
+            connection = self._connect()
+            try:
+                with connection:
+                    for table in ("traffic_route", "traffic_resource", "traffic_total"):
+                        connection.execute(f"DELETE FROM {table}")
+                self._pending_routes.clear()
+                self._pending_resources.clear()
+                self._pending_totals.clear()
+                self._previous_connections.clear()
+                self._previous_clients.clear()
+                self._mihomo_since_clients.clear()
+                self._connections_initialized = False
+                self._clients_initialized = False
+                self._connection_samples = 0
+                self._client_samples = 0
+                self._last_sample_at = 0
+                self._last_connection_success_at = 0
+                self._last_client_success_at = 0
+                self._last_client_at = 0.0
+                self._last_flush_at = self.clock()
+                self._storage_error = ""
+                self._storage_dropped_rows = 0
+                self._last_error = self._connection_error or self._client_error
+                try:
+                    connection.execute("VACUUM")
+                    checkpoint = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                    return checkpoint[0] == 0
+                except sqlite3.Error:
+                    # Deletion already committed; report a compaction failure separately.
+                    return False
+            finally:
+                self._close_connection(connection)
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.db_path, timeout=3.0)
@@ -317,7 +354,8 @@ class MihomoTrafficAnalyticsCollector:
     def _loop(self) -> None:
         while not self._stop.is_set():
             started = self.clock()
-            self._tick(started)
+            with self._sample_lock:
+                self._tick(started)
             elapsed = max(0.0, self.clock() - started)
             self._stop.wait(max(0.2, self.sample_interval_seconds - elapsed))
 

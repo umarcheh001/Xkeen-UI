@@ -659,6 +659,7 @@ import { animateScreenEnter } from './screen_motion.js';
   // nested scrollport at its edge, so bridge only that edge case.  A nested
   // list/editor still consumes the gesture whenever it has room to move.
   let _dualScrollBound = false;
+  let _pageScrollTarget = null;
   function bindPanelDualScroll() {
     if (_dualScrollBound) return;
     _dualScrollBound = true;
@@ -698,13 +699,15 @@ import { animateScreenEnter } from './screen_motion.js';
         const root = document.documentElement;
         const maxWindowTop = Math.max(0, root.scrollHeight - window.innerHeight);
         const currentWindowTop = Number(window.scrollY || window.pageYOffset || 0);
-        const nextWindowTop = Math.max(0, Math.min(maxWindowTop, currentWindowTop + deltaY));
+        const nextWindowTop = Math.max(0, Math.min(maxWindowTop, (_pageScrollTarget ?? currentWindowTop) + deltaY));
         if (Math.abs(nextWindowTop - currentWindowTop) <= 0.5) return;
 
         event.preventDefault();
-        window.scrollTo(0, nextWindowTop);
+        _pageScrollTarget = nextWindowTop;
+        window.scrollTo({ top: nextWindowTop, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
       }, { passive: false });
     });
+    window.addEventListener('scrollend', () => { _pageScrollTarget = null; });
   }
 
   function wireTabs() {

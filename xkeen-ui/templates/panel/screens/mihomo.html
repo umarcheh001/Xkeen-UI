@@ -423,7 +423,7 @@
               <label><span>Устройство</span><select id="mihomo-clash-traffic-device" aria-label="Фильтр по устройству"><option value="">Все устройства</option></select></label>
               <label><span>VPN / узел</span><select id="mihomo-clash-traffic-route" aria-label="Фильтр по VPN или узлу"><option value="">Все маршруты</option></select></label>
               <div class="xk-mihomo-traffic-filter-actions">
-                <button type="button" id="mihomo-clash-traffic-filters-reset" class="btn-secondary">{{ op_icon('clear') }}<span>Сбросить</span></button>
+                <button type="button" id="mihomo-clash-traffic-filters-reset" class="btn-secondary" title="Показать все устройства и маршруты. История трафика сохраняется.">{{ op_icon('clear') }}<span>Сбросить фильтры</span></button>
                 <button type="button" id="mihomo-clash-traffic-export-csv" class="btn-secondary">{{ op_icon('download') }}<span>CSV</span></button>
                 <button type="button" id="mihomo-clash-traffic-export-json" class="btn-secondary">{{ op_icon('export') }}<span>JSON</span></button>
               </div>
@@ -436,7 +436,10 @@
                 {{ op_icon('chevron-down') }}
               </summary>
               <div id="mihomo-clash-traffic-quality" class="xk-mihomo-traffic-quality-grid"></div>
-              <p id="mihomo-clash-traffic-quality-note">Статистика VPN является наблюдаемой нижней границей: короткие соединения между снимками могут быть пропущены.</p>
+              <div class="xk-mihomo-traffic-storage-actions">
+                <p id="mihomo-clash-traffic-quality-note">История хранится до 30 дней. Короткие соединения между снимками могут быть пропущены.</p>
+                <button type="button" id="mihomo-clash-traffic-clear" class="btn-danger" title="Удалить всю локальную статистику трафика и освободить место" disabled>{{ op_icon('trash') }}<span>Очистить историю</span></button>
+              </div>
             </details>
             <section class="xk-mihomo-traffic-chart-section xkm-panel" aria-labelledby="mihomo-clash-traffic-chart-title">
               <div class="xk-mihomo-diagnostic-steps-head xkm-panel-h">

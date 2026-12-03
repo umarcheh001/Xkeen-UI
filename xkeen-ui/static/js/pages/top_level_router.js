@@ -79,7 +79,7 @@ function scrollToHash(hash) {
     if (!id) return false;
     const node = document.getElementById(id) || document.querySelector(`[name="${CSS.escape(id)}"]`);
     if (!node || typeof node.scrollIntoView !== 'function') return false;
-    node.scrollIntoView({ block: 'start', inline: 'nearest' });
+    node.scrollIntoView({ block: 'start', inline: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     return true;
   } catch (error) {
     return false;

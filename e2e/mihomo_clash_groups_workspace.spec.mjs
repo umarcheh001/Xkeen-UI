@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import {
   statusPayload, groupsPayload, globalGroupPayload, egressPayload, setHiddenGroupsVisible, openMihomoGroupsMenu,
 } from './mihomo_clash_groups_support.mjs';
@@ -519,6 +519,7 @@ test('Mihomo groups workspace filters, confirms selection and uses provider dela
   await page.locator('[data-group-name="AUTO"] [data-mihomo-picker-toggle]').click();
   await expect(page.locator('[data-group-name="AUTO"] [data-mihomo-picker-search]')).toBeFocused();
   await expect(page.locator('[data-group-name="AUTO"] .xk-mihomo-picker-option')).toHaveCount(3);
+  await settleAnimations(page.locator('[data-group-name="AUTO"] .xk-mihomo-picker-popover'));
   const pickerSpacing = await page.locator('[data-group-name="AUTO"] .xk-mihomo-picker-option').evaluateAll((options) => ({
     rowGap: options[1].getBoundingClientRect().top - options[0].getBoundingClientRect().bottom,
     triggerGap: options[0].closest('.xk-mihomo-picker-popover').getBoundingClientRect().top

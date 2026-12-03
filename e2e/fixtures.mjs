@@ -177,10 +177,10 @@ export async function selectPanelView(page, view) {
     await expect(page.locator('body')).toHaveClass(/xk-operator-header-active/);
   }
   if (activeView === view && await page.locator(`#view-${view}`).isVisible()) return;
-  if (!(await tab.isVisible())) {
+  if (!(await tab.isVisible()) || await tab.evaluate(element => element.closest('.xk-header-popover')?.hidden === true)) {
     const trigger = page.locator('[aria-controls="xk-mihomo-sections-menu"]');
     await expect(trigger).toBeVisible();
-    if (!(await page.locator('#xk-mihomo-sections-menu').isVisible())) {
+    if (await page.locator('#xk-mihomo-sections-menu').evaluate(element => element.hidden)) {
       await trigger.click();
     }
   }
@@ -198,7 +198,7 @@ export async function openMihomoConfig(page) {
   // A status answer arriving meanwhile closes the menu: try again.
   await expect(async () => {
     if (await selected()) return;
-    if (!(await page.locator('#xk-mihomo-parameters-menu').isVisible())) await trigger.click({ timeout: 1500 });
+    if (await page.locator('#xk-mihomo-parameters-menu').evaluate(element => element.hidden)) await trigger.click({ timeout: 1500 });
     await tab.click({ timeout: 1500 });
   }).toPass({ timeout: 15000 });
 }
@@ -210,6 +210,18 @@ export async function switchTopView(page, view) {
 
 
 export { expect };
+
+export async function settleAnimations(locator) {
+  await locator.evaluate(async element => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    await Promise.all(element.getAnimations({ subtree: true })
+      .filter(animation => animation.effect?.getTiming().iterations !== Infinity)
+      .map(animation => animation.finished.catch(() => {})));
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+}
 
 // Quick fixes come with the advanced editor variant only; the bench
 // panel serves the standard one.

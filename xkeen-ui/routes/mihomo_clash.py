@@ -1704,6 +1704,38 @@ def create_mihomo_clash_blueprint(
         response.headers["Cache-Control"] = "no-store"
         return response, 200
 
+    @bp.delete("/api/mihomo/clash/diagnostics/traffic")
+    def api_mihomo_clash_diagnostics_traffic_clear():
+        try:
+            body = _read_action_body()
+        except PayloadTooLargeError:
+            return error_response("Тело запроса слишком большое.", 413, ok=False, code="payload_too_large")
+        if not isinstance(body, Mapping) or set(body) != {"confirmed"} or body.get("confirmed") is not True:
+            return error_response(
+                "Подтвердите удаление всей локальной истории трафика.",
+                400, ok=False, code="confirmation_required", retryable=False,
+            )
+        if analytics_demo or analytics is None:
+            return error_response(
+                "Очистка локальной истории трафика недоступна в текущем окружении.",
+                503, ok=False, code="mihomo_traffic_analytics_unavailable", retryable=False,
+            )
+        lease, rejected_response = _acquire_action("traffic-clear")
+        if rejected_response:
+            return rejected_response
+        try:
+            compacted = analytics.clear_history()
+        except Exception:
+            _audit_action("traffic-clear", False, error_code="mihomo_traffic_clear_failed")
+            return error_response(
+                "Не удалось очистить локальную историю трафика.",
+                503, ok=False, code="mihomo_traffic_clear_failed", retryable=True,
+            )
+        finally:
+            lease.release()
+        _audit_action("traffic-clear", True)
+        return jsonify({"ok": True, "cleared": True, "compacted": compacted}), 200
+
     @bp.put("/api/mihomo/clash/runtime-mode")
     def api_mihomo_clash_runtime_mode():
         try:

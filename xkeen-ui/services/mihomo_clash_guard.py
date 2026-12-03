@@ -44,6 +44,7 @@ MIHOMO_CLASH_ACTION_POLICIES: Mapping[str, MihomoClashActionPolicy] = MappingPro
         "dns-flush": MihomoClashActionPolicy(1, 1, 6, 60.0),
         "fake-ip-flush": MihomoClashActionPolicy(1, 1, 6, 60.0),
         "smart-flush": MihomoClashActionPolicy(1, 1, 6, 60.0),
+        "traffic-clear": MihomoClashActionPolicy(1, 1, 6, 60.0),
     }
 )
 
