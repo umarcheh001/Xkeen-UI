@@ -265,6 +265,22 @@ def test_mrs_converter_output_is_bounded_before_it_reaches_disk(tmp_path: Path, 
     assert not list(tmp_path.glob("xkeen-mrs-*"))
 
 
+@pytest.mark.skipif(not FIFO, reason="FIFO pipes are unavailable")
+def test_mrs_reports_forks_without_the_conversion_command_without_leaking_stderr(tmp_path: Path):
+    binary = tmp_path / "fork-mihomo"
+    binary.write_text(
+        "#!/bin/sh\nprintf 'hetz: unknown subcommand convert-ruleset; secret=private-value\\n' >&2\nexit 2\n",
+        encoding="utf-8",
+    )
+    binary.chmod(0o755)
+    fifo = tmp_path / "output.pipe"
+    os.mkfifo(fifo, 0o600)
+    with pytest.raises(RuleProviderInspectorError) as caught:
+        inspector_service._convert_mrs_bounded(str(binary), "domain", tmp_path / "input.mrs", fifo)
+    assert caught.value.code == "mrs_converter_unsupported"
+    assert "private-value" not in caught.value.message
+
+
 def test_source_and_page_limits_are_reported(tmp_path: Path):
     payload = "\n".join(f"      - rule-{index}" for index in range(MAX_RULES + 5))
     config = write_config(

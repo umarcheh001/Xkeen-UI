@@ -1,5 +1,5 @@
 import { devices } from '@playwright/test';
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
 test.use({ ...devices['Pixel 7'], deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
@@ -102,6 +102,7 @@ test('phone selector keeps metadata and ping inside large tiles when the list is
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
     for (const height of [700, 580]) {
       await page.setViewportSize({ width: 393, height });
+      await settleAnimations(sheet);
       await sheet.locator('.xk-mihomo-picker-options').evaluate(el => { el.scrollTop = el.scrollHeight; });
       const layout = await sheet.evaluate(el => ({
         top: el.getBoundingClientRect().top,
@@ -137,6 +138,7 @@ test('short Smart selector opens near the top with centered outlined header butt
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
     for (const viewport of [{ width: 320, height: 580 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
       await page.setViewportSize(viewport);
+      await settleAnimations(sheet);
       const layout = await sheet.evaluate(el => ({
         ...el.getBoundingClientRect().toJSON(),
         buttons: [...el.querySelectorAll('.xk-mihomo-picker-heading > button')].map(button => {
@@ -285,4 +287,33 @@ test('phone group ping checks every server in the open selector and keeps the se
   expect([...new Set(probes)].sort()).toEqual(payload.groups[1].nodes.map(n => n.name).sort());
   await expect(page.locator('.xk-mihomo-picker-popover')).toBeVisible();
   await expect(page.locator('.xk-mihomo-picker-option .xk-mihomo-node-probe').first()).toHaveText('42 мс');
+});
+
+test('phone routing modes highlight the selected button without a dot over its label', async ({ page }) => {
+  const payload = phoneGroups(3);
+  await openPhone(page, payload);
+  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: {
+    ...statusPayload(), runtime: { mode: 'rule' }, capabilities: { ...statusPayload().capabilities, runtime_mode_switch: true },
+  } }));
+  await page.evaluate(async () => {
+    const mod = await (await import('xk-module/engine.mihomo')).load('clash');
+    await mod.refreshMihomoClashStatus({ reason: 'e2e-mode' });
+  });
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const size of [{ width: 320, height: 700 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').click();
+      await page.locator('#mihomo-clash-status-mode').click();
+      const selected = page.locator('[data-mihomo-runtime-mode="rule"]');
+      await expect(selected).toHaveAttribute('aria-checked', 'true');
+      expect(await selected.evaluate(el => getComputedStyle(el, '::before').display)).toBe('none');
+      const background = await selected.evaluate(el => getComputedStyle(el).backgroundColor);
+      expect(background).not.toBe('rgba(0, 0, 0, 0)');
+      expect(await selected.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      if (size.width === 393) await page.screenshot({ path: `.tmp/mihomo-routing-mode-${theme}.png` });
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+    }
+  }
 });

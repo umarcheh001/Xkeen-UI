@@ -263,7 +263,7 @@ function renderProviderInspector({ resetListScroll = false } = {}) {
   if (title) title.textContent = provider.name || inspectedProvider;
   const source = inspectorPayload?.source || {};
   const cache = inspectorPayload?.cache || {};
-  if (meta) meta.textContent = inspectorPayload
+  if (meta) meta.textContent = inspectorPayload?.error ? 'Содержимое недоступно' : inspectorPayload
     ? `${String(provider.format || '—').toUpperCase()} · ${provider.behavior || '—'} · ${inspectorPayload.total_rules || 0} правил · ${formatSize(source.size_bytes)}${cache.hit ? ' · кэш' : ''}${inspectorLoading ? ' · обновление…' : ''}`
     : 'Загрузка содержимого…';
   const rules = Array.isArray(inspectorPayload?.rules) ? inspectorPayload.rules : [];
@@ -271,8 +271,8 @@ function renderProviderInspector({ resetListScroll = false } = {}) {
   list.innerHTML = rules.map((rule, index) => `<li><span>${renderedOffset + index + 1}</span><code>${escapeHtml(rule)}</code></li>`).join('');
   if (resetListScroll) list.scrollTop = 0;
   empty.hidden = rules.length > 0 || !inspectorPayload;
-  if (!rules.length && inspectorPayload) empty.textContent = inspectorQuery
-    ? 'Совпадений в пределах безопасного лимита нет.' : 'Rule-provider не содержит правил.';
+  if (!rules.length && inspectorPayload) empty.textContent = inspectorPayload.error || (inspectorQuery
+    ? 'Совпадений в пределах безопасного лимита нет.' : 'Rule-provider не содержит правил.');
   if (previous) previous.disabled = inspectorLoading || !inspectorPayload || inspectorOffset <= 0;
   if (next) next.disabled = inspectorLoading || !inspectorPayload || inspectorOffset + rules.length >= (inspectorPayload.matched_rules || 0);
 }
@@ -309,7 +309,7 @@ async function loadProviderInspector({ reset = false } = {}) {
   } catch (error) {
     if (!controller.signal.aborted && active) {
       if (!inspectorPayload) {
-        inspectorPayload = { rules: [], matched_rules: 0, total_rules: 0, offset: requestedOffset, provider: { name: inspectedProvider } };
+        inspectorPayload = { rules: [], matched_rules: 0, total_rules: 0, offset: requestedOffset, provider: { name: inspectedProvider }, error: error?.data?.error || 'Не удалось открыть содержимое rule-provider.' };
       }
       inspectorLoading = false;
       renderProviderInspector();

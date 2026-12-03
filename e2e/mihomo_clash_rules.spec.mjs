@@ -499,6 +499,8 @@ test.describe('mobile rules', () => {
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       for (const size of [{ width: 320, height: 580 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
         await page.setViewportSize(size);
+        expect((await preview.boundingBox()).height).toBe(28);
+        expect((await preview.boundingBox()).width).toBe(28);
         await preview.tap();
         await expect(inspector).toBeVisible();
         await expect(page.locator('#mihomo-clash-provider-rules li')).toHaveCount(200);
@@ -536,6 +538,13 @@ test.describe('mobile rules', () => {
     await expect(page.locator('#mihomo-clash-provider-rules li')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await expect(inspector).toBeHidden();
+    await page.route('**/api/mihomo/clash/providers/rule/*/content?**', route => route.fulfill({
+      status: 409, json: { error: 'Эта сборка Mihomo не поддерживает команду декодирования MRS.', code: 'mrs_converter_unsupported' },
+    }));
+    await preview.tap();
+    await expect(page.locator('#mihomo-clash-provider-rules-empty')).toContainText('не поддерживает команду');
+    await expect(page.locator('#mihomo-clash-provider-inspector-meta')).toHaveText('Содержимое недоступно');
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1440, height: 960 });
     await expect(preview).toBeHidden();
     await expect(page.locator('[data-provider-key="rule:fixture-rules"] [data-mihomo-provider-inspect]')).toBeVisible();

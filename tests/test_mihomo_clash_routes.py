@@ -1790,6 +1790,18 @@ def _connection_snapshot(*ids: str):
     )
 
 
+def test_connections_snapshot_survives_an_optional_memory_timeout():
+    client = StubClient(responses={"connections_snapshot": _connection_snapshot("still-active")})
+
+    def unavailable_memory():
+        raise MihomoClashClientError("upstream_timeout", "memory timeout", status=504)
+
+    client.request_memory = unavailable_memory
+    response = make_app(ready_discovery(), client).test_client().get("/api/mihomo/clash/connections")
+    assert response.status_code == 200
+    assert response.get_json()["connections"][0]["id"] == "still-active"
+
+
 def test_disconnect_one_revalidates_id_before_allowlisted_mutation():
     client = StubClient(responses={"connections_snapshot": _connection_snapshot("active/one")})
     response = make_app(ready_discovery(), client).test_client().delete(

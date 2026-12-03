@@ -101,6 +101,36 @@ function groupsPayload() {
 }
 
 
+test('Mihomo telemetry retries HTTP after a failed snapshot while the remote socket stays silent', async ({ page }) => {
+  test.setTimeout(45_000);
+  const status = statusPayload();
+  status.capabilities.telemetry_stream = true;
+  let requests = 0;
+  let stream;
+  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: status }));
+  await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
+  await page.route('**/api/ws-token', r => r.fulfill({ json: { ok: true, token: 'silent-telemetry' } }));
+  await page.routeWebSocket(/\/ws\/mihomo-clash\/telemetry/, socket => { stream = socket; });
+  await page.route('**/api/mihomo/clash/connections', r => {
+    requests += 1;
+    if (requests === 1) return r.fulfill({ status: 503, json: { error: 'temporary remote failure' } });
+    return r.fulfill({ json: { ...connectionsPayload(['remote-recovered']), capabilities: { ...status.capabilities } } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await page.locator('#mihomo-clash-tab-connections').click();
+  await expect(page.locator('[data-connection-id="remote-recovered"]')).toBeVisible();
+  expect(requests).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('#mihomo-clash-connections-notice')).not.toContainText('Не удалось');
+  await expect.poll(() => !!stream).toBe(true);
+  stream.send(JSON.stringify({ type: 'mihomo-clash-telemetry', schema_version: 1, state: 'live', received_at_ms: Date.now(),
+    payload: { connections: connectionsPayload(['stream-recovered']) } }));
+  await expect(page.locator('[data-connection-id="stream-recovered"]')).toBeVisible();
+  const beforeSilence = requests;
+  await expect.poll(() => requests, { timeout: 15_000 }).toBeGreaterThan(beforeSilence);
+  await expect(page.locator('[data-connection-id="remote-recovered"]')).toBeVisible();
+});
+
 test('Mihomo connections use HTTP fallback, local filters, inspector and confirmed disconnect', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   let ids = ['connection-one', 'connection-two'];

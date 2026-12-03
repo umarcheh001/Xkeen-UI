@@ -10723,9 +10723,12 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo .xk-mihomo-rules-table td small { font-size: 11px; }
   body.panel-page #view-mihomo .xk-mihomo-rules-table td:nth-child(4) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; grid-row: 2; grid-column: 2; }
   body.panel-page #view-mihomo .xk-mihomo-rule-provider-links { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
-  body.panel-page #view-mihomo .xk-mihomo-rule-provider-links > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; max-width: 100%; padding: 0 8px; border: 1px solid var(--op-border) !important; border-radius: 8px; font-size: 12px; }
+  body.panel-page #view-mihomo .xk-mihomo-rule-provider-links > button { --op-touch-target: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: 28px; max-width: 100%; padding: 0 6px; border: 1px solid var(--op-border) !important; border-radius: 8px; font-size: 12px; }
   body.panel-page #view-mihomo .xk-mihomo-rule-provider-links > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body.panel-page #view-mihomo .xk-mihomo-rule-provider-links .xk-action-icon { flex: none; width: 14px; height: 14px; margin: 0; }
+  body.panel-page #view-mihomo .xk-mihomo-mode-menu > button { padding: 8px 10px !important; }
+  body.panel-page #view-mihomo .xk-mihomo-mode-menu > button::before { display: none; }
+  body.panel-page #view-mihomo .xk-mihomo-mode-menu > button.is-current { background: var(--op-accent-soft) !important; border-color: var(--op-accent-border) !important; }
   body.panel-page #view-mihomo .xk-mihomo-rule-target { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 8px; border: 1px solid var(--op-border); border-radius: 8px; background: var(--op-surface); font-size: 12px; font-weight: 500; line-height: 1.4; }
   body.panel-page #view-mihomo .xk-mihomo-rule-target > .xk-action-icon { display: inline-flex; flex: none; width: 14px; height: 14px; color: var(--op-muted); }
   body.panel-page #view-mihomo .xk-mihomo-rule-target > span { min-width: 0; overflow-wrap: anywhere; }

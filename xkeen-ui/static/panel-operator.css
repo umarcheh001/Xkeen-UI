@@ -20209,10 +20209,10 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on[data
   body.panel-page { --xk-mobile-overlay-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
 }
 
-.xk-editor-primary-label,
-.xk-editor-fullscreen-btn,
-.xk-editor-tools-section,
-.xk-routing-menu-panel > .xk-header-popover-heading { display: none; }
+body.panel-page .xk-editor-primary-label,
+body.panel-page .xk-editor-fullscreen-btn,
+body.panel-page .xk-editor-tools-section,
+body.panel-page .xk-routing-menu-panel > .xk-header-popover-heading { display: none; }
 
 /* Keep the main editor actions on one row; the rest share one menu. */
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
@@ -20440,7 +20440,7 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on[data
   body.panel-page .xk-restart-log-card.is-fullscreen .xk-jr-box { min-height: 0 !important; max-height: none; }
 }
 
-.xk-routing-mobile-nav { display: none; }
+body.panel-page .xk-routing-mobile-nav { display: none; }
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   body.panel-page #view-routing {
     --op-touch-target: 32px;

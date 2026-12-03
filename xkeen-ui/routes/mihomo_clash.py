@@ -2702,7 +2702,12 @@ def create_mihomo_clash_blueprint(
             return unavailable
         try:
             snapshot = client.request_json("connections_snapshot")
-            memory = client.request_memory()
+            # A failed optional memory sample must not discard confirmed connections.
+            try:
+                memory = client.request_memory()
+                memory_inuse = memory.payload.get("inuse") if isinstance(memory.payload, dict) else 0
+            except MihomoClashClientError:
+                memory_inuse = 0
         except MihomoClashClientError as exc:
             return _safe_client_error(exc)
         except Exception:
@@ -2717,7 +2722,7 @@ def create_mihomo_clash_blueprint(
         payload = build_mihomo_clash_connections_dto(
             snapshot.payload,
             device_map=device_map_factory(),
-            memory=memory.payload.get("inuse") if isinstance(memory.payload, dict) else 0,
+            memory=memory_inuse,
         )
         payload["ok"] = True
         payload["capabilities"] = _capabilities(

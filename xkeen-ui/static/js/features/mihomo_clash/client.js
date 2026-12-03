@@ -278,7 +278,7 @@ export function fetchMihomoClashConnections(options = {}) {
     method: 'GET',
     cache: 'no-store',
     credentials: 'same-origin',
-    timeoutMs: 8000,
+    timeoutMs: 15000,
     retry: 0,
     signal: options.signal,
   });

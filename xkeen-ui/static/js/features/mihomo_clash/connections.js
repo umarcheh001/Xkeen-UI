@@ -16,6 +16,7 @@ import {
 import { mihomoCountryFlag, mihomoNodeCountryCode, mihomoNodeDisplayName } from './visuals.js';
 
 const HTTP_FALLBACK_INTERVAL_MS = 2000;
+const STREAM_STALE_MS = 10000;
 const MAX_RECONNECT_DELAY_MS = 15000;
 const PAGE_SIZE = 100;
 const MAX_CLOSED_CONNECTIONS = 300;
@@ -523,19 +524,24 @@ function closeTelemetry() {
 
 function openTelemetry(runGeneration) {
   if (telemetryUnsubscribe) return true;
-  telemetryUnsubscribe = subscribeMihomoTelemetry(({ state: nextState, frame }) => {
+  telemetryUnsubscribe = subscribeMihomoTelemetry(({ state: nextState, frame, replay }) => {
     if (!active || runGeneration !== generation) return;
     const copy = {
       live: 'Live', connecting: 'Подключение', reconnecting: 'Переподключение',
       stale: 'Устаревшие данные', error: 'Ошибка', fallback: 'HTTP fallback',
     }[nextState] || nextState;
     setStreamState(nextState, copy);
-    if (nextState === 'live') {
+    const receivedConnections = frame?.payload?.connections;
+    const freshConnections = !replay && Number(receivedConnections?.schema_version) === 1
+      && frame?.payload?.sources?.connections?.state !== 'error'
+      && frame?.payload?.sources?.connections?.state !== 'stale';
+    if (nextState === 'live' && freshConnections) {
       telemetryFallbackTriggered = false;
       clearScheduled();
       abortRequest();
+      scheduleFallback(runGeneration, STREAM_STALE_MS, true);
     }
-    if (nextState === 'error' && !telemetryFallbackTriggered) {
+    if ((nextState !== 'live' || !freshConnections) && !telemetryFallbackTriggered) {
       // The hub is an optimization, never a hard dependency. Keep the
       // existing bounded HTTP snapshot path warm while the socket retries.
       telemetryFallbackTriggered = true;
@@ -556,18 +562,18 @@ function openTelemetry(runGeneration) {
       if (nextState === 'stale') setNotice('Telemetry Hub: показываем последний успешный кадр.', 'warning');
       else if (nextState === 'live') setNotice('Telemetry Hub активен.', 'positive');
     }
-    if (nextState === 'fallback') {
-      telemetryFallbackTriggered = true;
-      void pollSnapshot(runGeneration, true);
-    }
   });
   return connectMihomoTelemetry({ enabled: capabilities.telemetry_stream === true });
 }
 
-function scheduleFallback(runGeneration, delay = HTTP_FALLBACK_INTERVAL_MS) {
+function scheduleFallback(runGeneration, delay = HTTP_FALLBACK_INTERVAL_MS, watchdog = false) {
   clearScheduled();
-  if (capabilities.telemetry_stream === true && !telemetryFallbackTriggered) return;
-  timer = window.setTimeout(() => { if (active && runGeneration === generation) void pollSnapshot(runGeneration); }, delay);
+  if (capabilities.telemetry_stream === true && !telemetryFallbackTriggered && !watchdog) return;
+  timer = window.setTimeout(() => {
+    if (!active || runGeneration !== generation) return;
+    telemetryFallbackTriggered = true;
+    void pollSnapshot(runGeneration);
+  }, delay);
 }
 
 async function pollSnapshot(runGeneration, immediate = false) {
@@ -589,14 +595,17 @@ async function pollSnapshot(runGeneration, immediate = false) {
     applySnapshot(snapshotPayload, Number(payload?.received_at_ms) || Date.now());
     setFallbackNotice();
   } catch (error) {
-    if (!controller?.signal.aborted && active) {
+    if (!controller?.signal.aborted && active && runGeneration === generation) {
+      telemetryFallbackTriggered = true;
       setStreamState('error', 'Ошибка');
       setNotice('Не удалось получить соединения. Повторяем запрос.', 'danger');
     }
   } finally {
-    if (request === controller) request = null;
-    root?.setAttribute('aria-busy', 'false');
-    if (active && runGeneration === generation) scheduleFallback(runGeneration);
+    if (request === controller) {
+      request = null;
+      root?.setAttribute('aria-busy', 'false');
+      if (active && runGeneration === generation) scheduleFallback(runGeneration);
+    }
   }
 }
 
@@ -850,13 +859,13 @@ function bind() {
 async function startRuntime() {
   const runGeneration = generation;
   root?.setAttribute('aria-busy', 'true');
-  const controller = typeof AbortController === 'function' ? new AbortController() : null;
-  request = controller;
   if (capabilities.telemetry_stream === true) {
     root?.setAttribute('aria-busy', 'false');
     openTelemetry(runGeneration);
     return;
   }
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  request = controller;
   try {
     const bootstrap = await fetchMihomoClashConnections({ signal: controller?.signal });
     if (!active || runGeneration !== generation) return;

@@ -50,6 +50,7 @@ MAX_TRACE_MATCH_CACHE_ENTRIES = 256
 MAX_TRACE_MATCH_CACHE_BYTES = cache_budget_bytes(1 * 1024 * 1024)
 MAX_TRACE_MATCH_RULES = 250_000
 CONVERT_TIMEOUT_SECONDS = 12
+MAX_CONVERTER_ERROR_BYTES = 4096
 _ALLOWED_FORMATS = {"yaml", "text", "mrs"}
 _ALLOWED_BEHAVIORS = {"domain", "ipcidr", "classical"}
 _ALLOWED_TYPES = {"file", "http", "inline"}
@@ -490,6 +491,7 @@ def _convert_mrs_bounded(binary: str, behavior: str, input_path: Path, output_pi
     process: subprocess.Popen[bytes] | None = None
     selector = selectors.DefaultSelector()
     chunks: list[bytes] = []
+    diagnostics = bytearray()
     total = 0
     deadline = time.monotonic() + CONVERT_TIMEOUT_SECONDS
     try:
@@ -498,9 +500,11 @@ def _convert_mrs_bounded(binary: str, behavior: str, input_path: Path, output_pi
             [binary, "convert-ruleset", behavior, "mrs", str(input_path), str(output_pipe)],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
             env={"PATH": os.environ.get("PATH", "")},
         )
+        os.set_blocking(process.stderr.fileno(), False)
+        selector.register(process.stderr, selectors.EVENT_READ)
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -510,7 +514,13 @@ def _convert_mrs_bounded(binary: str, behavior: str, input_path: Path, output_pi
                     "Декодирование MRS превысило лимит времени.",
                     504,
                 )
-            for _key, _events in selector.select(min(0.05, remaining)):
+            for key, _events in selector.select(min(0.05, remaining)):
+                if key.fd != descriptor:
+                    chunk = os.read(key.fd, 64 * 1024)
+                    diagnostics.extend(chunk[:max(0, MAX_CONVERTER_ERROR_BYTES - len(diagnostics))])
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                    continue
                 while True:
                     try:
                         chunk = os.read(descriptor, 64 * 1024)
@@ -546,13 +556,22 @@ def _convert_mrs_bounded(binary: str, behavior: str, input_path: Path, output_pi
                     )
                 chunks.append(chunk)
             if returncode != 0:
-                raise RuleProviderInspectorError("mrs_conversion_failed", "MRS rule-provider не удалось декодировать.", 409)
+                tail = process.stderr.read(MAX_CONVERTER_ERROR_BYTES - len(diagnostics)) or b""
+                diagnostics.extend(tail)
+                detail = diagnostics.decode("utf-8", errors="replace").lower()
+                if "unknown command" in detail or "unknown subcommand" in detail or "usage: convert-ruleset" in detail:
+                    raise RuleProviderInspectorError("mrs_converter_unsupported", "Эта сборка Mihomo не поддерживает команду декодирования MRS.", 409)
+                if "shared libraries" in detail or "error while loading" in detail:
+                    raise RuleProviderInspectorError("mrs_converter_unavailable", "Не удалось загрузить библиотеки для декодера MRS этой сборки Mihomo.", 503)
+                raise RuleProviderInspectorError("mrs_conversion_failed", "MRS rule-provider не удалось декодировать этой сборкой Mihomo. Проверьте файл провайдера и поддержку convert-ruleset в ядре.", 409)
             return b"".join(chunks)
     finally:
         selector.close()
         os.close(descriptor)
         if process is not None and process.poll() is None:
             _stop_converter(process)
+        if process is not None and process.stderr is not None:
+            process.stderr.close()
 
 
 def _parse_mrs(
