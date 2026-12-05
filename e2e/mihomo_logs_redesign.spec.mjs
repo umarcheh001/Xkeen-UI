@@ -1,5 +1,6 @@
-import { test, expect, selectPanelView } from "./fixtures.mjs";
+import { test, expect, selectPanelView, settleAnimations } from "./fixtures.mjs";
 import { devices } from '@playwright/test';
+import { textContrast } from './color_contrast_support.mjs';
 
 async function open(page, groups = [], globalGroup = null, start = true) {
   await page.addInitScript(() => {
@@ -571,6 +572,14 @@ test.describe('phone logs', () => {
     await page.locator('[data-mlog-summary-toggle]').click();
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      await settleAnimations(page.locator('#mihomo-log-chips'));
+      if (theme === 'light') {
+        for (const chip of await page.locator('#mihomo-log-chips [data-filter="kind"]').all()) {
+          const colors = await textContrast(chip);
+          expect(colors.backgroundLuminance).toBeGreaterThan(.65);
+          expect(colors.contrast, JSON.stringify(colors)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
       for (const viewport of [{ width: 320, height: 700 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
         await page.setViewportSize(viewport);
         const tiles = await page.locator('#mihomo-log-summary .xk-xlog-tile').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));

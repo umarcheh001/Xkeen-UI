@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction, settleAnimations } from './fixtures.mjs';
 
 const ROUTING_VALIDATION_MODAL = '#mihomo-validation-modal';
 
@@ -24,8 +24,9 @@ async function openRoutingMihomoValidation(page) {
     window.XKeen.features.mihomoPanel.setEditorText('mixed-port: 7890\n');
   });
   await page.locator('details.xk-mihomo-menu > summary').click();
-  await page.locator('#mihomo-validate-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-validate-btn');
   await expect(page.locator(ROUTING_VALIDATION_MODAL)).toBeVisible();
+  await settleAnimations(page.locator(ROUTING_VALIDATION_MODAL));
 }
 
 test('routing Mihomo validation uses the flat operator diagnostic', async ({ page }) => {

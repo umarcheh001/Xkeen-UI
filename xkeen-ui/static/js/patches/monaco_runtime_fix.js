@@ -484,7 +484,7 @@
       if (editor && isRoutingHost(host)) {
         try {
           if (typeof editor.updateOptions === 'function') {
-            editor.updateOptions({ contextmenu: true, fixedOverflowWidgets: true });
+            editor.updateOptions({ fixedOverflowWidgets: true });
           }
         } catch (e) {}
         try { attachClipboardBridge(editor, host); } catch (e) {}

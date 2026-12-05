@@ -61,6 +61,7 @@ for (const width of [1440, 393]) {
     const details = page.locator('#mihomo-clash-traffic-quality-details');
     await details.evaluate(e => { e.open = true; });
     await settle(details);
+    await expect.poll(() => details.evaluate(e => getComputedStyle(e, '::details-content').overflow)).toBe('visible');
     const openHeight = await details.evaluate(e => e.getBoundingClientRect().height);
     await details.locator('summary').click();
     expect(await details.evaluate(e => e.open)).toBe(false);

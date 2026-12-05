@@ -1,5 +1,94 @@
 import { test, expect } from './fixtures.mjs';
 
+async function preparePanelBuildRefresh(page) {
+  let visits = 0;
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('animation-build-seeded')) {
+      sessionStorage.setItem('animation-build-seeded', '1');
+      localStorage.setItem('xkeen-ui-build-stamp', 'old-animation-build');
+      localStorage.setItem('xkeen-ui-static-seen-v1', JSON.stringify(['/static/animation-build-probe.js']));
+    }
+    const clear = window.clearTimeout;
+    window.clearTimeout = function (timer) {
+      if (window.__xkPanelStartupFailOpen && timer === window.__xkPanelStartupFailOpen) window.__startupReady = true;
+      return clear.call(window, timer);
+    };
+  });
+  await page.route('**/', async route => {
+    if (!route.request().isNavigationRequest()) return route.fallback();
+    visits += 1;
+    const response = await route.fetch();
+    const html = (await response.text()).replace('<head>', '<head><script src="/static/js/ui/build_refresh.js?animation-test=1" data-build-stamp="new-animation-build" data-static-base="/static/"></script>');
+    await route.fulfill({ response, body: html });
+  });
+  return () => visits;
+}
+
+test('a panel update stays under one loader until the cache refresh reloads the page', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  const visits = await preparePanelBuildRefresh(page);
+  let release;
+  let reached;
+  const blocked = new Promise(resolve => { reached = resolve; });
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route('**/static/animation-build-probe.js', async route => {
+    reached();
+    await pending;
+    await route.fulfill({ contentType: 'text/javascript', body: '// refreshed' });
+  });
+  await page.goto('/');
+  await blocked;
+  await page.waitForFunction(() => window.__startupReady);
+  // Allow the normal startup fade to finish while cache revalidation is still held.
+  await page.waitForTimeout(700);
+  try {
+    await expect(page.locator('body')).toHaveClass(/xk-panel-startup/);
+    await expect(page.locator('#global-xkeen-spinner')).toBeVisible();
+    await expect(page.locator('#global-xkeen-spinner')).toHaveClass(/is-startup/);
+    expect(visits()).toBe(1);
+  } finally {
+    release();
+  }
+  await expect.poll(visits).toBe(2);
+  await expect(page.locator('body')).not.toHaveClass(/xk-panel-startup/);
+  await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('xkeen-ui-build-stamp'))).toBe('new-animation-build');
+  await page.reload();
+  await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
+  expect(visits()).toBe(3);
+});
+
+test('a failed build cache refresh releases panel startup and leaves the build eligible to retry', async ({ page }) => {
+  const visits = await preparePanelBuildRefresh(page);
+  await page.route('**/static/animation-build-probe.js', route => route.fulfill({ status: 503, body: 'Try later' }));
+  await page.goto('/');
+  await expect(page.locator('body')).not.toHaveClass(/xk-panel-startup/);
+  await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('xkeen-ui-build-stamp'))).toBe('old-animation-build');
+  expect(visits()).toBe(1);
+});
+
+test('a stalled build cache refresh times out and releases the panel loader', async ({ page }) => {
+  await page.clock.install();
+  const visits = await preparePanelBuildRefresh(page);
+  await page.addInitScript(() => {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input, options = {}) => {
+      if (String(input) !== '/static/animation-build-probe.js') return originalFetch(input, options);
+      return new Promise((resolve, reject) => {
+        options.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+      });
+    };
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => window.__startupReady);
+  await expect(page.locator('#global-xkeen-spinner')).toBeVisible();
+  await page.clock.fastForward(16_000);
+  await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('xkeen-ui-build-stamp'))).toBe('old-animation-build');
+  expect(visits()).toBe(1);
+});
+
 test('DevTools waits for a new panel process after scheduling a restart', async ({ page }) => {
   let scheduled = false;
   let probes = 0;

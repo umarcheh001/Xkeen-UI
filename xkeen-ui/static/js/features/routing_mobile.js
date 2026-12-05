@@ -1,3 +1,5 @@
+import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_motion.js';
+
 const PHONE_LAYOUT = '(max-width: 720px), (max-height: 520px) and (pointer: coarse)';
 
 export function initRoutingMobile() {
@@ -14,11 +16,13 @@ export function initRoutingMobile() {
     if (!media.matches) return;
     const button = buttons.find(item => item.dataset.routingMobileTab === pane && !item.hidden);
     if (!button) return;
+    const direction = buttons.indexOf(button) - buttons.findIndex(item => item.dataset.routingMobileTab === selected);
     selected = pane;
     view.classList.add('xk-routing-mobile-ready');
     view.dataset.routingMobilePane = pane;
     cards.forEach(card => card.classList.toggle('is-mobile-pane-active', card.dataset.routingPane === pane));
     buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    syncTabIndicator(nav);
     const header = document.getElementById(button.dataset.routingMobileHeader);
     const body = header?.nextElementSibling;
     if (open && body?.style.display === 'none') header.click();
@@ -26,6 +30,7 @@ export function initRoutingMobile() {
       view.scrollTop = 0;
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
+    if (direction) cards.filter(card => card.dataset.routingPane === pane).forEach(card => animateScreenEnter(card, direction));
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   }
 

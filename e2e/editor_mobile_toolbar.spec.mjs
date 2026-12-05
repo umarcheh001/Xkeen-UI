@@ -1,14 +1,75 @@
 import { devices } from '@playwright/test';
 import { test, expect, selectPanelView, openMihomoConfig, settleAnimations } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
+import { textContrast } from './color_contrast_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1 });
 
+test('light mobile editor action labels have readable contrast in both editors', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-theme', 'light');
+    localStorage.setItem('xkeen.editor.engine', 'codemirror');
+  });
+  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: statusPayload() }));
+  await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
+  await page.goto('/');
+  for (const name of ['routing', 'mihomo']) {
+    await selectPanelView(page, name);
+    if (name === 'mihomo') await openMihomoConfig(page);
+    const toolbar = page.locator(`#${name}-editor-toolbar`);
+    await expect(toolbar).toHaveClass(/xk-editor-toolbar-mobile/);
+    await toolbar.locator('details > summary').click();
+    const menu = toolbar.locator('.dt-log-menu-panel');
+    await expect(menu.locator('.xkeen-cm-tool:visible').first()).toBeVisible();
+    await settleAnimations(menu);
+    const buttons = await menu.locator('.xkeen-cm-tool:visible:not(:disabled):not(.is-disabled)').all();
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    for (const button of buttons) {
+      const colors = await textContrast(button, '::after');
+      expect(colors.contrast, JSON.stringify(colors)).toBeGreaterThanOrEqual(4.5);
+    }
+    await page.screenshot({ path: testInfo.outputPath(`${name}-light-actions.png`), animations: 'allow', timeout: 10_000 });
+    await menu.locator('[data-xk-menu-close]').click();
+  }
+});
+
+test('compact Xray file picker keeps full option names and protects an unsaved draft', async ({ page }) => {
+  const names = ['05_routing.json', '05_routing.long-subscription-name.json', '05_routing.alternative.json'];
+  await page.route('**/api/routing/fragments', r => r.fulfill({ json: { ok: true, current: names[0], items: names.map(name => ({ name })) } }));
+  const reply = r => r.fulfill({ contentType: 'text/plain', body: `// ${new URL(r.request().url()).searchParams.get('file') || names[0]}\n{"routing":{"rules":[]}}` });
+  await page.route('**/api/routing', reply);
+  await page.route('**/api/routing?*', reply);
+  await page.goto('/');
+  await selectPanelView(page, 'routing');
+  const toolbar = page.locator('#routing-editor-toolbar');
+  const files = toolbar.locator('#routing-fragment-select');
+  const value = files.locator('selectedcontent');
+  await expect(files.locator('option')).toHaveCount(3);
+  await files.selectOption(names[1]);
+  await expect.poll(() => page.evaluate(() => window.XKeen.features.routingShell.getEditorText())).toContain(names[1]);
+  await expect(value).toContainText(names[1]);
+  expect(await value.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  await toolbar.locator('details > summary').click();
+  await Promise.all([page.waitForResponse('**/api/routing/fragments'), page.locator('#routing-fragment-refresh-btn').click()]);
+  await expect(value).toContainText(names[1]);
+  const draft = `// unsaved draft\n${await page.evaluate(() => window.XKeen.features.routingShell.getEditorText())}`;
+  await page.evaluate(text => window.XKeen.features.routing.replaceEditorText(text, { markDirty: true }), draft);
+  await files.selectOption(names[2]);
+  const confirm = page.locator('#confirm-modal');
+  await expect(confirm).toBeVisible();
+  await confirm.locator('#confirm-modal-cancel-btn').click();
+  await expect(files).toHaveValue(names[1]);
+  await expect(value).toContainText(names[1]);
+  expect(await page.evaluate(() => window.XKeen.features.routingShell.getEditorText())).toBe(draft);
+});
+
 for (const view of ['routing', 'mihomo']) {
-  test(`${view} editor keeps one action row and all other commands in More in both engines`, async ({ page }, testInfo) => {
+  test(`${view} editor keeps compact quick actions on one row in both engines`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: statusPayload() }));
     await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
+    await page.route('**/api/mihomo/validate_raw', r => r.fulfill({ json: { ok: true, message: 'Конфигурация корректна' } }));
     await page.goto('/');
     await selectPanelView(page, view);
     if (view === 'mihomo') await openMihomoConfig(page);
@@ -30,18 +91,26 @@ for (const view of ['routing', 'mihomo']) {
           await page.setViewportSize(viewport);
           await settleAnimations(toolbar.locator('.xk-save-btn-primary'));
           const layout = await toolbar.evaluate(element => {
-            const controls = [...element.querySelectorAll(':scope > button, :scope > details > summary')].filter(button => button.getBoundingClientRect().width);
+            const controls = [...element.querySelectorAll(':scope > button, :scope > select, :scope > details > summary')].filter(button => button.getBoundingClientRect().width);
             return {
               height: element.getBoundingClientRect().height,
               controls: controls.map(button => ({ height: button.getBoundingClientRect().height, top: Math.round(button.getBoundingClientRect().top), name: button.getAttribute('aria-label') })),
               overflow: element.scrollWidth > element.clientWidth + 1,
             };
           });
-          expect(layout.height).toBe(36);
-          expect(layout.controls).toHaveLength(4);
+          expect(layout.height).toBe(32);
+          expect(layout.controls).toHaveLength(view === 'routing' ? 6 : 7);
           expect(new Set(layout.controls.map(control => control.top)).size).toBe(1);
-          expect(layout.controls.every(control => control.height === 36 && control.name)).toBe(true);
+          expect(layout.controls.every(control => control.height === 32 && control.name)).toBe(true);
           expect(layout.overflow).toBe(false);
+          expect((await toolbar.locator('.xk-save-btn-primary').boundingBox()).width).toBe(32);
+          if (view === 'routing') {
+            await expect(toolbar.locator('#routing-fragment-select')).toBeVisible();
+            await expect(toolbar.locator('selectedcontent')).toContainText('05_');
+            await expect(toolbar.locator('#routing-reset-btn')).toBeVisible();
+          } else {
+            for (const id of ['mihomo-import-node-btn', 'mihomo-hwid-sub-btn', 'mihomo-validate-btn']) await expect(toolbar.locator(`#${id}`)).toBeVisible();
+          }
           await more.click();
           await settleAnimations(menu);
           const bounds = await menu.boundingBox();
@@ -72,6 +141,13 @@ for (const view of ['routing', 'mihomo']) {
       }
       await fullscreen.click();
       await expect(toolbar).toHaveClass(/is-editor-fullscreen/);
+      if (view === 'routing') {
+        const files = toolbar.locator('#routing-fragment-select');
+        await files.click();
+        expect(await files.evaluate(el => el.matches(':open'))).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(toolbar).toHaveClass(/is-editor-fullscreen/);
+      }
       await expect(fullscreen).toHaveAttribute('aria-label', 'Выйти из полного экрана');
       const canvas = page.locator(nextEngine === 'monaco' ? `#${view}-editor-monaco.is-fullscreen` : `.CodeMirror-fullscreen[data-xkeen-diff-scope="${view}"]`);
       const rowBounds = await toolbar.boundingBox();
@@ -87,6 +163,29 @@ for (const view of ['routing', 'mihomo']) {
       await expect(dns).toBeHidden();
       await expect(toolbar).toHaveClass(/is-editor-fullscreen/);
       await settleAnimations(fullscreen);
+      if (view === 'routing') {
+        const baseline = await page.evaluate(() => window.XKeen.features.routingShell.getEditorText());
+        await page.evaluate(text => window.XKeen.features.routing.replaceEditorText(`// unsaved quick action\n${text}`, { markDirty: true }), baseline);
+        const reset = toolbar.locator('#routing-reset-btn');
+        await expect(reset).toBeEnabled();
+        await reset.click();
+        const confirm = page.locator('#confirm-modal');
+        await expect(confirm).toBeVisible();
+        await confirm.getByRole('button', { name: 'Откатить', exact: true }).click();
+        await expect(confirm).toBeHidden();
+        await expect.poll(() => page.evaluate(() => window.XKeen.features.routingShell.getEditorText())).toBe(baseline);
+        await expect(reset).toBeDisabled();
+      } else {
+        for (const [id, modalId] of [['mihomo-import-node-btn', 'mihomo-import-modal'], ['mihomo-hwid-sub-btn', 'mihomo-hwid-modal'], ['mihomo-validate-btn', 'mihomo-validation-modal']]) {
+          if (id === 'mihomo-validate-btn') await page.evaluate(() => window.XKeen.features.mihomoPanel.setEditorText('mode: rule\nproxies: []\nproxy-groups: []\nrules: []\n'));
+          await toolbar.locator(`#${id}`).click();
+          const modal = page.locator(`#${modalId}`);
+          await expect(modal).toBeVisible();
+          await modal.locator('.modal-close').first().click();
+          await expect(modal).toBeHidden();
+          await expect(toolbar).toHaveClass(/is-editor-fullscreen/);
+        }
+      }
       await page.screenshot({ path: testInfo.outputPath(`${view}-${nextEngine}-fullscreen.png`) });
       await fullscreen.click();
       await expect(toolbar).not.toHaveClass(/is-editor-fullscreen/);
@@ -115,5 +214,11 @@ for (const view of ['routing', 'mihomo']) {
     await expect(engine).toBeVisible();
     await expect(page.locator(`#${view}-toolbar-host .xkeen-cm-toolbar:visible`)).toHaveCount(1);
     await expect(toolbar.locator('.xk-editor-tools-section')).toBeHidden();
+    if (view === 'routing') {
+      await expect(page.locator('#routing-body .xk-routing-fileblock #routing-fragment-select')).toBeVisible();
+      await expect(menu.locator('#routing-reset-btn')).toHaveCount(1);
+    } else {
+      for (const id of ['mihomo-import-node-btn', 'mihomo-hwid-sub-btn', 'mihomo-validate-btn']) await expect(menu.locator(`#${id}`)).toHaveCount(1);
+    }
   });
 }

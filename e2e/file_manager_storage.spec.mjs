@@ -87,6 +87,7 @@ async function prepare(page, requests, availableDisks = [disk]) {
   });
   await page.goto('/');
   await selectPanelView(page, 'files');
+  if (await page.locator('.fm-mobile-menu > summary').isVisible()) await page.locator('.fm-mobile-menu > summary').click();
   await page.locator('#fm-volumes-btn').click();
   await expect(page.locator('#fm-volumes-modal')).toBeVisible();
   return inventory;
@@ -142,6 +143,9 @@ test('USB manager remains usable on a narrow screen', async ({ page }) => {
   await expect(page.locator('.fm-volume-disk-head')).toBeVisible();
   await expect(page.locator('.fm-volume-table-wrap')).toBeVisible();
   await expect(page.locator('#fm-volumes-refresh-btn')).toBeVisible();
+  expect(await page.locator('#fm-volumes-modal .modal-body').evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.fm-volumes-table thead')).toBeHidden();
+  await expect(page.locator('.fm-volume-actions').first()).toBeVisible();
 });
 
 test('USB manager submits a confirmed layout for the selected disk', async ({ page }) => {

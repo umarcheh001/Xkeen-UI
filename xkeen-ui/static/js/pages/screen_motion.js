@@ -1,10 +1,19 @@
-const activeAnimations = new WeakMap();
+import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
+
+const activeAnimations = new Map();
 const MOTION_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+let motionPreference;
 
 function canAnimate(element) {
+  if (!motionPreference) {
+    motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    motionPreference.addEventListener('change', event => {
+      if (event.matches) [...activeAnimations.keys()].forEach(cancelAnimation);
+    });
+  }
   return !!(element && element.isConnected && typeof element.animate === 'function'
     && !document.hidden
-    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    && !motionPreference.matches);
 }
 
 export function cancelAnimation(element) {
@@ -15,6 +24,10 @@ export function cancelAnimation(element) {
 
 function play(element, frames, duration) {
   if (!element) return;
+  if (activeAnimations.has(element)) {
+    const style = getComputedStyle(element);
+    frames[0] = Object.fromEntries(Object.keys(frames[0]).map(key => [key, style[key]]));
+  }
   cancelAnimation(element);
   if (!canAnimate(element)) return;
   const animation = element.animate(frames, {
@@ -28,13 +41,16 @@ function play(element, frames, duration) {
       animation.cancel();
       activeAnimations.delete(element);
     }
-  }).catch(() => {});
+  }).catch(() => {
+    if (activeAnimations.get(element) === animation) activeAnimations.delete(element);
+  });
   return animation;
 }
 
-export function animateScreenEnter(element) {
+export function animateScreenEnter(element, direction = 0) {
+  const horizontal = direction && window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
   play(element, [
-    { opacity: 0.25, translate: '0 18px' },
+    { opacity: 0.45, translate: horizontal ? `${Math.sign(direction) * 28}px 0` : '0 12px' },
     { opacity: 1, translate: '0 0' },
   ], 320);
 }
@@ -70,10 +86,12 @@ export function animatePickerEnter(element, origin) {
 }
 
 export function animateModalEnter(element) {
+  const drawer = element?.closest('.modal-drawer');
   play(element, [
-    { opacity: 0.35, translate: '0 28px', scale: '0.96' },
+    { opacity: 0.35, translate: drawer ? '32px 0' : '0 24px', scale: drawer ? '1' : '0.97' },
+    { opacity: 1, translate: drawer ? '-2px 0' : '0 -2px', scale: '1', offset: 0.8 },
     { opacity: 1, translate: '0 0', scale: '1' },
-  ], 350);
+  ], 380);
 }
 
 export function animateMenuEnter(element) {
@@ -102,4 +120,29 @@ export async function animatePickerLeave(element, origin) {
     pickerOrigin(element, origin),
   ], 150);
   try { await animation?.finished; } catch (error) {}
+}
+
+const tabIndicators = new WeakMap();
+
+export function syncTabIndicator(nav) {
+  if (!nav) return;
+  let sync = tabIndicators.get(nav);
+  if (!sync) {
+    sync = () => {
+      const selected = nav.querySelector('button:is([aria-selected="true"], [aria-pressed="true"])');
+      if (!selected || !nav.getBoundingClientRect().width || !selected.getBoundingClientRect().width) return;
+      const box = selected.getBoundingClientRect();
+      const host = nav.getBoundingClientRect();
+      nav.style.setProperty('--xk-tab-x', `${box.left - host.left - nav.clientLeft + nav.scrollLeft}px`);
+      nav.style.setProperty('--xk-tab-y', `${box.top - host.top - nav.clientTop + nav.scrollTop}px`);
+      nav.style.setProperty('--xk-tab-width', `${selected.offsetWidth}px`);
+      nav.style.setProperty('--xk-tab-height', `${selected.offsetHeight}px`);
+      nav.classList.add('xk-motion-tabs');
+      requestAnimationFrame(() => nav.classList.add('xk-motion-tabs-ready'));
+    };
+    tabIndicators.set(nav, sync);
+    new ResizeObserver(sync).observe(nav);
+    nav.addEventListener('scroll', sync, { passive: true });
+  }
+  sync();
 }

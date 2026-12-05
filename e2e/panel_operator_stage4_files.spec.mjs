@@ -50,7 +50,7 @@ async function openFiles(page, theme, viewport) {
   await selectPanelView(page, 'files');
   await expect(page.locator('#view-files')).toBeVisible();
   await expect(page.locator('.fm-panel[data-side="left"] .fm-row[data-name]')).toHaveCount(3);
-  await expect(page.locator('.fm-panel[data-side="right"] .fm-empty')).toBeVisible();
+  await expect(page.locator('.fm-panel[data-side="right"] .fm-empty')).toBeAttached();
 }
 
 
@@ -336,9 +336,11 @@ test.describe('Operator Console Stage 4 files', () => {
     expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(2);
   });
 
-  test('mobile stacks panels without page overflow', async ({ page }) => {
+  test('mobile shows the active panel without page overflow', async ({ page }) => {
     await openFiles(page, 'light', { width: 390, height: 844 });
     const g = await geometry(page);
+    await expect(page.locator('.fm-panel[data-side="right"]')).toBeHidden();
+    await expect(page.locator('[data-fm-side="right"]')).toBeVisible();
     expect(g.viewOverflow).toBeLessThanOrEqual(1);
     expect(g.pageOverflow).toBeLessThanOrEqual(1);
   });

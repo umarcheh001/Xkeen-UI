@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction } from './fixtures.mjs';
 
 const MODAL = '#mihomo-import-modal';
 const LINK = 'vless://11111111-1111-1111-1111-111111111111@example.com:443?encryption=none&type=tcp#Stage3';
@@ -28,7 +28,7 @@ async function prepare(page, { theme = 'dark', engine = 'codemirror' } = {}) {
 async function open(page) {
   const menu = page.locator('.xk-mihomo-menu');
   if (!await menu.evaluate((el) => el.open)) await menu.locator('summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator(MODAL)).toBeVisible();
 }
 

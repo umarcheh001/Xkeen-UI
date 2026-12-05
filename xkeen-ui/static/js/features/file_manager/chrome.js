@@ -1,5 +1,7 @@
 import { getFileManagerNamespace } from '../file_manager_namespace.js';
 import { iconHtml } from '../../ui/operator_icons.js';
+import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
+import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_motion.js';
 
 (() => {
   'use strict';
@@ -354,7 +356,195 @@ import { iconHtml } from '../../ui/operator_icons.js';
     });
   }
 
+  let mobileWorkspace = null;
+
+  function syncMobileWorkspace() {
+    mobileWorkspace?.sync();
+  }
+
+  function initMobileWorkspace() {
+    const root = el('fm-root');
+    const card = cardEl();
+    const S = FM.state?.S;
+    if (!root || !card || !S || mobileWorkspace) return;
+    const media = window.matchMedia(MOBILE_LAYOUT_QUERY);
+    const menu = qs('.fm-mobile-menu', card);
+    const menuActions = qs('.fm-mobile-menu-actions', menu);
+    const tabs = [...card.querySelectorAll('[data-fm-side]')];
+    const scroll = { left: 0, right: 0 };
+    const paths = {};
+    let lastSide = S.activeSide;
+    const moves = ['fm-mkdir-btn', 'fm-touch-btn', 'fm-upload-btn', 'fm-download-btn', 'fm-clear-trash-active-btn', 'fm-volumes-btn', 'fm-ops-btn', 'fm-terminal-here-btn', 'fm-dotfiles-wrap', 'fm-help-btn', 'fm-editor-engine'].map(id => {
+      const node = el(id);
+      if (!node) return null;
+      if (node.classList.contains('btn-icon')) {
+        const label = document.createElement('span');
+        label.className = 'fm-mobile-control-label';
+        label.textContent = node.getAttribute('aria-label') || node.title;
+        node.append(label);
+      }
+      const home = document.createComment('desktop file control');
+      node.before(home);
+      return { node, home, host: id === 'fm-editor-engine' ? qs('#fm-editor-modal .modal-body') : menuActions };
+    }).filter(Boolean);
+    const copy = qs('[data-fm-mobile-action="copy"]', card);
+    const move = qs('[data-fm-mobile-action="move"]', card);
+    let quickMode = '';
+
+    function viewport() {
+      if (!media.matches || !card.getBoundingClientRect().width) return;
+      const top = window.visualViewport?.offsetTop || 0;
+      const height = window.visualViewport?.height || innerHeight;
+      const style = document.documentElement.style;
+      style.setProperty('--xk-fm-viewport-top', `${top}px`);
+      style.setProperty('--xk-fm-viewport-height', `${height}px`);
+      if (!isFs) style.setProperty('--xk-fm-card-height', `${Math.max(220, height - Math.max(0, card.getBoundingClientRect().top - top) - 12)}px`);
+    }
+
+    function sync() {
+      const side = S.activeSide;
+      const active = S.panels[side];
+      const other = S.panels[side === 'left' ? 'right' : 'left'];
+      card.classList.toggle('is-mobile-workspace', media.matches);
+      for (const { node, home, host } of moves) {
+        if (media.matches && node.parentElement !== host) host.append(node);
+        else if (!media.matches && node.parentElement !== home.parentElement) home.after(node);
+      }
+      for (const tab of tabs) {
+        const key = tab.dataset.fmSide;
+        const panel = FM.state.panelDom(key);
+        const p = S.panels[key];
+        const count = p.selected.size;
+        tab.querySelector('strong').textContent = `${key === 'left' ? 'Левая' : 'Правая'}${count ? ` · ${count}` : ''}`;
+        tab.querySelector('span').textContent = p.cwd;
+        tab.title = p.cwd;
+        tab.setAttribute('aria-selected', String(key === side));
+        tab.tabIndex = key === side ? 0 : -1;
+        panel.root.inert = media.matches && key !== side;
+        if (paths[key] !== p.cwd) scroll[key] = 0;
+        paths[key] = p.cwd;
+      }
+      for (const button of menu.querySelectorAll('[data-fm-mobile-bookmark]')) button.disabled = active.target !== 'local';
+      if (media.matches) syncTabIndicator(qs('.fm-mobile-panels', card));
+      if (side !== lastSide) {
+        FM.state.panelDom(side).list.scrollTop = scroll[side];
+        if (media.matches) animateScreenEnter(FM.state.panelDom(side).list, side === 'right' ? 1 : -1);
+        lastSide = side;
+      }
+      const lite = !!S.liteMode;
+      const mode = lite ? 'transfer' : 'panels';
+      if (quickMode !== mode) {
+        quickMode = mode;
+        copy.innerHTML = `${iconHtml(lite ? 'upload' : 'duplicate')}<span>${lite ? 'Загрузить' : 'Копировать'}</span>`;
+        move.innerHTML = `${iconHtml(lite ? 'download' : 'transfer')}<span>${lite ? 'Скачать' : 'Перенести'}</span>`;
+      }
+      const disconnected = (active.target === 'remote' && !active.sid) || (other.target === 'remote' && !other.sid);
+      copy.disabled = lite ? !!S.openBusy : (!active.selected.size || disconnected || S.openBusy);
+      move.disabled = !active.selected.size || (!lite && disconnected) || S.openBusy;
+      const destination = qs('.fm-mobile-destination', card);
+      destination.textContent = lite ? `Текущая папка: ${active.cwd}` : `В ${side === 'left' ? 'правую' : 'левую'} панель: ${other.cwd}`;
+      destination.title = destination.textContent;
+      const sort = S.prefs.sort || { key: 'name', dir: 'asc' };
+      el('fm-mobile-sort').value = `${sort.key}:${sort.dir}`;
+      viewport();
+    }
+
+    function activate(side) {
+      scroll[S.activeSide] = FM.state.panelDom(S.activeSide).list.scrollTop;
+      FM.contextMenu?.hide();
+      FM.state.setActiveSide(side);
+    }
+    tabs.forEach(tab => {
+      const panelId = `fm-panel-${tab.dataset.fmSide}`;
+      FM.state.panelDom(tab.dataset.fmSide).root.id = panelId;
+      tab.setAttribute('aria-controls', panelId);
+      tab.addEventListener('click', () => activate(tab.dataset.fmSide));
+      tab.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'ArrowLeft' || event.key === 'Home' ? 'left' : 'right';
+        activate(next);
+        tabs.find(button => button.dataset.fmSide === next).focus();
+      });
+    });
+    for (const side of ['left', 'right']) {
+      const pd = FM.state.panelDom(side);
+      pd.list.addEventListener('scroll', () => { if (S.activeSide === side) scroll[side] = pd.list.scrollTop; }, { passive: true });
+      const filter = document.createElement('button');
+      filter.type = 'button';
+      filter.className = 'fm-mobile-filter-toggle';
+      filter.innerHTML = iconHtml('search');
+      filter.setAttribute('aria-label', 'Фильтр файлов');
+      filter.setAttribute('aria-expanded', 'false');
+      filter.addEventListener('click', () => {
+        const open = pd.root.classList.toggle('is-mobile-filter-open');
+        filter.setAttribute('aria-expanded', String(open));
+        if (open) pd.filterInput.focus();
+      });
+      pd.root.querySelector('.fm-panel-bar').append(filter);
+    }
+    card.addEventListener('click', event => {
+      const action = event.target.closest('[data-fm-mobile-action]')?.dataset.fmMobileAction;
+      if (action === 'select') {
+        if (S.panels[S.activeSide].selected.size) FM.selection.clearSelectionExcept(S.activeSide, '');
+        else FM.selection.selectAllVisible(S.activeSide);
+      } else if (action === 'copy' || action === 'move') {
+        if (S.liteMode) el(action === 'copy' ? 'fm-upload-btn' : 'fm-download-btn').click();
+        else void FM.ops.runCopyMove(action);
+      } else if (action === 'menu') {
+        const p = S.panels[S.activeSide];
+        const item = p.items.find(item => item.name === p.focusName);
+        FM.contextMenu.wireGlobal();
+        FM.contextMenu.show({ side: S.activeSide, name: item?.name || '', hasRow: !!item, isDir: item?.type === 'dir' || (item?.type === 'link' && item.link_dir), x: innerWidth / 2, y: innerHeight / 2 });
+      }
+      if (event.target.closest('[data-fm-mobile-close]')) menu.open = false;
+      const bookmark = event.target.closest('[data-fm-mobile-bookmark]');
+      if (bookmark) FM.state.panelDom(S.activeSide).root.querySelector(`.fm-bookmarks-${bookmark.dataset.fmMobileBookmark}`).click();
+      if (menu.contains(event.target) && event.target.closest('button:not([data-fm-mobile-close])')) menu.open = false;
+    });
+    el('fm-mobile-sort').addEventListener('change', event => {
+      const [key, dir] = event.target.value.split(':');
+      S.prefs.sort = { ...S.prefs.sort, key, dir };
+      FM.prefs.saveSortPref(S.prefs.sort);
+      FM.render.renderPanel('left');
+      FM.render.renderPanel('right');
+    });
+
+    let gesture = null;
+    let suppressClick = 0;
+    root.addEventListener('pointerdown', event => {
+      suppressClick = 0;
+      gesture = null;
+      if (!media.matches || event.pointerType !== 'touch' || !event.isPrimary || event.clientX < 24 || event.clientX > innerWidth - 24 || event.target.closest('input, select, button, summary')) return;
+      gesture = { x: event.clientX, y: event.clientY, time: performance.now() };
+    });
+    root.addEventListener('pointercancel', () => { gesture = null; });
+    root.addEventListener('pointerup', event => {
+      if (!gesture) return;
+      const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && performance.now() - gesture.time < 800) {
+        activate(dx < 0 ? 'right' : 'left');
+        suppressClick = performance.now() + 300;
+      }
+      gesture = null;
+    });
+    root.addEventListener('click', event => {
+      if (performance.now() >= suppressClick) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      suppressClick = 0;
+    }, true);
+    media.addEventListener('change', () => { menu.open = false; sync(); });
+    window.visualViewport?.addEventListener('resize', viewport);
+    window.visualViewport?.addEventListener('scroll', viewport);
+    new ResizeObserver(viewport).observe(card);
+    mobileWorkspace = { sync };
+    sync();
+  }
+
   FM.chrome = {
+    initMobileWorkspace,
+    syncMobileWorkspace,
     cardEl,
     // fullscreen
     setFullscreen,

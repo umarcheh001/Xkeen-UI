@@ -1,5 +1,5 @@
 import { devices } from '@playwright/test';
-import { test, expect, selectPanelView, openMihomoConfig, settleAnimations } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, settleAnimations, clickMihomoEditorAction } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
@@ -132,8 +132,7 @@ test('phone editor dialogs keep their title, close button and actions outside th
     ['mihomo-hwid-sub-btn', '#mihomo-hwid-modal'],
     ['mihomo-proxy-tools-btn', '#mihomo-proxy-tools-modal'],
   ]) {
-    await page.locator('.xk-mihomo-menu > summary').tap();
-    await page.locator(`#${button}`).tap();
+    await clickMihomoEditorAction(page, button);
     await checkDialog(page, modal);
   }
   await page.locator('#mihomo-dns-btn').tap();

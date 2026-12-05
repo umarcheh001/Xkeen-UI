@@ -39,7 +39,9 @@
           <details class="dt-log-menu xk-xlog-menu" id="xray-log-more">
             <summary class="btn-secondary xk-xlog-icon-btn" title="Ещё" aria-label="Ещё">{{ op_icon('more') }}</summary>
             <div class="dt-log-menu-panel xk-xlog-menu-panel" role="menu" aria-label="Дополнительные действия">
+              <div class="xk-header-popover-heading"><strong>Действия с логами</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню логов">{{ op_icon('close') }}</button></div>
               <div class="xk-xlog-menu-title">Вид</div>
+              <button type="button" class="xk-xlog-menu-item" id="xray-log-mobile-tools" aria-expanded="false" aria-controls="xray-log-summary xray-log-chips">{{ op_icon('filter') }}<span>Фильтры и сводка</span></button>
               <label class="xk-xlog-menu-item" title="Показывать доменные имена рядом с IP-адресами.">{{ op_icon('dns') }}<span>Домены рядом с IP</span>
                 <span class="dt-switch"><input id="xray-log-toggle-domains" type="checkbox" /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
               <label class="xk-xlog-menu-item" title="Сводка над таблицей access.log.">{{ op_icon('list-details') }}<span>Сводка над таблицей</span>
@@ -75,15 +77,17 @@
           <button type="button" class="btn-secondary xk-xlog-icon-btn" id="xray-log-fullscreen" title="Полный экран" aria-label="Полный экран">{{ op_icon('fullscreen') }}</button>
         </div>
 
-        <div class="xk-xlog-summary" id="xray-log-summary" aria-label="Сводка по соединениям">
-          <button type="button" class="xk-xlog-summary-head" data-xlog-summary-toggle aria-expanded="false" aria-controls="xray-log-summary-body">
-            <span class="t">Сводка</span><span class="xk-xlog-mini" data-xlog-summary-mini></span><span class="xk-xlog-grp" data-xlog-summary-extra></span>
-            <span class="xk-xlog-summary-tog"><span data-xlog-summary-toggle-label>Развернуть</span>{{ op_icon('chevron-down') }}</span>
-          </button>
-          <div class="xk-xlog-summary-body" id="xray-log-summary-body" data-xlog-summary-body hidden></div>
+        <div class="xk-xlog-tools">
+          <div class="xk-xlog-tools-heading"><strong>Фильтры и сводка</strong><button type="button" class="btn-secondary btn-icon" id="xray-log-tools-close" aria-label="Закрыть фильтры и сводку">{{ op_icon('close') }}</button></div>
+          <div class="xk-xlog-summary" id="xray-log-summary" aria-label="Сводка по соединениям">
+            <button type="button" class="xk-xlog-summary-head" data-xlog-summary-toggle aria-expanded="false" aria-controls="xray-log-summary-body">
+              <span class="t">Сводка</span><span class="xk-xlog-mini" data-xlog-summary-mini></span><span class="xk-xlog-grp" data-xlog-summary-extra></span>
+              <span class="xk-xlog-summary-tog"><span data-xlog-summary-toggle-label>Развернуть</span>{{ op_icon('chevron-down') }}</span>
+            </button>
+            <div class="xk-xlog-summary-body" id="xray-log-summary-body" data-xlog-summary-body hidden></div>
+          </div>
+          <div class="xk-xlog-chips" id="xray-log-chips" aria-label="Фильтры журнала"></div>
         </div>
-
-        <div class="xk-xlog-chips" id="xray-log-chips" aria-label="Фильтры журнала"></div>
 
         <div class="xk-xlog-box">
           <div id="xray-log-output" class="xk-xlog-output is-table" role="grid" aria-label="Строки лога Xray" tabindex="0"></div>

@@ -1,6 +1,7 @@
 import { getFileManagerNamespace } from '../file_manager_namespace.js';
 import { iconHtml } from '../../ui/operator_icons.js';
 import { hasXkeenTerminalModule } from '../xkeen_runtime.js';
+import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
 
 (() => {
   'use strict';
@@ -21,6 +22,7 @@ import { hasXkeenTerminalModule } from '../xkeen_runtime.js';
   const C = FM.common || {};
   const ST = FM.state || {};
   const SEL = FM.selection || {};
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
 
   function getS() {
     try {
@@ -258,6 +260,17 @@ import { hasXkeenTerminalModule } from '../xkeen_runtime.js';
     }
 
     menu.innerHTML = '';
+    const heading = document.createElement('div');
+    heading.className = 'fm-context-heading';
+    const title = document.createElement('strong');
+    title.textContent = selNames.length > 1 ? `Выбрано: ${selNames.length}` : (rowName || 'Действия с файлами');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Закрыть меню');
+    close.innerHTML = iconHtml('close');
+    close.addEventListener('click', hide);
+    heading.append(title, close);
+    menu.appendChild(heading);
 
     if (!hasRow && hasSelection) {
       menu.appendChild(_ctxBtn('Скачать', 'download', ''));
@@ -430,6 +443,8 @@ import { hasXkeenTerminalModule } from '../xkeen_runtime.js';
     document.addEventListener('scroll', (e) => {
       const mm = el('fm-context-menu');
       if (!mm || mm.classList.contains('hidden')) return;
+      // Focusing a row can scroll the phone viewport after its fixed menu opens.
+      if (mobile.matches) return;
       // Allow scrolling inside the context menu without dismissing it.
       if (e && e.target && mm.contains(e.target)) return;
       hide();

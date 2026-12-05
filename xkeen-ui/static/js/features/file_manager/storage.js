@@ -151,11 +151,11 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
             editHint || 'Выбрать соседние пустые разделы для объединения'),
         ].join('');
         return `<tr>
-          <td><strong>${escape(part.label || part.partition_id)}</strong><small>${escape(part.partition_id)} · ${escape(part.uuid)}</small>${part.label_pending ? '<small class="fm-volume-pending">Имя в прошивке обновится после переподключения USB</small>' : ''}</td>
-          <td>${escape((part.fstype || '—').toUpperCase())}</td>
-          <td><div>${size(part.total)}</div><div class="fm-volume-meter"><span style="width:${fill}%"></span></div><small>${used == null ? '—' : `${size(used)} занято`}</small></td>
-          <td>${escape((part.used_by || []).join(', ') || '—')}</td>
-          <td><span class="fm-volumes-state ${mounted ? 'is-mounted' : 'is-unmounted'}">${escape(status)}</span></td>
+          <td data-label="Раздел"><strong>${escape(part.label || part.partition_id)}</strong><small>${escape(part.partition_id)} · ${escape(part.uuid)}</small>${part.label_pending ? '<small class="fm-volume-pending">Имя в прошивке обновится после переподключения USB</small>' : ''}</td>
+          <td data-label="Тип">${escape((part.fstype || '—').toUpperCase())}</td>
+          <td data-label="Объём"><div>${size(part.total)}</div><div class="fm-volume-meter"><span style="width:${fill}%"></span></div><small>${used == null ? '—' : `${size(used)} занято`}</small></td>
+          <td data-label="Используется">${escape((part.used_by || []).join(', ') || '—')}</td>
+          <td data-label="Состояние"><span class="fm-volumes-state ${mounted ? 'is-mounted' : 'is-unmounted'}">${escape(status)}</span></td>
           <td><div class="fm-volume-actions">${actions}</div></td>
         </tr><tr class="fm-volume-extra" hidden><td colspan="6"><div class="fm-volume-extra-actions">${secondary}</div></td></tr>`;
       }).join('');

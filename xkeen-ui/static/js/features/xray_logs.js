@@ -18,6 +18,7 @@ import {
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import { createXrayLogView } from './xray_log_view.js';
 import { createXrayLogDomainIndex, createXrayRoutingEventIndex, createXrayLogDiagnosticQueue } from './xray_log_rules.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 let xrayLogsModuleApi = null;
 
@@ -4581,6 +4582,45 @@ function copyXrayContextModal() {
 	  const outputEl = $('xray-log-output');
 	  const scrollBottomBtn = $('xray-log-scroll-bottom');
 	  const privacyBtn = $('xray-log-privacy');
+
+      const card = _xrayCardEl();
+      const menu = $('xray-log-more');
+      const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+      function syncMobileViewport() {
+        if (!mobile.matches || !card.getBoundingClientRect().width) return;
+        const top = window.visualViewport?.offsetTop || 0;
+        const height = window.visualViewport?.height || innerHeight;
+        card.style.setProperty('--xk-xlog-viewport-top', `${top}px`);
+        card.style.setProperty('--xk-xlog-viewport-height', `${height}px`);
+        card.style.setProperty('--xk-xlog-card-height', `${Math.max(160, height - Math.max(0, card.getBoundingClientRect().top - top) - 12)}px`);
+      }
+      const viewportObserver = new ResizeObserver(syncMobileViewport);
+      viewportObserver.observe(card);
+      window.visualViewport?.addEventListener('resize', syncMobileViewport);
+      window.visualViewport?.addEventListener('scroll', syncMobileViewport);
+      window.addEventListener('scroll', syncMobileViewport, { passive: true });
+      $('view-xray-logs').addEventListener('scroll', syncMobileViewport, { passive: true });
+      const privacyHome = document.createComment('desktop log privacy');
+      privacyBtn.before(privacyHome);
+      function syncMobileControls() {
+        if (mobile.matches) menu.querySelector('.xk-xlog-menu-panel').insertBefore(privacyBtn, $('xray-log-mobile-tools').nextSibling);
+        else privacyHome.after(privacyBtn);
+        privacyBtn.classList.toggle('xk-xlog-menu-item', mobile.matches);
+        $('xray-log-filter').placeholder = mobile.matches ? 'Поиск по логам' : 'Поиск: домен, IP, узел…';
+        for (const option of lvlSel.options) option.textContent = mobile.matches ? option.value : `уровень: ${option.value}`;
+        syncMobileViewport();
+      }
+      mobile.addEventListener('change', syncMobileControls);
+      syncMobileControls();
+      $('xray-log-mobile-tools').addEventListener('click', () => {
+        const open = card.classList.toggle('is-mobile-tools-open');
+        $('xray-log-mobile-tools').setAttribute('aria-expanded', String(open));
+        menu.open = false;
+      });
+      $('xray-log-tools-close').addEventListener('click', () => {
+        card.classList.remove('is-mobile-tools-open');
+        $('xray-log-mobile-tools').setAttribute('aria-expanded', 'false');
+      });
 
 	  if (privacyBtn) {
 	    privacyBtn.addEventListener('click', () => {

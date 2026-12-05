@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction } from './fixtures.mjs';
 import yaml from 'js-yaml';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
@@ -23,7 +23,7 @@ async function setup(page, source = LINK) {
   await editor(page, CONFIG);
   const menu = page.locator('.xk-mihomo-menu');
   if (!await menu.evaluate(el => el.open)) await menu.locator('summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await page.locator('#mihomo-import-input').fill(source);
   await page.locator('#mihomo-import-parse-btn').click();
   await expect(page.locator('#mihomo-import-review-btn')).toBeVisible();
@@ -203,7 +203,7 @@ test('failed process is not reported as applied and status survives close/reopen
   await page.locator('#mihomo-import-close-btn').click();
   const menu = page.locator('.xk-mihomo-menu');
   if (!await menu.evaluate(el => el.open)) await menu.locator('summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-action-status')).toContainText('применение не удалось');
 });
 
@@ -326,7 +326,7 @@ test('editor restart status is not shown in the import dialog', async ({ page })
   await expect.poll(() => registrationRequested).toBe(true);
   const menu = page.locator('.xk-mihomo-menu');
   if (!await menu.evaluate(el => el.open)) await menu.locator('summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-action-status')).toBeHidden();
   await expect(page.locator('#mihomo-import-recovery')).toBeHidden();
 });
@@ -349,7 +349,7 @@ test('successful editor apply log does not appear when opening the import dialog
   });
   const menu = page.locator('.xk-mihomo-menu');
   if (!await menu.evaluate(el => el.open)) await menu.locator('summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-action-status')).toBeHidden();
   await expect(page.locator('#mihomo-import-recovery')).toBeHidden();
 });

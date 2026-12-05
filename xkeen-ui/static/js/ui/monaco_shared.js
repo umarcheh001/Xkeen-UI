@@ -1,4 +1,5 @@
 import { isXkeenMipsRuntime } from '../features/xkeen_runtime.js';
+import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 import {
   GITHUB_DARK_TOKEN_RULES,
   GITHUB_LIGHT_TOKEN_RULES,
@@ -1184,7 +1185,7 @@ import {
   function _editorTypographyOpts(snapshot) {
     const typo = _typographyOpts();
     const fontScale = _getEditorFontScaleFromSettings(snapshot);
-    typo.fontSize = Math.max(12, Math.round(typo.fontSize * (fontScale / 100)));
+    typo.fontSize = Math.max(window.matchMedia(MOBILE_LAYOUT_QUERY).matches ? 16 : 12, Math.round(typo.fontSize * (fontScale / 100)));
     typo.lineHeight = Math.max(18, Math.round(typo.fontSize * 1.45));
     return typo;
   }
@@ -1719,6 +1720,7 @@ import {
     if (!editor || !host || !cfg.enabled) return null;
 
     const onContextMenu = (ev) => {
+      if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches && window.matchMedia('(pointer: coarse)').matches) return;
       if (_shouldBypassCustomContextMenuTarget(ev ? ev.target : null)) return;
       try { ev.preventDefault(); } catch (e) {}
       try { ev.stopPropagation(); } catch (e) {}
@@ -2550,7 +2552,7 @@ import {
         }
       } catch (e) {}
 
-      const editor = monaco.editor.create(el, {
+      const editorOptions = {
         ...(model ? { model } : { value }),
         readOnly,
         contextmenu: useCustomContextMenu ? false : ((typeof o.contextmenu === 'boolean') ? o.contextmenu : true),
@@ -2579,6 +2581,39 @@ import {
         fontFamily: o.fontFamily || typo.fontFamily,
         fontSize: (typeof o.fontSize === 'number') ? o.fontSize : typo.fontSize,
         lineHeight: (typeof o.lineHeight === 'number') ? o.lineHeight : typo.lineHeight,
+      };
+      const editor = monaco.editor.create(el, editorOptions);
+      const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+      const syncMobile = () => {
+        const nextTypo = _editorTypographyOpts(_getSettingsApi()?.get());
+        editor.updateOptions({
+          wordWrap: mobile.matches ? 'on' : editorOptions.wordWrap,
+          wrappingIndent: mobile.matches ? 'none' : 'same',
+          lineNumbersMinChars: mobile.matches ? 3 : 5,
+          lineDecorationsWidth: mobile.matches ? 6 : 10,
+          contextmenu: mobile.matches ? false : editorOptions.contextmenu,
+          // Use the browser's textarea input path for the phone keyboard and selection.
+          editContext: !mobile.matches,
+          ...(typeof o.fontSize !== 'number' ? { fontSize: nextTypo.fontSize } : {}),
+          ...(typeof o.lineHeight !== 'number' ? { lineHeight: nextTypo.lineHeight } : {}),
+        });
+      };
+      let mobileFrame = 0;
+      const resizeMobile = () => {
+        if (!mobile.matches) return;
+        cancelAnimationFrame(mobileFrame);
+        mobileFrame = requestAnimationFrame(() => {
+          editor.layout();
+          if (editor.hasTextFocus() && editor.getSelection()?.isEmpty()) editor.revealPosition(editor.getPosition());
+        });
+      };
+      syncMobile();
+      mobile.addEventListener('change', syncMobile);
+      window.visualViewport?.addEventListener('resize', resizeMobile);
+      editor.onDidDispose(() => {
+        cancelAnimationFrame(mobileFrame);
+        mobile.removeEventListener('change', syncMobile);
+        window.visualViewport?.removeEventListener('resize', resizeMobile);
       });
 
       model = editor && typeof editor.getModel === 'function' ? editor.getModel() : model;

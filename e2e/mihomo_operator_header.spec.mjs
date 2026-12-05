@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 
 test('Mihomo header preserves controls, service state and navigation in both themes', async ({ page }) => {
   // Спека обходит два оформления, три ширины и пять меню со скриншотами: на
@@ -45,8 +45,11 @@ test('Mihomo header preserves controls, service state and navigation in both the
   await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').click();
   await expect(page.locator('#xk-mihomo-parameters-menu #mihomo-clash-status-strip')).toBeVisible();
   await expect(page.locator('#mihomo-clash-status-version')).toHaveText('alpha-65287f0');
-  await expect(page.locator('#mihomo-clash-latency-preset')).toHaveCSS('appearance', 'none');
-  await expect(page.locator('.xk-mihomo-select-field:has(#mihomo-clash-latency-preset) .xk-disclosure-chevron')).toBeVisible();
+  const nativePicker = await page.evaluate(() => CSS.supports('appearance', 'base-select'));
+  await expect(page.locator('#mihomo-clash-latency-preset')).toHaveCSS('appearance', nativePicker ? 'base-select' : 'none');
+  const chevron = page.locator('.xk-mihomo-select-field:has(#mihomo-clash-latency-preset) .xk-disclosure-chevron');
+  if (nativePicker) await expect(chevron).toBeHidden();
+  else await expect(chevron).toBeVisible();
   await page.locator('#mihomo-clash-show-hidden').check();
   await expect(page.locator('#mihomo-clash-groups-list')).toContainText('HIDDEN');
   await page.locator('#mihomo-clash-show-hidden').uncheck();
@@ -55,6 +58,7 @@ test('Mihomo header preserves controls, service state and navigation in both the
   await page.locator('#mihomo-clash-groups-filter').fill('');
   await page.locator('#mihomo-clash-status-mode').click();
   await expect(page.locator('#mihomo-clash-mode-menu')).toBeVisible();
+  await settleAnimations(page.locator('#xk-mihomo-parameters-menu'));
   const modeTrigger = await page.locator('#mihomo-clash-status-mode').boundingBox();
   const modeMenu = await page.locator('#mihomo-clash-mode-menu').boundingBox();
   const parametersMenu = await page.locator('#xk-mihomo-parameters-menu').boundingBox();
@@ -186,6 +190,7 @@ test('Mihomo header preserves controls, service state and navigation in both the
         } else {
           await page.locator(`[aria-controls="${id}"]`).click();
         }
+        await settleAnimations(page.locator(`#${id}`));
         const box = await page.locator(`#${id}`).boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);

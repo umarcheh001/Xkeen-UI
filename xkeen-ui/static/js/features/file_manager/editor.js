@@ -1108,15 +1108,15 @@ function syncToolbarForEngine(engine) {
   function setInfo({ subtitle, warn, err } = {}) {
     const ui = els();
     if (!ui) return;
-    try { if (ui.subtitle) ui.subtitle.textContent = String(subtitle || ''); } catch (e) {}
+    try { if (ui.subtitle && subtitle !== undefined) ui.subtitle.textContent = String(subtitle || ''); } catch (e) {}
     try {
-      if (ui.warn) {
+      if (ui.warn && warn !== undefined) {
         if (warn) { ui.warn.style.display = ''; ui.warn.textContent = String(warn); }
         else { ui.warn.style.display = 'none'; ui.warn.textContent = ''; }
       }
     } catch (e) {}
     try {
-      if (ui.err) {
+      if (ui.err && err !== undefined) {
         if (err) { ui.err.style.display = ''; ui.err.textContent = String(err); }
         else { ui.err.style.display = 'none'; ui.err.textContent = ''; }
       }

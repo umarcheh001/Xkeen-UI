@@ -14,7 +14,7 @@
       "dynamic_imports": [],
       "template_script_tags": [
         "{{ url_for('static', filename='js/ui/sections.js', v='20260101c') }}",
-        "{{ url_for('static', filename='js/patches/monaco_runtime_fix.js', v='20260401f') }}",
+        "{{ frontend_static_url('js/patches/monaco_runtime_fix.js') }}",
         "{{ frontend_page_entry_url('panel') }}"
       ],
       "esm_bootstrap_files": [
@@ -40,6 +40,11 @@
         },
         {
           "path": "static/js/pages/screen_motion.js",
+          "globals": [],
+          "lazy_features": []
+        },
+        {
+          "path": "static/js/ui/responsive.js",
           "globals": [],
           "lazy_features": []
         },
@@ -319,6 +324,11 @@
           "lazy_features": []
         },
         {
+          "path": "static/js/pages/panel_touch_motion.js",
+          "globals": [],
+          "lazy_features": []
+        },
+        {
           "path": "static/js/pages/panel.shared_compat.bundle.js",
           "globals": [],
           "lazy_features": []
@@ -372,11 +382,6 @@
             "XKeen.core.uiModal",
             "XKeen.uiModal"
           ],
-          "lazy_features": []
-        },
-        {
-          "path": "static/js/ui/responsive.js",
-          "globals": [],
           "lazy_features": []
         },
         {
@@ -694,6 +699,11 @@
           "lazy_features": []
         },
         {
+          "path": "static/js/ui/responsive.js",
+          "globals": [],
+          "lazy_features": []
+        },
+        {
           "path": "static/js/pages/top_level_panel_mihomo.shared.js",
           "globals": [],
           "lazy_features": []
@@ -889,11 +899,6 @@
           "lazy_features": []
         },
         {
-          "path": "static/js/ui/responsive.js",
-          "globals": [],
-          "lazy_features": []
-        },
-        {
           "path": "static/js/ui/confirm_modal.js",
           "globals": [
             "XKeen.ui",
@@ -1081,6 +1086,11 @@
         },
         {
           "path": "static/js/pages/screen_motion.js",
+          "globals": [],
+          "lazy_features": []
+        },
+        {
+          "path": "static/js/ui/responsive.js",
           "globals": [],
           "lazy_features": []
         },
@@ -1432,11 +1442,6 @@
           "lazy_features": []
         },
         {
-          "path": "static/js/ui/responsive.js",
-          "globals": [],
-          "lazy_features": []
-        },
-        {
           "path": "static/js/ui/confirm_modal.js",
           "globals": [
             "XKeen.ui",
@@ -1758,6 +1763,11 @@
         },
         {
           "path": "static/js/pages/screen_motion.js",
+          "globals": [],
+          "lazy_features": []
+        },
+        {
+          "path": "static/js/ui/responsive.js",
           "globals": [],
           "lazy_features": []
         },
@@ -2318,6 +2328,11 @@
           "lazy_features": []
         },
         {
+          "path": "static/js/ui/responsive.js",
+          "globals": [],
+          "lazy_features": []
+        },
+        {
           "path": "static/js/features/module_manager/badge.js",
           "globals": [],
           "lazy_features": []
@@ -2505,11 +2520,6 @@
             "XKeen.core.uiModal",
             "XKeen.uiModal"
           ],
-          "lazy_features": []
-        },
-        {
-          "path": "static/js/ui/responsive.js",
-          "globals": [],
           "lazy_features": []
         },
         {

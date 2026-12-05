@@ -409,6 +409,7 @@ import { getFileManagerApiRoot, getFileManagerNamespace } from './file_manager_n
     } catch (e) {}
 
     // Capabilities -> initial render + listing
+    FM.chrome?.initMobileWorkspace?.();
     Promise.resolve()
       .then(() => detectCapabilities())
       .catch(() => {})

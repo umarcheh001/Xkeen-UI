@@ -13,6 +13,7 @@
 
 import { parseXrayAccessLine, parseXrayErrorLine, xrayRegistrableDomain } from './xray_log_parser.js';
 import { countryFlag, nodeCountryCode, nodeDisplayName } from 'xk-core/js/ui/country_flags.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 const ROW_H = 32;
 const HEAD_H = 30;
@@ -77,6 +78,7 @@ const VIEW_CSS = `
 .pill.in { flex: 0 0 auto; border-color: var(--op-border); background: var(--op-surface-2); color: var(--op-muted); font-weight: 500; }
 .pill.proxy { background: var(--op-accent-soft); color: var(--op-accent); font-family: inherit; }
 .pill.proxy .label { color: color-mix(in srgb, var(--op-accent) 65%, var(--op-text) 35%); }
+.pill .node { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill.direct { background: var(--op-success-soft); color: var(--op-success); }
 .pill.block { background: var(--op-danger-soft); color: var(--op-danger); }
 .pill.dns { background: var(--op-warning-soft); color: var(--op-warning); }
@@ -118,6 +120,32 @@ const VIEW_CSS = `
   .has-rules .thead, .has-rules .tr { grid-template-columns: 3px 26px 60px minmax(90px, .6fr) minmax(140px, 1fr) minmax(170px, 1fr) 0 0 26px; column-gap: 8px; }
   .has-rules .rule, .has-rules .rule-head, .has-rules .thead > :nth-child(8) { visibility: hidden; }
   .wrap.is-error .thead, .wrap.is-error .tr { grid-template-columns: 3px 26px 76px 44px minmax(90px, .4fr) minmax(0, 1fr) 26px; column-gap: 8px; }
+}
+@media ${MOBILE_LAYOUT_QUERY} {
+  .wrap, .wrap.is-error { min-width: 0; }
+  .thead { display: none; }
+  .wrap .tr, .wrap.has-rules .tr { grid-template-columns: 18px minmax(0, 1fr) auto 24px; grid-template-rows: 16px 36px 24px; gap: 5px 6px; height: 112px; padding: 8px 10px; border: 1px solid var(--op-border); border-radius: 12px; background: var(--op-surface-2); }
+  .tr .lv { position: absolute; inset: 8px auto 8px 0; width: 3px; }
+  .tr > .cb { grid-column: 1; grid-row: 1; opacity: 1; width: 16px; height: 16px; }
+  .tr > .cb::before { content: ''; position: absolute; inset: -8px; }
+  .tr > .dev { grid-column: 2; grid-row: 1; color: var(--op-data-muted); font: 11px system-ui; }
+  .tr > .ts { grid-column: 3; grid-row: 1; color: var(--op-data-muted); font: 11px system-ui; }
+  .tr > .chev { grid-column: 4; grid-row: 1; width: 24px; height: 28px; margin-top: -6px; }
+  .tr > .dst { display: -webkit-box; grid-column: 1 / -1; grid-row: 2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font: 13px/18px system-ui; align-self: start; }
+  .tr > .rt { grid-column: 1 / -1; grid-row: 3; }
+  .tr > :is(.pp, .rule), .tr .dev small, .rt > :is(.pill.in, .arr, .grp), .rt .pill.proxy > .label { display: none; }
+  .rt .pill { max-width: 100%; font: 600 11.5px/20px system-ui; border-radius: 6px; }
+  .wrap.is-error .tr { grid-template-rows: 16px 16px 48px; }
+  .tr > .lvl { grid-column: 2; grid-row: 1; }
+  .tr > .mod { grid-column: 1 / -1; grid-row: 2; font-size: 11px; }
+  .tr > .msg { display: -webkit-box; grid-column: 1 / -1; grid-row: 3; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; font: 13px/16px system-ui; align-self: start; }
+  .tr.is-raw > .raw { display: -webkit-box; grid-column: 2 / -1; grid-row: 1 / -1; -webkit-box-orient: vertical; -webkit-line-clamp: 5; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/18px system-ui; }
+  .detail { padding: 10px; border: 1px solid var(--op-border); border-radius: 10px; }
+  .detail dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .detail dd { display: block; overflow-wrap: anywhere; }
+  .detail .btn { min-height: 32px; max-width: 100%; height: auto; padding: 6px 8px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+  .detail .line { white-space: pre-wrap; }
+  .empty { inset: 0; }
 }
 `;
 
@@ -202,6 +230,9 @@ export function createXrayLogView(options) {
   };
   const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
   const inlineStyle = adoptViewStyles(shadow);
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  let rowHeight = mobile.matches ? 120 : ROW_H;
+  const headerHeight = () => mobile.matches ? 0 : HEAD_H;
 
   const state = {
     mode: '',
@@ -462,7 +493,7 @@ export function createXrayLogView(options) {
     if (kind === 'proxy') {
       const info = nodeInfo(p.outTag);
       const group = info.group ? `<span class="grp">${escapeHtml(info.group)}</span>` : '';
-      return `${inPill}${arrow}<span class="pill proxy" title="${escapeHtml(state.privacy ? info.label : p.outTag)}"><span class="label">Через прокси · </span>${flagHtml(info)}${escapeHtml(info.label)}</span>${group}`;
+      return `${inPill}${arrow}<span class="pill proxy" title="${escapeHtml(state.privacy ? info.label : p.outTag)}"><span class="label">Через прокси · </span>${flagHtml(info)}<span class="node">${escapeHtml(info.label)}</span></span>${group}`;
     }
     const label = KIND_LABEL[kind] || (state.privacy ? 'Выход' : p.outTag);
     return `${inPill}${arrow}<span class="pill ${kind || 'proxy'}" title="${escapeHtml(state.privacy ? label : p.outTag)}">${escapeHtml(label)}</span>`;
@@ -541,7 +572,7 @@ export function createXrayLogView(options) {
   function rowY(record) {
     const d = disp(record.ord);
     const open = state.openOrd != null ? disp(state.openOrd) : null;
-    return d * ROW_H + (open != null && d > open ? state.detailH : 0);
+    return d * rowHeight + (open != null && d > open ? state.detailH : 0);
   }
 
   function syncRowState(row, record) {
@@ -556,6 +587,7 @@ export function createXrayLogView(options) {
     if (row._open !== open) {
       row._open = open;
       row.classList.toggle('open', open);
+      row.querySelector('.chev')?.setAttribute('aria-expanded', String(open));
     }
     const y = rowY(record);
     if (row._y !== y) {
@@ -653,11 +685,11 @@ export function createXrayLogView(options) {
       state.detailH = dom.detail.offsetHeight;
     }
     state.openOrd = openRecord.ord;
-    dom.detail.style.transform = `translateY(${(disp(openRecord.ord) + 1) * ROW_H}px)`;
+    dom.detail.style.transform = `translateY(${(disp(openRecord.ord) + 1) * rowHeight}px)`;
   }
 
   function contentHeight() {
-    return state.visible.length * ROW_H + (state.openOrd != null ? state.detailH : 0);
+    return state.visible.length * rowHeight + (state.openOrd != null ? state.detailH : 0);
   }
 
   function syncBodyHeight() {
@@ -676,17 +708,17 @@ export function createXrayLogView(options) {
     const base = baseDisp();
     if (dom.rows._base !== base) {
       dom.rows._base = base;
-      dom.rows.style.transform = `translateY(${-base * ROW_H}px)`;
+      dom.rows.style.transform = `translateY(${-base * rowHeight}px)`;
     }
 
     const viewH = state.viewH || 600;
-    const top = Math.max(0, state.scrollTop - HEAD_H);
-    let first = Math.floor(top / ROW_H);
+    const top = Math.max(0, state.scrollTop - headerHeight());
+    let first = Math.floor(top / rowHeight);
     if (state.openOrd != null && first > disp(state.openOrd) - base) {
-      first = Math.floor(Math.max(0, top - state.detailH) / ROW_H);
+      first = Math.floor(Math.max(0, top - state.detailH) / rowHeight);
     }
     first = Math.max(0, first - OVERSCAN);
-    const last = Math.min(total, first + Math.ceil(viewH / ROW_H) + OVERSCAN * 2);
+    const last = Math.min(total, first + Math.ceil(viewH / rowHeight) + OVERSCAN * 2);
 
     const keep = new Set();
     for (let i = first; i < last; i += 1) keep.add(atScreen(i).seq);
@@ -733,15 +765,15 @@ export function createXrayLogView(options) {
 
   // The edge with the new rows: the bottom, or the top when the newest come first.
   function atNewEdge() {
-    if (newestFirst()) return state.scrollTop <= ROW_H;
-    return state.scrollTop + (state.viewH || 0) >= HEAD_H + contentHeight() - ROW_H;
+    if (newestFirst()) return state.scrollTop <= rowHeight;
+    return state.scrollTop + (state.viewH || 0) >= headerHeight() + contentHeight() - rowHeight;
   }
 
   // The scroll is read back from the element: a hidden screen does not scroll,
   // and a remembered position it never took drew rows where nobody looks.
   function scrollToNew() {
     syncBodyHeight();
-    const target = newestFirst() ? 0 : Math.max(0, HEAD_H + contentHeight() - (state.viewH || 0));
+    const target = newestFirst() ? 0 : Math.max(0, headerHeight() + contentHeight() - (state.viewH || 0));
     host.scrollTop = target;
     state.scrollTop = host.scrollTop;
     state.stuck = true;
@@ -804,12 +836,26 @@ export function createXrayLogView(options) {
   if (typeof ResizeObserver === 'function') {
     new ResizeObserver(() => {
       state.viewH = host.clientHeight;
+      if (dom.detail) dom.detail._v = null;
       // Shown again, or resized: a table at the new rows stays at them.
-      if (state.stuck && state.viewH > 0) scrollToNew();
       renderTable();
+      if (state.stuck && state.viewH > 0) { scrollToNew(); queueTableRender(); }
     }).observe(host);
   }
   state.viewH = host.clientHeight;
+
+  mobile.addEventListener('change', () => {
+    const index = Math.floor(Math.max(0, state.scrollTop - (rowHeight === ROW_H ? HEAD_H : 0)) / rowHeight);
+    rowHeight = mobile.matches ? 120 : ROW_H;
+    state.rowsBySeq.forEach(row => { row._y = null; });
+    if (dom.rows) dom.rows._base = null;
+    if (dom.detail) dom.detail._v = null;
+    renderTable();
+    host.scrollTop = headerHeight() + index * rowHeight;
+    state.scrollTop = host.scrollTop;
+    if (state.stuck) scrollToNew();
+    queueTableRender();
+  });
 
   // ---------- Chips and summary ----------
 
@@ -974,7 +1020,7 @@ export function createXrayLogView(options) {
         // Keep the same lines under the eye when away from the end (oldest
         // first: the cut rows stood above them).
         if (!state.stuck && !newestFirst()) {
-          state.scrollDelta -= cut * ROW_H;
+          state.scrollDelta -= cut * rowHeight;
         }
       }
     }
@@ -1034,7 +1080,7 @@ export function createXrayLogView(options) {
       if (state.visible.length === shown.length) state.baseOrd = state.visible[0].ord;
       if (!state.stuck) {
         state.unseen += shown.length;
-        if (newestFirst()) state.scrollDelta += shown.length * ROW_H;
+        if (newestFirst()) state.scrollDelta += shown.length * rowHeight;
       }
     }
     queueTableRender();
@@ -1315,7 +1361,7 @@ export function createXrayLogView(options) {
     if (dom.detail && dom.detail.contains(e.target)) return;
     const record = recordFromEvent(e.target);
     if (!record) return;
-    if (act === 'expand') {
+    if (act === 'expand' || (mobile.matches && act !== 'toggle')) {
       e.preventDefault();
       toggleDetail(record);
       return;

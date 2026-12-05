@@ -87,6 +87,7 @@ import { getFileManagerNamespace } from '../file_manager_namespace.js';
   }
 
   STS.updateFooterStatus = function updateFooterStatus() {
+    FM.chrome?.syncMobileWorkspace?.();
     const box = el('fm-footer-status');
     if (!box) return;
 

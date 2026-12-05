@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, settleAnimations } from './fixtures.mjs';
 
 
 async function openPanel(page, theme, viewport = { width: 1440, height: 900 }) {
@@ -22,11 +22,13 @@ async function openJsonEditor(page) {
   await page.locator('#outbounds-open-editor-btn').waitFor({ state: 'visible' });
   await page.locator('#outbounds-open-editor-btn').click();
   await expect(page.locator('#json-editor-modal')).toBeVisible();
+  await settleAnimations(page.locator('#json-editor-modal'));
 }
 
 async function openStaticWorkbenchModal(page, id) {
   await page.locator(`#${id}`).evaluate((node) => node.classList.remove('hidden'));
   await expect(page.locator(`#${id}`)).toBeVisible();
+  await settleAnimations(page.locator(`#${id}`));
 }
 
 async function openProxyPool(page) {

@@ -16,6 +16,7 @@ import {
   stateExtensions as schemaStateExtensions, updateSchema as schemaUpdateSchema, getJSONSchema
 } from 'codemirror-json-schema';
 import { completeYamlTextFromSchema, hoverYamlTextFromSchema } from './yaml_schema.js';
+import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 
 const GLOBAL_KEY = '__XKEEN_CM6_RUNTIME__';
 const BACKEND = 'cm6-local-offline';
@@ -1462,6 +1463,39 @@ function createExtraKeymap(extraKeys, getBridge) {
   return bindings.length ? keymap.of(bindings) : [];
 }
 
+function mobileEditingExtension() {
+  const media = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  const wrapping = new Compartment();
+  return [
+    wrapping.of(media.matches ? EditorView.lineWrapping : []),
+    EditorView.contentAttributes.of({ autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
+    ViewPlugin.define(view => {
+      let frame = 0;
+      const resize = () => {
+        if (!media.matches) return;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          view.requestMeasure();
+          if (view.hasFocus && view.state.selection.main.empty) {
+            view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: 'nearest' }) });
+          }
+        });
+      };
+      const change = () => {
+        view.dispatch({ effects: wrapping.reconfigure(media.matches ? EditorView.lineWrapping : []) });
+        resize();
+      };
+      media.addEventListener('change', change);
+      window.visualViewport?.addEventListener('resize', resize);
+      return { destroy() {
+        cancelAnimationFrame(frame);
+        media.removeEventListener('change', change);
+        window.visualViewport?.removeEventListener('resize', resize);
+      } };
+    }),
+  ];
+}
+
 function buildState(ctx, options, value, selection) {
   const saveKeymap = keymap.of([{ key: 'Mod-s', run() { ctx.emitter.emit('save', null); return true; }, preventDefault: true }]);
   const updateListener = EditorView.updateListener.of((update) => {
@@ -1473,6 +1507,7 @@ function buildState(ctx, options, value, selection) {
     selection,
     extensions: [
       basicSetup,
+      mobileEditingExtension(),
       indentationMarkers(),
       saveKeymap,
       updateListener,
@@ -1552,6 +1587,7 @@ function setBridgeFullscreen(bridge, enabled) {
     st.onKeyDown = (event) => {
       try {
         if (event && event.key === 'Escape' && bridge.getOption('fullScreen')) {
+          if (event.defaultPrevented || document.querySelector('.modal:not(.hidden)') || (CSS.supports('selector(select:open)') && document.querySelector('select:open'))) return;
           event.preventDefault();
           bridge.setOption('fullScreen', false);
         }

@@ -225,6 +225,7 @@
     'details.dt-log-menu',
     'details.outbounds-tag-menu',
     'details.outbounds-help-popover',
+    'details.fm-mobile-menu',
     'details.xk-card-help-popover',
     'details.modules-tile-menu',
   ].join(', ');

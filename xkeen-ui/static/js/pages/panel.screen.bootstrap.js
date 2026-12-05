@@ -39,11 +39,13 @@ function waitForStablePaint() {
   });
 }
 
-function releasePanelStartupOverlay() {
+async function releasePanelStartupOverlay() {
   if (_panelStartupReleased) return Promise.resolve();
   _panelStartupReleased = true;
 
   try { window.clearTimeout(window.__xkPanelStartupFailOpen); } catch (error) {}
+  // A new build may reload after refreshing cached assets; reveal only the final page.
+  if (await window.XKeen?.buildRefresh?.done) return;
   const overlay = document.getElementById('global-xkeen-spinner');
   const startedAt = Number(window.__xkPanelStartupAt || 0);
   const delay = Math.max(0, 320 - (startedAt ? now() - startedAt : 320));

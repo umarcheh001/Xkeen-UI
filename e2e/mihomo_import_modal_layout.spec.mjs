@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction } from './fixtures.mjs';
 
 
 const AMNEZIA_LOCATIONS = [
@@ -16,7 +16,7 @@ async function openMihomoImport(page) {
   const menu = page.locator('.xk-mihomo-menu');
   await menu.locator('summary').click();
   await expect(page.locator('#mihomo-import-node-btn')).toBeVisible();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-modal')).toBeVisible();
 }
 
@@ -128,7 +128,7 @@ test('Mihomo import opens as a compact source form and expands into the Operator
   await menu.locator('summary').click();
   await expect(page.locator('#mihomo-import-node-btn')).toBeVisible();
 
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-modal')).toBeVisible();
   await expect(page.locator('#mihomo-import-modal .modal-resizer')).toBeHidden();
 
@@ -213,7 +213,7 @@ test('Mihomo import stays within a narrow viewport', async ({ page }) => {
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   await page.locator('.xk-mihomo-menu summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-modal')).toBeVisible();
 
   const frame = await page.locator('#mihomo-import-modal .modal-content').evaluate((node) => {
@@ -267,7 +267,7 @@ test('global error toasts stay above the Mihomo import modal', async ({ page }) 
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   await page.locator('.xk-mihomo-menu summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-modal')).toBeVisible();
 
   await page.evaluate(() => window.toast('Не удалось удалить подписку: тестовая ошибка.', 'error'));
@@ -316,7 +316,7 @@ test('busy spinner in the import status is centred on the first line of text', a
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   await page.locator('.xk-mihomo-menu summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-modal')).toBeVisible();
 
   await page.locator('#mihomo-import-input').fill(
@@ -355,7 +355,7 @@ test('editing source or mode invalidates the previous import result', async ({ p
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   await page.locator('.xk-mihomo-menu summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-modal')).toBeVisible();
 
   const input = page.locator('#mihomo-import-input');
@@ -390,7 +390,7 @@ test('closing the modal invalidates a late parse response', async ({ page }) => 
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   await page.locator('.xk-mihomo-menu summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-modal')).toBeVisible();
 
   await page.locator('#mihomo-import-mode').selectOption('subscription');
@@ -404,6 +404,6 @@ test('closing the modal invalidates a late parse response', async ({ page }) => 
 
   // Reopen must be a clean session; the late response cannot enable Insert.
   await page.locator('.xk-mihomo-menu summary').click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   await expect(page.locator('#mihomo-import-review-btn')).toBeDisabled();
 });

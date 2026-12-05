@@ -512,6 +512,7 @@
                 <div class="xk-routing-fileline">
                   {# Server-rendered fallback option so the selector is never empty if /api/routing/fragments fails. #}
                   <select id="routing-fragment-select" class="xray-log-select" data-current="{{ routing_name|e }}"
+                          aria-label="Файл конфигурации Xray"
                           data-tooltip="Текущий файл роутинга: {{ routing_name|e }}. Режим редактора определяется автоматически."
                           title="Текущий файл роутинга: {{ routing_name|e }}. Режим редактора определяется автоматически.">
                     <option value="{{ routing_name|e }}">{{ routing_name|e }}</option>

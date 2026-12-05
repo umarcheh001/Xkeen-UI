@@ -211,6 +211,16 @@ export async function switchTopView(page, view) {
 
 export { expect };
 
+export async function clickMihomoEditorAction(page, id) {
+  const toolbar = page.locator('#mihomo-editor-toolbar');
+  await expect(toolbar).toHaveAttribute('data-menu-wired', '1');
+  const action = page.locator(`#${id}`);
+  const menu = toolbar.locator('details');
+  const inMenu = await action.evaluate(el => !!el.closest('details'));
+  if (await menu.evaluate(el => el.open) !== inMenu) await menu.locator('summary').click();
+  await action.click();
+}
+
 export async function settleAnimations(locator) {
   await locator.evaluate(async element => {
     await new Promise(requestAnimationFrame);

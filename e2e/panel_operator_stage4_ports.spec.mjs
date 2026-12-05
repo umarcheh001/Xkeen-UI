@@ -93,6 +93,9 @@ async function measurePorts(page) {
         saveHeight: saveRect.height,
         saveWidth: saveRect.width,
         footerWidth: footerRect.width,
+        saveFits: saveRect.left >= footerRect.left && saveRect.right <= footerRect.right + 1 && saveRect.bottom <= cardRect.bottom,
+        saveTextFits: save.scrollWidth <= save.clientWidth + 1,
+        headerGap: editorRect.top - card.querySelector('.xkeen-mini-head').getBoundingClientRect().bottom,
       };
     });
     return {
@@ -135,18 +138,39 @@ test.describe('Operator Console Stage 4 ports', () => {
     });
   }
 
-  test('mobile keeps bounded editors, footer actions and page width', async ({ page }) => {
-    await openPorts(page, 'dark', { width: 390, height: 844 });
-    const layout = await measurePorts(page);
-
-    expect(layout.overflow).toBeLessThanOrEqual(1);
-    for (const item of layout.items) {
-      expect(item.editorHeight).toBeGreaterThanOrEqual(editorBounds.mobile.min - 1);
-      expect(item.editorHeight).toBeLessThanOrEqual(editorBounds.mobile.max + 1);
-      expect(item.footerTop).toBeGreaterThanOrEqual(item.editorBottom - 1);
-      expect(item.saveTop).toBeGreaterThanOrEqual(item.editorBottom + footerGutter);
-      expect(item.saveHeight).toBeGreaterThanOrEqual(39.5);
-      expect(item.saveWidth).toBeLessThan(item.footerWidth * 0.5);
+  test.describe('phone', () => {
+    test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    for (const theme of ['dark', 'light']) {
+      test(`bounded editors keep all four save buttons reachable in ${theme}`, async ({ page }, testInfo) => {
+        test.setTimeout(90_000);
+        await openPorts(page, theme, { width: 393, height: 850 });
+        for (const size of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
+          await page.setViewportSize(size);
+          const layout = await measurePorts(page);
+          expect(layout.overflow).toBeLessThanOrEqual(1);
+          for (const item of layout.items) {
+            expect(item.editorHeight).toBeGreaterThanOrEqual(editorBounds.mobile.min - 1);
+            expect(item.editorHeight).toBeLessThanOrEqual(editorBounds.mobile.max + 1);
+            expect(item.footerDisplay).toBe('grid');
+            expect(item.headerGap).toBeLessThanOrEqual(8);
+            expect(item.footerTop).toBeGreaterThanOrEqual(item.editorBottom - 1);
+            expect(item.saveTop).toBeGreaterThanOrEqual(item.editorBottom + footerGutter);
+            expect(item.saveHeight).toBe(32);
+            expect(item.saveFits && item.saveTextFits, JSON.stringify(item)).toBe(true);
+          }
+          for (const contract of editorContracts) {
+            const response = page.waitForResponse(r => r.url().includes('/api/xkeen/') && r.request().method() === 'POST');
+            await page.locator(`#${contract.save}`).click();
+            expect((await (await response).json()).ok).toBe(true);
+            await expect(page.locator(`#${contract.status}`)).toContainText('сохранён.');
+          }
+          if (size.width === 393) {
+            const first = page.locator('#view-xkeen .xkeen-mini-editor').first();
+            await first.scrollIntoViewIfNeeded();
+            await first.screenshot({ path: testInfo.outputPath(`ports-${theme}.png`) });
+          }
+        }
+      });
     }
   });
 });

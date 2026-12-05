@@ -1,6 +1,7 @@
 import { getFileManagerNamespace } from '../file_manager_namespace.js';
 import { iconHtml } from '../../ui/operator_icons.js';
 import { hasXkeenTerminalModule } from '../xkeen_runtime.js';
+import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
 
 (() => {
   'use strict';
@@ -11,6 +12,7 @@ import { hasXkeenTerminalModule } from '../xkeen_runtime.js';
   window.XKeen = window.XKeen || {};
   const XKeen = window.XKeen;
   const FM = getFileManagerNamespace();
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
 
   FM.wire = FM.wire || {};
   const W = FM.wire;
@@ -984,6 +986,11 @@ import { hasXkeenTerminalModule } from '../xkeen_runtime.js';
         if (!row) return;
 
         const name = String(row.dataset.name || '');
+        if (e.target.closest('[data-fm-row-menu]')) {
+          const box = e.target.getBoundingClientRect();
+          row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left, clientY: box.bottom }));
+          return;
+        }
         try { if (st.setActiveSide) st.setActiveSide(side); } catch (e2) {}
 
         const pp = S.panels[side];
@@ -1027,7 +1034,7 @@ import { hasXkeenTerminalModule } from '../xkeen_runtime.js';
         try { if (pd.list) pd.list.focus(); } catch (e2) {}
 
         // Double click => open
-        if (!isMulti && !isShift && !clickCheckbox && Number(e.detail || 0) >= 2) {
+        if (!isMulti && !isShift && !clickCheckbox && (mobile.matches || Number(e.detail || 0) >= 2)) {
           try {
             const nav = NAV();
             if (nav && typeof nav.openFocused === 'function') await nav.openFocused(side);

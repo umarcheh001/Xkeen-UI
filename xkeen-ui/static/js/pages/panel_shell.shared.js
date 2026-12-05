@@ -31,6 +31,7 @@ import {
 } from '../features/xkeen_runtime.js';
 import { wireTopLevelNavigation } from './top_level_nav.shared.js';
 import { animateScreenEnter } from './screen_motion.js';
+import { initPanelTouchMotion } from './panel_touch_motion.js';
 
 (() => {
   'use strict';
@@ -644,7 +645,8 @@ import { animateScreenEnter } from './screen_motion.js';
     applyShellView(nextView);
     _currentView = nextView;
     if (prevView && prevView !== nextView) {
-      animateScreenEnter(getSections()[nextView]);
+      const order = Object.keys(getSections());
+      animateScreenEnter(getSections()[nextView], order.indexOf(nextView) - order.indexOf(prevView));
     }
     if (nextView === 'routing') {
       try { scheduleRoutingInteractionRecovery(); } catch (e) {}
@@ -1288,6 +1290,7 @@ import { animateScreenEnter } from './screen_motion.js';
     ensureHeaderAsyncShellBinding();
     wireTabs();
     bindPanelDualScroll();
+    initPanelTouchMotion();
     initPanelScrollSettings();
     wireExplicitNavigation();
     wirePanelLazyFeatureClicks();

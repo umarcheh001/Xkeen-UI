@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction } from './fixtures.mjs';
 
 
 test('HWID profile help explains mobile device fields and stays usable on a phone', async ({ page }, testInfo) => {
@@ -6,7 +6,7 @@ test('HWID profile help explains mobile device fields and stays usable on a phon
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   await page.locator('.xk-mihomo-menu summary').click();
-  await page.locator('#mihomo-hwid-sub-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
 
   await page.locator('#mihomo-hwid-diag').evaluate((node) => node.classList.remove('hidden'));
   const helpButton = page.locator('#mihomo-hwid-help-btn');
@@ -52,7 +52,7 @@ test('HWID subscription uses the resizable Operator workbench and stretches its 
   await menu.locator('summary').click();
   await expect(page.locator('#mihomo-hwid-sub-btn')).toBeVisible();
 
-  await page.locator('#mihomo-hwid-sub-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
   await expect(page.locator('#mihomo-hwid-modal')).toBeVisible();
   await expect(page.locator('#mihomo-hwid-modal .modal-resizer')).toBeVisible();
 
@@ -106,7 +106,7 @@ test('HWID device profile is compact, editable, and resets to Mihomo panel defau
   await openMihomoConfig(page);
   const menu = page.locator('.xk-mihomo-menu');
   await menu.locator('summary').click();
-  await page.locator('#mihomo-hwid-sub-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
 
   const editor = page.locator('#mihomo-hwid-diag');
   await expect(editor).toBeVisible();
@@ -169,7 +169,7 @@ test('HWID HAPP redirect stays inside the form and opens the node importer', asy
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   await page.locator('.xk-mihomo-menu summary').click();
-  await page.locator('#mihomo-hwid-sub-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
   await expect(page.locator('#mihomo-hwid-modal .xk-hw-panel--controls .xk-hw-panel-head')).toBeVisible();
 
   const layout = await page.locator('#mihomo-hwid-modal').evaluate((modal) => {

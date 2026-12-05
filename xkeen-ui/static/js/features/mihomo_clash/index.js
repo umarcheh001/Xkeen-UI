@@ -5,7 +5,7 @@ import {
   setMihomoClashRuntimeMode,
 } from './client.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
-import { animateScreenEnter } from 'xk-core/js/pages/screen_motion.js';
+import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_motion.js';
 import {
   activateMihomoClashGroups,
   deactivateMihomoClashGroups,
@@ -456,6 +456,9 @@ export async function refreshMihomoClashStatus(options = {}) {
 function applySubview(name, options = {}) {
   const next = normalizeMihomoClashSubview(name);
   if (next === currentSubview && options.reason !== 'init') return next;
+  const tabs = [...document.querySelectorAll('[data-mihomo-clash-subview]')];
+  const direction = tabs.findIndex(button => button.dataset.mihomoClashSubview === next)
+    - tabs.findIndex(button => button.dataset.mihomoClashSubview === currentSubview);
   if (currentSubview === 'config') {
     statusLoadedAt = 0;
     invalidateMihomoClashGroups();
@@ -467,10 +470,11 @@ function applySubview(name, options = {}) {
     button.setAttribute('aria-selected', selected ? 'true' : 'false');
     button.tabIndex = selected ? 0 : -1;
   });
+  syncTabIndicator(document.querySelector('.xk-mihomo-workspace-tabs'));
 
   document.querySelectorAll('[data-mihomo-clash-panel]').forEach((panel) => {
     setHidden(panel, panel.dataset.mihomoClashPanel !== next);
-    if (!panel.hidden && options.reason !== 'init') animateScreenEnter(panel);
+    if (!panel.hidden && options.reason !== 'init') animateScreenEnter(panel, direction);
   });
   setHidden(runtimeRoot(), next === 'config');
   if (next === 'config') {

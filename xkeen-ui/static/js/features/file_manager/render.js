@@ -393,6 +393,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
         <div class="fm-cell fm-size" role="gridcell">${size}</div>
         <div class="fm-cell fm-perm" role="gridcell">${perm ? perm : ''}</div>
         <div class="fm-cell fm-mtime" role="gridcell">${mtime}</div>
+        <div class="fm-cell fm-mobile-row-actions" role="gridcell"><button type="button" data-fm-row-menu aria-label="Действия с файлом">${iconHtml('more')}</button></div>
       `;
       try {
         const t = qs('.fm-name-text', row);

@@ -105,7 +105,7 @@ async function openFrameTestView(page, mode = 'access') {
   await page.evaluate(async mode => {
     const { createXrayLogView } = await import('/static/js/features/xray_log_view.js');
     const root = document.createElement('div');
-    root.style.cssText = 'height:360px;width:1280px;overflow:auto';
+    root.style.cssText = 'height:360px;width:min(1280px,100%);overflow:auto';
     document.body.append(root);
     const view = createXrayLogView({ root });
     const line = n => mode === 'access'
@@ -214,23 +214,26 @@ test('frame batching cancels a pending append when a new snapshot replaces the b
 });
 
 for (const order of ['oldest', 'newest']) {
-  test(`frame batching preserves the reading anchor while trimming ${order} rows`, async ({ page }) => {
-    await openFrameTestView(page);
-    const result = await page.evaluate(order => window.__withHeldFrames(({ root, view, line, flush }) => {
-      view.setOrder(order); root.scrollTop = 600;
-      root.dispatchEvent(new Event('scroll')); flush();
-      const visible = () => [...root.shadowRoot.querySelectorAll('.tr')].filter(row => !row.hidden)
-        .map(row => ({ text: row.textContent.match(/frame\d+\.test/)[0], top: row.getBoundingClientRect().top }))
-        .filter(row => row.top >= root.getBoundingClientRect().top + 30).sort((a, b) => a.top - b.top)[0];
-      const before = visible();
-      for (let n = 50; n < 55; n++) view.append([line(n)]);
-      flush();
-      return { before, after: visible(), unseen: view.unseen() };
-    }), order);
-    expect(result.after.text).toBe(result.before.text);
-    expect(Math.abs(result.after.top - result.before.top)).toBeLessThan(1);
-    expect(result.unseen).toBe(5);
-  });
+  for (const width of [1440, 393]) {
+    test(`frame batching preserves the reading anchor while trimming ${order} rows at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openFrameTestView(page);
+      const result = await page.evaluate(order => window.__withHeldFrames(({ root, view, line, flush }) => {
+        view.setOrder(order); root.scrollTop = 600;
+        root.dispatchEvent(new Event('scroll')); flush();
+        const visible = () => [...root.shadowRoot.querySelectorAll('.tr')].filter(row => !row.hidden)
+          .map(row => ({ text: row.textContent.match(/frame\d+\.test/)[0], top: row.getBoundingClientRect().top }))
+          .filter(row => row.top >= root.getBoundingClientRect().top + 30).sort((a, b) => a.top - b.top)[0];
+        const before = visible();
+        for (let n = 50; n < 55; n++) view.append([line(n)]);
+        flush();
+        return { before, after: visible(), unseen: view.unseen() };
+      }), order);
+      expect(result.after.text).toBe(result.before.text);
+      expect(Math.abs(result.after.top - result.before.top)).toBeLessThan(1);
+      expect(result.unseen).toBe(5);
+    });
+  }
 }
 
 
@@ -1077,7 +1080,7 @@ test.describe('Operator Console Stage 4 logs', () => {
   test('mobile keeps the table readable without page overflow', async ({ page }) => {
     await openLogs(page, 'light', { width: 390, height: 844 });
     const geometry = await readLogsGeometry(page);
-    expect(geometry.headDisplay).toBe('flex');
+    expect(geometry.headDisplay).toBe('grid');
     expect(geometry.outputHeight).toBeGreaterThanOrEqual(300);
     expect(geometry.viewOverflow).toBeLessThanOrEqual(1);
     expect(geometry.pageOverflow).toBeLessThanOrEqual(1);

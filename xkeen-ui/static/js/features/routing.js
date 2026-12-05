@@ -4730,6 +4730,7 @@ function _setRoutingMode(mode, reason) {
         if (!e || e.key !== 'Escape') return;
         if (_engine !== 'monaco') return;
         if (!isMonacoFullscreen()) return;
+        if (e.defaultPrevented || document.querySelector('.modal:not(.hidden)') || (CSS.supports('selector(select:open)') && document.querySelector('select:open'))) return;
         setMonacoFullscreen(false);
       } catch (err) {}
     }, true);
