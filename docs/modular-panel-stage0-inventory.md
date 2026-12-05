@@ -36,7 +36,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 
 | Module ID | Единиц | Размер | Routes | Background | UI surfaces | Removable |
 |---|---:|---:|---:|---:|---:|---|
-| `core` | 699 | 8.97 МБ | 108 | 4 | 37 | нет |
+| `core` | 699 | 8.98 МБ | 108 | 4 | 37 | нет |
 | `engine.xray` | 167 | 4.22 МБ | 70 | 3 | 14 | да |
 | `engine.mihomo` | 169 | 4.00 МБ | 98 | 4 | 6 | да |
 | `tool.editor` | 25 | 818.6 КБ | 0 | 0 | 2 | да |

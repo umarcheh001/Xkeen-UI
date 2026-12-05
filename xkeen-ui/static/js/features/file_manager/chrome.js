@@ -369,6 +369,7 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
     if (!root || !card || !S || mobileWorkspace) return;
     const media = window.matchMedia(MOBILE_LAYOUT_QUERY);
     const menu = qs('.fm-mobile-menu', card);
+    const menuPanel = qs('.fm-mobile-menu-panel', menu);
     const menuActions = qs('.fm-mobile-menu-actions', menu);
     const tabs = [...card.querySelectorAll('[data-fm-side]')];
     const scroll = { left: 0, right: 0 };
@@ -398,8 +399,35 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
       const style = document.documentElement.style;
       style.setProperty('--xk-fm-viewport-top', `${top}px`);
       style.setProperty('--xk-fm-viewport-height', `${height}px`);
+      const headerBottom = isFs ? top : (qs('.panel-header-shell')?.getBoundingClientRect().bottom || top);
+      style.setProperty('--xk-fm-menu-top', `${Math.max(top + 8, Math.min(headerBottom + 8, top + height - 160))}px`);
       if (!isFs) style.setProperty('--xk-fm-card-height', `${Math.max(220, height - Math.max(0, card.getBoundingClientRect().top - top) - 12)}px`);
     }
+
+    function closeMenu(focus = false) {
+      menu.open = false;
+      menuPanel.hidePopover?.();
+      if (focus) menu.querySelector('summary').focus({ preventScroll: true });
+    }
+    menu.addEventListener('toggle', event => {
+      if (event.target !== menu) return;
+      if (menu.open && media.matches) {
+        viewport();
+        FM.contextMenu?.hide();
+        if (menuPanel.showPopover && !menuPanel.matches(':popover-open')) menuPanel.showPopover();
+        menuPanel.scrollTop = 0;
+      } else menuPanel.hidePopover?.();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (menu.open && !menu.contains(event.target)) closeMenu();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.open) {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    });
+    document.addEventListener('xkeen:panel-view-changed', () => closeMenu());
 
     function sync() {
       const side = S.activeSide;
@@ -470,18 +498,6 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
     for (const side of ['left', 'right']) {
       const pd = FM.state.panelDom(side);
       pd.list.addEventListener('scroll', () => { if (S.activeSide === side) scroll[side] = pd.list.scrollTop; }, { passive: true });
-      const filter = document.createElement('button');
-      filter.type = 'button';
-      filter.className = 'fm-mobile-filter-toggle';
-      filter.innerHTML = iconHtml('search');
-      filter.setAttribute('aria-label', 'Фильтр файлов');
-      filter.setAttribute('aria-expanded', 'false');
-      filter.addEventListener('click', () => {
-        const open = pd.root.classList.toggle('is-mobile-filter-open');
-        filter.setAttribute('aria-expanded', String(open));
-        if (open) pd.filterInput.focus();
-      });
-      pd.root.querySelector('.fm-panel-bar').append(filter);
     }
     card.addEventListener('click', event => {
       const action = event.target.closest('[data-fm-mobile-action]')?.dataset.fmMobileAction;
@@ -497,10 +513,10 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
         FM.contextMenu.wireGlobal();
         FM.contextMenu.show({ side: S.activeSide, name: item?.name || '', hasRow: !!item, isDir: item?.type === 'dir' || (item?.type === 'link' && item.link_dir), x: innerWidth / 2, y: innerHeight / 2 });
       }
-      if (event.target.closest('[data-fm-mobile-close]')) menu.open = false;
+      if (event.target.closest('[data-fm-mobile-close]')) closeMenu(true);
       const bookmark = event.target.closest('[data-fm-mobile-bookmark]');
       if (bookmark) FM.state.panelDom(S.activeSide).root.querySelector(`.fm-bookmarks-${bookmark.dataset.fmMobileBookmark}`).click();
-      if (menu.contains(event.target) && event.target.closest('button:not([data-fm-mobile-close])')) menu.open = false;
+      if (menu.contains(event.target) && event.target.closest('button:not([data-fm-mobile-close])')) closeMenu();
     });
     el('fm-mobile-sort').addEventListener('change', event => {
       const [key, dir] = event.target.value.split(':');
@@ -534,7 +550,7 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
       event.stopImmediatePropagation();
       suppressClick = 0;
     }, true);
-    media.addEventListener('change', () => { menu.open = false; sync(); });
+    media.addEventListener('change', () => { closeMenu(); sync(); });
     window.visualViewport?.addEventListener('resize', viewport);
     window.visualViewport?.addEventListener('scroll', viewport);
     new ResizeObserver(viewport).observe(card);

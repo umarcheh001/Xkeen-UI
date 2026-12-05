@@ -31096,7 +31096,7 @@ html[data-theme="light"] .xkeen-diff-modal .xkeen-diff-host .cm-collapsedLines:f
   }
 
   .xk-header-popover,
-  details[class*="menu"] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel, .fm-mobile-menu-panel) {
+  details[class*="menu"] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel) {
     opacity: 0;
     transform: translateY(-6px) scale(0.98);
     transform-origin: top right;
@@ -31105,11 +31105,11 @@ html[data-theme="light"] .xkeen-diff-modal .xkeen-diff-host .cm-collapsedLines:f
   /* Header entry uses WAAPI; CSS owns only its exit. */
   .xk-header-popover:not([hidden]) { transition: none; }
   .xk-header-popover:not([hidden]),
-  details[open] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel, .fm-mobile-menu-panel) { opacity: 1; transform: none; }
+  details[open] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel) { opacity: 1; transform: none; }
   .xk-header-popover[hidden] { pointer-events: none; }
   details[class*="menu"]::details-content { transition: content-visibility 220ms allow-discrete; }
   @starting-style {
-    details[open] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel, .fm-mobile-menu-panel) { opacity: 0; transform: translateY(-6px) scale(0.98); }
+    details[open] > :is(.xk-mihomo-menu-panel, .xk-xlog-menu-panel, .dt-log-menu-panel) { opacity: 0; transform: translateY(-6px) scale(0.98); }
   }
 
   @supports (interpolate-size: allow-keywords) {
@@ -31193,7 +31193,6 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
     background-size: 14px 14px !important;
   }
 }
-body.panel-page #view-mihomo .xk-mihomo-select-field > .xk-disclosure-chevron { display: none; }
 @supports (appearance: base-select) {
   body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size])::picker-icon {
     display: none;

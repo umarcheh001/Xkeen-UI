@@ -11118,3 +11118,18 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #mihomo-profiles-panel .xk-mihomo-backups-clean-input { box-sizing: border-box; width: 40px; min-width: 40px; height: 32px; padding: 0 4px; font-size: 16px; }
   body.panel-page #mihomo-profiles-panel .xk-mihomo-backups-hint { padding: 6px 10px; font-size: calc(10.5px * var(--xk-font-scale, 1)); line-height: 1.4; }
 }
+
+body.panel-page #view-mihomo .xk-mihomo-select-field > .xk-disclosure-chevron { display: none; }
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.panel-page :is(#mihomo-clash-logs-list, .xk-mihomo-connections-table-wrap) {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+  body.panel-page #view-mihomo .xk-mihomo-workspace-tabs.xk-motion-tabs > .xk-mihomo-workspace-tab.is-active:not(#mihomo-clash-tab-config) { background: transparent !important; }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports not (-webkit-touch-callout: none) {
+      body.panel-page :is(#mihomo-clash-logs-list, .xk-mihomo-connections-table-wrap) { overscroll-behavior-y: none; }
+    }
+  }
+}

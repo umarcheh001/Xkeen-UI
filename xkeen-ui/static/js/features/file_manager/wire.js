@@ -427,7 +427,7 @@ import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
     if (!el('fm-fullscreen-btn')) {
       const fsBtn = document.createElement('button');
       fsBtn.type = 'button';
-      fsBtn.className = 'btn-secondary';
+      fsBtn.className = 'btn-secondary btn-icon';
       fsBtn.id = 'fm-fullscreen-btn';
       fsBtn.innerHTML = iconHtml('fullscreen');
       fsBtn.title = 'Полный экран';

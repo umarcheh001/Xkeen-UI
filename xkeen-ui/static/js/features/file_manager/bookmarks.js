@@ -396,6 +396,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
         up.className = 'btn-secondary fm-bm-mini';
         up.innerHTML = iconHtml('move-up');
         up.title = 'Вверх';
+        up.setAttribute('aria-label', 'Переместить закладку вверх');
         up.disabled = idx === 0;
         up.addEventListener('click', (e) => {
           e.preventDefault();
@@ -412,6 +413,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
         down.className = 'btn-secondary fm-bm-mini';
         down.innerHTML = iconHtml('move-down');
         down.title = 'Вниз';
+        down.setAttribute('aria-label', 'Переместить закладку вниз');
         down.disabled = idx >= rows.length - 1;
         down.addEventListener('click', (e) => {
           e.preventDefault();
@@ -428,6 +430,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
         del.className = 'btn-secondary fm-bm-mini';
         del.innerHTML = iconHtml('trash');
         del.title = 'Удалить';
+        del.setAttribute('aria-label', 'Удалить закладку');
         del.addEventListener('click', (e) => {
           e.preventDefault();
           _bmDraft = readDraftFromDom();

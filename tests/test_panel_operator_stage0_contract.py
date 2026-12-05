@@ -115,11 +115,14 @@ def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_pat
     # so its source step stays compact without removing those actions.
     # The Mihomo log summary is now collapsible, matching the Xray log summary.
     # Mobile rules/providers disclosures and the log tools menu add three controls.
-    assert len(accordions) == 19
+    # Xray log filters now have their own mobile disclosure as well.
+    assert len(accordions) == 20
     assert all(item["target_id"] and item["target_present"] for item in accordions)
     assert all(item["states"] == ["collapsed", "expanded"] for item in accordions)
     log_tools = next(item for item in accordions if item["control_id"] == "mihomo-log-mobile-tools")
     assert log_tools["target_id"].split() == ["mihomo-log-summary", "mihomo-log-chips"]
+    xray_tools = next(item for item in accordions if item["control_id"] == "xray-log-mobile-tools")
+    assert xray_tools["target_id"].split() == ["xray-log-summary", "xray-log-chips"]
     # the diagnostics window's menu replaced the old DNS guidance disclosure
     more_menu = next(item for item in accordions if item["control_id"] == "xk-resource-more")
     assert more_menu["target_id"] == "xk-resource-more-menu"

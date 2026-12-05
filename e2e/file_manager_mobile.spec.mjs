@@ -86,7 +86,7 @@ for (const theme of ['dark', 'light']) {
         return { width: box.width, label: label?.getBoundingClientRect().toJSON(), icon: icon?.getBoundingClientRect().toJSON() };
       }).filter(item => item.label));
       for (const item of items) {
-        expect(item.width).toBeGreaterThan(150);
+        expect(item.width).toBeGreaterThan(100);
         expect(item.label.left).toBeGreaterThanOrEqual(item.icon.right);
         expect(Math.abs(item.label.top + item.label.height / 2 - item.icon.top - item.icon.height / 2)).toBeLessThanOrEqual(1);
       }
@@ -137,7 +137,6 @@ test('mobile panels preserve selection and scroll, support swipe, filtering and 
   await page.locator(`${left} .fm-list`).dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, clientX: 80, clientY: 405 });
   await expect(page.locator(right)).toBeVisible();
   await page.locator('[data-fm-side="left"]').click();
-  await page.locator(`${left} .fm-mobile-filter-toggle`).click();
   await page.locator(`${left} .fm-filter-input`).fill('routing');
   await expect(page.locator(`${left} .fm-row[data-name]`)).toHaveCount(1);
   await page.locator(`${left} .fm-filter-clear-btn`).click();
@@ -147,6 +146,128 @@ test('mobile panels preserve selection and scroll, support swipe, filtering and 
   await page.locator(`${left} .fm-up-btn`).click();
   await expect(page.locator(`${left} .fm-path-input`)).toHaveValue('/opt/var');
 });
+
+for (const theme of ['dark', 'light']) {
+  test(`mobile file chrome, top-layer menus and bookmark actions stay compact in ${theme}`, async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    await openFiles(page, theme);
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await checkWorkspace(page, size);
+      const chrome = await page.locator('#view-files').evaluate(view => {
+        const rect = node => node.getBoundingClientRect();
+        const header = rect(view.querySelector('.fm-header'));
+        const panels = view.querySelector('.fm-mobile-panels');
+        const fullscreen = rect(view.querySelector('#fm-fullscreen-btn'));
+        const icon = rect(view.querySelector('#fm-fullscreen-btn .xk-action-icon'));
+        const filter = rect(view.querySelector('.fm-panel-active .fm-filter-wrap'));
+        const path = rect(view.querySelector('.fm-panel-active .fm-path-input'));
+        const bookmark = rect(view.querySelector('.fm-panel-active .fm-bookmarks-control'));
+        const up = rect(view.querySelector('.fm-panel-active .fm-up-btn'));
+        return { title: getComputedStyle(view.querySelector('#fm-title')).display,
+          inline: panels.parentElement.classList.contains('fm-header'), header: header.height,
+          centerX: icon.x + icon.width / 2 - fullscreen.x - fullscreen.width / 2,
+          centerY: icon.y + icon.height / 2 - fullscreen.y - fullscreen.height / 2,
+          filterAfterBookmark: filter.left >= bookmark.right,
+          filterBeforeUp: filter.right <= up.left,
+          sameRow: Math.abs(filter.y - bookmark.y) < 2 && Math.abs(path.y - filter.y) < 2,
+          pathWidth: path.width, filterWidth: filter.width, toolbarHeight: rect(view.querySelector('.fm-panel-active .fm-panel-bar')).height };
+      });
+      expect(chrome.title).toBe('none');
+      expect(chrome.inline).toBe(true);
+      expect(chrome.header).toBeLessThanOrEqual(50);
+      expect(Math.abs(chrome.centerX)).toBeLessThan(1);
+      expect(Math.abs(chrome.centerY)).toBeLessThan(1);
+      expect(chrome.filterAfterBookmark && chrome.filterBeforeUp && chrome.sameRow).toBe(true);
+      expect(chrome.pathWidth).toBeGreaterThan(45);
+      expect(chrome.filterWidth).toBeGreaterThan(40);
+      expect(chrome.toolbarHeight).toBeLessThanOrEqual(44);
+
+      await page.locator('.fm-mobile-menu > summary').click();
+      const menu = page.locator('.fm-mobile-menu-panel');
+      await expect.poll(() => menu.evaluate(node => node.matches(':popover-open'))).toBe(true);
+      const opacity = await menu.evaluate(async node => {
+        const result = [];
+        for (let i = 0; i < 18; i++) {
+          await new Promise(requestAnimationFrame);
+          result.push(Number(getComputedStyle(node).opacity));
+        }
+        return result;
+      });
+      for (let i = 1; i < opacity.length; i++) expect(opacity[i]).toBeGreaterThanOrEqual(opacity[i - 1] - 0.01);
+      await settleAnimations(menu);
+      await menu.evaluate(node => node.scrollTop = node.scrollHeight);
+      const close = menu.locator('[data-fm-mobile-close]');
+      expect(await close.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+      await close.click();
+      await expect(menu).toHaveCSS('pointer-events', 'none');
+      await expect(menu).toBeHidden();
+      await expect(page.locator('.fm-mobile-menu > summary')).toBeFocused();
+      await page.locator('.fm-mobile-menu > summary').click();
+      await expect.poll(() => menu.evaluate(node => node.matches(':popover-open'))).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+
+      await page.locator(`${left} .fm-row[data-name="configs"] [data-fm-row-menu]`).click();
+      const context = page.locator('#fm-context-menu');
+      await expect(context).toBeVisible();
+      const items = await context.locator('.fm-context-item').evaluateAll(nodes => nodes.slice(0, 2).map(node => {
+        const box = node.getBoundingClientRect(), style = getComputedStyle(node);
+        return { x: box.x, y: box.y, border: parseFloat(style.borderTopWidth) };
+      }));
+      expect(Math.abs(items[0].y - items[1].y)).toBeLessThan(1);
+      expect(items[0].x).toBeLessThan(items[1].x);
+      expect(items.every(item => item.border >= 1)).toBe(true);
+      await context.evaluate(node => node.scrollTop = node.scrollHeight);
+      const contextClose = context.locator('.fm-context-heading button');
+      expect(await contextClose.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+      if (size.width === 393) await context.screenshot({ path: testInfo.outputPath(`compact-actions-${theme}.png`) });
+      await contextClose.click();
+
+      await page.locator('.fm-mobile-menu > summary').click();
+      await page.locator('[data-fm-mobile-bookmark="edit"]').click();
+      const bookmarks = page.locator('#fm-bookmarks-modal');
+      await expect(bookmarks).toBeVisible();
+      await settleAnimations(bookmarks);
+      const actions = await bookmarks.locator('.modal-actions button:visible').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+      expect(actions).toHaveLength(4);
+      expect(Math.max(...actions.map(box => box.y)) - Math.min(...actions.map(box => box.y))).toBeLessThan(1);
+      expect(Math.max(...actions.map(box => box.bottom))).toBeLessThanOrEqual(size.height);
+      const list = bookmarks.locator('#fm-bookmarks-list');
+      const gap = await bookmarks.evaluate(node => {
+        const list = node.querySelector('#fm-bookmarks-list').getBoundingClientRect();
+        const actions = node.querySelector('.modal-actions').getBoundingClientRect();
+        return actions.top - list.bottom;
+      });
+      expect(gap).toBeLessThan(24);
+      if (size.width === 393) {
+        expect(await bookmarks.locator('.modal-content').evaluate(node => node.getBoundingClientRect().height)).toBeLessThan(750);
+      }
+      await list.evaluate(node => node.scrollTop = node.scrollHeight);
+      await expect(list.locator('.fm-bm-row').last()).toBeInViewport();
+      if (size.width === 393) await bookmarks.screenshot({ path: testInfo.outputPath(`compact-bookmarks-${theme}.png`) });
+      await bookmarks.locator('.modal-close').click();
+    }
+
+    await page.setViewportSize({ width: 393, height: 850 });
+    await page.locator('.fm-mobile-menu > summary').click();
+    await page.locator('[data-fm-mobile-bookmark="edit"]').click();
+    const bookmarks = page.locator('#fm-bookmarks-modal');
+    await bookmarks.locator('.fm-bm-row').first().locator('.fm-bm-label').fill('Мобильная закладка');
+    await bookmarks.locator('.fm-bm-row').first().locator('.fm-bm-path').fill('/opt/mobile-test');
+    await bookmarks.locator('.fm-bm-row').first().getByRole('button', { name: 'Переместить закладку вниз' }).click();
+    await bookmarks.locator('.fm-bm-row').nth(1).getByRole('button', { name: 'Переместить закладку вверх' }).click();
+    await bookmarks.locator('#fm-bookmarks-save-btn').click();
+    await expect(bookmarks).toBeHidden();
+    await expect(page.locator(`${left} .fm-bookmarks-select`)).toContainText('Мобильная закладка');
+  });
+}
 
 test('mobile file editor keeps save visible above the keyboard', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
