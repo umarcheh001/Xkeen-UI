@@ -409,14 +409,16 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
       menuPanel.hidePopover?.();
       if (focus) menu.querySelector('summary').focus({ preventScroll: true });
     }
-    menu.addEventListener('toggle', event => {
-      if (event.target !== menu) return;
+    function syncMenu() {
       if (menu.open && media.matches) {
         viewport();
         FM.contextMenu?.hide();
         if (menuPanel.showPopover && !menuPanel.matches(':popover-open')) menuPanel.showPopover();
         menuPanel.scrollTop = 0;
       } else menuPanel.hidePopover?.();
+    }
+    menu.addEventListener('toggle', event => {
+      if (event.target === menu) syncMenu();
     });
     document.addEventListener('pointerdown', event => {
       if (menu.open && !menu.contains(event.target)) closeMenu();
@@ -556,6 +558,7 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
     new ResizeObserver(viewport).observe(card);
     mobileWorkspace = { sync };
     sync();
+    syncMenu();
   }
 
   FM.chrome = {

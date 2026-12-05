@@ -105,12 +105,12 @@
           "accessible_label": "Предупреждение"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L318",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L322",
           "control_type": "runtime-action",
           "accessible_label": "Предупреждение"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L360",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L364",
           "control_type": "runtime-action",
           "accessible_label": "Предупреждение"
         },
@@ -253,12 +253,12 @@
           "accessible_label": "Назад"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L315",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L319",
           "control_type": "runtime-action",
           "accessible_label": "Назад"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L359",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L363",
           "control_type": "runtime-action",
           "accessible_label": "Назад"
         },
@@ -429,7 +429,7 @@
           "accessible_label": "Подтвердить"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L142",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L146",
           "control_type": "runtime-action",
           "accessible_label": "Подтвердить"
         },
@@ -707,12 +707,12 @@
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L207",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L211",
           "control_type": "runtime-action",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L213",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L217",
           "control_type": "runtime-action",
           "accessible_label": "Закрыть"
         },
@@ -1414,7 +1414,7 @@
       "tabler_asset": "download",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/file_manager/chrome.js:L467",
+          "location": "xkeen-ui/static/js/features/file_manager/chrome.js:L469",
           "control_type": "runtime-action",
           "accessible_label": "Скачать"
         },
@@ -1556,7 +1556,7 @@
       "tabler_asset": "copy",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/file_manager/chrome.js:L466",
+          "location": "xkeen-ui/static/js/features/file_manager/chrome.js:L468",
           "control_type": "runtime-action",
           "accessible_label": "Копировать"
         },
@@ -1889,7 +1889,7 @@
       "tabler_asset": "sparkles",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L211",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L215",
           "control_type": "runtime-action",
           "accessible_label": "Форматировать"
         },
@@ -2414,7 +2414,7 @@
           "accessible_label": "Список"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L318",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L322",
           "control_type": "runtime-action",
           "accessible_label": "Список"
         },
@@ -3612,7 +3612,7 @@
       "tabler_asset": "device-floppy",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L215",
+          "location": "xkeen-ui/static/js/features/file_manager/storage.js:L219",
           "control_type": "runtime-action",
           "accessible_label": "Сохранить"
         },
@@ -4201,7 +4201,7 @@
           "accessible_label": "Перенести"
         },
         {
-          "location": "xkeen-ui/static/js/features/file_manager/chrome.js:L463",
+          "location": "xkeen-ui/static/js/features/file_manager/chrome.js:L465",
           "control_type": "runtime-action",
           "accessible_label": "Перенести"
         },
@@ -4383,7 +4383,7 @@
       "tabler_asset": "upload",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/file_manager/chrome.js:L466",
+          "location": "xkeen-ui/static/js/features/file_manager/chrome.js:L468",
           "control_type": "runtime-action",
           "accessible_label": "Загрузить"
         },

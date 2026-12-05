@@ -75,7 +75,11 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
       add: 'file-add', delete: 'trash', split: 'list-details', merge: 'replace', more: 'more' };
     const tone = ['format', 'repartition', 'delete', 'split', 'merge'].includes(action) ? 'is-danger'
       : ['unmount', 'eject'].includes(action) ? 'is-caution' : '';
-    return `<button type="button" class="btn-secondary fm-volume-icon-btn fm-volume-text-btn ${tone}" data-act="${action}" data-di="${di}" data-pi="${pi}" ${disabled ? 'disabled data-static-disabled="1"' : ''} title="${escape(title || label)}">${iconHtml(icons[action])}<span>${escape(label)}</span></button>`;
+    const disclosure = action === 'more' ? `aria-expanded="false" aria-controls="fm-volume-extra-${di}-${pi}"` : '';
+    const text = action === 'eject'
+      ? `<span class="fm-volume-eject-label">${escape(label)}</span><span class="fm-volume-eject-mobile">Извлечь</span>`
+      : `<span>${escape(label)}</span>`;
+    return `<button type="button" class="btn-secondary fm-volume-icon-btn fm-volume-text-btn ${tone}" data-act="${action}" data-di="${di}" data-pi="${pi}" ${disclosure} ${disabled ? 'disabled data-static-disabled="1"' : ''} title="${escape(title || label)}">${iconHtml(icons[action])}${text}</button>`;
   }
 
   const editableDisk = (disk) => !!(disk?.editable ?? disk?.partitionable);
@@ -150,18 +154,18 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
           partButton('merge', 'Объединить', di, pi, !structureEditable || !mergeable,
             editHint || 'Выбрать соседние пустые разделы для объединения'),
         ].join('');
-        return `<tr>
+        return `<tbody class="fm-volume-partition"><tr>
           <td data-label="Раздел"><strong>${escape(part.label || part.partition_id)}</strong><small>${escape(part.partition_id)} · ${escape(part.uuid)}</small>${part.label_pending ? '<small class="fm-volume-pending">Имя в прошивке обновится после переподключения USB</small>' : ''}</td>
           <td data-label="Тип">${escape((part.fstype || '—').toUpperCase())}</td>
           <td data-label="Объём"><div>${size(part.total)}</div><div class="fm-volume-meter"><span style="width:${fill}%"></span></div><small>${used == null ? '—' : `${size(used)} занято`}</small></td>
           <td data-label="Используется">${escape((part.used_by || []).join(', ') || '—')}</td>
           <td data-label="Состояние"><span class="fm-volumes-state ${mounted ? 'is-mounted' : 'is-unmounted'}">${escape(status)}</span></td>
           <td><div class="fm-volume-actions">${actions}</div></td>
-        </tr><tr class="fm-volume-extra" hidden><td colspan="6"><div class="fm-volume-extra-actions">${secondary}</div></td></tr>`;
+        </tr><tr class="fm-volume-extra" id="fm-volume-extra-${di}-${pi}" hidden><td colspan="6"><div class="fm-volume-extra-actions">${secondary}</div></td></tr></tbody>`;
       }).join('');
       return `<section class="fm-volume-disk" aria-label="${escape(name)}">
         <div class="fm-volume-disk-head"><div><strong>${escape(name)}</strong><span>${escape(disk.id)} · ${size(disk.size)}${location ? ` · ${escape(location)}` : ''}</span></div><div class="fm-volume-disk-actions">${add}${repartition}${eject}</div></div>
-        ${disk.edit_reason ? `<p class="fm-volume-label-hint">${escape(disk.edit_reason)}</p>` : ''}<div class="fm-volume-table-wrap"><table class="fm-volumes-table"><thead><tr><th>Раздел</th><th>Тип</th><th>Объём</th><th>Используется</th><th>Состояние</th><th>Действия</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Разделы не обнаружены.</td></tr>'}</tbody></table></div>
+        ${disk.edit_reason ? `<p class="fm-volume-label-hint">${escape(disk.edit_reason)}</p>` : ''}<div class="fm-volume-table-wrap"><table class="fm-volumes-table"><thead><tr><th>Раздел</th><th>Тип</th><th>Объём</th><th>Используется</th><th>Состояние</th><th>Действия</th></tr></thead>${rows || '<tbody><tr><td colspan="6">Разделы не обнаружены.</td></tr></tbody>'}</table></div>
       </section>`;
     }).join('');
     setBusy(busy);

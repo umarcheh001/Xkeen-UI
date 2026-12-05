@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 
 const disk = {
   id: 'Media0', product: 'USB DISK 3.0', manufacturer: '', serial: 'serial-1',
@@ -87,7 +87,10 @@ async function prepare(page, requests, availableDisks = [disk]) {
   });
   await page.goto('/');
   await selectPanelView(page, 'files');
-  if (await page.locator('.fm-mobile-menu > summary').isVisible()) await page.locator('.fm-mobile-menu > summary').click();
+  if (await page.locator('.fm-mobile-menu > summary').isVisible()) {
+    if (!await page.locator('.fm-mobile-menu').evaluate(node => node.open)) await page.locator('.fm-mobile-menu > summary').click();
+    await expect.poll(() => page.locator('.fm-mobile-menu-panel').evaluate(node => node.matches(':popover-open'))).toBe(true);
+  }
   await page.locator('#fm-volumes-btn').click();
   await expect(page.locator('#fm-volumes-modal')).toBeVisible();
   return inventory;
@@ -110,6 +113,8 @@ test('USB manager shows disks and protects OPKG while formatting another partiti
   expect(wide.left).toBeGreaterThan(600);
   if (process.env.XKEEN_STORAGE_VISUAL) await page.screenshot({ path: '.tmp/storage-usb/overview-wide.png' });
   await expect(page.locator('.fm-volume-disk-head')).toContainText('USB DISK 3.0');
+  await expect(page.locator('[data-act="eject"] .fm-volume-eject-label')).toBeVisible();
+  await expect(page.locator('[data-act="eject"] .fm-volume-eject-mobile')).toBeHidden();
   const opkg = page.locator('.fm-volumes-table tr').filter({ hasText: 'OPKG' });
   await expect(opkg.getByRole('button', { name: 'Форматировать' })).toBeDisabled();
   await expect(opkg.getByRole('button', { name: 'Отключить' })).toBeDisabled();
@@ -147,6 +152,74 @@ test('USB manager remains usable on a narrow screen', async ({ page }) => {
   await expect(page.locator('.fm-volumes-table thead')).toBeHidden();
   await expect(page.locator('.fm-volume-actions').first()).toBeVisible();
 });
+
+for (const theme of ['dark', 'light']) {
+  test(`mobile USB More stays inside its partition without flashing or jumping in ${theme}`, async ({ page }, testInfo) => {
+    await page.addInitScript(theme => localStorage.setItem('xkeen-theme', theme), theme);
+    await page.setViewportSize({ width: 393, height: 850 });
+    const requests = [];
+    const storage = structuredClone(disk);
+    storage.partitions.push(...Array.from({ length: 3 }, (_, i) => ({ ...disk.partitions[1], partition_id: `Partition${i + 5}`, label: `USB-${i}` })));
+    await prepare(page, requests, [storage]);
+    const modal = page.locator('#fm-volumes-modal');
+    await settleAnimations(modal);
+    await expect(modal.locator('[data-act="eject"] .fm-volume-eject-mobile')).toBeVisible();
+    await expect(modal.locator('[data-act="eject"] .fm-volume-eject-label')).toBeHidden();
+    const row = modal.locator('.fm-volume-partition').nth(1);
+    const more = row.locator('[data-act="more"]');
+    const extra = row.locator('.fm-volume-extra');
+    await more.scrollIntoViewIfNeeded();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    const original = await more.evaluate(button => {
+      const modal = button.closest('.modal'), body = modal.querySelector('.modal-body');
+      window.__usbPartition = button.closest('tbody');
+      return { top: body.scrollTop, width: body.clientWidth, height: modal.querySelector('.modal-content').getBoundingClientRect().height };
+    });
+    for (let repeat = 0; repeat < 3; repeat++) {
+      await more.click();
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+      await expect(extra).toBeVisible();
+      const frames = await modal.evaluate(async modal => {
+        const frames = [], content = modal.querySelector('.modal-content'), body = modal.querySelector('.modal-body');
+        for (let frame = 0; frame < 12; frame++) {
+          await new Promise(requestAnimationFrame);
+          const box = content.getBoundingClientRect();
+          frames.push({ top: body.scrollTop, width: body.clientWidth, height: box.height,
+            opacity: getComputedStyle(content).opacity, translate: getComputedStyle(content).translate,
+            animations: content.getAnimations().length,
+            samePartition: modal.contains(window.__usbPartition) });
+        }
+        return frames;
+      });
+      for (const frame of frames) {
+        expect(frame.top).toBeCloseTo(original.top, 0);
+        expect(frame.width).toBe(original.width);
+        expect(frame.height).toBeCloseTo(original.height, 0);
+        expect(frame.opacity).toBe('1');
+        expect(frame.translate).toBe('none');
+        expect(frame.animations).toBe(0);
+        expect(frame.samePartition).toBe(true);
+      }
+      await more.click();
+      await expect(extra).toBeHidden();
+    }
+    expect(requests).toEqual([]);
+    await more.click();
+    const buttons = await extra.locator('button').evaluateAll(nodes => nodes.slice(0, 2).map(node => node.getBoundingClientRect().toJSON()));
+    expect(Math.abs(buttons[0].y - buttons[1].y)).toBeLessThan(1);
+    await modal.screenshot({ path: testInfo.outputPath(`usb-mobile-${theme}.png`) });
+    for (const size of [{ width: 320, height: 580 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await settleAnimations(modal);
+      expect(await modal.locator('.modal-body').evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+      const close = await modal.locator('#fm-volumes-close-btn').boundingBox();
+      expect(close.y).toBeGreaterThanOrEqual(0);
+      expect(close.y + close.height).toBeLessThanOrEqual(size.height);
+    }
+    await modal.locator('#fm-volumes-close-btn').click();
+    await expect(modal).toBeHidden();
+  });
+}
 
 test('USB manager submits a confirmed layout for the selected disk', async ({ page }) => {
   const requests = [];
@@ -196,6 +269,10 @@ test('USB manager submits a confirmed layout for the selected disk', async ({ pa
 });
 
 test('partition editor fits a phone viewport', async ({ page }) => {
+  // Native details can open before the lazy file-manager module has loaded.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    document.querySelector('.fm-mobile-menu').open = true;
+  }));
   const spare = { ...disk, id: 'Media1', product: 'Storage Media', serial: 'spare-serial',
     size: 16231956480, protected: false, partitionable: true,
     partitions: [{ ...disk.partitions[1], media_id: 'Media1', partition_id: 'Partition1',

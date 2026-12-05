@@ -41,7 +41,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | `engine.mihomo` | 169 | 4.00 МБ | 98 | 4 | 6 | да |
 | `tool.editor` | 25 | 818.6 КБ | 0 | 0 | 2 | да |
 | `tool.terminal` | 47 | 475.5 КБ | 3 | 2 | 2 | да |
-| `tool.files` | 86 | 1.05 МБ | 42 | 1 | 1 | да |
+| `tool.files` | 86 | 1.06 МБ | 42 | 1 | 1 | да |
 | `tool.backups` | 8 | 102.8 КБ | 14 | 0 | 0 | да |
 | `integration.happ` | 22 | 326.1 КБ | 5 | 0 | 2 | да |
 | `tool.advanced-diagnostics` | 49 | 593.8 КБ | 16 | 0 | 1 | да |

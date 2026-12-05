@@ -19852,6 +19852,7 @@ body.panel-page #fm-volumes-modal .fm-volumes-toolbar {
 }
 body.panel-page #fm-volumes-modal .fm-volume-disk + .fm-volume-disk { margin-top: 24px; }
 body.panel-page #fm-volumes-modal .fm-volume-disk-head { border-color: var(--op-border); }
+body.panel-page #fm-volumes-modal .fm-volume-eject-mobile { display: none; }
 body.panel-page #fm-volumes-modal .fm-volume-disk-head strong { color: var(--op-text-strong); }
 body.panel-page #fm-volumes-modal .fm-volume-disk-head span,
 body.panel-page #fm-volumes-modal .fm-volumes-table small { color: var(--op-muted); opacity: 1; }
@@ -21038,6 +21039,23 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page #fm-volumes-modal .fm-volume-disk-head { align-items: flex-start; }
   body.panel-page #fm-volumes-modal .fm-volume-disk-head > div { min-width: 0; max-width: 100%; }
   body.panel-page #fm-volumes-modal .fm-volume-disk-head span { overflow-wrap: anywhere; }
+  body.panel-page #fm-volumes-modal .modal-body { scrollbar-gutter: stable; overflow-anchor: none; }
+  body.panel-page #fm-volumes-modal .fm-volume-disk + .fm-volume-disk { margin-top: 14px; }
+  body.panel-page #fm-volumes-modal .fm-volume-disk-head { gap: 8px; padding-block: 8px; }
+  body.panel-page #fm-volumes-modal .fm-volume-disk-head strong { font-size: 13px; }
+  body.panel-page #fm-volumes-modal .fm-volume-eject-label { display: none; }
+  body.panel-page #fm-volumes-modal .fm-volume-eject-mobile { display: inline; }
+  body.panel-page #fm-volumes-modal .fm-volume-disk-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  body.panel-page #fm-volumes-modal .fm-volumes-table .fm-volume-partition { gap: 0; margin-bottom: 8px; border: 1px solid var(--op-border); border-radius: 8px; overflow: hidden; background: var(--op-surface-2); }
+  body.panel-page #fm-volumes-modal .fm-volume-partition > tr { margin: 0; border: 0; border-radius: 0; }
+  body.panel-page #fm-volumes-modal .fm-volume-partition > tr:first-child > td:first-child small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.panel-page #fm-volumes-modal .fm-volumes-table .fm-volume-extra { grid-template-columns: minmax(0, 1fr); padding: 0; border-top: 1px solid var(--op-border); }
+  body.panel-page #fm-volumes-modal .fm-volume-extra td { padding: 8px; }
+  body.panel-page #fm-volumes-modal :is(.fm-volume-actions, .fm-volume-extra-actions) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  body.panel-page #fm-volumes-modal .fm-volume-text-btn { width: 100%; min-height: 36px; height: auto; padding: 6px !important; font-size: 11px; white-space: normal; line-height: 1.3; }
+  body.panel-page #fm-volumes-modal .fm-volume-text-btn .xk-action-icon { flex: none; margin: 0 !important; }
+  body.panel-page #fm-volumes-modal .fm-volume-text-btn:disabled { opacity: 0.55; }
+  body.panel-page #fm-volumes-modal [data-act="more"][aria-expanded="true"] { color: var(--op-accent) !important; background: var(--op-accent-soft) !important; border-color: var(--op-accent) !important; }
 
   body.panel-page #fm-editor-modal .modal-header { display: grid; grid-template-columns: minmax(0, 1fr) 32px; }
   body.panel-page #fm-editor-modal .modal-header > .xk-editor-workbench-header-tools { width: 32px; min-width: 32px; flex: none; }
