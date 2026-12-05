@@ -697,7 +697,7 @@
       "tabler_asset": "x",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/file_manager/context_menu.js:L270",
+          "location": "xkeen-ui/static/js/features/file_manager/context_menu.js:L280",
           "control_type": "runtime-action",
           "accessible_label": "Закрыть"
         },
@@ -3103,6 +3103,11 @@
       "semantic_name": "pool",
       "tabler_asset": "stack-2",
       "usage": [
+        {
+          "location": "xkeen-ui/static/js/features/file_manager/context_menu.js:L273",
+          "control_type": "runtime-action",
+          "accessible_label": "Пул"
+        },
         {
           "location": "xkeen-ui/static/js/features/outbounds.js:L623",
           "control_type": "runtime-action",

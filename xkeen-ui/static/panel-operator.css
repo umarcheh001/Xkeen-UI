@@ -20354,7 +20354,7 @@ body.panel-page .xk-routing-menu-panel > .xk-header-popover-heading { display: n
     overflow: auto;
     overscroll-behavior: contain;
   }
-  body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -8px; z-index: 2; padding: 4px 0 8px; background: var(--op-surface); }
+  body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 2; margin: -8px -8px 8px; padding: 6px 10px; border-bottom: 1px solid var(--op-border); background: var(--op-surface-2); }
   body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading > button { --op-touch-target: 32px; width: 32px !important; min-width: 32px !important; height: 32px !important; padding: 0 !important; }
   body.panel-page .xk-editor-toolbar-mobile .xk-editor-tools-section { display: grid; gap: 6px; }
   body.panel-page .xk-editor-toolbar-mobile :is(.xk-routing-toolbarhost, .xk-mihomo-toolbarhost) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; min-width: 0; }
@@ -20986,8 +20986,30 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page #fm-context-menu .xk-action-icon { margin: 0 !important; }
   body.panel-page #fm-context-menu .fm-context-heading { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; justify-content: space-between; margin: 0 -8px; padding: 6px 8px; background: var(--op-surface); border-bottom: 1px solid var(--op-border); }
   body.panel-page #fm-context-menu .fm-context-heading strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  body.panel-page #fm-context-menu .fm-context-target { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  body.panel-page #fm-context-menu .fm-context-kind { display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 24px; padding: 0 6px; border: 1px solid var(--op-border); border-radius: 6px; background: var(--op-accent-soft); color: var(--op-text); font-size: 10px; line-height: 1.3; }
+  body.panel-page #fm-context-menu .fm-context-kind .xk-action-icon { width: 14px; height: 14px; }
   body.panel-page #fm-context-menu .fm-context-heading button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid var(--op-border); border-radius: 5px; background: var(--op-surface-2); color: var(--op-text); }
   body.panel-page #fm-context-menu .fm-context-heading .xk-action-icon { margin: 0 !important; }
+  body.panel-page :is(.xk-header-popover-heading, .fm-context-heading, .fm-mobile-menu-heading, .xk-xlog-tools-heading) > button {
+    --op-touch-target: 32px;
+    --op-control-h: 32px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+  }
+  body.panel-page :is(.xk-header-popover-heading, .fm-context-heading, .fm-mobile-menu-heading, .xk-xlog-tools-heading) > button .xk-action-icon { width: 16px; height: 16px; margin: 0 !important; }
 
   body.panel-page .modal[id^="fm-"] { --op-touch-target: 32px; --op-control-h: 36px; }
   html body.panel-page .modal[id^="fm-"] .modal-content { position: fixed !important; inset: var(--xk-fm-viewport-top, 0px) 0 auto !important; transform: none !important; margin: 0; width: 100% !important; max-width: 100% !important; height: var(--xk-fm-viewport-height, 100dvh) !important; max-height: var(--xk-fm-viewport-height, 100dvh) !important; min-height: 0 !important; }
@@ -21155,13 +21177,15 @@ body.panel-page .xk-xlog-tools-heading { display: none; }
   body.panel-page :is(#view-xray-logs, #mihomo-clash-logs) .xk-xlog-menu-panel .xk-header-popover-heading {
     display: flex;
     position: sticky;
-    top: -8px;
+    top: 0;
     z-index: 2;
     align-items: center;
     justify-content: space-between;
     min-height: 40px;
-    padding: 4px 0 8px;
-    background: var(--op-surface);
+    margin: -8px -8px 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--op-border);
+    background: var(--op-surface-2);
     font-size: 13px;
   }
   body.panel-page :is(#view-xray-logs, #mihomo-clash-logs) .xk-xlog-menu-panel .xk-header-popover-heading button { width: 32px !important; min-width: 32px !important; height: 32px !important; padding: 0 !important; }

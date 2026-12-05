@@ -109,6 +109,9 @@ for (const theme of ['dark', 'light']) {
       await page.locator(`${left} .fm-row[data-name="routing.json"] [data-fm-row-menu]`).click();
       const context = page.locator('#fm-context-menu');
       await expect(context).toBeVisible();
+      await expect(context.locator('.fm-context-kind')).toHaveText('Файл');
+      await expect(context.locator('.fm-context-kind use')).toHaveAttribute('href', /#xk-edit$/);
+      await expect(context.locator('.fm-context-heading strong')).toHaveText('routing.json');
       await page.evaluate(() => window.dispatchEvent(new Event('scroll')));
       await expect(context).toBeVisible();
       const contextBox = await context.boundingBox();
@@ -214,6 +217,9 @@ for (const theme of ['dark', 'light']) {
       await page.locator(`${left} .fm-row[data-name="configs"] [data-fm-row-menu]`).click();
       const context = page.locator('#fm-context-menu');
       await expect(context).toBeVisible();
+      await expect(context.locator('.fm-context-kind')).toHaveText('Папка');
+      await expect(context.locator('.fm-context-kind use')).toHaveAttribute('href', /#xk-open$/);
+      await expect(context.locator('.fm-context-heading strong')).toHaveText('configs');
       const items = await context.locator('.fm-context-item').evaluateAll(nodes => nodes.slice(0, 2).map(node => {
         const box = node.getBoundingClientRect(), style = getComputedStyle(node);
         return { x: box.x, y: box.y, border: parseFloat(style.borderTopWidth) };
@@ -223,6 +229,9 @@ for (const theme of ['dark', 'light']) {
       expect(items.every(item => item.border >= 1)).toBe(true);
       await context.evaluate(node => node.scrollTop = node.scrollHeight);
       const contextClose = context.locator('.fm-context-heading button');
+      const closeBox = await contextClose.boundingBox();
+      expect(closeBox.width).toBeCloseTo(32, 0);
+      expect(closeBox.height).toBeCloseTo(32, 0);
       expect(await contextClose.evaluate(node => {
         const box = node.getBoundingClientRect();
         return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
@@ -383,6 +392,8 @@ test('mobile row menu renames in the active directory and preserves filename val
     return route.fulfill({ json: { ok: true } });
   });
   await page.locator(`${left} .fm-row[data-name="routing.json"] [data-fm-row-menu]`).click();
+  await expect(page.locator('#fm-context-menu .fm-context-kind')).toHaveText('Файл');
+  await expect(page.locator('#fm-context-menu .fm-context-heading strong')).toHaveText('routing.json');
   await page.locator('#fm-context-menu [data-action="rename"]').click();
   const modal = page.locator('#fm-rename-modal');
   await expect(modal).toBeVisible();

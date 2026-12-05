@@ -113,6 +113,17 @@ for (const view of ['routing', 'mihomo']) {
           }
           await more.click();
           await settleAnimations(menu);
+          const headingStyle = await menu.evaluate(element => {
+            const heading = element.querySelector('.xk-header-popover-heading');
+            const close = heading.querySelector('button');
+            const box = element.getBoundingClientRect(), head = heading.getBoundingClientRect(), button = close.getBoundingClientRect();
+            return { surface: getComputedStyle(element).backgroundColor, heading: getComputedStyle(heading).backgroundColor,
+              inset: head.left - box.left, closeWidth: button.width, closeHeight: button.height };
+          });
+          expect(headingStyle.heading).toBe(headingStyle.surface);
+          expect(headingStyle.inset).toBeLessThanOrEqual(1);
+          expect(headingStyle.closeWidth).toBeCloseTo(32, 0);
+          expect(headingStyle.closeHeight).toBeCloseTo(32, 0);
           const bounds = await menu.boundingBox();
           expect(bounds.x).toBeGreaterThanOrEqual(0);
           expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);

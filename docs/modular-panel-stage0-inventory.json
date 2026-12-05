@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 699,
-      "size_bytes": 9418138,
+      "size_bytes": 9421326,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -255,7 +255,7 @@
       ],
       "removable": true,
       "unit_count": 86,
-      "size_bytes": 1106457,
+      "size_bytes": 1106996,
       "kind_counts": {
         "backend_route": 22,
         "backend_service": 32,
@@ -14056,7 +14056,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/editor_mobile_toolbar.spec.mjs",
-      "size_bytes": 14047,
+      "size_bytes": 14879,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14096,7 +14096,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/file_manager_mobile.spec.mjs",
-      "size_bytes": 25800,
+      "size_bytes": 26691,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16233,7 +16233,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 697961,
+      "size_bytes": 699426,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -30060,7 +30060,7 @@
       "module_id": "tool.files",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/file_manager/context_menu.js",
-      "size_bytes": 18113,
+      "size_bytes": 18652,
       "depends_on": [
         "core"
       ],
@@ -38814,7 +38814,7 @@
         },
         "tool.files": {
           "unit_count": 86,
-          "size_bytes": 1106457
+          "size_bytes": 1106996
         },
         "tool.advanced-diagnostics": {
           "unit_count": 49,

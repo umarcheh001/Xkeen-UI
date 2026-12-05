@@ -264,12 +264,22 @@ import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
     heading.className = 'fm-context-heading';
     const title = document.createElement('strong');
     title.textContent = selNames.length > 1 ? `Выбрано: ${selNames.length}` : (rowName || 'Действия с файлами');
+    const target = document.createElement('div');
+    target.className = 'fm-context-target';
+    const badge = document.createElement('span');
+    badge.className = 'fm-context-kind';
+    const multiple = selNames.length > 1;
+    const kind = multiple ? 'Выбор' : hasRow ? (isDir ? 'Папка' : 'Файл') : 'Файлы';
+    badge.innerHTML = iconHtml(multiple ? 'pool' : hasRow && !isDir ? 'edit' : 'open');
+    badge.append(document.createTextNode(kind));
+    title.title = title.textContent;
+    target.append(badge, title);
     const close = document.createElement('button');
     close.type = 'button';
     close.setAttribute('aria-label', 'Закрыть меню');
     close.innerHTML = iconHtml('close');
     close.addEventListener('click', hide);
-    heading.append(title, close);
+    heading.append(target, close);
     menu.appendChild(heading);
 
     if (!hasRow && hasSelection) {
