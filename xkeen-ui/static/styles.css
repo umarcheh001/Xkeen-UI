@@ -12503,6 +12503,7 @@ html[data-theme="light"] .xkeen-cm ::selection {
 }
 
 .routing-template-item {
+  flex: 0 0 auto;
   text-align: left;
   padding: 12px 14px;
   border-radius: 14px;
@@ -12510,6 +12511,8 @@ html[data-theme="light"] .xkeen-cm ::selection {
   background: color-mix(in srgb, var(--card-bg, #0b1220) 88%, transparent);
   color: var(--text, #e5e7eb);
   cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
   transition: transform 0.06s ease, border-color 0.12s ease, background 0.12s ease;
 }
 
@@ -12576,6 +12579,40 @@ html[data-theme="light"] .xkeen-cm ::selection {
 
 .routing-template-preview-header {
   margin-bottom: 8px;
+}
+
+.routing-template-preview-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.routing-template-preview-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.routing-template-import-note {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: calc(11px * var(--xk-font-scale, 1));
+  line-height: 1.35;
+}
+
+#routing-template-modal:not([data-template-selected]) .routing-template-import-note,
+#routing-template-modal #routing-template-status:empty,
+#routing-template-modal .routing-template-back,
+#routing-template-modal .routing-template-mobile-preview-title {
+  display: none;
+}
+
+#routing-template-modal .routing-template-actions {
+  flex-wrap: wrap;
+}
+
+#routing-template-import-btn {
+  margin-inline-start: auto;
 }
 
 .routing-template-preview-title {

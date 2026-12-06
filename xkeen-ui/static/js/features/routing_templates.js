@@ -12,7 +12,7 @@ let routingTemplatesModuleApi = null;
 (() => {
   'use strict';
 
-  // Routing templates (Xray): UI modal that loads presets from /opt/etc/xray/templates/routing
+  // Routing templates (Xray)
   // API:
   //   GET  /api/routing/templates
   //   GET  /api/routing/templates/<filename>
@@ -49,7 +49,7 @@ let routingTemplatesModuleApi = null;
     btnDelete: 'routing-template-delete-btn',
     btnImport: 'routing-template-import-btn',
     btnCloseX: 'routing-template-close-btn',
-    btnCancel: 'routing-template-cancel-btn',
+    btnBack: 'routing-template-back-btn',
 
     // Save user template modal
     saveModal: 'routing-template-save-modal',
@@ -80,6 +80,8 @@ editEngineSelect: 'routing-template-edit-engine-select',
   let _templates = [];
   let _selected = null; // {filename,title,description,builtin?}
   let _selectedContent = '';
+  let _previewRequest = 0;
+  let _listRequest = 0;
 
   let _editOriginalFilename = '';
   let _editCm = null;
@@ -721,7 +723,9 @@ editEngineSelect: 'routing-template-edit-engine-select',
     try {
       const engine = await resolvePreferredEngine();
       setEngineSelects(engine);
-      if (modalOpen(IDS.modal)) await activatePreviewEngine(engine);
+      if (modalOpen(IDS.modal) && el(IDS.modal).querySelector('.routing-template-preview').getClientRects().length) {
+        await activatePreviewEngine(engine);
+      }
       if (modalOpen(IDS.editModal)) await activateEditEngine(engine);
     } finally {
       _engineSyncing = false;
@@ -751,6 +755,8 @@ editEngineSelect: 'routing-template-edit-engine-select',
     try { savePreviewViewState(); } catch (e) {}
     try { clearPreviewViewStateTracking(); } catch (e2) {}
     m.classList.add('hidden');
+    _previewRequest++;
+    _listRequest++;
 
     // Dispose Monaco preview editor to avoid leaks.
     try { disposePreviewMonaco(); } catch (e) {}
@@ -1153,6 +1159,11 @@ async function submitEditTemplate() {
     try { clearPreviewViewStateTracking(); } catch (e2) {}
     _selected = null;
     _selectedContent = '';
+    _previewRequest++;
+    const modal = el(IDS.modal);
+    delete modal.dataset.templateSelected;
+    delete modal.dataset.templateBuiltin;
+    el(IDS.list).querySelector('.active')?.classList.remove('active');
 
     const t = el(IDS.title);
     const d = el(IDS.desc);
@@ -1161,8 +1172,8 @@ async function submitEditTemplate() {
     const edit = el(IDS.btnEdit);
 
     if (t) t.textContent = '—';
-    if (d) d.textContent = 'Выбери шаблон слева, чтобы увидеть описание и превью.';
-    setPreviewText('// превью появится здесь');
+    if (d) d.textContent = 'Выберите шаблон для предпросмотра.';
+    setPreviewText(PREVIEW_PLACEHOLDER);
     if (b) b.disabled = true;
     if (del) del.disabled = true;
     if (edit) edit.disabled = true;
@@ -1187,9 +1198,7 @@ async function submitEditTemplate() {
       empty.className = 'routing-template-empty';
       empty.innerHTML = `
         <div class="routing-template-empty-title">Шаблоны не найдены</div>
-        <div class="routing-template-empty-sub">
-          Добавь <b>*.jsonc</b> в <code>/opt/etc/xray/templates/routing</code>
-        </div>
+        <div class="routing-template-empty-sub">Сохраните текущий текст из редактора как шаблон.</div>
       `;
       list.appendChild(empty);
       return;
@@ -1213,7 +1222,7 @@ async function submitEditTemplate() {
       if (tpl.description) btn.appendChild(desc);
 
       btn.addEventListener('click', () => {
-        selectTemplate(tpl);
+        selectTemplate(tpl, true);
       });
 
       list.appendChild(btn);
@@ -1230,12 +1239,14 @@ async function submitEditTemplate() {
   }
 
   async function fetchList() {
+    const request = ++_listRequest;
     setStatus('Загрузка списка шаблонов...', false);
     clearPreview();
 
     try {
       const res = await fetch('/api/routing/templates', { method: 'GET' });
       const data = await res.json().catch(() => null);
+      if (request !== _listRequest) return;
 
       if (!res.ok || !data || !data.ok) {
         const msg = (data && data.error) ? data.error : (res.statusText || ('HTTP ' + res.status));
@@ -1256,8 +1267,9 @@ async function submitEditTemplate() {
       }
       setCount(_templates.length);
       renderList();
-      setStatus('Выбери шаблон слева и нажми «Импортировать».', false);
+      setStatus('', false);
     } catch (e) {
+      if (request !== _listRequest) return;
       console.error(e);
       setStatus('Ошибка загрузки шаблонов (см. консоль браузера).', true);
       _templates = [];
@@ -1280,12 +1292,19 @@ async function submitEditTemplate() {
     }
   }
 
-  async function selectTemplate(tpl) {
+  async function selectTemplate(tpl, fromList = false) {
     if (!tpl || !tpl.filename) return;
+    const request = ++_previewRequest;
     const prevFilename = _selected && _selected.filename ? String(_selected.filename) : '';
     try { if (prevFilename && prevFilename !== tpl.filename) savePreviewViewState({ filename: prevFilename }); } catch (e) {}
     _selected = tpl;
     _selectedContent = '';
+    const modal = el(IDS.modal);
+    modal.dataset.templateSelected = '';
+    modal.toggleAttribute('data-template-builtin', !!tpl.builtin);
+    const back = el(IDS.btnBack);
+    if (fromList && back.getClientRects().length) back.focus({ preventScroll: true });
+    scheduleEngineSync();
 
 
     // highlight
@@ -1309,11 +1328,12 @@ async function submitEditTemplate() {
     setPreviewText('// загрузка...');
     if (b) b.disabled = true;
     if (del) del.disabled = !!tpl.builtin;
-    if (edit) edit.disabled = !!tpl.builtin;
+    if (edit) edit.disabled = true;
 
-    setStatus('Загрузка шаблона: ' + tpl.filename + ' ...', false);
+    setStatus('Загрузка шаблона…', false);
 
     const content = await fetchTemplateContent(tpl.filename);
+    if (request !== _previewRequest) return;
     if (!content) {
       setPreviewText('// не удалось загрузить шаблон');
       setStatus('Не удалось загрузить содержимое шаблона.', true);
@@ -1334,7 +1354,7 @@ async function submitEditTemplate() {
     if (del) del.disabled = !!tpl.builtin;
     if (edit) edit.disabled = !!tpl.builtin;
 
-    setStatus('Шаблон готов к импорту.', false);
+    setStatus('', false);
   }
 
   async function confirmReplaceIfDirty() {
@@ -1597,7 +1617,7 @@ async function submitEditTemplate() {
       ok = await (XK.ui && typeof XK.ui.confirm === 'function'
         ? XK.ui.confirm({
             title: 'Удалить шаблон?',
-            message: 'Удалить файл ' + _selected.filename + ' из /opt/etc/xray/templates/routing?',
+            message: 'Удалить шаблон «' + _selected.filename + '»?',
             okText: 'Удалить',
             cancelText: 'Отмена',
             danger: true,
@@ -1802,7 +1822,14 @@ if (editConfirm && !(editConfirm.dataset && editConfirm.dataset.xkWired === '1')
       if (saveConfirm.dataset) saveConfirm.dataset.xkWired = '1';
     }
 
-    const closeButtons = [el(IDS.btnCloseX), el(IDS.btnCancel)];
+    el(IDS.btnBack)?.addEventListener('click', () => {
+      const item = el(IDS.list).querySelector('.active');
+      clearPreview();
+      setStatus('', false);
+      item?.focus();
+    });
+
+    const closeButtons = [el(IDS.btnCloseX)];
     closeButtons.forEach((b) => {
       if (!b) return;
       if (b.dataset && b.dataset.xkWired === '1') return;

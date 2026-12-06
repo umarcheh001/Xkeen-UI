@@ -1,16 +1,20 @@
+// Нужны выходы direct, block и vless-reality.
+// Используются DAT-файлы geosite_v2fly.dat и geoip_zkeenip.dat.
+// Если прокси называется иначе, укажите его тег в правиле proxy-fallback.
 {
   "routing": {
+    // Позволяет проверить страну IP для домена до правила по умолчанию.
+    "domainStrategy": "IPOnDemand",
     "rules": [
       {
-        "port": "443",
-        "network": "udp",
-        "outboundTag": "block"
-      },
-      {
+        "type": "field",
+        "ruleTag": "direct-bittorrent",
         "protocol": ["bittorrent"],
         "outboundTag": "direct"
       },
       {
+        "type": "field",
+        "ruleTag": "direct-ru-domains-and-steam",
         "domain": [
           "ext:geosite_v2fly.dat:category-ru",
           "ext:geosite_v2fly.dat:steam"
@@ -18,10 +22,31 @@
         "outboundTag": "direct"
       },
       {
-        "ip": ["ext:zkeenip.dat:ru"],
+        "type": "field",
+        "ruleTag": "direct-lan-and-ru-ip",
+        "ip": [
+          "127.0.0.0/8",
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "169.254.0.0/16",
+          "::1/128",
+          "fc00::/7",
+          "fe80::/10",
+          "ext:geoip_zkeenip.dat:ru"
+        ],
         "outboundTag": "direct"
       },
       {
+        "type": "field",
+        "ruleTag": "block-quic",
+        "network": "udp",
+        "port": "443",
+        "outboundTag": "block"
+      },
+      {
+        "type": "field",
+        "ruleTag": "proxy-fallback",
         "network": "tcp,udp",
         "outboundTag": "vless-reality"
       }

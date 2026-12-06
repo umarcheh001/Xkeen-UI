@@ -20940,6 +20940,59 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #routing-dat-contents-modal .dat-item-type { color: var(--op-muted); font-size: calc(10px * var(--xk-font-scale, 1)); }
   body.panel-page #routing-dat-contents-modal .dat-item-value { min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: calc(12px * var(--xk-font-scale, 1)); }
 
+  html body.panel-page #routing-template-modal:not([data-template-selected]) .modal-content {
+    align-self: flex-start;
+    height: auto !important;
+    grid-template-rows: auto minmax(0, auto) auto !important;
+  }
+  body.panel-page #routing-template-modal .modal-body { gap: 6px; padding: 8px 12px !important; }
+  body.panel-page #routing-template-modal .routing-template-grid { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  body.panel-page #routing-template-modal .routing-template-list { height: auto; padding: 0; gap: 6px; border: 0; border-radius: 0; background: transparent; }
+  body.panel-page #routing-template-modal .routing-template-item {
+    height: auto;
+    min-height: 44px;
+    padding: 9px 12px;
+    border-radius: var(--op-radius-sm);
+  }
+  body.panel-page #routing-template-modal .routing-template-item-desc { margin-top: 3px; }
+  body.panel-page #routing-template-modal:not([data-template-selected]) .routing-template-preview,
+  body.panel-page #routing-template-modal:not([data-template-selected]) :is(#routing-template-import-btn, #routing-template-edit-btn, #routing-template-delete-btn),
+  body.panel-page #routing-template-modal[data-template-selected] :is(.routing-template-list, .routing-template-list-title, #routing-template-count, #routing-template-refresh-btn, #routing-template-save-btn),
+  body.panel-page #routing-template-modal[data-template-builtin] :is(#routing-template-edit-btn, #routing-template-delete-btn) { display: none !important; }
+  body.panel-page #routing-template-modal[data-template-selected] .routing-template-mobile-preview-title { display: inline; }
+  body.panel-page #routing-template-modal[data-template-selected] .routing-template-back { display: inline-flex; }
+  body.panel-page #routing-template-modal[data-template-selected] .modal-body { overflow: hidden; }
+  body.panel-page #routing-template-modal .routing-template-preview { min-width: 0; }
+  body.panel-page #routing-template-modal .routing-template-preview-header { margin-bottom: 6px; }
+  body.panel-page #routing-template-modal .routing-template-preview-meta { flex-wrap: wrap; }
+  body.panel-page #routing-template-modal .routing-template-preview-copy { flex: 1 1 180px; }
+  body.panel-page #routing-template-modal .routing-template-preview > :is(.routing-template-preview-code, .routing-template-preview-cm, .routing-template-preview-monaco) {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    height: 0 !important;
+    min-height: 0 !important;
+  }
+  body.panel-page #routing-template-modal .routing-template-preview-code { white-space: pre-wrap; }
+  body.panel-page #routing-template-modal :is(.routing-template-back, #routing-template-refresh-btn, #routing-template-edit-btn, #routing-template-delete-btn) {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    justify-content: center;
+    padding-inline: 0 !important;
+  }
+  body.panel-page #routing-template-modal :is(#routing-template-refresh-btn, #routing-template-edit-btn, #routing-template-delete-btn) .xk-action-label { display: none; }
+  body.panel-page #routing-template-modal .routing-template-actions { flex-wrap: nowrap; }
+  body.panel-page #routing-template-modal .routing-template-actions button { min-height: 44px; }
+  body.panel-page #routing-template-modal :is(#routing-template-save-btn, #routing-template-import-btn) { flex: 1; min-width: 0; white-space: normal; }
+  body.panel-page #routing-template-modal #routing-template-status { margin: 0; overflow-wrap: anywhere; }
+  body.panel-page #routing-template-edit-modal .modal-body { padding: 10px 12px !important; }
+  body.panel-page #routing-template-edit-modal .routing-template-edit-form { flex: 1 0 auto; }
+  body.panel-page :is(#routing-template-save-modal, #routing-template-edit-modal) :is(input, textarea) { min-width: 0; font-size: 16px; }
+  body.panel-page #routing-template-edit-modal .routing-template-edit-row { grid-template-columns: minmax(0, 1fr); }
+  body.panel-page #routing-template-edit-modal .routing-template-edit-form > label:last-of-type { min-height: 220px; }
+  body.panel-page :is(#routing-template-save-status, #routing-template-edit-status):empty { display: none; }
+  body.panel-page :is(#routing-template-save-confirm-btn, #routing-template-edit-confirm-btn) { flex: 1; }
+
   /* Phone workbenches scroll as one form; desktop pane sizing clips stacked steps. */
   body.panel-page :is(#outbounds-generator-modal, #outbounds-pool-modal, #routing-balancer-quick-modal) { --op-touch-target: 32px; --op-control-h: 36px; }
   html body.panel-page .modal:is(#outbounds-generator-modal, #outbounds-pool-modal, #routing-balancer-quick-modal) .modal-body {

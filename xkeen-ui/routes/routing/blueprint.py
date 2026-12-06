@@ -22,16 +22,16 @@ from .templates import register_templates_routes
 
 _TEMPLATE_META: Dict[str, Dict[str, str]] = {
     "05_routing_base.jsonc": {
-        "title": "Базовый пример (JSONC)",
-        "description": "Селективный прокси (vless-reality) для Telegram/YouTube/Discord и др.; блокирует рекламу/QUIC/опасные UDP; остальное — direct.",
+        "title": "Базовый пример",
+        "description": "Telegram, WhatsApp, YouTube, Discord и ИИ через прокси. Остальное напрямую. Блокирует рекламу.",
     },
     "05_routing_zkeen_only.jsonc": {
-        "title": "Только заблокированное (zkeen)",
-        "description": "Проксирует только списки ext:zkeen.dat (domains/other/youtube) и IP крупных CDN/VPS (akamai, amazon, cloudflare, discord, hetzner, ovh и др.) через vless-reality; остальное — direct; блокирует QUIC.",
+        "title": "Домены из zkeen",
+        "description": "Домены из списка zkeen, включая YouTube, через прокси. Остальное напрямую.",
     },
     "05_routing_all_proxy_except_ru.jsonc": {
-        "title": "Всё в proxy, кроме RU",
-        "description": "Проксирует весь трафик через vless-reality; RU-домены (category-ru + steam) и ext:zkeenip.dat:ru идут direct; bittorrent — direct; блокирует QUIC.",
+        "title": "Всё через прокси, кроме RU",
+        "description": "Локальная сеть, российские ресурсы, Steam и BitTorrent напрямую. Остальное через прокси.",
     },
 }
 

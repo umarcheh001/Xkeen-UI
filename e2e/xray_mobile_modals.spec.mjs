@@ -71,6 +71,101 @@ async function checkWorkbench(page, modal, panels) {
   expect(layout.steps[0].box.bottom).toBeLessThanOrEqual(layout.steps[1].box.top + 1);
 }
 
+test('routing templates fit the phone and import the selected code into the editor', async ({ page }, testInfo) => {
+  await openXray(page, 'dark');
+  await page.locator('[data-routing-mobile-tab="config"]').click();
+  const modal = page.locator('#routing-template-modal');
+  const items = modal.locator('.routing-template-item');
+  const preview = modal.locator('.routing-template-preview');
+  const back = modal.getByRole('button', { name: 'К списку шаблонов' });
+  const apply = modal.getByRole('button', { name: 'В редактор' });
+
+  const menu = page.locator('.xk-routing-menu');
+  await menu.locator('summary').click();
+  await page.locator('#routing-import-template-btn').click();
+  await expect(menu).not.toHaveAttribute('open');
+  await expect(items).toHaveCount(3);
+
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await settleAnimations(modal);
+    await expect(preview).toBeHidden();
+    await expect(apply).toBeHidden();
+    const cards = await items.evaluateAll(buttons => buttons.map(button => {
+      const box = button.getBoundingClientRect();
+      const description = button.querySelector('.routing-template-item-desc').getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, height: box.height, fits: description.bottom <= box.bottom };
+    }));
+    expect(cards.every(card => card.fits && card.height >= 44)).toBe(true);
+    expect(cards[0].bottom).toBeLessThan(cards[1].top);
+    expect(cards[1].bottom).toBeLessThan(cards[2].top);
+    const listBody = await modal.locator('.modal-body').boundingBox();
+    expect(listBody.y + listBody.height - cards[2].bottom).toBeLessThan(24);
+    if (size.width === 393) await modal.screenshot({ path: testInfo.outputPath('routing-templates-list.png') });
+
+    await items.first().click();
+    await expect(back).toBeFocused();
+    await expect(items.first()).toBeHidden();
+    await expect(modal.locator('#routing-template-preview')).toHaveValue(/proxy-telegram-ip/);
+    await expect(apply).toBeEnabled();
+    await expect(modal.getByRole('button', { name: 'Редактировать шаблон' })).toBeHidden();
+    const code = await preview.locator('.xkeen-cm6-host, .CodeMirror, textarea:visible').first().boundingBox();
+    const footer = await modal.locator('.modal-actions').boundingBox();
+    expect(code.height).toBeGreaterThan(110);
+    expect(code.y + code.height).toBeLessThanOrEqual(footer.y + 1);
+    expect(footer.y + footer.height).toBeLessThanOrEqual(size.height + 1);
+    if (size.width === 393) await modal.screenshot({ path: testInfo.outputPath('routing-templates-preview.png') });
+    await back.click();
+    await expect(items.first()).toBeFocused();
+  }
+
+  await page.setViewportSize(sizes[1]);
+  await page.evaluate(() => window.XKeen.ui.applyTheme('light'));
+  await items.last().click();
+  await expect(modal.locator('#routing-template-preview')).toHaveValue(/proxy-fallback/);
+  await modal.screenshot({ path: testInfo.outputPath('routing-templates-preview-light.png') });
+  const imported = page.evaluate(() => new Promise(resolve => {
+    document.addEventListener('xkeen:routing-editor-content', event => {
+      if (event.detail.reason === 'template-import') resolve(event.detail.dirty);
+    });
+  }));
+  await apply.click();
+  await expect(modal).toBeHidden();
+  expect(await imported).toBe(true);
+  await expect(page.locator('#view-routing .cm-content')).toContainText('proxy-fallback');
+});
+
+test('custom routing templates can be saved, edited and removed from the phone', async ({ page }) => {
+  test.skip(!!process.env.E2E_BASE_URL, 'Uses disposable local templates');
+  await openXray(page, 'light');
+  await page.locator('[data-routing-mobile-tab="config"]').click();
+  await page.locator('.xk-routing-menu-trigger').click();
+  await page.locator('#routing-import-template-btn').click();
+
+  const modal = page.locator('#routing-template-modal');
+  await modal.getByRole('button', { name: 'Сохранить как шаблон' }).click();
+  const save = page.locator('#routing-template-save-modal');
+  await save.getByLabel('Имя файла').fill('mobile-test.jsonc');
+  await save.getByLabel('Название (опционально)').fill('Мой шаблон');
+  await save.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(save).toBeHidden();
+  await expect(modal.locator('#routing-template-title')).toHaveText('Мой шаблон');
+
+  await modal.getByRole('button', { name: 'Редактировать шаблон' }).click();
+  const edit = page.locator('#routing-template-edit-modal');
+  await expect(edit.locator('.cm-content')).toBeVisible();
+  await expect(edit.locator('#routing-template-edit-content')).toHaveValue(/proxy-telegram-ip/);
+  await edit.getByLabel('Название (опционально)').fill('Мой новый шаблон');
+  await edit.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(edit).toBeHidden();
+  await expect(modal.locator('#routing-template-title')).toHaveText('Мой новый шаблон');
+
+  await modal.getByRole('button', { name: 'Удалить шаблон' }).click();
+  await expect(page.locator('#confirm-modal-title')).toHaveText('Удалить шаблон?');
+  await page.locator('#confirm-modal-ok-btn').click();
+  await expect(modal.locator('.routing-template-item')).toHaveCount(3);
+});
+
 for (const theme of ['dark', 'light']) {
   test(`Xray generator and pool keep their steps and actions separate on a phone in ${theme}`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);

@@ -682,6 +682,8 @@ export function wirePanelLazyFeatureClicks() {
       if (consumeReplayFlag(templateBtn)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      const menu = templateBtn.closest('details.xk-routing-menu');
+      if (menu) menu.open = false;
       ensurePanelLazyFeature('routingTemplates').then((ready) => {
         if (!ready) return;
         try {

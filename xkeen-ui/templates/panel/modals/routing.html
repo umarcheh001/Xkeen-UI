@@ -640,23 +640,21 @@
     <div id="routing-template-modal" class="modal hidden" data-operator-modal-family="master-detail" role="dialog" aria-modal="true" aria-label="Импорт шаблона роутинга">
       <div class="modal-content xk-modal-width xk-modal-width-860" data-modal-key="routing-templates">
         <div class="modal-header">
-          <span class="modal-title">Импорт шаблона роутинга <span id="routing-template-count" class="xk-count-badge">0</span></span>
+          <button type="button" class="btn-secondary routing-template-back" id="routing-template-back-btn" aria-label="К списку шаблонов">{{ op_icon('back') }}</button>
+          <span class="modal-title"><span class="routing-template-list-title">Шаблоны роутинга</span><span class="routing-template-mobile-preview-title">Предпросмотр</span> <span id="routing-template-count" class="xk-count-badge">0</span></span>
           <button type="button" class="modal-close" id="routing-template-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
         </div>
         <div class="modal-body">
-          <p class="modal-description xk-modal-mb-12">
-            Выбери готовый шаблон. Он будет загружен в редактор и заменит текущий текст <b>без автосохранения</b>.
-          </p>
-
           <div class="routing-template-grid">
             <div class="routing-template-list" id="routing-template-list"></div>
 
             <div class="routing-template-preview">
               <div class="routing-template-preview-header">
-          <div class="xk-modal-gap-10" style="display:flex; align-items:flex-start; justify-content:space-between;">
-                  <div>
+                <div class="routing-template-preview-meta">
+                  <div class="routing-template-preview-copy">
                     <div class="routing-template-preview-title" id="routing-template-title">—</div>
-                    <div class="routing-template-preview-desc" id="routing-template-desc">Выбери шаблон слева, чтобы увидеть описание и превью.</div>
+                    <div class="routing-template-preview-desc" id="routing-template-desc">Выберите шаблон для предпросмотра.</div>
+                    <div class="routing-template-import-note" id="routing-template-import-note">Импорт заменит текст в редакторе без автосохранения.</div>
                   </div>
                   <div class="xk-editor-engine" id="routing-template-preview-engine">
                     <span class="xk-editor-engine-label">Редактор</span>
@@ -668,23 +666,18 @@
                 </div>
               </div>
               <div id="routing-template-preview-monaco" class="xk-monaco-editor routing-template-preview-monaco hidden"></div>
-              <textarea class="routing-template-preview-code" id="routing-template-preview" readonly>// превью появится здесь</textarea>
+              <textarea class="routing-template-preview-code" id="routing-template-preview" aria-label="Код шаблона" readonly></textarea>
             </div>
           </div>
 
-          <div id="routing-template-status" class="modal-hint xk-modal-mt-10"></div>
+          <div id="routing-template-status" class="modal-hint" role="status"></div>
         </div>
-        <div class="modal-actions" style="justify-content: space-between;">
-          <div class="xk-modal-gap-10" style="display:flex; flex-wrap: wrap;">
-            <button type="button" class="btn-secondary" id="routing-template-refresh-btn" data-tooltip="Перечитать список шаблонов из /opt/etc/xray/templates/routing">{{ op_icon('refresh') }}<span class="xk-action-label">Обновить</span></button>
-            <button type="button" class="btn-secondary" id="routing-template-save-btn" data-tooltip="Сохранить текущий текст из редактора как новый пользовательский шаблон">{{ op_icon('save') }}<span class="xk-action-label">Сохранить как шаблон</span></button>
-            <button type="button" class="btn-secondary" id="routing-template-edit-btn" disabled data-tooltip="Редактировать выбранный шаблон (только пользовательские)">{{ op_icon('edit') }}<span class="xk-action-label">Редактировать</span></button>
-            <button type="button" class="btn-danger" id="routing-template-delete-btn" disabled data-tooltip="Удалить выбранный шаблон (только пользовательские)">{{ op_icon('trash') }}<span class="xk-action-label">Удалить</span></button>
-          </div>
-          <div class="xk-modal-gap-10" style="display:flex;">
-            <button type="button" id="routing-template-import-btn" class="btn-primary" disabled data-tooltip="Заменить текст в редакторе выбранным шаблоном">Импортировать</button>
-            <button type="button" class="btn-secondary" id="routing-template-cancel-btn" data-operator-dismiss-duplicate="true">Закрыть</button>
-          </div>
+        <div class="modal-actions routing-template-actions">
+          <button type="button" class="btn-secondary" id="routing-template-refresh-btn" aria-label="Обновить список" title="Обновить список">{{ op_icon('refresh') }}<span class="xk-action-label">Обновить</span></button>
+          <button type="button" class="btn-secondary" id="routing-template-save-btn" data-tooltip="Сохранить текущий текст из редактора как пользовательский шаблон">{{ op_icon('save') }}<span class="xk-action-label">Сохранить как шаблон</span></button>
+          <button type="button" class="btn-secondary" id="routing-template-edit-btn" disabled aria-label="Редактировать шаблон" title="Редактировать шаблон">{{ op_icon('edit') }}<span class="xk-action-label">Редактировать</span></button>
+          <button type="button" class="btn-danger" id="routing-template-delete-btn" disabled aria-label="Удалить шаблон" title="Удалить шаблон">{{ op_icon('trash') }}<span class="xk-action-label">Удалить</span></button>
+          <button type="button" id="routing-template-import-btn" class="btn-primary" aria-describedby="routing-template-import-note" disabled>В редактор</button>
         </div>
       </div>
     </div>
@@ -697,10 +690,6 @@
           <button type="button" class="modal-close" id="routing-template-save-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
         </div>
         <div class="modal-body">
-          <p class="modal-description xk-modal-mb-10">
-            Сохранит текущий текст из редактора как новый пользовательский шаблон в <code>/opt/etc/xray/templates/routing</code>.
-          </p>
-
           <div class="routing-template-save-form">
             <label>
               <span class="hint-label">Имя файла</span>
@@ -742,10 +731,6 @@
       </div>
     </div>
     <div class="modal-body">
-          <p class="modal-description xk-modal-mb-10">
-        Измени <b>имя / название / описание</b> и содержимое шаблона. Доступно только для <b>пользовательских</b> шаблонов.
-      </p>
-
       <div class="routing-template-edit-form">
         <div class="routing-template-edit-row">
           <label>
