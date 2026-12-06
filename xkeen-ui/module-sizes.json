@@ -4,8 +4,8 @@
   "modules": {
     "core": 5347650,
     "engine.xray": 3237344,
-    "engine.mihomo": 3152991,
-    "tool.editor": 840971,
+    "engine.mihomo": 3154732,
+    "tool.editor": 840983,
     "tool.terminal": 487267,
     "tool.files": 1089025,
     "tool.backups": 105257,

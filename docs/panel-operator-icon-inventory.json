@@ -525,7 +525,7 @@
           "accessible_label": "Раскрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3636",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3637",
           "control_type": "runtime-action",
           "accessible_label": "Раскрыть"
         },
@@ -1944,7 +1944,7 @@
           "accessible_label": "Форматировать"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3144",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3145",
           "control_type": "runtime-action",
           "accessible_label": "Форматировать"
         },

@@ -107,16 +107,12 @@ def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_pat
     assert all(item["states"] for item in views)
 
     accordions = payload["accordions"]
-    # The HWID subscription editor replaced its two diagnostic accordions
-    # with direct, editable device-profile fields. The optional Mihomo egress
-    # and DNS diagnostic cards plus the diagnostics window menu extend the ten
-    # remaining controls. The Xray logs summary collapses to one line.
-    # Mihomo import keeps existing managed-subscription actions in a disclosure
-    # so its source step stays compact without removing those actions.
-    # The Mihomo log summary is now collapsible, matching the Xray log summary.
-    # Mobile rules/providers disclosures and the log tools menu add three controls.
-    # Xray log filters now have their own mobile disclosure as well.
-    assert len(accordions) == 20
+    assert len(accordions) == 28
+    assert {
+        "commands-cores-content", "mihomo-hwid-diag-body", "mihomo-hwid-preview-body",
+        "mihomo-profiles-panel", "routing-dat-contents-items-pane", "routing-dat-contents-tags-pane",
+        "terminal-search-row", "ui-settings-sections",
+    } <= {item["target_id"] for item in accordions}
     assert all(item["target_id"] and item["target_present"] for item in accordions)
     assert all(item["states"] == ["collapsed", "expanded"] for item in accordions)
     log_tools = next(item for item in accordions if item["control_id"] == "mihomo-log-mobile-tools")

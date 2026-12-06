@@ -10,7 +10,7 @@
     "template": "xkeen-ui/templates/panel.html",
     "composition_source": "scripts/panel_template_source.py",
     "inventory": "docs/modular-panel-stage0-inventory.json",
-    "sha256": "387a67cb5995e4ab56a025907f372c01b9b40db75e740f4429f00a807069796a",
+    "sha256": "19582457705a1344b09d4d680e7327fee5dc8b9bd37342057c9c7300ac1f686c",
     "utf8_bytes": 496329,
     "line_count": 6227,
     "id_count": 1452,

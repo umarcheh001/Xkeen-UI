@@ -1,5 +1,5 @@
 import { getRoutingCardsApi } from '../features/routing_cards.js';
-import { MOBILE_LAYOUT_QUERY } from './responsive.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 (() => {
   'use strict';

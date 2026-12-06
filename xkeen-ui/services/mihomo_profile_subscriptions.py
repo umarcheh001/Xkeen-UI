@@ -254,7 +254,7 @@ def create(state_dir, name, data, *, base):
         raise ValueError("subscription_too_large")
     invalid_agent = len(user_agent) > 256 or any(not 32 <= ord(char) <= 126 for char in user_agent)
     if use_happ and (not user_agent or invalid_agent):
-        raise ProfileImportError("profile_happ_agent_invalid", "На роутере неверно задан User-Agent Happ.",
+        raise ProfileImportError("profile_happ_agent_invalid", "На роутере неверно задан выбранный User-Agent.",
                                  field="format", hint="Выберите «Свой User-Agent» и укажите значение от провайдера.")
     if invalid_agent:
         raise ProfileImportError("profile_agent_invalid", "Некорректный User-Agent подписки.",

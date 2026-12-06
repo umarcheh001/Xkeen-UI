@@ -3097,7 +3097,8 @@ let mihomoPanelModuleApi = null;
           fieldError('agent', 'Введите User-Agent латиницей. Можно использовать цифры и знаки.');
           return;
         }
-        const usedAgent = userAgent() || (format.value === 'xray' ? 'INCY' : 'Mihomo');
+        const usedAgent = (client.value === 'happ' ? client.selectedOptions[0].text : userAgent()) ||
+          (format.value === 'xray' ? 'INCY' : 'Mihomo');
         $('mihomo-profile-source-summary').textContent = parsed.hostname + ' · ' + format.selectedOptions[0].text + ' · ' + usedAgent;
       } else {
         if (!String(getEditorText() || '').trim()) {
@@ -3179,7 +3180,7 @@ let mihomoPanelModuleApi = null;
         report(fromUrl() ? 'Скачиваем, проверяем и сохраняем профиль…' : 'Сохраняем профиль…', 'busy');
         try {
           const remote = fromUrl();
-          const agentPreset = remote && client.value === 'Happ' ? 'happ' : undefined;
+          const agentPreset = remote && client.value === 'happ' ? 'happ' : undefined;
           saved = await saveProfile({ fromUrl: remote, agent: remote && !agentPreset ? userAgent() : '', agentPreset });
           if (!saved) throw new Error('Проверьте источник и имя профиля.');
           result.textContent = 'Профиль «' + saved.profile + '» сохранён.';
