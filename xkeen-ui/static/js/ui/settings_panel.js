@@ -2,6 +2,7 @@ import {
   getXkeenKnownCapabilities,
   loadXkeenCapabilities,
 } from '../features/xkeen_runtime.js';
+import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 
 (() => {
   'use strict';
@@ -9,12 +10,14 @@ import {
   window.XKeen = window.XKeen || {};
   const XK = window.XKeen;
   XK.ui = XK.ui || {};
+  const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
 
   let _settingsUnsubscribe = null;
   let _rendered = false;
 
   const _dom = {
     nav: null,
+    sectionPicker: null,
     sections: null,
     status: null,
   };
@@ -959,6 +962,10 @@ import {
 
     _state.activeSection = nextKey;
     syncSectionNavState();
+    if (mobileLayout.matches) {
+      container.scrollTop = 0;
+      return;
+    }
 
     let sectionTop = 0;
     try {
@@ -981,13 +988,17 @@ import {
 
   function syncSectionNavState() {
     _sectionButtons.forEach((button, key) => {
-      button.classList.toggle('is-active', key === _state.activeSection);
+      const active = key === _state.activeSection;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-current', String(active));
+      _sectionEls.get(key)?.classList.toggle('is-active', active);
     });
+    if (_dom.sectionPicker) _dom.sectionPicker.value = _state.activeSection;
   }
 
   function syncActiveSectionFromScroll() {
     const container = _dom.sections;
-    if (!container) return;
+    if (!container || mobileLayout.matches) return;
 
     const sections = visibleSections();
     let active = sections[0] ? sections[0].key : '';
@@ -1076,6 +1087,7 @@ import {
     input.type = 'number';
     input.className = 'xk-ui-settings-input';
     input.dataset.uiSettingsControl = item.id;
+    input.setAttribute('aria-label', item.label);
     input.min = String(item.inputMin);
     input.max = String(item.inputMax);
     input.step = String(item.inputStep || 1);
@@ -1109,6 +1121,7 @@ import {
     const select = document.createElement('select');
     select.className = 'xk-ui-settings-select';
     select.dataset.uiSettingsControl = item.id;
+    select.setAttribute('aria-label', item.label);
 
     (item.options || []).forEach((option) => {
       const el = document.createElement('option');
@@ -1262,6 +1275,7 @@ import {
 
   function ensureSchemaRendered() {
     _dom.nav = $('ui-settings-nav');
+    _dom.sectionPicker = $('ui-settings-section-picker');
     _dom.sections = $('ui-settings-sections');
     _dom.status = $('ui-settings-status');
 
@@ -1277,6 +1291,7 @@ import {
     _sectionEls.clear();
     _itemRefs.clear();
     _dom.nav.innerHTML = '';
+    if (_dom.sectionPicker) _dom.sectionPicker.innerHTML = '';
     _dom.sections.innerHTML = '';
 
     sections.forEach((section) => {
@@ -1284,10 +1299,12 @@ import {
       navButton.type = 'button';
       navButton.className = 'xk-ui-settings-nav-btn';
       navButton.id = 'ui-settings-nav-btn-' + section.key;
+      navButton.setAttribute('aria-controls', 'ui-settings-section-' + section.key);
       navButton.textContent = section.navLabel;
       navButton.addEventListener('click', () => openSection(section.key));
       _dom.nav.appendChild(navButton);
       _sectionButtons.set(section.key, navButton);
+      if (_dom.sectionPicker) _dom.sectionPicker.add(new Option(section.navLabel, section.key));
 
       const sectionEl = document.createElement('section');
       sectionEl.className = 'xk-ui-settings-section';
@@ -1476,7 +1493,9 @@ import {
     ensureModalBinding(modal);
     ensureSchemaRendered();
     ensureSettingsSubscription();
+    modal.dataset.modalFocus = mobileLayout.matches ? '#ui-settings-close-btn' : '#ui-settings-nav-btn-' + _state.activeSection;
     showModal(modal);
+    syncMobileViewport();
     void loadAndRender();
     return true;
   }
@@ -1492,6 +1511,14 @@ import {
     return loadAndRender();
   }
 
+  function syncMobileViewport() {
+    const modal = $('ui-settings-modal');
+    if (!modal || modal.classList.contains('hidden') || !mobileLayout.matches) return;
+    const viewport = window.visualViewport;
+    modal.style.setProperty('--xk-settings-viewport-top', `${viewport?.offsetTop || 0}px`);
+    modal.style.setProperty('--xk-settings-viewport-height', `${viewport?.height || innerHeight}px`);
+  }
+
   function wire() {
     const openBtn = $('ui-settings-open-btn');
     const modal = $('ui-settings-modal');
@@ -1504,6 +1531,15 @@ import {
     ensureSettingsSubscription();
 
     if (modal.dataset && modal.dataset.xkSettingsPanelWired === '1') return;
+
+    _dom.sectionPicker?.addEventListener('change', () => openSection(_dom.sectionPicker.value));
+    window.addEventListener('resize', syncMobileViewport);
+    window.visualViewport?.addEventListener('resize', syncMobileViewport);
+    window.visualViewport?.addEventListener('scroll', syncMobileViewport);
+    mobileLayout.addEventListener('change', () => {
+      if (!modal.classList.contains('hidden')) openSection(_state.activeSection);
+      syncMobileViewport();
+    });
 
     openBtn.addEventListener('click', (e) => {
       e.preventDefault();

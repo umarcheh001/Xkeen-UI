@@ -72,5 +72,18 @@ test.describe(`UI settings module visibility: ${PROFILE}`, () => {
     );
     const expectedMonaco = (EDITOR_CAPABILITIES[PROFILE] || []).includes('monaco') ? 1 : 0;
     await expect(monacoScale).toHaveCount(expectedMonaco);
+
+    await page.setViewportSize({ width: 393, height: 850 });
+    const picker = page.locator('#ui-settings-section-picker');
+    await expect(picker).toBeVisible();
+    for (const section of EXPECTED_SECTIONS[PROFILE] || []) {
+      await expect(picker.locator(`option[value="${section}"]`)).toHaveCount(1);
+      await picker.selectOption(section);
+      await expect(page.locator(`#ui-settings-section-${section}`)).toBeVisible();
+      await expect(page.locator('.xk-ui-settings-section:visible')).toHaveCount(1);
+    }
+    for (const section of HIDDEN_SECTIONS[PROFILE] || []) {
+      await expect(picker.locator(`option[value="${section}"]`)).toHaveCount(0);
+    }
   });
 });

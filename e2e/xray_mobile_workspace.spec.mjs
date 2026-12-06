@@ -94,13 +94,10 @@ for (const theme of ['dark', 'light']) {
         await expect(modal.locator('.dat-tag-row')).toHaveCount(4);
         await modal.locator('.dat-tag-main').filter({ hasText: 'private' }).click();
         await expect(modal.locator('.dat-item-row')).toHaveCount(2);
-        await settleAnimations(modal.locator('.modal-header'));
+        await settleAnimations(modal);
         expect(await modal.evaluate(el => [...el.querySelectorAll('.modal-content, .modal-body, .dat-contents-layout, .dat-contents-tags, .dat-contents-items')].every(node => node.scrollWidth <= node.clientWidth + 1))).toBe(true);
-        expect(await modal.evaluate(el => {
-          const tags = el.querySelector('.dat-contents-tags-list').getBoundingClientRect();
-          const items = el.querySelector('.dat-contents-items').getBoundingClientRect();
-          return items.y >= tags.bottom;
-        })).toBe(true);
+        await expect(modal.locator('.dat-contents-tags')).toBeHidden();
+        await expect(modal.locator('.dat-contents-items')).toBeVisible();
         if (viewport.width === 393) await modal.screenshot({ path: testInfo.outputPath(`xray-${kind}-explorer-${theme}.png`) });
         await modal.locator('#routing-dat-contents-close-btn').click();
         await expect(modal).toBeHidden();
@@ -133,6 +130,7 @@ test('mobile navigation preserves editor text and reveals rules reached from the
   await selectPane(page, 'dat');
   await page.locator('#routing-dat-geosite-content-btn').click();
   await page.locator('.dat-tag-main').filter({ hasText: 'anthropic' }).click();
+  await page.locator('#routing-dat-contents-routing-details summary').click();
   await page.locator('#routing-dat-contents-inrouting-btn').click();
   await expect(page.locator('#view-routing')).toHaveAttribute('data-routing-mobile-pane', 'rules');
   await page.locator('#routing-dat-contents-close-btn').click();
@@ -153,6 +151,85 @@ test('mobile navigation preserves editor text and reveals rules reached from the
   await expect(page.locator('[data-routing-mobile-tab="config"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('DAT mobile explorer preserves navigation, filters and pages, and restores desktop panes', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openXray(page);
+  await page.route('**/api/routing/dat/tags?*', r => r.fulfill({ json: { ok: true,
+    tags: Array.from({ length: 120 }, (_, i) => ({ tag: `category-${String(i).padStart(3, '0')}-long-name`, count: 402 })),
+  } }));
+  await page.route('**/api/routing/dat/tag?*', r => {
+    const params = new URL(r.request().url()).searchParams;
+    const offset = Number(params.get('offset'));
+    return r.fulfill({ json: { ok: true, total: 402,
+      items: Array.from({ length: Math.min(200, 402 - offset) }, (_, i) => params.get('kind') === 'geoip'
+        ? { type: 'cidr', value: `2001:db8:${offset + i}::/48` }
+        : { type: 'domain', value: `domain-${offset + i}.example.test` }),
+    } });
+  });
+  await selectPane(page, 'dat');
+  const modal = page.locator('#routing-dat-contents-modal');
+  for (const kind of ['geosite', 'geoip']) {
+    await page.locator(`#routing-dat-${kind}-content-btn`).click();
+    await expect(modal.locator('.dat-tag-row')).toHaveCount(120);
+    await expect(modal.locator('#routing-dat-contents-show-items')).toBeDisabled();
+    await expect(modal.locator('.dat-contents-items')).toBeHidden();
+    await expect(modal.locator('.xk-dat-head')).toBeHidden();
+    await modal.locator('#routing-dat-contents-file-details summary').click();
+    await modal.locator('#routing-dat-contents-show-tags').click();
+    await expect(modal.locator('.xk-dat-head')).toBeHidden();
+    await modal.locator('#routing-dat-contents-file-details summary').click();
+    await expect(modal.locator('#routing-dat-contents-path')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeVisible();
+    await expect(modal.locator('.xk-dat-head')).toBeHidden();
+    await modal.locator('#routing-dat-contents-search').fill('category-0');
+    await expect(modal.locator('.dat-tag-row')).toHaveCount(100);
+    const tag = modal.locator('.dat-tag-main').filter({ hasText: 'category-050-long-name' });
+    await tag.scrollIntoViewIfNeeded();
+    const tagsScroll = await modal.locator('.dat-contents-tags-list').evaluate(el => el.scrollTop);
+    expect(tagsScroll).toBeGreaterThan(0);
+    await tag.click();
+    await expect(modal).toHaveAttribute('data-dat-mobile-pane', 'items');
+    await expect(modal.locator('.dat-item-row')).toHaveCount(200);
+    await expect(modal.locator('#routing-dat-contents-page-info')).toHaveText('1-200 из 402');
+    await expect(modal.locator('#routing-dat-contents-routing-details')).not.toHaveAttribute('open', '');
+    await modal.locator('#routing-dat-contents-next-btn').click();
+    await expect(modal.locator('#routing-dat-contents-page-info')).toHaveText('201-400 из 402');
+    await modal.locator('#routing-dat-contents-next-btn').click();
+    await expect(modal.locator('.dat-item-row')).toHaveCount(2);
+    await expect(modal.locator('#routing-dat-contents-next-btn')).toBeDisabled();
+    await modal.locator('#routing-dat-contents-search-items').fill(kind === 'geoip' ? ':401:' : 'domain-401.');
+    await expect(modal.locator('.dat-item-row')).toHaveCount(1);
+    await modal.locator('#routing-dat-contents-show-tags').click();
+    await expect(modal.locator('#routing-dat-contents-search')).toHaveValue('category-0');
+    expect(await modal.locator('.dat-contents-tags-list').evaluate(el => el.scrollTop)).toBeCloseTo(tagsScroll, 0);
+    await modal.locator('#routing-dat-contents-show-items').click();
+    await expect(modal.locator('.dat-item-row')).toHaveCount(1);
+    await expect(modal.locator('#routing-dat-contents-page-info')).toHaveText('401-402 из 402');
+    await modal.locator('#routing-dat-contents-routing-details summary').click();
+    await modal.locator('#routing-dat-contents-target-rule').selectOption('new');
+    await expect(modal.locator('#routing-dat-contents-target-outbound')).toBeVisible();
+    await modal.locator('#routing-dat-contents-target-rule').selectOption('0');
+    await expect(modal.locator('#routing-dat-contents-target-outbound')).toBeHidden();
+    expect(await modal.locator('.dat-contents-routingbar').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await expect(modal.locator('.dat-contents-mobile-nav')).toBeHidden();
+    await expect(modal.locator('.dat-contents-tags')).toBeVisible();
+    await expect(modal.locator('.dat-contents-items')).toBeVisible();
+    await expect(modal.locator('.xk-dat-head')).toBeVisible();
+    await expect(modal.locator('#routing-dat-contents-target-rule')).toBeVisible();
+    expect(await modal.evaluate(el => el.querySelector('.dat-contents-items').getBoundingClientRect().left
+      >= el.querySelector('.dat-contents-tags').getBoundingClientRect().right)).toBe(true);
+    await page.setViewportSize({ width: 393, height: 850 });
+    await expect(modal.locator('#routing-dat-contents-target-rule')).toBeHidden();
+    await modal.locator('#routing-dat-contents-file-details summary').click();
+    await modal.locator('#routing-dat-contents-reload-btn').click();
+    await expect(modal).toHaveAttribute('data-dat-mobile-pane', 'tags');
+    await expect(modal.locator('#routing-dat-contents-show-items')).toBeDisabled();
+    await modal.locator('#routing-dat-contents-close-btn').click();
+  }
+});
+
 test('Xray mobile tools open with reachable controls and no horizontal overflow', async ({ page }) => {
   test.setTimeout(90_000);
   await openXray(page);
@@ -168,7 +245,7 @@ test('Xray mobile tools open with reachable controls and no horizontal overflow'
       await page.locator(`#${button}`).click();
       const modal = page.locator(`#${id}`);
       await expect(modal).toBeVisible();
-      await settleAnimations(modal.locator('.modal-header'));
+      await settleAnimations(modal);
       const content = await modal.locator('.modal-content').boundingBox();
       expect(content.x).toBeGreaterThanOrEqual(0);
       expect(content.y).toBeGreaterThanOrEqual(0);

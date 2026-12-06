@@ -193,12 +193,16 @@
         </div>
         <div class="modal-body xk-ui-settings-body">
           <div class="xk-ui-settings-shell">
+            <label class="xk-ui-settings-mobile-nav" for="ui-settings-section-picker">
+              <span>Раздел</span>
+              <select id="ui-settings-section-picker" class="xk-ui-settings-select" aria-controls="ui-settings-sections"></select>
+            </label>
             <nav id="ui-settings-nav" class="xk-ui-settings-nav" aria-label="Разделы настроек интерфейса"></nav>
             <div id="ui-settings-sections" class="xk-ui-settings-sections" aria-live="polite"></div>
           </div>
         </div>
         <div class="modal-actions xk-ui-settings-footer">
-          <div id="ui-settings-status" class="modal-hint xk-ui-settings-status is-empty"></div>
+          <div id="ui-settings-status" class="modal-hint xk-ui-settings-status is-empty" role="status" aria-live="polite"></div>
           <button type="button" id="ui-settings-ok-btn" class="btn-secondary" data-operator-dismiss-duplicate="true">Закрыть</button>
         </div>
       </div>

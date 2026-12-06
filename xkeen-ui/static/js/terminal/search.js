@@ -7,6 +7,7 @@ import {
   publishTerminalCompatApi,
   toastTerminal,
 } from './runtime.js';
+import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
 
 // Terminal search (xterm-addon-search): UI, hotkeys, counters
 (function () {
@@ -14,6 +15,7 @@ import {
 
   const core = getTerminalCompatApi('_core');
   const state = (core && core.state) ? core.state : ensureTerminalNamespaceBucket('__searchState');
+  const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
 
   function getCtx() {
     return getTerminalContext();
@@ -119,6 +121,8 @@ import {
 
   function clear(opts = {}, ctx) {
     const silent = !!(opts && opts.silent);
+    if (S.debounce) clearTimeout(S.debounce);
+    S.debounce = null;
 
     S.term = '';
     S.resultIndex = -1;
@@ -237,10 +241,24 @@ import {
   function focus(selectAll = true, ctx) {
     const { input } = getEls(ctx);
     if (!input) return;
+    setSearchOpen(true, ctx);
     try {
       input.focus();
       if (selectAll) input.select();
     } catch (error) {}
+  }
+
+  function setSearchOpen(open, ctx) {
+    const { row } = getEls(ctx);
+    row?.closest('.terminal-window')?.classList.toggle('is-search-open', open);
+    byId('terminal-btn-search', ctx)?.setAttribute('aria-expanded', String(open));
+    requestAnimationFrame(() => { try { (ctx || getCtx()).xterm?.fit(); } catch (error) {} });
+  }
+
+  function closeMobileSearch(ctx) {
+    clear({ silent: true }, ctx);
+    setSearchOpen(false, ctx);
+    focusTerm(ctx);
   }
 
   function debouncedHighlight(ctx) {
@@ -292,7 +310,15 @@ import {
 
     if (prevBtn) on(prevBtn, 'click', (ev) => { try { ev.preventDefault(); } catch (error) {} prev(ctx); });
     if (nextBtn) on(nextBtn, 'click', (ev) => { try { ev.preventDefault(); } catch (error) {} next(ctx); });
-    if (clearBtn) on(clearBtn, 'click', (ev) => { try { ev.preventDefault(); } catch (error) {} clear({}, ctx); });
+    if (clearBtn) on(clearBtn, 'click', (ev) => {
+      ev.preventDefault();
+      if (mobileLayout.matches) closeMobileSearch(ctx);
+      else clear({}, ctx);
+    });
+    on(byId('terminal-btn-search', ctx), 'click', () => {
+      if (byId('terminal-btn-search', ctx).getAttribute('aria-expanded') === 'true') closeMobileSearch(ctx);
+      else focus(true, ctx);
+    });
 
     if (input) {
       on(input, 'input', () => { try { debouncedHighlight(ctx); } catch (error) {} });
@@ -307,8 +333,11 @@ import {
         }
         if (ev.key === 'Escape') {
           ev.preventDefault();
-          clear({ silent: true }, ctx);
-          focusTerm(ctx);
+          if (mobileLayout.matches) closeMobileSearch(ctx);
+          else {
+            clear({ silent: true }, ctx);
+            focusTerm(ctx);
+          }
         }
       });
     }
@@ -378,6 +407,7 @@ import {
       priority: 60,
       init: () => { try { attachTerm(null, ctx); } catch (error) {} },
       onOpen: () => {
+        setSearchOpen(false, ctx);
         try { bindUi(ctx); } catch (error) {}
         try { bindHotkeys(ctx); } catch (error2) {}
       },

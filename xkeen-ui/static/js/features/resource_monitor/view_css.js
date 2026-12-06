@@ -198,4 +198,41 @@ a, .xkm-a { color: var(--op-accent-hover, var(--op-accent)); cursor: pointer; te
   .hw-t[data-edge] .hw-pop { left: 0; right: auto; }
   .hw-t[data-pedge="end"] .hw-pop { left: auto; right: 0; }
 }
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  .xkm { gap: 10px; font-size: 12px; }
+  button, a, select, input { -webkit-tap-highlight-color: transparent; }
+  .xkm-status { gap: 8px; padding: 10px 12px; }
+  .xkm-status strong { font-size: 14px; }
+  .xkm-status .facts { width: 100%; margin-left: 18px; gap: 3px 10px; font-size: 11px; }
+  .xkm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .xkm-kpis > .xkm-card:nth-child(n+3) { grid-column: 1 / -1; }
+  .xkm-card { padding: 10px; gap: 4px; }
+  .xkm-card-h { flex-wrap: wrap; gap: 4px; font-size: 12px; }
+  .xkm-badge { padding: 1px 6px; font-size: 10px; }
+  .xkm-big { font-size: 24px; }
+  .xkm-big small { font-size: 12px; }
+  .xkm-sub, .xkm-sec { margin-bottom: 2px; white-space: normal; overflow: visible; overflow-wrap: anywhere; font-size: 11px; }
+  .xkm-spark { height: 26px !important; }
+  .xkm-panel-h { flex-wrap: wrap; gap: 3px 8px; padding: 8px 10px; }
+  .xkm-panel-h h3 { font-size: 13px; }
+  .xkm-hint { font-size: 11px; }
+  .xkm-chain { flex-wrap: wrap; gap: 6px; padding: 10px; }
+  .xkm-link { display: none; }
+  .xkm-node { flex: 1 1 calc(50% - 6px); min-width: 0; padding: 7px 8px; white-space: normal; }
+  .xkm-node .t { min-width: 0; overflow-wrap: anywhere; }
+  .xkm-node .t b { font-size: 12px; }
+  .xkm-conn-meta { padding: 0 10px 10px; gap: 4px 12px; font-size: 11px; }
+  .hw-grid, .hw-grid[data-temps="none"] { grid-template-columns: 1fr; }
+  .hw-sec { padding: 10px; gap: 8px; }
+  .hw-sec + .hw-sec { border-left: 0; border-top: 1px solid var(--op-border); }
+  .hw-temps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hw-t { padding: 8px; gap: 2px; }
+  .hw-t .n { font-size: 11px; }
+  .hw-t b { font-size: 18px; }
+  .hw-ports { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .hw-port { padding: 8px 4px; gap: 4px; }
+  .hw-port .jack { width: 24px; height: 18px; }
+  .hw-port small.d { white-space: normal; overflow-wrap: anywhere; }
+  .hw-res { grid-template-columns: 1fr; }
+}
 ` + CHART_CSS + TOOLS_CSS;

@@ -28,6 +28,10 @@ const ZONE_CLASS = ["z0", "z1", "z2"];
 
 export function createChartView(host, callbacks = {}) {
   host.innerHTML = `<section class="xkm-panel xkc" hidden>
+    <div class="xkc-mobile-controls">
+      <label>Показатель<select data-chart-metric aria-label="Показатель графика">${METRICS.map(m => `<option value="${m}">${METRIC_LABELS[m]}</option>`).join("")}</select></label>
+      <label>История за<select data-chart-range aria-label="Период истории">${RANGES.map(r => `<option value="${r}">${RANGE_LABELS[r]}</option>`).join("")}</select></label>
+    </div>
     <div class="xkc-bar">
       <div class="xkc-tabs" role="group" aria-label="Показатель">${METRICS.map((m) => `<button type="button" class="xkc-b" data-metric="${m}" aria-pressed="false">${METRIC_LABELS[m]}</button>`).join("")}</div>
       <div class="xkc-ranges" role="group" aria-label="История за"><span class="xkc-cap">История за</span>${RANGES.map((r) => `<button type="button" class="xkc-b" data-range="${r}" aria-pressed="false">${RANGE_LABELS[r]}</button>`).join("")}</div>
@@ -58,6 +62,10 @@ export function createChartView(host, callbacks = {}) {
   let resizeObserver = null;
 
   // ---- static controls -------------------------------------------------
+  panel.addEventListener("change", (event) => {
+    if (event.target.matches("[data-chart-metric]")) callbacks.onMetric?.(event.target.value);
+    else if (event.target.matches("[data-chart-range]")) callbacks.onRange?.(event.target.value);
+  });
   panel.addEventListener("click", (event) => {
     const target = event.target.closest?.("button, [data-link]");
     if (!target) return;
@@ -314,6 +322,11 @@ export function createChartView(host, callbacks = {}) {
       b.setAttribute("aria-pressed", String(b.dataset.metric === metric));
     }
     $(".xkc-tabs").hidden = range === "24h";
+    const metricPicker = $("[data-chart-metric]");
+    metricPicker.value = range === "24h" ? "all" : metric;
+    metricPicker.disabled = range === "24h";
+    metricPicker.querySelector('[value="all"]').hidden = range !== "7d" && range !== "24h";
+    $("[data-chart-range]").value = range;
 
     let model;
     let height;
@@ -421,6 +434,7 @@ export function createChartView(host, callbacks = {}) {
       $(".xkc-error-text").textContent = text || "";
     },
     markRange(range) {
+      $("[data-chart-range]").value = range;
       for (const b of panel.querySelectorAll("[data-range]")) b.setAttribute("aria-pressed", String(b.dataset.range === range));
     },
     reset() {

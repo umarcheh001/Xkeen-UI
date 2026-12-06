@@ -10,19 +10,23 @@
           {% set __xk_commands_is_mips = is_mips %}
           {% set is_mips = not terminal_supports_pty %}
           <h2>Команды</h2>
-          <p class="commands-subtitle">Выберите действие или откройте оболочку для ручной работы.</p>
+          <p class="commands-subtitle">Выберите команду из списка или откройте терминал.</p>
         </div>
         <div id="xkeen-command-capabilities-status" class="command-capabilities-status" role="status" hidden>⚠ Не удалось определить доступность команд XKeen</div>
       </div>
       <div class="commands-header-actions">
-        <button type="button" class="btn-primary commands-title-action" id="terminal-open-shell-btn" {% if not is_mips %}style="display:none;"{% endif %} title="Открыть терминал" aria-label="Открыть терминал" data-tooltip="Открыть терминал (обычный режим).">{{ op_icon('terminal') }}<span>Открыть терминал</span></button>
-        <button type="button" class="btn-primary btn-interactive-shell commands-title-action" id="terminal-open-pty-btn" {% if is_mips %}style="display:none;"{% endif %} title="Интерактивная оболочка (PTY)" aria-label="Открыть интерактивную оболочку" data-tooltip="Открыть интерактивную оболочку (PTY).">{{ op_icon('terminal') }}<span>Открыть терминал</span></button>
+        <button type="button" class="btn-primary commands-title-action" id="terminal-open-shell-btn" {% if not is_mips %}style="display:none;"{% endif %} title="Открыть терминал" aria-label="Открыть терминал" data-tooltip="Открыть терминал (обычный режим).">{{ op_icon('terminal') }}<span class="commands-terminal-label">Открыть терминал</span><span class="commands-terminal-label-mobile" aria-hidden="true">Терминал</span></button>
+        <button type="button" class="btn-primary btn-interactive-shell commands-title-action" id="terminal-open-pty-btn" {% if is_mips %}style="display:none;"{% endif %} title="Интерактивная оболочка (PTY)" aria-label="Открыть интерактивную оболочку" data-tooltip="Открыть интерактивную оболочку (PTY).">{{ op_icon('terminal') }}<span class="commands-terminal-label">Открыть терминал</span><span class="commands-terminal-label-mobile" aria-hidden="true">Терминал</span></button>
       </div>
     </div>
 
     {% set is_mips = __xk_commands_is_mips %}
     <!-- Cores status row (installed versions + update hints). Filled by js/features/cores_status.js -->
-    <div class="commands-status-panel">
+    <button type="button" id="commands-cores-toggle" class="commands-cores-toggle" aria-expanded="false" aria-controls="commands-cores-content">
+      <span class="commands-cores-toggle-copy"><strong>Ядра</strong><small>Установленные версии и обновления</small></span>
+      {{ op_icon('chevron-down') }}
+    </button>
+    <div id="commands-cores-content" class="commands-status-panel">
       <div class="commands-status-heading">
         <div>
           <span class="commands-status-label">Ядра</span>

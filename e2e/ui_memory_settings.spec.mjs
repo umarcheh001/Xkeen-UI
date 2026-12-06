@@ -6,7 +6,9 @@ async function openMemorySettings(page) {
   await page.locator('[aria-controls="xk-mihomo-panel-menu"]').click();
   await page.locator('#ui-settings-open-btn').click();
   await expect(page.locator('#ui-settings-modal')).toBeVisible();
-  await page.locator('#ui-settings-nav-btn-resources').click();
+  const picker = page.locator('#ui-settings-section-picker');
+  if (await picker.isVisible()) await picker.selectOption('resources');
+  else await page.locator('#ui-settings-nav-btn-resources').click();
   await expect(page.locator('#ui-settings-section-resources')).toBeVisible();
 }
 

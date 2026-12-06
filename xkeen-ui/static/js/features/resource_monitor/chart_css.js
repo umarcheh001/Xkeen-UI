@@ -1,6 +1,7 @@
 // Styles of the big chart and the tariff form (inside the shadow root of the window).
 
 export const CHART_CSS = `
+.xkc-mobile-controls { display: none; }
 .xkc { --g: 64px; overflow: hidden; }
 .xkc[hidden], .xkc-error[hidden] { display: none; }
 .xkc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--op-border); }
@@ -80,5 +81,19 @@ export const CHART_CSS = `
   .xkc-bar { align-items: flex-start; }
   .xkc-plot { padding-left: 4px; }
   .xkc-axis { margin-left: calc(4px + var(--g) + 8px); }
+}
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  .xkc-bar { display: none; }
+  .xkc-mobile-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 8px; padding: 8px; border-bottom: 1px solid var(--op-border); }
+  .xkc-mobile-controls label { display: grid; min-width: 0; gap: 3px; color: var(--op-muted); font-size: 11px; }
+  .xkc-mobile-controls select { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; padding: 0 8px; border: 1px solid var(--op-border); border-radius: 6px; background: var(--op-surface); color: var(--op-text); font-size: 16px; }
+  .xkc-info { gap: 5px 10px; padding: 8px 10px 0; font-size: 11px; }
+  .xkc-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; padding: 8px 10px; font-size: 11px; }
+  .xkc-summary > * { min-width: 0; overflow-wrap: anywhere; }
+  .xkc-plot { padding-top: 8px; }
+  .xkc-links { width: 100%; }
+  .xkc-links .xkc-b { flex: 1; min-height: 36px; padding: 4px 6px; }
+  .xkt-field { min-width: 0; flex: 1 1 120px; }
+  .xkt-field input { min-height: 40px; font-size: 16px; }
 }
 `;

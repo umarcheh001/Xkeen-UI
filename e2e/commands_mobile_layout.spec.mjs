@@ -1,0 +1,120 @@
+import { devices } from '@playwright/test';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
+import { mockPty, mockPtyCapabilities } from './pty_terminal_mock.mjs';
+
+test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
+
+async function mockCommands(page) {
+  await mockPtyCapabilities(page);
+  await page.route('**/api/xkeen/command-capabilities', async route => route.fulfill({ json: { known: true,
+    flags: await page.locator('.command-item[data-availability]').evaluateAll(items => items.map(item => item.dataset.flag)),
+  } }));
+  const installed = { xray: { installed: true, version: '26.11.10' }, mihomo: { installed: true, version: '1.19.34-r4' } };
+  await page.route('**/api/cores/versions', route => route.fulfill({ json: { ok: true, cores: installed } }));
+  await page.route('**/api/cores/updates*', route => route.fulfill({ json: { ok: true, checked_ts: 1796569080, installed,
+    update_available: { xray: true, mihomo: true }, prerelease_update_available: { xray: true, mihomo: true },
+    latest: Object.fromEntries(['xray', 'mihomo'].map(core => [core, { ok: true,
+      stable: { tag: core === 'xray' ? 'v26.11.11' : 'v1.19.35', url: `https://example.test/${core}` },
+      prerelease: { tag: 'alpha-8800161-extra-long-build-version', url: `https://example.test/${core}-pre`,
+        install: { mode: 'direct_asset', supported: true, build_ids: ['alpha-8800161-extra-long-build-version'] } },
+    }])),
+  } }));
+  await page.route('**/api/restart-log**', route => route.fulfill({ json: { lines: [] } }));
+}
+
+async function openCommands(page) {
+  await page.goto('/');
+  await selectPanelView(page, 'commands');
+  await expect(page.locator('.command-item[data-flag="-i"]')).toHaveAttribute('data-availability', 'available');
+}
+
+for (const theme of ['dark', 'light']) {
+  test(`mobile commands have compact actions and collapsed cores in ${theme}`, async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
+    await mockCommands(page);
+    await openCommands(page);
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    const view = page.locator('#view-commands');
+    const toggle = view.locator('#commands-cores-toggle');
+    const cores = view.locator('#commands-cores-content');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    for (const size of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await toggle.scrollIntoViewIfNeeded();
+      await expect(cores).toBeHidden();
+      const header = await view.locator('.commands-header').evaluate(el => {
+        const title = el.querySelector('h2').getBoundingClientRect();
+        const action = [...el.querySelectorAll('.commands-title-action')].find(button => button.getBoundingClientRect().width).getBoundingClientRect();
+        return { title: title.toJSON(), action: action.toJSON(), height: el.getBoundingClientRect().height };
+      });
+      expect(Math.abs(header.title.top + header.title.height / 2 - header.action.top - header.action.height / 2)).toBeLessThan(1);
+      expect(header.action.height).toBeGreaterThanOrEqual(36);
+      expect(header.height).toBeLessThan(125);
+      await expect(view.locator('.command-group').first()).toBeInViewport();
+      if (size.width === 393) await view.screenshot({ path: testInfo.outputPath(`commands-collapsed-${theme}.png`) });
+      await toggle.tap();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(view.locator('#core-mihomo-prerelease-update-btn')).toBeVisible();
+      await expect(view.locator('.core-update-action:visible')).toHaveCount(4);
+      await settleAnimations(view);
+      expect(await view.evaluate(el => [...el.querySelectorAll('.commands-card, .commands-header, .commands-status-panel, .core-pill, .core-release, #commands-body, .command-group, .command-item, .command-item-desc')]
+        .every(node => !node.clientWidth || node.scrollWidth <= node.clientWidth + 1))).toBe(true);
+      const sizes = await view.locator('.command-item-action').evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().height));
+      expect(sizes.every(height => height >= 36)).toBe(true);
+      if (size.width === 393) await view.screenshot({ path: testInfo.outputPath(`commands-expanded-${theme}.png`) });
+      await view.locator('#cores-check-btn').tap();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(view.locator('#cores-check-btn')).toBeEnabled();
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      await expect(cores).toBeHidden();
+      const lastAction = view.locator('.command-item-action').last();
+      await lastAction.scrollIntoViewIfNeeded();
+      await expect(lastAction).toBeInViewport();
+      await view.locator('.xk-jr-title').scrollIntoViewIfNeeded();
+      await expect(view.locator('.xk-jr-title')).toBeInViewport();
+    }
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await expect(toggle).toBeHidden();
+    await expect(cores).toBeVisible();
+    expect(await view.locator('#commands-body').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
+    await page.setViewportSize({ width: 393, height: 850 });
+    await expect(cores).toBeHidden();
+    await toggle.tap();
+    await expect(cores).toBeVisible();
+    await openCommands(page);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(cores).toBeHidden();
+  });
+}
+
+test('mobile commands run only from their action and the terminal button opens the shell', async ({ page }) => {
+  await mockCommands(page);
+  const inputs = await mockPty(page);
+  await openCommands(page);
+  const row = page.locator('.command-item[data-flag="-i"]');
+  await row.locator('.command-item-desc').tap();
+  expect(inputs.join('')).toBe('');
+  await expect(page.locator('#terminal-overlay')).toBeHidden();
+  await row.locator('.command-item-action').tap();
+  await expect.poll(() => inputs.join('')).toContain('xkeen -i\r');
+  await page.locator('#terminal-btn-close').click();
+  await expect(page.locator('#terminal-overlay')).toBeHidden();
+  await page.locator('#terminal-open-pty-btn').tap();
+  await expect(page.locator('#terminal-overlay')).toBeVisible();
+});
+
+test('the first tap opens cores while their module is still loading', async ({ page }) => {
+  await mockCommands(page);
+  await page.route(/\/cores_status[-.][^/]*\.js(\?|$)/, async route => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'commands');
+  const toggle = page.locator('#commands-cores-toggle');
+  await expect(page.locator('#commands-cores-content')).toBeHidden();
+  await toggle.tap();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#commands-cores-content')).toBeVisible();
+});

@@ -10,6 +10,7 @@
 </div>
 	          <div class="terminal-toolbar" aria-label="Terminal toolbar">
               <button type="button" class="terminal-tool-btn" id="terminal-btn-fullscreen" title="Полный экран / обычный режим" aria-label="Полный экран / обычный режим">{{ op_icon('fullscreen') }}</button>
+              <button type="button" class="terminal-tool-btn" id="terminal-btn-search" title="Поиск в терминале" aria-label="Поиск в терминале" aria-expanded="false" aria-controls="terminal-search-row">{{ op_icon('search') }}</button>
               <button type="button" class="terminal-tool-btn" id="terminal-btn-overflow" title="Меню терминала" aria-label="Меню терминала">{{ op_icon('more') }}</button>
 
               <div id="terminal-overflow-menu" class="terminal-overflow-menu hidden" role="menu" aria-label="Меню терминала">
@@ -81,7 +82,7 @@
                type="text"
                autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                placeholder="Команда (например: ls -la /)">
-	        <div class="terminal-search-row" id="terminal-search-row" aria-label="Terminal search">
+	        <div class="terminal-search-row" id="terminal-search-row" aria-label="Поиск в терминале">
 	          <input id="terminal-search-input"
 	                 class="terminal-search-input"
 	                 type="text"
@@ -92,7 +93,7 @@
 	                 spellcheck="false">
 	          <button type="button" class="terminal-search-btn" id="terminal-search-prev" title="Предыдущее (Shift+F3)" aria-label="Предыдущее совпадение">{{ op_icon('move-up') }}</button>
 	          <button type="button" class="terminal-search-btn" id="terminal-search-next" title="Следующее (F3 / Enter)" aria-label="Следующее совпадение">{{ op_icon('move-down') }}</button>
-	          <span id="terminal-search-counter" class="terminal-search-counter" title="Совпадения" aria-label="Количество совпадений">0/0</span>
+	          <span id="terminal-search-counter" class="terminal-search-counter" title="Совпадения" aria-label="Количество совпадений" aria-live="polite">0/0</span>
 	          <button type="button" class="terminal-search-btn" id="terminal-search-clear" title="Очистить" aria-label="Очистить поиск">{{ op_icon('close') }}</button>
 	        </div>
         <div id="terminal-ws-notice" class="terminal-ws-notice hidden" role="status" aria-live="polite"></div>

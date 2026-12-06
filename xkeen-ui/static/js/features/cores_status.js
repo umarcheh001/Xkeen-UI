@@ -864,6 +864,13 @@ let coresStatusModuleApi = null;
   }
 
   function wire() {
+    const toggle = $('commands-cores-toggle');
+    if (toggle && !toggle.dataset.xkWired) {
+      toggle.addEventListener('click', () => {
+        toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+      });
+      toggle.dataset.xkWired = '1';
+    }
     const checkBtn = $('cores-check-btn');
     if (checkBtn && !checkBtn.dataset.xkWired) {
       checkBtn.addEventListener('click', async () => {

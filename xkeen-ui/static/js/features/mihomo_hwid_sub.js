@@ -9,6 +9,7 @@ import {
   syncMihomoModalBodyScrollLock,
 } from './mihomo_runtime.js';
 import { getXkeenFilePath, getXkeenLazyRuntimeApi } from 'xk-core/js/features/xkeen_runtime.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 let mihomoHwidSubModuleApi = null;
 
@@ -23,6 +24,7 @@ let mihomoHwidSubModuleApi = null;
 
   const HW = mihomoHwidSubModuleApi || {};
   mihomoHwidSubModuleApi = HW;
+  const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
 
   const IDS = {
     btnOpen: 'mihomo-hwid-sub-btn',
@@ -41,6 +43,9 @@ let mihomoHwidSubModuleApi = null;
     preview: 'mihomo-hwid-preview',
     previewMonaco: 'mihomo-hwid-preview-monaco',
     engineSelect: 'mihomo-hwid-engine-select',
+    previewPanel: 'mihomo-hwid-preview-panel',
+    previewToggle: 'mihomo-hwid-preview-toggle',
+    previewBody: 'mihomo-hwid-preview-body',
 
     status: 'mihomo-hwid-status',
     btnOpenNode: 'mihomo-hwid-open-node-btn',
@@ -81,9 +86,9 @@ let mihomoHwidSubModuleApi = null;
   };
 
   const COLLAPSE_PREFS = Object.freeze({
-    // Reset the old expanded preference: diagnostics are useful on demand,
-    // but must not consume the modal workbench by default.
-    diag: { key: 'xkeen.mihomo.hwid.diag.open.v2', defaultOpen: false },
+    // Phones start with the source form; expanded sections remain a user preference.
+    diag: { key: 'xkeen.mihomo.hwid.diag.open.v3', defaultOpen: !mobileLayout.matches },
+    preview: { key: 'xkeen.mihomo.hwid.preview.open.v1', defaultOpen: !mobileLayout.matches },
     compare: { key: 'xkeen.mihomo.hwid.compare.open.v1', defaultOpen: false },
   });
 
@@ -249,6 +254,7 @@ let mihomoHwidSubModuleApi = null;
 
   function wireCollapsibleSections() {
     wireCollapseSection(IDS.diag, IDS.diagToggle, IDS.diagBody, COLLAPSE_PREFS.diag);
+    wireCollapseSection(IDS.previewPanel, IDS.previewToggle, IDS.previewBody, COLLAPSE_PREFS.preview);
     wireCollapseSection(IDS.diagCompare, IDS.diagCompareToggle, IDS.diagCompareBody, COLLAPSE_PREFS.compare);
   }
 
@@ -1030,6 +1036,14 @@ let mihomoHwidSubModuleApi = null;
     } catch (e) {}
   }
 
+  function syncMobileViewport() {
+    const modal = $(IDS.modal);
+    if (!modalOpen() || !mobileLayout.matches) return;
+    const viewport = window.visualViewport;
+    modal.style.setProperty('--xk-hw-viewport-top', `${viewport?.offsetTop || 0}px`);
+    modal.style.setProperty('--xk-hw-viewport-height', `${viewport?.height || innerHeight}px`);
+  }
+
   function bindPreviewLayoutHooks() {
     const modal = $(IDS.modal);
     if (!modal || (modal.dataset && modal.dataset.xkHwPreviewLayoutBound === '1')) return;
@@ -1044,8 +1058,11 @@ let mihomoHwidSubModuleApi = null;
     } catch (e) {}
     try {
       window.addEventListener('resize', () => {
+        syncMobileViewport();
         if (modalOpen()) layoutPreviewEditor();
       });
+      window.visualViewport?.addEventListener('resize', syncMobileViewport);
+      window.visualViewport?.addEventListener('scroll', syncMobileViewport);
     } catch (e2) {}
     try {
       document.addEventListener('xkeen-modal-resize', (event) => {
@@ -1111,6 +1128,16 @@ let mihomoHwidSubModuleApi = null;
     const b = $(IDS.btnInsert);
     if (!b) return;
     b.disabled = !on;
+  }
+
+  function setBusy(on) {
+    _busy = on;
+    const probe = $(IDS.btnProbe);
+    if (probe) {
+      probe.disabled = on;
+      probe.setAttribute('aria-busy', String(on));
+    }
+    $(IDS.modal)?.setAttribute('aria-busy', String(on));
   }
 
   function setApplyEnabled(on) {
@@ -1249,11 +1276,12 @@ let mihomoHwidSubModuleApi = null;
 
       try {
         const inp = $(IDS.url);
-        if (inp) inp.focus();
+        if (inp && !mobileLayout.matches) inp.focus();
       } catch (e4) {}
 
       try {
         bindPreviewLayoutHooks();
+        syncMobileViewport();
         schedulePreviewEditor();
       } catch (e5) {}
     }
@@ -1314,19 +1342,6 @@ let mihomoHwidSubModuleApi = null;
       _device = data || null;
       ensureDeviceProfile(_device);
       renderDiagnostics(_device, _lastProbe);
-      // Non-intrusive summary
-      try {
-        const hwid = data && data.hwid ? String(data.hwid) : '';
-        const source = hwidSourceLabel(data && data.hwid_source);
-        const model = data && data.device_model ? String(data.device_model) : '';
-        if (hwid || source || model) {
-          setMeta([
-            hwid ? ('HWID: ' + hwid) : '',
-            source ? ('источник: ' + source) : '',
-            model ? ('устройство: ' + model) : '',
-          ].filter(Boolean).join(' • '));
-        }
-      } catch (e2) {}
       return _device;
     } catch (e) {
       // do not block the flow
@@ -1490,7 +1505,7 @@ let mihomoHwidSubModuleApi = null;
       return;
     }
 
-    _busy = true;
+    setBusy(true);
     setInsertEnabled(false);
     setApplyEnabled(false);
     setTip('');
@@ -1593,7 +1608,7 @@ let mihomoHwidSubModuleApi = null;
     } catch (e) {
       setStatus(String(e && e.message ? e.message : e), true);
     } finally {
-      _busy = false;
+      setBusy(false);
     }
   }
 
@@ -1671,7 +1686,7 @@ let mihomoHwidSubModuleApi = null;
     const tmplEl = $(IDS.template);
     const template_name = (tmplEl && mode === 'replace_all') ? String(tmplEl.value || '').trim() : '';
 
-    _busy = true;
+    setBusy(true);
     setStatus('Применяем и ставим рестарт в очередь…', false);
     setInsertEnabled(false);
     setApplyEnabled(false);
@@ -1735,7 +1750,7 @@ let mihomoHwidSubModuleApi = null;
     } catch (e) {
       setStatus(String(e && e.message ? e.message : e), true);
     } finally {
-      _busy = false;
+      setBusy(false);
     }
   }
 
@@ -1802,6 +1817,7 @@ let mihomoHwidSubModuleApi = null;
     if (_inited || (modal.dataset && modal.dataset.xkMihomoHwidInited === '1')) return;
     _inited = true;
     if (modal.dataset) modal.dataset.xkMihomoHwidInited = '1';
+    wireCollapsibleSections();
 
     wireButton(IDS.btnOpen, () => showModal(true));
     wireButton(IDS.btnClose, () => showModal(false));
@@ -1914,7 +1930,7 @@ let mihomoHwidSubModuleApi = null;
     const input = $(IDS.url);
     if (input) {
       input.value = String(value || '').trim();
-      input.focus();
+      if (!mobileLayout.matches) input.focus();
     }
   };
 

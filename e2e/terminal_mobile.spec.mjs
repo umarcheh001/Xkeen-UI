@@ -30,20 +30,30 @@ test('phone terminal opens at the top, keeps compact actions and follows the key
     })).toBe(true);
     for (const size of [{ width: 393, height: 850 }, { width: 320, height: 580 }, { width: 900, height: 360 }]) {
       await page.setViewportSize(size);
-      await settleAnimations(terminal.locator('.terminal-header'));
+      await settleAnimations(terminal);
       const rect = await terminal.boundingBox();
       expect(rect.y).toBeLessThanOrEqual(8);
       expect(rect.x).toBeGreaterThanOrEqual(0);
       expect(rect.x + rect.width).toBeLessThanOrEqual(size.width);
       expect(rect.y + rect.height).toBeLessThanOrEqual(size.height);
+      expect(rect.height).toBeCloseTo(size.height - 12, 0);
       expect(await terminal.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       await expect.poll(() => terminal.evaluate(el => getComputedStyle(el.querySelector('.xterm-rows > div > span')).color === getComputedStyle(el.querySelector('.xterm')).color)).toBe(true);
       const run = page.locator('.command-item-action').first();
-      expect((await run.boundingBox()).height).toBe(32);
+      expect((await run.boundingBox()).height).toBe(36);
       expect((await run.boundingBox()).width).toBeLessThanOrEqual(90);
-      for (const id of ['terminal-btn-close', 'terminal-btn-fullscreen', 'terminal-btn-overflow', 'terminal-btn-view-menu', 'terminal-btn-buffer-menu', 'terminal-btn-commands']) {
+      await expect(page.locator('#terminal-btn-fullscreen')).toBeHidden();
+      await expect(page.locator('#terminal-search-row')).toBeHidden();
+      for (const id of ['terminal-btn-close', 'terminal-btn-search', 'terminal-btn-overflow', 'terminal-btn-view-menu', 'terminal-btn-buffer-menu', 'terminal-btn-commands']) {
         expect((await page.locator(`#${id}`).boundingBox()).height).toBe(32);
       }
+      const searchIcon = await page.locator('#terminal-btn-search').evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        const icon = button.querySelector('.xk-action-icon').getBoundingClientRect();
+        return { x: icon.x + icon.width / 2 - rect.x - rect.width / 2, y: icon.y + icon.height / 2 - rect.y - rect.height / 2 };
+      });
+      expect(Math.abs(searchIcon.x)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(searchIcon.y)).toBeLessThanOrEqual(0.5);
       for (const [button, menuId] of [['terminal-btn-overflow', 'terminal-overflow-menu'], ['terminal-btn-view-menu', 'terminal-view-menu'], ['terminal-btn-buffer-menu', 'terminal-buffer-menu'], ['terminal-btn-commands', 'terminal-commands-menu']]) {
         await page.locator(`#${button}`).click();
         const menu = page.locator(`#${menuId}`);
@@ -59,9 +69,7 @@ test('phone terminal opens at the top, keeps compact actions and follows the key
     }
   }
   await page.setViewportSize({ width: 393, height: 850 });
-  await page.locator('#terminal-btn-fullscreen').click();
   expect((await terminal.boundingBox()).height).toBe(838);
-  await page.locator('#terminal-btn-fullscreen').click();
   await page.evaluate(() => {
     Object.defineProperty(visualViewport, 'height', { configurable: true, value: 390 });
     Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 20 });
@@ -83,6 +91,47 @@ test('phone terminal opens at the top, keeps compact actions and follows the key
   await page.locator('#terminal-open-pty-btn:visible').click();
   await expect.poll(async () => (await terminal.boundingBox()).width).toBe(desktopGeometry.w);
   expect((await terminal.boundingBox()).y).toBe(desktopGeometry.y);
+  await expect(page.locator('#terminal-btn-fullscreen')).toBeVisible();
+  await expect(page.locator('#terminal-btn-search')).toBeHidden();
+  await expect(page.locator('#terminal-search-row')).toBeVisible();
+});
+
+test('phone search opens on demand, resets on close and keeps the terminal usable with the keyboard', async ({ page }) => {
+  await openTerminal(page, { echo: true });
+  const terminal = page.locator('.terminal-window');
+  const toggle = page.locator('#terminal-btn-search');
+  const search = page.locator('#terminal-search-input');
+  const rows = await page.evaluate(() => window.XKeen.terminal.__xtermManager.term.rows);
+  await expect(page.locator('#terminal-search-row')).toBeHidden();
+  await toggle.tap();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(search).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.XKeen.terminal.__xtermManager.term.rows)).toBeLessThan(rows);
+  await search.fill('PTY');
+  await page.locator('#terminal-search-next').tap();
+  await expect(page.locator('#terminal-search-counter')).not.toHaveText('0/0');
+  await page.locator('#terminal-search-clear').tap();
+  await expect(page.locator('#terminal-search-row')).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.tap();
+  await expect(search).toHaveValue('');
+  await search.fill('not-a-match');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#terminal-search-row')).toBeHidden();
+  await expect(terminal).toBeVisible();
+  await page.keyboard.press('Control+f');
+  await expect(search).toBeFocused();
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: 390 });
+    Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 20 });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(async () => (await terminal.boundingBox()).height).toBe(378);
+  expect((await page.locator('#terminal-search-row').boundingBox()).y).toBeGreaterThanOrEqual(26);
+  await toggle.tap();
+  await page.locator('#terminal-btn-close').click();
+  await page.locator('#terminal-open-pty-btn:visible').click();
+  await expect(page.locator('#terminal-search-row')).toBeHidden();
 });
 
 test('phone input keeps hyphens, spaces, IME text and the cursor in sync', async ({ page }) => {

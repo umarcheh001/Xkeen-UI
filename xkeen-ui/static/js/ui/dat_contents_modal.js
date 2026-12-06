@@ -1,4 +1,5 @@
 import { getRoutingCardsApi } from '../features/routing_cards.js';
+import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 
 (() => {
   'use strict';
@@ -15,6 +16,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
   XK.ui.datContents = XK.ui.datContents || {};
 
   const UI = XK.ui.datContents;
+  const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
 
   const IDS = {
     modal: 'routing-dat-contents-modal',
@@ -25,6 +27,10 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     install: 'routing-dat-contents-install-geodat-btn',
     close: 'routing-dat-contents-close-btn',
     ok: 'routing-dat-contents-ok-btn',
+    showTags: 'routing-dat-contents-show-tags',
+    showItems: 'routing-dat-contents-show-items',
+    routingDetails: 'routing-dat-contents-routing-details',
+    fileDetails: 'routing-dat-contents-file-details',
 
     search: 'routing-dat-contents-search',
     searchValue: 'routing-dat-contents-search-value',
@@ -150,6 +156,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     if (!sel || !out) return;
     const isNew = String(sel.value || '') === 'new';
     out.style.display = isNew ? '' : 'none';
+    el(IDS.routingBar)?.classList.toggle('is-new-rule', isNew);
   }
 
   function refreshRoutingTargets() {
@@ -164,9 +171,11 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     // Hide the whole bar if routing feature is not present.
     if (!api || typeof api.getDatRoutingTargets !== 'function') {
       bar.style.display = 'none';
+      el(IDS.routingDetails).hidden = true;
       return;
     }
     bar.style.display = '';
+    el(IDS.routingDetails).hidden = false;
 
     let data = null;
     try { data = api.getDatRoutingTargets(); } catch (e) { data = null; }
@@ -407,8 +416,14 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     const bLocal = el(IDS.searchItemsModeLocal);
     const bServer = el(IDS.searchItemsModeServer);
     const isServer = isItemsServerMode();
-    if (bLocal) bLocal.classList.toggle('is-active', !isServer);
-    if (bServer) bServer.classList.toggle('is-active', isServer);
+    if (bLocal) {
+      bLocal.classList.toggle('is-active', !isServer);
+      bLocal.setAttribute('aria-pressed', String(!isServer));
+    }
+    if (bServer) {
+      bServer.classList.toggle('is-active', isServer);
+      bServer.setAttribute('aria-pressed', String(isServer));
+    }
   }
 
   function syncItemsSearchInputHint() {
@@ -846,7 +861,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     copyBtn.type = 'button';
     copyBtn.className = 'dat-tag-copy btn-secondary';
     copyBtn.textContent = '⧉';
-    copyBtn.setAttribute('aria-label', 'Copy');
+    copyBtn.setAttribute('aria-label', 'Скопировать тег ' + it.tag);
     copyBtn.setAttribute('data-tooltip', 'Скопировать ' + selectorFor(_kind, it.tag, _path));
 
     left.addEventListener('click', () => {
@@ -970,7 +985,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
       const empty = document.createElement('div');
       empty.className = 'dat-contents-empty';
       const q = itemsQueryNorm();
-      if (!_selectedTag) empty.textContent = 'Выберите тег слева.';
+      if (!_selectedTag) empty.textContent = 'Выберите тег из списка.';
       else if (_itemsShowingServer && q) empty.textContent = 'Ничего не найдено в этом теге.';
       else if (q && Array.isArray(_itemsLoaded) && _itemsLoaded.length) empty.textContent = 'Ничего не найдено на этой странице.';
       else empty.textContent = 'Пусто.';
@@ -1036,6 +1051,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     clearList(IDS.tagsList);
     _tags = [];
     _selectedTag = '';
+    setMobilePane('tags');
     _offset = 0;
     _total = null;
     _pageSize = 0;
@@ -1057,6 +1073,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
         const err = (data && (data.error || data.message)) || ('HTTP ' + res.status);
         const hint = (data && data.hint) ? String(data.hint) : '';
         const details = (data && data.details) ? _shortLine(data.details, 220) : '';
+        if (err === 'missing_xk_geodat' && mobileLayout.matches) el(IDS.fileDetails).open = true;
         if (hint) {
           // Server provided a friendly hint (PR4).
           if (err === 'missing_dat_file') {
@@ -1065,7 +1082,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
             setTagsStatus(hint, true);
           }
         } else if (err === 'missing_xk_geodat') {
-          setTagsStatus('Не установлен xk-geodat. Нажмите «xk-geodat» (вверху) для установки и затем обновите список тегов.', true);
+          setTagsStatus('Не установлен xk-geodat. Нажмите «xk-geodat» в сведениях о файле для установки и затем обновите список тегов.', true);
         } else if (err === 'missing_dat_file') {
           setTagsStatus('DAT-файл не найден: ' + _path, true);
         } else if (err === 'xk_geodat_timeout') {
@@ -1128,7 +1145,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
         if (hint) {
           setItemsStatusBase(hint, true);
         } else if (err === 'missing_xk_geodat') {
-          setItemsStatusBase('Не установлен xk-geodat. Нажмите «xk-geodat» (вверху) для установки и затем попробуйте ещё раз.', true);
+          setItemsStatusBase('Не установлен xk-geodat. Нажмите «xk-geodat» в сведениях о файле для установки и затем попробуйте ещё раз.', true);
         } else if (err === 'missing_dat_file') {
           setItemsStatusBase('DAT-файл не найден: ' + _path, true);
         } else if (err === 'xk_geodat_timeout') {
@@ -1173,20 +1190,36 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     setRoutingStatus('', false);
     try { refreshRoutingTargets(); } catch (e) {}
     try { refreshUsedTags(); } catch (e) {}
-    renderTags();
+    el(IDS.tagsList).querySelectorAll('.dat-tag-row').forEach(row => {
+      row.classList.toggle('is-active', row.querySelector('.dat-tag-main').textContent === _selectedTag);
+    });
+    setMobilePane('items');
+    if (mobileLayout.matches) el(IDS.showItems)?.focus({ preventScroll: true });
     await refreshItemsView();
-    if (window.matchMedia('(max-width: 720px), (max-height: 520px) and (pointer: coarse)').matches
-        && !el(IDS.modal)?.classList.contains('hidden')) {
-      el(IDS.itemsList)?.closest('.dat-contents-items')?.scrollIntoView({
-        block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      });
-    }
+  }
+
+  function setMobilePane(pane) {
+    const showItems = pane === 'items' && !!_selectedTag;
+    el(IDS.modal).dataset.datMobilePane = showItems ? 'items' : 'tags';
+    el(IDS.showTags).setAttribute('aria-pressed', String(!showItems));
+    el(IDS.showItems).setAttribute('aria-pressed', String(showItems));
+    el(IDS.showItems).disabled = !_selectedTag;
+    if (mobileLayout.matches) el(IDS.fileDetails).open = false;
+  }
+
+  function syncMobileViewport() {
+    const modal = el(IDS.modal);
+    if (!modal || modal.classList.contains('hidden')) return;
+    const viewport = window.visualViewport;
+    modal.style.setProperty('--xk-dat-viewport-top', `${viewport?.offsetTop || 0}px`);
+    modal.style.setProperty('--xk-dat-viewport-height', `${viewport?.height || innerHeight}px`);
   }
 
   function openModal() {
     const m = el(IDS.modal);
     if (!m) return;
     m.classList.remove('hidden');
+    syncMobileViewport();
   }
 
   function closeModal() {
@@ -1198,6 +1231,21 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
   function wireOnce() {
     if (_wired) return;
     _wired = true;
+
+    el(IDS.showTags)?.addEventListener('click', () => setMobilePane('tags'));
+    el(IDS.showItems)?.addEventListener('click', () => setMobilePane('items'));
+    window.addEventListener('resize', syncMobileViewport);
+    window.visualViewport?.addEventListener('resize', syncMobileViewport);
+    window.visualViewport?.addEventListener('scroll', syncMobileViewport);
+    mobileLayout.addEventListener('change', () => {
+      el(IDS.routingDetails).open = !mobileLayout.matches;
+      el(IDS.fileDetails).open = !mobileLayout.matches;
+      syncMobileViewport();
+    });
+    document.addEventListener('click', (event) => {
+      const details = el(IDS.fileDetails);
+      if (mobileLayout.matches && details.open && !details.contains(event.target)) details.open = false;
+    });
 
     const m = el(IDS.modal);
     if (m) {
@@ -1217,6 +1265,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     const installBtn = el(IDS.install);
     if (installBtn) installBtn.addEventListener('click', async (e) => {
       e.preventDefault();
+      if (mobileLayout.matches) setMobilePane('tags');
       const api = routingApi();
       if (!api || typeof api.installGeodat !== 'function') {
         setTagsStatus('Модуль установки xk-geodat недоступен.', true);
@@ -1370,6 +1419,11 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
         if (!e || e.key !== 'Escape') return;
         const modal = el(IDS.modal);
         if (!modal || modal.classList.contains('hidden')) return;
+        if (mobileLayout.matches && el(IDS.fileDetails).open) {
+          e.preventDefault();
+          el(IDS.fileDetails).open = false;
+          return;
+        }
         closeModal();
       } catch (err) {}
     });
@@ -1382,7 +1436,9 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
     _path = currentDatPath(_kind);
 
     // Header
-    setText(IDS.title, 'DAT: ' + kindLabel(_kind) + ' — Содержимое');
+    setText(IDS.title, kindLabel(_kind) + ' — Содержимое');
+    el(IDS.routingDetails).open = !mobileLayout.matches || _openOpts?.intent === 'inrouting';
+    el(IDS.fileDetails).open = !mobileLayout.matches;
     setText(IDS.kindBadge, selectorPrefix(_kind, _path));
     setText(IDS.path, _path);
     setText(IDS.selTag, '—');
@@ -1450,7 +1506,7 @@ import { getRoutingCardsApi } from '../features/routing_cards.js';
         if (sel) {
           sel.value = 'new';
           syncRoutingOutboundVisibility();
-          setTimeout(() => { try { sel.focus(); } catch (e) {} }, 0);
+          if (!mobileLayout.matches) setTimeout(() => { try { sel.focus(); } catch (e) {} }, 0);
         }
       }
     } catch (e) {}

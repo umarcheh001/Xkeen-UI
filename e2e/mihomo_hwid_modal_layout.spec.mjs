@@ -1,4 +1,5 @@
-import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction } from './fixtures.mjs';
+import { devices } from '@playwright/test';
+import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction, settleAnimations } from './fixtures.mjs';
 
 
 test('HWID profile help explains mobile device fields and stays usable on a phone', async ({ page }, testInfo) => {
@@ -204,4 +205,114 @@ test('HWID HAPP redirect stays inside the form and opens the node importer', asy
   await expect(page.locator('#mihomo-hwid-modal')).toBeHidden();
   await expect(page.locator('#mihomo-import-modal')).toBeVisible();
   await expect(page.locator('#mihomo-import-input')).toHaveValue(source);
+});
+
+test.describe('phone HWID subscription', () => {
+  test.use({ isMobile: true, hasTouch: true, userAgent: devices['Pixel 7'].userAgent, viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
+
+  test('profile, preview and actions stay usable through checking, rotation and the keyboard', async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
+    let releaseProbe;
+    let requests = 0;
+    await page.route('**/api/mihomo/hwid/probe', async route => {
+      requests++;
+      await new Promise(resolve => { releaseProbe = resolve; });
+      await route.fulfill({ json: { ok: true, profile: { suggested_name: 'Mobile' }, probe: { http_status: 200 } } });
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem('xkeen-theme', 'dark');
+      localStorage.removeItem('xkeen.mihomo.hwid.diag.open.v3');
+      localStorage.removeItem('xkeen.mihomo.hwid.preview.open.v1');
+    });
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await openMihomoConfig(page);
+    await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
+    const modal = page.locator('#mihomo-hwid-modal');
+    const input = modal.locator('#mihomo-hwid-url');
+    const profile = modal.locator('#mihomo-hwid-diag-toggle');
+    const preview = modal.locator('#mihomo-hwid-preview-toggle');
+    const probe = modal.locator('#mihomo-hwid-probe-btn');
+    const insert = modal.locator('#mihomo-hwid-insert-btn');
+    const apply = modal.locator('#mihomo-hwid-apply-restart-btn');
+    await expect(profile).toHaveAttribute('aria-expanded', 'false');
+    await expect(preview).toHaveAttribute('aria-expanded', 'false');
+    await expect(input).not.toBeFocused();
+    await expect(insert).toBeDisabled();
+    await expect(apply).toBeDisabled();
+    await settleAnimations(modal);
+    await modal.screenshot({ path: testInfo.outputPath('hwid-phone-source.png') });
+
+    await input.fill('https://subscription.example/mobile');
+    await probe.tap();
+    await expect(probe).toBeDisabled();
+    await expect(modal).toHaveAttribute('aria-busy', 'true');
+    await input.press('Control+Enter');
+    expect(requests).toBe(1);
+    releaseProbe();
+    await expect(insert).toBeEnabled();
+    await expect(apply).toBeEnabled();
+    await expect(probe).toBeEnabled();
+    await profile.tap();
+    await expect(modal.locator('#mihomo-hwid-device-hwid')).toBeVisible();
+    await preview.tap();
+    await expect(modal.locator('.cm-editor')).toBeVisible();
+
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => {
+        document.documentElement.dataset.theme = theme;
+        document.dispatchEvent(new CustomEvent('xkeen-theme-change', { detail: { theme } }));
+      }, theme);
+      for (const size of [{ width: 320, height: 580 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
+        await page.setViewportSize(size);
+        await settleAnimations(modal);
+        const layout = await modal.evaluate(modal => {
+          const box = el => el.getBoundingClientRect().toJSON();
+          const body = modal.querySelector('.modal-body');
+          return { content: box(modal.querySelector('.modal-content')), overflow: body.scrollWidth - body.clientWidth,
+            buttons: [...modal.querySelectorAll('.xk-hw-footer-actions > button')].map(box),
+            preview: box(modal.querySelector('.cm-editor')), wrap: box(modal.querySelector('.xk-hw-preview-wrap')) };
+        });
+        expect(layout.overflow).toBeLessThanOrEqual(1);
+        expect(layout.content.top).toBeGreaterThanOrEqual(0);
+        expect(layout.content.bottom).toBeLessThanOrEqual(size.height);
+        expect(layout.preview.height).toBeGreaterThanOrEqual(layout.wrap.height - 2);
+        for (const button of layout.buttons) {
+          expect(button.height).toBeGreaterThanOrEqual(44);
+          expect(button.left).toBeGreaterThanOrEqual(0);
+          expect(button.right).toBeLessThanOrEqual(size.width);
+          expect(button.bottom).toBeLessThanOrEqual(size.height);
+        }
+        expect(layout.buttons[0].width).toBeCloseTo(layout.buttons[1].width, 0);
+        expect(layout.buttons[0].top).toBeCloseTo(layout.buttons[1].top, 0);
+        if (size.width === 393) {
+          await modal.locator('#mihomo-hwid-device-ua').scrollIntoViewIfNeeded();
+          await modal.screenshot({ path: testInfo.outputPath(`hwid-phone-profile-${theme}.png`) });
+          await modal.locator('.xk-hw-preview-wrap').scrollIntoViewIfNeeded();
+          await modal.screenshot({ path: testInfo.outputPath(`hwid-phone-preview-${theme}.png`) });
+        }
+      }
+    }
+    await page.setViewportSize({ width: 393, height: 700 });
+    await modal.locator('#mihomo-hwid-engine-select').selectOption('monaco');
+    const monaco = modal.locator('#mihomo-hwid-preview-monaco .monaco-editor');
+    await expect(monaco).toBeVisible();
+    await expect.poll(() => monaco.evaluate(editor => editor.getBoundingClientRect().height)).toBeGreaterThan(180);
+    await modal.locator('.xk-hw-preview-wrap').scrollIntoViewIfNeeded();
+    await modal.screenshot({ path: testInfo.outputPath('hwid-phone-monaco.png') });
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, 'height', { configurable: true, value: 380 });
+      Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 20 });
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await expect.poll(() => apply.evaluate(button => button.getBoundingClientRect().bottom)).toBeLessThanOrEqual(400);
+    await input.fill('https://subscription.example/changed');
+    await expect(insert).toBeDisabled();
+    await expect(apply).toBeDisabled();
+    await page.evaluate(() => {
+      delete visualViewport.height;
+      delete visualViewport.offsetTop;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+  });
 });

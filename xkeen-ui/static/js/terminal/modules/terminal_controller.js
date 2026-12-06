@@ -463,6 +463,8 @@ import { appendTerminalDebug, markTerminalDebugState } from '../../features/term
       const c = resolveCtx(ctx);
       const mode = getMode();
       const isPty = (mode === 'pty');
+      const win = byId(c, 'terminal-overlay')?.querySelector('.terminal-window');
+      if (win) win.dataset.terminalMode = mode;
 
       // Serialize addon: only available when loaded.
       let hasSerialize = false;
@@ -484,6 +486,7 @@ import { appendTerminalDebug, markTerminalDebugState } from '../../features/term
       show('terminal-conn-lamp', isPty);
       show('terminal-uptime', isPty);
       show('terminal-search-row', isPty);
+      show('terminal-btn-search', isPty);
 
       // Terminal overflow menu (top-right "⋯") is PTY-only.
       // Lite terminal is intended for weak devices and should expose only minimal controls.

@@ -814,6 +814,7 @@ export function wirePanelLazyFeatureClicks() {
 
     const commandsAction = raw.closest([
       '.command-item',
+      '#commands-cores-toggle',
       '#cores-check-btn',
       '#core-xray-update-btn',
       '#core-xray-prerelease-update-btn',

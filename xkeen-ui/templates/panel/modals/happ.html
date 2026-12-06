@@ -7,8 +7,7 @@
             <span class="xk-hw-kicker">Mihomo · Premium HWID subscription</span>
             <span class="modal-title">HWID‑подписка</span>
             <p class="xk-hw-subtitle">
-              Добавляет <b>proxy-provider</b> с HWID‑заголовками в <code>config.yaml</code>.
-              Проверь ссылку и preview, затем вставь provider или примени его с рестартом.
+              Подключите подписку по ссылке и проверьте её перед добавлением.
             </p>
           </div>
           <button type="button" class="modal-close" id="mihomo-hwid-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
@@ -35,17 +34,17 @@
                 <div>
                   <div class="xk-hw-section-kicker">Шаг 1</div>
                   <div class="xk-hw-section-title">Источник подписки</div>
-                  <div class="xk-hw-section-subtitle">Укажите URL и имя provider для будущей записи в <code>proxy-providers</code>.</div>
+                  <div class="xk-hw-section-subtitle">Профиль роутера подставится автоматически. При необходимости его можно изменить ниже.</div>
                 </div>
               </div>
               <div class="xk-hw-form-grid">
                 <label class="xk-hw-field xk-hw-field--full">
                   <span class="hint-label">URL подписки</span>
-                  <input id="mihomo-hwid-url" class="xkeen-input xk-hw-control" type="text" placeholder="https://..." />
+                  <input id="mihomo-hwid-url" class="xkeen-input xk-hw-control" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://..." />
                 </label>
 
                 <label class="xk-hw-field">
-                  <span class="hint-label">Имя provider</span>
+                  <span class="hint-label">Название подписки</span>
                   <input id="mihomo-hwid-name" class="xkeen-input xk-hw-control" type="text" placeholder="например: My_Sub" />
                 </label>
 
@@ -58,72 +57,77 @@
                 </label>
               </div>
 
-              <div id="mihomo-hwid-status" class="status xk-hw-status hidden"></div>
+              <div id="mihomo-hwid-status" class="status xk-hw-status hidden" role="status" aria-live="polite" aria-atomic="true"></div>
               <button type="button" id="mihomo-hwid-open-node-btn" class="btn-secondary btn-compact xk-hw-open-node-btn hidden">Открыть в «Узле»</button>
               <div id="mihomo-hwid-meta" class="xk-hw-meta hidden"></div>
               <div id="mihomo-hwid-tip" class="xk-hw-tip hidden"></div>
 
-              <section id="mihomo-hwid-diag" class="xk-hw-diag xk-hw-device-editor hidden" aria-live="polite">
+              <section id="mihomo-hwid-diag" class="xk-hw-diag xk-hw-device-editor hidden" aria-labelledby="mihomo-hwid-profile-title">
                 <div class="xk-hw-section-head xk-hw-device-editor__head">
                   <div>
-                    <div class="xk-hw-section-title">Профиль устройства</div>
-                    <div class="xk-hw-section-subtitle">Эти значения панель отправит провайдеру в HWID-заголовках.</div>
+                    <div id="mihomo-hwid-profile-title" class="xk-hw-section-title">Профиль устройства</div>
+                    <div class="xk-hw-section-subtitle">HWID и данные, передаваемые провайдеру.</div>
                   </div>
+                  <button type="button" id="mihomo-hwid-diag-toggle" class="xk-hw-section-toggle" aria-expanded="true" aria-controls="mihomo-hwid-diag-body" aria-labelledby="mihomo-hwid-profile-title mihomo-hwid-diag-toggle-text" data-label-open="Свернуть" data-label-closed="Изменить"><span id="mihomo-hwid-diag-toggle-text" class="xk-hw-section-toggle-text">Свернуть</span>{{ op_icon('chevron-down', 'xk-hw-section-toggle-caret') }}</button>
+                </div>
+                <div id="mihomo-hwid-diag-body" class="xk-hw-collapsible-body">
                   <div class="xk-hw-device-actions">
                     <button type="button" id="mihomo-hwid-reset-btn" class="btn-secondary btn-compact xk-hw-reset-btn" title="Вернуть автоматически определённые значения панели">
                       {{ op_icon('restart') }}<span>Сбросить</span>
                     </button>
                     <button type="button" class="btn-secondary btn-compact xk-hw-help-btn" id="mihomo-hwid-help-btn" aria-label="Справка по HWID-профилю" data-tooltip="Настройка HWID-профиля Android или iPhone">{{ op_icon('help') }}<span>Справка</span></button>
                   </div>
+                  <div class="xk-hw-device-grid">
+                    <label class="xk-hw-field xk-hw-field--full">
+                      <span class="hint-label">HWID</span>
+                      <input id="mihomo-hwid-device-hwid" class="xkeen-input xk-hw-control xk-hw-device-input xk-hw-device-input--mono" type="text" autocomplete="off" spellcheck="false" />
+                    </label>
+
+                    <label class="xk-hw-field">
+                      <span class="hint-label">Платформа</span>
+                      <input id="mihomo-hwid-device-os" class="xkeen-input xk-hw-control xk-hw-device-input" type="text" autocomplete="off" />
+                    </label>
+
+                    <label class="xk-hw-field">
+                      <span class="hint-label">Версия OS</span>
+                      <input id="mihomo-hwid-device-os-version" class="xkeen-input xk-hw-control xk-hw-device-input xk-hw-device-input--mono" type="text" autocomplete="off" />
+                    </label>
+
+                    <label class="xk-hw-field xk-hw-field--full">
+                      <span class="hint-label">Модель</span>
+                      <input id="mihomo-hwid-device-model" class="xkeen-input xk-hw-control xk-hw-device-input" type="text" autocomplete="off" />
+                    </label>
+
+                    <label class="xk-hw-field xk-hw-field--full">
+                      <span class="hint-label">User-Agent</span>
+                      <input id="mihomo-hwid-device-ua" class="xkeen-input xk-hw-control xk-hw-device-input xk-hw-device-input--mono" type="text" autocomplete="off" spellcheck="false" />
+                      <small class="xk-hw-field-note">Для Mihomo оставь авто-UA <code>ClashMeta/…; mihomo/…</code>. UA мобильного клиента может переключить подписку на Xray-формат.</small>
+                    </label>
+                  </div>
+
+                  <div class="xk-hw-editor-meta">
+                    <span id="mihomo-hwid-diag-source" class="xk-hw-editor-meta__item">Источник: —</span>
+                    <span id="mihomo-hwid-diag-router" class="xk-hw-editor-meta__item">Router HWID: —</span>
+                  </div>
+
+                  <details class="xk-hw-provider-response">
+                    <summary>Ответ провайдера</summary>
+                    <pre id="mihomo-hwid-diag-response" class="xk-hw-diag-pre">Появится после «Проверить».</pre>
+                  </details>
                 </div>
-
-                <div class="xk-hw-device-grid">
-                  <label class="xk-hw-field xk-hw-field--full">
-                    <span class="hint-label">HWID</span>
-                    <input id="mihomo-hwid-device-hwid" class="xkeen-input xk-hw-control xk-hw-device-input xk-hw-device-input--mono" type="text" autocomplete="off" spellcheck="false" />
-                  </label>
-
-                  <label class="xk-hw-field">
-                    <span class="hint-label">Платформа</span>
-                    <input id="mihomo-hwid-device-os" class="xkeen-input xk-hw-control xk-hw-device-input" type="text" autocomplete="off" />
-                  </label>
-
-                  <label class="xk-hw-field">
-                    <span class="hint-label">Версия OS</span>
-                    <input id="mihomo-hwid-device-os-version" class="xkeen-input xk-hw-control xk-hw-device-input xk-hw-device-input--mono" type="text" autocomplete="off" />
-                  </label>
-
-                  <label class="xk-hw-field xk-hw-field--full">
-                    <span class="hint-label">Модель</span>
-                    <input id="mihomo-hwid-device-model" class="xkeen-input xk-hw-control xk-hw-device-input" type="text" autocomplete="off" />
-                  </label>
-
-                  <label class="xk-hw-field xk-hw-field--full">
-                    <span class="hint-label">User-Agent</span>
-                    <input id="mihomo-hwid-device-ua" class="xkeen-input xk-hw-control xk-hw-device-input xk-hw-device-input--mono" type="text" autocomplete="off" spellcheck="false" />
-                    <small class="xk-hw-field-note">Для Mihomo оставь авто-UA <code>ClashMeta/…; mihomo/…</code>. UA мобильного клиента может переключить подписку на Xray-формат.</small>
-                  </label>
-                </div>
-
-                <div class="xk-hw-editor-meta">
-                  <span id="mihomo-hwid-diag-source" class="xk-hw-editor-meta__item">Источник: —</span>
-                  <span id="mihomo-hwid-diag-router" class="xk-hw-editor-meta__item">Router HWID: —</span>
-                </div>
-
-                <details class="xk-hw-provider-response">
-                  <summary>Ответ провайдера</summary>
-                  <pre id="mihomo-hwid-diag-response" class="xk-hw-diag-pre">Появится после «Проверить».</pre>
-                </details>
               </section>
             </section>
 
-            <section class="xk-hw-panel xk-hw-panel--preview">
+            <section id="mihomo-hwid-preview-panel" class="xk-hw-panel xk-hw-panel--preview" aria-labelledby="mihomo-hwid-preview-title">
               <div class="xk-hw-section-head">
                 <div>
                   <div class="xk-hw-section-kicker">Шаг 2</div>
-                  <div class="xk-hw-section-title">YAML preview</div>
-                  <div class="xk-hw-section-subtitle">Provider будет добавлен в <code>proxy-providers</code> именно в таком виде.</div>
+                  <div id="mihomo-hwid-preview-title" class="xk-hw-section-title">Предпросмотр YAML</div>
+                  <div class="xk-hw-section-subtitle">Конфигурация подписки перед добавлением.</div>
                 </div>
+                <button type="button" id="mihomo-hwid-preview-toggle" class="xk-hw-section-toggle" aria-expanded="true" aria-controls="mihomo-hwid-preview-body" aria-labelledby="mihomo-hwid-preview-title mihomo-hwid-preview-toggle-text" data-label-open="Свернуть" data-label-closed="Показать"><span id="mihomo-hwid-preview-toggle-text" class="xk-hw-section-toggle-text">Свернуть</span>{{ op_icon('chevron-down', 'xk-hw-section-toggle-caret') }}</button>
+              </div>
+              <div id="mihomo-hwid-preview-body" class="xk-hw-preview-body xk-hw-collapsible-body">
                 <div class="xk-editor-engine xk-hw-editor-engine" id="mihomo-hwid-preview-engine">
                   <span class="xk-editor-engine-label">Редактор</span>
                   <select id="mihomo-hwid-engine-select" class="xk-editor-engine-select" title="Выбор движка YAML preview" data-tooltip="Выбор движка YAML preview" aria-label="Выбор движка YAML preview">
@@ -131,10 +135,10 @@
                     <option value="monaco">Monaco</option>
                   </select>
                 </div>
-              </div>
-              <div class="xk-hw-preview-wrap">
-                <div id="mihomo-hwid-preview-monaco" class="xk-monaco-editor xk-monaco-editor--modal xk-hw-preview-monaco hidden"></div>
-                <textarea id="mihomo-hwid-preview" class="xkeen-textarea outbounds-gen-preview xk-hw-preview" spellcheck="false" readonly></textarea>
+                <div class="xk-hw-preview-wrap">
+                  <div id="mihomo-hwid-preview-monaco" class="xk-monaco-editor xk-monaco-editor--modal xk-hw-preview-monaco hidden"></div>
+                  <textarea id="mihomo-hwid-preview" class="xkeen-textarea outbounds-gen-preview xk-hw-preview" spellcheck="false" readonly></textarea>
+                </div>
               </div>
             </section>
             </div>
@@ -144,8 +148,8 @@
         <div class="modal-actions xk-hw-footer">
           <div class="xk-hw-footer-actions">
             <button type="button" id="mihomo-hwid-probe-btn" class="btn-secondary btn-compact xk-hw-secondary-btn" data-tooltip="Проверить ссылку, собрать HWID-заголовки и показать YAML preview.">{{ op_icon('validate') }}<span class="xk-action-label">Проверить</span></button>
-            <button type="button" id="mihomo-hwid-insert-btn" class="btn-primary btn-compact xk-hw-primary-btn" data-tooltip="Вставить proxy-provider в config.yaml редактора и закрыть окно." disabled>{{ op_icon('add-node') }}<span class="xk-action-label">Вставить в конфиг</span></button>
-            <button type="button" id="mihomo-hwid-apply-restart-btn" class="btn-primary btn-compact xk-hw-primary-btn" data-tooltip="Сервер сохранит config.yaml и поставит рестарт в очередь." disabled>{{ op_icon('restart') }}<span class="xk-action-label">Применить + рестарт</span></button>
+            <button type="button" id="mihomo-hwid-insert-btn" class="btn-secondary btn-compact xk-hw-secondary-btn" aria-label="Добавить в редактор без сохранения" data-tooltip="Добавить подписку в редактор без сохранения и закрыть окно." disabled>{{ op_icon('add-node') }}<span class="xk-action-label">В редактор</span></button>
+            <button type="button" id="mihomo-hwid-apply-restart-btn" class="btn-primary btn-compact xk-hw-primary-btn" data-tooltip="Сохранить config.yaml и перезапустить ядро." disabled>{{ op_icon('restart') }}<span class="xk-action-label">Сохранить и перезапустить</span></button>
           </div>
           <button type="button" id="mihomo-hwid-cancel-btn" class="btn-secondary btn-compact" data-operator-dismiss-duplicate="true">Отмена</button>
         </div>

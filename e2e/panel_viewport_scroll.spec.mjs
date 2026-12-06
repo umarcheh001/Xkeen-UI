@@ -44,7 +44,9 @@ async function openScrollSettings(page) {
   await page.locator('[aria-controls="xk-mihomo-panel-menu"]').click();
   await page.locator('#ui-settings-open-btn').click();
   await expect(page.locator('#ui-settings-modal')).toBeVisible();
-  await page.locator('#ui-settings-nav-btn-scrolling').click();
+  const picker = page.locator('#ui-settings-section-picker');
+  if (await picker.isVisible()) await picker.selectOption('scrolling');
+  else await page.locator('#ui-settings-nav-btn-scrolling').click();
   await expect(page.locator('#ui-settings-section-scrolling')).toBeVisible();
 }
 

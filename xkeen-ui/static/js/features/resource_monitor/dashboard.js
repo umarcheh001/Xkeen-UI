@@ -87,6 +87,9 @@ function ensureMounted() {
     },
   });
   tools = mountTools(view.toolsHost, { snapshot: toolsSnapshot });
+  window.addEventListener("resize", syncMobileViewport);
+  window.visualViewport?.addEventListener("resize", syncMobileViewport);
+  window.visualViewport?.addEventListener("scroll", syncMobileViewport);
   view.onCardClick(onCardClick);
   view.onLinkClick((name) => {
     if (name === "tariff") void openTariff();
@@ -412,6 +415,7 @@ async function refreshData() {
 export async function openDashboard() {
   if (state.open || !ensureMounted()) return;
   state.open = true;
+  syncMobileViewport();
   state.abort = new AbortController();
   void loadInitrc();
   state.tickN = 0;
@@ -424,6 +428,14 @@ export async function openDashboard() {
   if (!state.open) return;
   chart.showError(state.history && state.summary ? "" : LOAD_ERROR);
   view.redraw();
+}
+
+function syncMobileViewport() {
+  if (!state.open) return;
+  const modal = byId("xk-resource-dashboard-modal");
+  const viewport = window.visualViewport;
+  modal?.style.setProperty("--xk-resource-viewport-top", `${viewport?.offsetTop || 0}px`);
+  modal?.style.setProperty("--xk-resource-viewport-height", `${viewport?.height || innerHeight}px`);
 }
 
 export function closeDashboard() {

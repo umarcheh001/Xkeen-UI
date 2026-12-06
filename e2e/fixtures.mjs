@@ -217,7 +217,11 @@ export async function clickMihomoEditorAction(page, id) {
   const action = page.locator(`#${id}`);
   const menu = toolbar.locator('details');
   const inMenu = await action.evaluate(el => !!el.closest('details'));
-  if (await menu.evaluate(el => el.open) !== inMenu) await menu.locator('summary').click();
+  if (await menu.evaluate(el => el.open) !== inMenu) {
+    const close = menu.locator('[data-xk-menu-close]');
+    if (!inMenu && await close.isVisible()) await close.click();
+    else await menu.locator('summary').click();
+  }
   await action.click();
 }
 

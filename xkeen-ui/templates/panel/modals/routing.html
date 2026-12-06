@@ -1154,9 +1154,16 @@ vless://...#mytag"></textarea>
             <span class="xk-dat-modal-kicker">DAT EXPLORER</span>
             <span class="modal-title" id="routing-dat-contents-title">DAT — Содержимое</span>
           </div>
-          <button type="button" class="modal-close" id="routing-dat-contents-close-btn" aria-label="Close" title="Закрыть">{{ op_icon('close') }}</button>
+          <button type="button" class="modal-close" id="routing-dat-contents-close-btn" aria-label="Закрыть просмотр геофайла" title="Закрыть">{{ op_icon('close') }}</button>
         </div>
         <div class="modal-body dat-contents-modal-body xk-dat-modal-body">
+          <div class="dat-contents-navigation">
+          <div class="dat-contents-mobile-nav" role="group" aria-label="Разделы геофайла">
+            <button type="button" id="routing-dat-contents-show-tags" class="btn-secondary" aria-pressed="true" aria-controls="routing-dat-contents-tags-pane">Теги</button>
+            <button type="button" id="routing-dat-contents-show-items" class="btn-secondary" aria-pressed="false" aria-controls="routing-dat-contents-items-pane" disabled>Содержимое</button>
+          </div>
+          <details id="routing-dat-contents-file-details" class="dat-contents-file-details" open>
+          <summary aria-label="Сведения о геофайле и обслуживание">Файл</summary>
           <div class="dat-contents-head xk-dat-head">
             <div class="dat-contents-meta xk-dat-meta">
               <span class="dat-contents-kind" id="routing-dat-contents-kind">geosite:</span>
@@ -1167,20 +1174,21 @@ vless://...#mytag"></textarea>
               <button type="button" id="routing-dat-contents-reload-btn" class="btn-secondary" data-tooltip="Обновить список тегов" aria-label="Обновить содержимое">{{ op_icon('refresh') }}</button>
             </div>
           </div>
-
+          </details>
+          </div>
           <div class="dat-contents-layout">
-            <div class="dat-contents-tags">
+            <div id="routing-dat-contents-tags-pane" class="dat-contents-tags">
               <div class="dat-contents-tags-top">
                 <div class="dat-contents-search-row">
-                  <input id="routing-dat-contents-search" class="routing-dat-input" type="text" placeholder="Поиск тега…">
-                  <input id="routing-dat-contents-search-value" class="routing-dat-input" type="text" placeholder="Поиск по домену/IP…" title="Найти теги по домену (GeoSite) или IP (GeoIP)">
+                  <input id="routing-dat-contents-search" class="routing-dat-input" type="search" aria-label="Поиск тега" placeholder="Поиск тега…" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  <input id="routing-dat-contents-search-value" class="routing-dat-input" type="search" aria-label="Найти теги по домену или IP" placeholder="Поиск по домену/IP…" title="Найти теги по домену (GeoSite) или IP (GeoIP)" autocomplete="off" autocapitalize="off" spellcheck="false">
                 </div>
                 <div id="routing-dat-contents-tags-status" class="dat-contents-status"></div>
               </div>
               <div id="routing-dat-contents-tags-list" class="dat-contents-tags-list"></div>
             </div>
 
-            <div class="dat-contents-items">
+            <div id="routing-dat-contents-items-pane" class="dat-contents-items">
               <div class="dat-contents-items-top">
                 <div class="dat-contents-selected">
                   <span class="dat-contents-selected-label">Тег:</span>
@@ -1188,31 +1196,34 @@ vless://...#mytag"></textarea>
                   <span id="routing-dat-contents-used-badge" class="dat-contents-used-badge" data-tooltip="Тег используется в routing.rules">✓ используется</span>
                 </div>
                 <div class="dat-contents-toolbar">
-                  <button type="button" id="routing-dat-contents-copy-selected-btn" class="btn-secondary" disabled data-tooltip="Выберите тег" aria-label="Copy">{{ op_icon('duplicate') }}</button>
+                  <button type="button" id="routing-dat-contents-copy-selected-btn" class="btn-secondary" disabled data-tooltip="Выберите тег" aria-label="Скопировать выбранный тег">{{ op_icon('duplicate') }}</button>
                   <div class="dat-contents-pager dat-contents-pager-inline">
-                    <button type="button" id="routing-dat-contents-prev-btn" class="btn-secondary" disabled data-tooltip="Предыдущая страница" aria-label="Prev">{{ op_icon('back') }}</button>
+                    <button type="button" id="routing-dat-contents-prev-btn" class="btn-secondary" disabled data-tooltip="Предыдущая страница" aria-label="Предыдущая страница">{{ op_icon('back') }}</button>
                     <div id="routing-dat-contents-page-info" class="dat-contents-page-info"></div>
-                    <button type="button" id="routing-dat-contents-next-btn" class="btn-secondary" disabled data-tooltip="Следующая страница" aria-label="Next">{{ op_icon('forward') }}</button>
+                    <button type="button" id="routing-dat-contents-next-btn" class="btn-secondary" disabled data-tooltip="Следующая страница" aria-label="Следующая страница">{{ op_icon('forward') }}</button>
                   </div>
                 </div>
               </div>
 
               <!-- PR3: быстрый перенос выбранного тега в routing.rules (создать/добавить) -->
+              <details id="routing-dat-contents-routing-details" class="dat-contents-routing-details" open>
+              <summary>Добавить в routing</summary>
               <div class="dat-contents-routingbar" id="routing-dat-contents-routingbar">
                 <span class="dat-contents-routing-label">В routing:</span>
-                <select id="routing-dat-contents-target-rule" class="routing-dat-input dat-contents-select" data-tooltip="Куда добавить выбранный тег"></select>
-                <select id="routing-dat-contents-target-outbound" class="routing-dat-input dat-contents-select" data-tooltip="outboundTag для нового правила"></select>
-                <button type="button" id="routing-dat-contents-inrouting-btn" class="btn-secondary" disabled data-tooltip="Добавить выбранный тег в правило" aria-label="Добавить в маршрутизацию">{{ op_icon('add-node') }}</button>
+                <select id="routing-dat-contents-target-rule" class="routing-dat-input dat-contents-select" aria-label="Правило маршрутизации" data-tooltip="Куда добавить выбранный тег"></select>
+                <select id="routing-dat-contents-target-outbound" class="routing-dat-input dat-contents-select" aria-label="Выход для нового правила" data-tooltip="outboundTag для нового правила"></select>
+                <button type="button" id="routing-dat-contents-inrouting-btn" class="btn-secondary" disabled data-tooltip="Добавить выбранный тег в правило" aria-label="Добавить в маршрутизацию">{{ op_icon('add-node') }}<span class="dat-contents-add-label">Добавить</span></button>
                 <div id="routing-dat-contents-routing-status" class="dat-contents-status"></div>
               </div>
+              </details>
 
               <div class="dat-contents-items-search-row">
-                <input id="routing-dat-contents-search-items" class="routing-dat-input" type="text" placeholder="Поиск в списке…" title="Фильтровать элементы выбранного тега (текущая страница)">
+                <input id="routing-dat-contents-search-items" class="routing-dat-input" type="search" aria-label="Поиск в содержимом тега" placeholder="Поиск в списке…" title="Фильтровать элементы выбранного тега (текущая страница)" autocomplete="off" autocapitalize="off" spellcheck="false">
 
                 <!-- Search mode: local (current page) vs server (whole tag) -->
                 <div class="dat-contents-search-mode" role="group" aria-label="Режим поиска">
-                  <button type="button" id="routing-dat-contents-search-items-mode-local" class="btn-secondary is-active" data-tooltip="Фильтр по текущей странице">Локально</button>
-                  <button type="button" id="routing-dat-contents-search-items-mode-server" class="btn-secondary" data-tooltip="Поиск по всему тегу (сервер)">Весь тег</button>
+                  <button type="button" id="routing-dat-contents-search-items-mode-local" class="btn-secondary is-active" aria-pressed="true" data-tooltip="Фильтр по текущей странице">На странице</button>
+                  <button type="button" id="routing-dat-contents-search-items-mode-server" class="btn-secondary" aria-pressed="false" data-tooltip="Поиск по всему тегу (сервер)">Весь тег</button>
                 </div>
 
                 <!-- Quick IP version filter (GeoIP only) -->
@@ -1225,7 +1236,7 @@ vless://...#mytag"></textarea>
                 <button type="button" id="routing-dat-contents-search-items-more" class="btn-secondary" style="display:none" data-tooltip="Найти ещё совпадения">Ещё</button>
               </div>
 
-              <div id="routing-dat-contents-items-status" class="dat-contents-status"></div>
+              <div id="routing-dat-contents-items-status" class="dat-contents-status" role="status" aria-live="polite"></div>
               <div id="routing-dat-contents-items-list" class="dat-contents-items-list"></div>
             </div>
           </div>

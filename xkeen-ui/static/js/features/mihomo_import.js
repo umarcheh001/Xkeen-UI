@@ -1205,7 +1205,7 @@ let mihomoImportModuleApi = null;
     const safeLabel = String(label || '');
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'btn-secondary xk-mi-managed-btn' + (extraClass ? ' ' + extraClass : '');
+    btn.className = 'btn-secondary btn-icon xk-mi-managed-btn' + (extraClass ? ' ' + extraClass : '');
     btn.innerHTML = iconHtml(iconName);
     btn.setAttribute('aria-label', safeLabel);
     btn.setAttribute('title', safeLabel);
@@ -1257,16 +1257,22 @@ let mihomoImportModuleApi = null;
 
       const intervalInput = document.createElement('input');
       intervalInput.type = 'number';
+      intervalInput.inputMode = 'numeric';
       intervalInput.min = '1';
       intervalInput.max = '168';
       intervalInput.step = '1';
       intervalInput.value = String(intervalHours);
       intervalInput.className = 'xray-log-select mihomo-managed-sub-interval xk-mi-managed-interval';
       intervalInput.title = 'Интервал обновления: от 1 до 168 часов';
+      intervalInput.setAttribute('aria-label', 'Интервал обновления, часов');
 
       const intervalLabel = document.createElement('span');
       intervalLabel.className = 'mihomo-managed-sub-interval-label';
       intervalLabel.textContent = 'ч';
+
+      const intervalField = document.createElement('label');
+      intervalField.className = 'xk-mi-managed-interval-field';
+      intervalField.append(intervalInput, intervalLabel);
 
       const saveBtn = makeManagedIconButton('save', 'Сохранить интервал обновления', () => saveManagedXraySubscription(String(sub.id || ''), {
         interval_hours: intervalInput.value,
@@ -1300,8 +1306,7 @@ let mihomoImportModuleApi = null;
         'xk-mi-managed-btn--danger',
       );
 
-      actions.appendChild(intervalInput);
-      actions.appendChild(intervalLabel);
+      actions.appendChild(intervalField);
       actions.appendChild(saveBtn);
       actions.appendChild(toggleBtn);
       actions.appendChild(refreshBtn);

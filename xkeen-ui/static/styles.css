@@ -998,6 +998,8 @@ html {
 
 body {
   margin: 0;
+  /* Chrome can highlight the whole modal when a delegated touch handler fires. */
+  -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
   min-height: 100dvh;
   font-family: var(--xk-font-family);

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.mjs';
+import { test, expect, settleAnimations } from './fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { aggregationLabel, frequenciesWord, hasModems } from '../xkeen-ui/static/js/features/resource_monitor/tool_modems.js';
 
@@ -1119,7 +1119,7 @@ test('only last column redrawn on tick', async ({ page }) => {
 test('phone network current value survives an open-column update', async ({ page }) => {
   const sum = summary();
   const view = await openDashboard(page, { sum, clock: true, width: 390 });
-  await view.locator('.xkc-tabs [data-metric="net"]').click();
+  await view.locator('[data-chart-metric]').selectOption('net');
   await expect(view.locator('.xkc-summary')).toContainText('↑ Отдача сейчас 2 %');
   sum.values['link_up:ISP'] = 7;
   await page.clock.runFor(5200);
@@ -1357,7 +1357,7 @@ test('phone draws half as many columns', async ({ page }) => {
   const view = await openDashboard(page, { width: 390 });
   await expect(view.locator('.xkc-canvas')).toBeVisible();
   expect((await chartInfo(view)).columns).toBe(30);
-  await view.locator('.xkc-b[data-range="24h"]').click();
+  await view.locator('[data-chart-range]').selectOption('24h');
   expect((await chartInfo(view)).columns).toBe(48);
   // 04.11.2026: the row names fit the gutter, the time labels of the axis do not overlap
   const fit = await view.locator('.xkc-gutter .rl').evaluateAll(els => els.map(el => { const range = document.createRange(); range.selectNodeContents(el); return { text: el.textContent, cut: range.getBoundingClientRect().width > el.clientWidth + 0.5 }; }));
@@ -1822,5 +1822,85 @@ test('every tab fits the width at 1024 and 390 without a horizontal scroll', asy
       expect(scroll.body, `${id} at ${width}`).toBeLessThanOrEqual(1);
       expect(scroll.doc, `${id} at ${width}`).toBeLessThanOrEqual(1);
     }
+  }
+});
+
+test.describe('Router diagnostics on a phone', () => {
+  test.use({ isMobile: true, hasTouch: true });
+  for (const theme of ['dark', 'light']) {
+    test(`mobile controls and all diagnostic panels fit in ${theme}`, async ({ page }, testInfo) => {
+      test.setTimeout(120_000);
+      const processes = processesFixture();
+      processes.items.push({ pid: 101, name: 'nginx: worker process with a long descriptive name', service: 'Обслуживание запросов веб-интерфейса роутера', cpu_percent: 0.2, memory_bytes: 9 * MB, memory_source: 'rss' });
+      const view = await openDashboard(page, { width: 393, sum: withModems(), tools: { clients: clientsFixture(60), lte: lteFixture(), processes, events: eventsFixture(), channel: channelFixture() } });
+      await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+      const modal = page.locator('#xk-resource-dashboard-modal');
+      for (const size of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
+        await page.setViewportSize(size);
+        await settleAnimations(modal);
+        const frame = await rect(modal.locator('.modal-content'));
+        expect(frame.top).toBeGreaterThanOrEqual(0);
+        expect(frame.bottom).toBeLessThanOrEqual(size.height + 1);
+        expect(frame.height).toBeCloseTo(size.height, 0);
+        const buttons = await modal.locator('.xk-resource-dashboard-actions button.btn-icon, .xk-resource-dashboard-actions .modal-close').evaluateAll(buttons => buttons.map(button => {
+          const rect = button.getBoundingClientRect();
+          const icon = button.querySelector('.xk-action-icon').getBoundingClientRect();
+          return { width: rect.width, height: rect.height, x: icon.x + icon.width / 2 - rect.x - rect.width / 2, y: icon.y + icon.height / 2 - rect.y - rect.height / 2 };
+        }));
+        expect(buttons.every(button => button.width === 32 && button.height === 32 && Math.abs(button.x) < 0.5 && Math.abs(button.y) < 0.5)).toBe(true);
+        await expect(view.locator('.xkc-bar')).toBeHidden();
+        const metric = view.locator('[data-chart-metric]');
+        const range = view.locator('[data-chart-range]');
+        await expect(metric).toBeVisible();
+        await range.selectOption('1h');
+        await expect(range).toHaveValue('1h');
+        await expect(metric).toBeEnabled();
+        await metric.selectOption('memory');
+        await expect(view.locator('.xkc-tabs [data-metric="memory"]')).toHaveAttribute('aria-pressed', 'true');
+        await range.selectOption('24h');
+        await expect(view.locator('.xkc-canvas')).toHaveAttribute('data-kind', 'grid24');
+        await expect(metric).toBeDisabled();
+        await expect(metric).toHaveValue('all');
+        await range.selectOption('7d');
+        await expect(view.locator('.xkc-canvas')).toHaveAttribute('data-kind', 'grid7');
+        await expect(metric).toBeEnabled();
+        await metric.selectOption('cpu');
+        await range.selectOption('1h');
+        await expect(view.locator('.xkc-canvas')).toHaveAttribute('data-kind', 'level');
+        expect(await view.locator('.xkt-tabs').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
+        for (const id of ['devices', 'ping', 'ifaces', 'procs', 'modems', 'events']) {
+          await tab(view, id).click();
+          await expect(pane(view, id)).toBeVisible();
+          if (id === 'procs') {
+            await expect(pane(view, id).locator('.xkt-row')).toHaveCount(4);
+            await view.locator('[data-sort="memory"]').click();
+            await expect(pane(view, id).locator('.xkt-row').first()).toContainText('python3');
+            const identity = pane(view, id).locator('.xkt-ident b').filter({ hasText: 'nginx: worker' });
+            expect(await identity.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).whiteSpace === 'normal')).toBe(true);
+          }
+          expect(await modal.locator('.modal-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+          expect(await pane(view, id).evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        }
+        if (size.width === 393) {
+          await modal.locator('.modal-body').evaluate(el => { el.scrollTop = 0; });
+          await page.screenshot({ path: testInfo.outputPath(`diagnostics-overview-${theme}.png`) });
+          await tab(view, 'procs').click();
+          await view.locator('.xkt-root').scrollIntoViewIfNeeded();
+          await page.screenshot({ path: testInfo.outputPath(`diagnostics-processes-${theme}.png`) });
+        }
+      }
+      await page.setViewportSize({ width: 393, height: 850 });
+      await tab(view, 'ping').click();
+      await pane(view, 'ping').locator('input').first().focus();
+      await page.evaluate(() => {
+        Object.defineProperty(visualViewport, 'height', { configurable: true, value: 400 });
+        Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 65 });
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
+      await expect.poll(async () => (await rect(modal.locator('.modal-content'))).height).toBeCloseTo(400, 0);
+      expect((await rect(modal.locator('.modal-content'))).top).toBeCloseTo(65, 0);
+      await modal.locator('#xk-resource-dashboard-close').click();
+      await expect(modal).toBeHidden();
+    });
   }
 });

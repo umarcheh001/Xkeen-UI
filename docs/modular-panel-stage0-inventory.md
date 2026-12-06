@@ -36,15 +36,15 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 
 | Module ID | Единиц | Размер | Routes | Background | UI surfaces | Removable |
 |---|---:|---:|---:|---:|---:|---|
-| `core` | 699 | 8.98 МБ | 108 | 4 | 37 | нет |
-| `engine.xray` | 167 | 4.22 МБ | 70 | 3 | 14 | да |
-| `engine.mihomo` | 169 | 4.00 МБ | 98 | 4 | 6 | да |
-| `tool.editor` | 25 | 818.6 КБ | 0 | 0 | 2 | да |
-| `tool.terminal` | 47 | 475.5 КБ | 3 | 2 | 2 | да |
+| `core` | 701 | 9.03 МБ | 108 | 4 | 37 | нет |
+| `engine.xray` | 167 | 4.23 МБ | 70 | 3 | 14 | да |
+| `engine.mihomo` | 169 | 4.01 МБ | 98 | 4 | 6 | да |
+| `tool.editor` | 25 | 821.3 КБ | 0 | 0 | 2 | да |
+| `tool.terminal` | 47 | 476.7 КБ | 3 | 2 | 2 | да |
 | `tool.files` | 86 | 1.06 МБ | 42 | 1 | 1 | да |
 | `tool.backups` | 8 | 102.8 КБ | 14 | 0 | 0 | да |
-| `integration.happ` | 22 | 326.1 КБ | 5 | 0 | 2 | да |
-| `tool.advanced-diagnostics` | 49 | 593.8 КБ | 16 | 0 | 1 | да |
+| `integration.happ` | 22 | 332.6 КБ | 5 | 0 | 2 | да |
+| `tool.advanced-diagnostics` | 49 | 600.5 КБ | 16 | 0 | 1 | да |
 | `tool.server-diagnostics` | 17 | 365.9 КБ | 10 | 0 | 1 | да |
 
 ## Backend routes и регистрация

@@ -142,7 +142,10 @@ for (const view of ['routing', 'mihomo']) {
           expect(label.display).not.toBe('none');
           expect(label.lineHeight).toBeGreaterThan(0);
           expect((await engine.boundingBox()).width).toBeGreaterThan(bounds.width - 50);
-          expect((await compare.boundingBox()).width).toBeGreaterThan(bounds.width - 50);
+          const actionWidth = (await compare.boundingBox()).width;
+          const fieldWidth = (await engine.boundingBox()).width;
+          expect(actionWidth).toBeGreaterThan(fieldWidth * 0.4);
+          expect(actionWidth).toBeLessThan(fieldWidth * 0.55);
           await page.keyboard.press('Escape');
           await expect(toolbar.locator('details')).not.toHaveAttribute('open');
           await expect(more).toBeFocused();

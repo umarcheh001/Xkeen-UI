@@ -56,7 +56,7 @@ def test_commands_header_exposes_terminal_and_integrated_core_status():
     text = TEMPLATE
     view = text[text.index('id="view-commands"') : text.index('<!-- Restart log -->')]
     assert 'class="commands-header-actions"' in view
-    assert view.count('<span>Открыть терминал</span>') == 2
+    assert view.count('<span class="commands-terminal-label">Открыть терминал</span>') == 2
     assert 'class="commands-status-panel"' in view
     assert 'class="commands-status-label">Ядра</span>' in view
     assert 'id="core-xray-state"' in view

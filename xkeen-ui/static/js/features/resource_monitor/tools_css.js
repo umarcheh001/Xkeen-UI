@@ -204,4 +204,32 @@ export const TOOLS_CSS = `
   .xkt-info { grid-template-columns: 1fr 1fr; }
   .xkt-modem { padding: 12px; }
 }
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  .xkt-top { padding: 8px; }
+  .xkt-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; padding: 0; gap: 6px; border: 0; background: none; }
+  .xkt-tab { min-width: 0; min-height: 36px; justify-content: center; padding: 5px 6px; font-size: 12px; }
+  .xkt-hint { display: none; }
+  .xkt-bar { padding: 8px 10px; gap: 6px; }
+  .xkt-lead { font-size: 11px; }
+  .xkt-actions { gap: 6px; }
+  .xkt-btn { min-height: 36px; padding: 5px 8px; font-size: 12px; }
+  .xkt-seg { min-width: 0; padding: 2px; gap: 2px; }
+  .xkt-seg .xkt-btn { padding: 4px 6px; min-height: 32px; }
+  .xkt-cpu .xkt-meter { display: none; }
+  .xkt-head.xkt-pr-cols { display: none; }
+  .xkt-row.xkt-pr-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px 10px; padding: 10px; }
+  .xkt-pr-cols .xkt-ident { grid-column: 1 / -1; white-space: normal; overflow: visible; }
+  .xkt-pr-cols .xkt-ident b, .xkt-pr-cols .xkt-ident small { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  .xkt-pr-cols .xkt-cpu { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 6px; }
+  .xkt-pr-cols .xkt-cpu::before { content: 'CPU'; color: var(--op-muted); font-size: 10px; }
+  .xkt-pr-cols > :nth-child(3) { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; overflow: visible; white-space: normal; }
+  .xkt-pr-cols > :nth-child(3)::before { content: 'Память'; color: var(--op-muted); font-size: 10px; }
+  .xkt-pr-cols > :nth-child(3) small { flex-basis: 100%; overflow: visible; white-space: normal; font-size: 10px; }
+  .xkt-pr-cols > :nth-child(4), .xkt-pr-cols > :nth-child(5) { display: none; }
+  .xkt-info dd { white-space: normal; overflow-wrap: anywhere; }
+  .xkt-ping-form input, .xkt-bar input, .xkt-bar select { min-width: 0; min-height: 40px; font-size: 16px; }
+  .xkt-exception, .xkt-ev { gap: 6px; padding: 8px 10px; }
+  .xkt-modem { padding: 10px; }
+  .xkt-tiles, .xkt-signals { gap: 8px; }
+}
 `;
