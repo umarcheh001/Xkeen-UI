@@ -254,6 +254,27 @@ def test_mihomo_yaml_schema_accepts_reality_for_supported_protocols(protocol):
     assert result["ok"] is True, result["diagnostics"]
 
 
+@pytest.mark.parametrize("protocol", ["hysteria2", "vless"])
+def test_optional_tls_flag_depends_on_proxy_protocol(protocol):
+    result = _run_mihomo_yaml_schema(f"""proxies:
+  - name: node
+    type: {protocol}
+    server: edge.example.com
+    port: 443
+    password: example
+    uuid: 11111111-1111-1111-1111-111111111111
+    client-fingerprint: chrome
+""")
+
+    if protocol == "hysteria2":
+        assert result["ok"] is True, result["diagnostics"]
+        assert result["diagnostics"] == []
+    else:
+        assert result["ok"] is False
+        assert any(item["path"] == "proxies[0]" and "`tls`" in item["message"] for item in result["diagnostics"])
+        assert any(item["path"] == "proxies[0].client-fingerprint" for item in result["diagnostics"])
+
+
 def test_mihomo_yaml_schema_accepts_openvpn_without_tls_crypt():
     doc = """proxies:
   - name: openvpn

@@ -2940,7 +2940,8 @@ let mihomoPanelModuleApi = null;
       error.field = data.field;
       throw error;
     }
-    return { name, profile: name.endsWith('.yaml') ? name : name + '.yaml', warnings: data.subscription?.warnings || [] };
+    return { name, profile: name.endsWith('.yaml') ? name : name + '.yaml', warnings: data.subscription?.warnings || [],
+      hasDns: data.subscription?.has_dns === true };
   }
 
   MP.createProfileFromEditor = async function createProfileFromEditor() {
@@ -2957,8 +2958,13 @@ let mihomoPanelModuleApi = null;
     }
   };
 
-  async function activateProfile(name) {
-    const res = await fetch('/api/mihomo/profiles/' + encodeURIComponent(name) + '/activate', { method: 'POST' });
+  async function activateProfile(name, useProfileDns = false) {
+    const request = { method: 'POST' };
+    if (useProfileDns) {
+      request.headers = { 'Content-Type': 'application/json' };
+      request.body = JSON.stringify({ use_profile_dns: true });
+    }
+    const res = await fetch('/api/mihomo/profiles/' + encodeURIComponent(name) + '/activate', request);
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.error) throw new Error(data.error || 'Не удалось активировать профиль.');
     await MP.loadProfiles();
@@ -2967,7 +2973,7 @@ let mihomoPanelModuleApi = null;
     if (data.restarted) {
       try { refreshRestartLog(); } catch {}
     }
-    return { restarted: !!data.restarted, editorSynced: editor.ok };
+    return { restarted: !!data.restarted, editorSynced: editor.ok, dns: data.dns };
   }
 
   function attachProfileWizard() {
@@ -2986,6 +2992,8 @@ let mihomoPanelModuleApi = null;
     const approximate = $('mihomo-new-profile-approximate');
     const advanced = $('mihomo-profile-advanced');
     const dirtyConfirm = $('mihomo-profile-dirty-confirm');
+    const profileDns = $('mihomo-profile-use-dns');
+    const profileDnsHint = $('mihomo-profile-dns-hint');
     const result = $('mihomo-profile-wizard-result');
     const feedback = $('mihomo-profile-wizard-feedback');
     const controls = (action) => dialog.querySelector('[data-profile-wizard="' + action + '"]');
@@ -3192,6 +3200,8 @@ let mihomoPanelModuleApi = null;
           }));
           warnings.hidden = !saved.warnings.length;
           $('mihomo-profile-activation-hint').hidden = false;
+          profileDns.hidden = !saved.hasDns;
+          profileDnsHint.hidden = !saved.hasDns;
           dirtyConfirm.hidden = !isEditorDirty();
           showStep('done');
           report('');
@@ -3212,14 +3222,20 @@ let mihomoPanelModuleApi = null;
       setBusy(true);
       report('Активируем профиль и перезапускаем Mihomo…', 'busy');
       try {
-        const status = await activateProfile(saved.profile);
+        const status = await activateProfile(saved.profile, saved.hasDns && profileDns.querySelector('input').checked);
         if (status.restarted) {
           applied = true;
           result.textContent = 'Профиль «' + saved.profile + '» активирован, Mihomo перезапущен.';
           $('mihomo-profile-activation-hint').hidden = true;
+          profileDns.hidden = true;
+          profileDnsHint.hidden = true;
           dirtyConfirm.hidden = true;
           showStep('done');
-          report(status.editorSynced ? '' : 'Активный конфиг изменён. Загрузите config.yaml в редактор повторно.', status.editorSynced ? '' : 'error');
+          const dnsMessage = status.dns?.enabled
+            ? (status.dns.mode_fallback ? 'DNS подписки включён в режиме redir-host. Маршрут Fake-IP не подтверждён.' : 'DNS подписки включён.')
+            : status.dns?.error;
+          const editorMessage = status.editorSynced ? '' : 'Активный конфиг изменён. Загрузите config.yaml в редактор повторно.';
+          report([dnsMessage, editorMessage].filter(Boolean).join(' '), status.dns?.error || editorMessage ? 'error' : '');
         } else {
           report('Профиль выбран, но панель не подтвердила перезапуск. Повторите активацию.', 'error');
         }

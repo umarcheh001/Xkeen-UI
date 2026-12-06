@@ -453,6 +453,7 @@ function validateMihomoProxyCompat(target, proxies) {
 
     if (!tls) {
       ['servername', 'fingerprint', 'client-fingerprint', 'reality-opts'].forEach((field) => {
+        if (type === 'hysteria2' && field === 'client-fingerprint') return;
         const value = proxy[field];
         if (value == null) return;
         if (typeof value === 'string' && !cleanName(value)) return;

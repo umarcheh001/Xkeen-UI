@@ -1192,7 +1192,7 @@
           "type": "string",
           "enum": ["none", "chrome", "firefox", "safari", "ios", "iOS", "android", "edge", "360", "qq", "random", "randomized", "chrome120", "firefox120", "safari16", "chrome_psk", "chrome_psk_shuffle", "chrome_padding_psk_shuffle", "chrome_pq", "chrome_pq_psk"],
           "deprecatedValues": ["iOS", "chrome120", "firefox120", "safari16", "chrome_psk", "chrome_psk_shuffle", "chrome_padding_psk_shuffle", "chrome_pq", "chrome_pq_psk"],
-          "description": "uTLS ClientHello fingerprint. Для REALITY с новым Xray используйте совместимый отпечаток `chrome`, `firefox` или `safari` и включите `support-x25519mlkem768`; Firefox и Safari обновлены в Mihomo v1.19.34. Совместимость зависит от сервера и сети. `random` и `ios` не гарантируют поддержку ML-KEM."
+          "description": "uTLS ClientHello fingerprint. Для REALITY с новым Xray используйте совместимый отпечаток `chrome`, `firefox` или `safari` и включите `support-x25519mlkem768`; Firefox и Safari обновлены в Mihomo v1.19.34. Совместимость зависит от сервера и сети. `random` и `ios` не гарантируют поддержку ML-KEM. Hysteria2 использует TLS внутри QUIC и игнорирует этот параметр."
         },
         "network": {
           "anyOf": [
@@ -2360,7 +2360,10 @@
         },
         {
           "if": {
-            "required": ["client-fingerprint"]
+            "required": ["client-fingerprint"],
+            "properties": {
+              "type": { "not": { "const": "hysteria2" } }
+            }
           },
           "then": {
             "required": ["tls"],

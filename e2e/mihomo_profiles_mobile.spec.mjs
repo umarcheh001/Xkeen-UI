@@ -112,13 +112,14 @@ test('profiles and backups fit phones with long names and keep their actions rea
     expect(route.request().method()).toBe('PUT');
     expect(route.request().postDataJSON()).toMatchObject({ url: subscription, format: 'xray', auto_update: true, user_agent_preset: 'happ' });
     await saving;
-    await route.fulfill({ json: { ok: true } });
+    await route.fulfill({ json: { ok: true, subscription: { has_dns: true } } });
   });
   let completeActivation;
   const applying = new Promise(resolve => { completeActivation = resolve; });
   await page.route('**/api/mihomo/profiles/provider.yaml/activate', async route => {
+    expect(route.request().postDataJSON()).toEqual({ use_profile_dns: true });
     await applying;
-    await route.fulfill({ json: { ok: true, restarted: true } });
+    await route.fulfill({ json: { ok: true, restarted: true, dns: { enabled: true, mode: 'redir-host', mode_fallback: true } } });
   });
   await page.locator('#mihomo-new-profile-name').fill('provider');
   await wizard.getByRole('button', { name: 'Создать профиль', exact: true }).click();
@@ -126,10 +127,12 @@ test('profiles and backups fit phones with long names and keep their actions rea
   await expect(wizard.getByRole('button', { name: 'Закрыть мастер' })).toBeDisabled();
   completeSave();
   await expect(wizard.getByText('Профиль «provider.yaml» сохранён.')).toBeVisible();
+  await wizard.getByRole('checkbox', { name: 'Использовать DNS из подписки' }).check();
   await wizard.getByRole('button', { name: 'Активировать', exact: true }).click();
   await expect(wizard.getByText('Активируем профиль и перезапускаем Mihomo…')).toBeVisible();
   completeActivation();
   await expect(wizard.getByText('Профиль «provider.yaml» активирован, Mihomo перезапущен.')).toBeVisible();
+  await expect(wizard.getByText('DNS подписки включён в режиме redir-host.', { exact: false })).toBeVisible();
   await wizard.getByRole('button', { name: 'Готово' }).click();
   await panel.getByRole('button', { name: 'Приостановить автообновление' }).click();
   await expect(panel.getByText('Автообновление на паузе')).toBeVisible();

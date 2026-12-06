@@ -96,6 +96,10 @@
         <p id="mihomo-profile-wizard-result" tabindex="-1"></p>
         <ul id="mihomo-profile-wizard-warnings" hidden></ul>
         <p id="mihomo-profile-activation-hint" class="xk-op-field-hint">Активация заменит текущий config.yaml и перезапустит Mihomo.</p>
+        <label id="mihomo-profile-use-dns" class="xk-mihomo-wizard-check" hidden>
+          <input type="checkbox" aria-describedby="mihomo-profile-dns-hint"> Использовать DNS из подписки
+        </label>
+        <p id="mihomo-profile-dns-hint" class="xk-op-field-hint" hidden>Роутер передаст DNS-запросы Mihomo после проверки. Если проверка не пройдёт, DNS вернётся Keenetic.</p>
         <label id="mihomo-profile-dirty-confirm" class="xk-mihomo-wizard-check" hidden>
           <input type="checkbox"> Заменить несохранённые изменения редактора
         </label>

@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 
-from services import mihomo_runtime as runtime
+from services import mihomo_dns, mihomo_runtime as runtime
 from services.io.atomic import _atomic_write_json, _atomic_write_text
 from services.mihomo_hwid_sub import fetch_mihomo_profile_source, happ_user_agent, parse_mihomo_profile
 from services.mihomo_xray_profile import convert_xray_profile, is_xray_profile
@@ -86,7 +86,7 @@ def _profile_yaml(content):
 
 def _public(entry):
     return {"managed": bool(entry.get("url")), **{key: entry.get(key) for key in (
-        "format", "enabled", "interval_hours", "next_update_ts", "last_success_ts", "last_error", "warnings",
+        "format", "enabled", "interval_hours", "next_update_ts", "last_success_ts", "last_error", "warnings", "has_dns",
     )}}
 
 
@@ -204,7 +204,7 @@ def _prepare(entry, *, base, pasted="", validators=None):
     return content, {**meta, "format": "xray", "profile_name": profile, "warnings": warnings}
 
 
-def _install(config_file, path, original, content, commit):
+def _install(config_file, path, original, content, commit, *, verify_dns=False):
     from services.mihomo_clash_client import MihomoClashClient
     from services.mihomo_clash_target import discover_mihomo_clash_target
 
@@ -213,7 +213,10 @@ def _install(config_file, path, original, content, commit):
             raise ValueError("Профиль изменился во время обновления.")
         config_path = Path(config_file).absolute()
         client = None
-        if config_path.resolve() == path.resolve():
+        active = config_path.resolve() == path.resolve()
+        if verify_dns and not active:
+            raise ValueError("Активный профиль изменился во время обновления DNS.")
+        if active:
             discovery = discover_mihomo_clash_target(config_file, str(runtime.MIHOMO_ROOT))
             if discovery.target is None:
                 raise ValueError("Контроллер Mihomo недоступен для обновления активного профиля.")
@@ -223,6 +226,8 @@ def _install(config_file, path, original, content, commit):
         try:
             if client:
                 client.reload_config_file(str(config_path))
+                if verify_dns:
+                    mihomo_dns.check_profile_dns_after_reload(content)
             commit()
         except Exception as exc:
             _atomic_write_text(str(path), original)
@@ -231,7 +236,8 @@ def _install(config_file, path, original, content, commit):
                     client.reload_config_file(str(config_path))
                 except Exception:
                     raise ValueError("Старая версия профиля восстановлена на диске. Проверьте состояние Mihomo.") from exc
-            raise ValueError("Обновление не применилось. Старая версия профиля восстановлена.") from exc
+            error = str(exc) if isinstance(exc, mihomo_dns.MihomoDnsError) else "Обновление не применилось."
+            raise ValueError(f"{error} Старая версия профиля восстановлена.") from exc
         return client is not None
 
 
@@ -278,6 +284,7 @@ def create(state_dir, name, data, *, base):
         "warnings": meta["warnings"], "validator": meta.get("validators", {}),
         "interval_hours": _interval(data.get("interval_hours") or meta.get("profile_update_interval")),
         "revision": _hash(content), "last_success_ts": now,
+        "has_dns": meta["format"] == "mihomo" and mihomo_dns.has_config_nameservers(content),
     })
     entry["next_update_ts"] = now + entry["interval_hours"] * 3600 if entry["enabled"] else None
     with _LOCK, runtime.CONFIG_LOCK:
@@ -333,15 +340,20 @@ def refresh(state_dir, name, *, config_file, due_only=False):
         changed = applied = False
         try:
             original = path.read_text(encoding="utf-8")
-            if _hash(original) != entry["revision"]:
+            dns_transaction = mihomo_dns.profile_dns_original(
+                original, config_file=config_file, ui_state_dir=state_dir,
+            ) if Path(config_file).resolve() == path.resolve() else None
+            base = original if dns_transaction is None else dns_transaction
+            if _hash(base) != entry["revision"]:
                 raise ValueError("Профиль изменён вручную. Для дальнейшего обновления создайте профиль из ссылки заново.")
-            content, meta = _prepare(entry, base=original, validators=entry.get("validator"))
+            content, meta = _prepare(entry, base=base, validators=entry.get("validator"))
             if content is not None and entry["format"] == "mihomo":
-                content, preserved = _local_settings(content, original)
+                content, preserved = _local_settings(content, base)
                 if preserved:
                     meta["warnings"].append("Сохранены локальные входы и настройки контроллера Mihomo.")
             if content is not None:
                 entry["warnings"] = meta["warnings"]
+                entry["has_dns"] = entry["format"] == "mihomo" and mihomo_dns.has_config_nameservers(content)
                 entry["revision"] = _hash(content)
             entry["validator"] = meta.get("validators") or entry.get("validator", {})
             entry["last_success_ts"] = now
@@ -349,8 +361,16 @@ def refresh(state_dir, name, *, config_file, due_only=False):
             entry["next_update_ts"] = now + entry["interval_hours"] * 3600 if entry["enabled"] else None
             state[name] = entry
             if content is not None and entry["revision"] != previous["revision"]:
-                _validate(content)
-                applied = _install(config_file, path, original, content, lambda: _write(state_dir, state))
+                candidate = content if dns_transaction is None else mihomo_dns.preserve_profile_dns(original, content)
+                _validate(candidate)
+
+                def commit():
+                    _write(state_dir, state)
+                    if dns_transaction is not None:
+                        mihomo_dns.update_profile_dns_snapshot(content, candidate, config_file=config_file, ui_state_dir=state_dir)
+
+                applied = _install(config_file, path, original, candidate, commit,
+                                   verify_dns=dns_transaction is not None)
                 changed = True
             else:
                 _write(state_dir, state)

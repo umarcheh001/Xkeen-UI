@@ -1775,7 +1775,7 @@ def test_mihomo_server_side_config_swaps_resync_editor_after_activate_and_restor
     assert "async function loadLiveConfigIntoEditor()" in text
     assert "const editor = await loadLiveConfigIntoEditor();" in text
     assert "const syncResult = await loadLiveConfigIntoEditor();" in text
-    assert "const res = await fetch('/api/mihomo/profiles/' + encodeURIComponent(name) + '/activate', { method: 'POST' });" in text
+    assert "const res = await fetch('/api/mihomo/profiles/' + encodeURIComponent(name) + '/activate', request);" in text
     assert "const res = await fetch('/api/mihomo/backups/' + encodeURIComponent(filename) + '/restore', { method: 'POST' });" in text
     assert "Активный конфиг изменён. Загрузите config.yaml в редактор повторно." in text
     assert "Восстановление из бэкапа заменит текущее содержимое редактора." in text

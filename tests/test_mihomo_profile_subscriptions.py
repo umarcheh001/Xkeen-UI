@@ -162,6 +162,50 @@ def test_due_update_preserves_ports_and_respects_local_edits(managed):
     assert path.read_text() == local
 
 
+@pytest.mark.parametrize("dns_ok", [True, False])
+def test_active_refresh_respects_profile_dns_transaction(managed, monkeypatch, dns_ok):
+    from services import mihomo_clash_client, mihomo_clash_target, mihomo_dns
+
+    root, _, source, _ = managed
+    source["content"] += "dns:\n  enable: true\n  nameserver: [https://8.8.4.4/dns-query]\n"
+    info = profiles.create(str(root), "provider-dns", {
+        "url": "https://provider.example/sub", "auto_update": True,
+    }, base="")
+    assert info["has_dns"] is True
+    path = runtime.PROFILES_DIR / "provider-dns.yaml"
+    original = path.read_text(encoding="utf-8")
+    activated = mihomo_dns._with_dns_listener(original, "redir-host")
+    path.write_text(activated, encoding="utf-8")
+    mihomo_dns.update_profile_dns_snapshot(original, activated, config_file=str(path), ui_state_dir=str(root))
+    dns_state = mihomo_dns._load_state(str(root), str(path))
+    dns_state.update(from_profile=True, enabled=True)
+    mihomo_dns._save_state(str(root), str(path), dns_state)
+    monkeypatch.setattr(mihomo_clash_target, "discover_mihomo_clash_target", lambda *args: SimpleNamespace(target="test"))
+    reloaded = []
+    monkeypatch.setattr(mihomo_clash_client, "MihomoClashClient", lambda _target: SimpleNamespace(
+        reload_config_file=lambda config: reloaded.append(config)))
+    monkeypatch.setattr(mihomo_dns, "_dns_probe", lambda **_kwargs: {"ok": dns_ok})
+
+    source["content"] = original.replace("MATCH,A", "MATCH,DIRECT").replace("8.8.4.4", "9.9.9.9")
+    result = profiles.refresh(str(root), path.name, config_file=str(path))
+
+    applied = path.read_text(encoding="utf-8")
+    if not dns_ok:
+        assert not result["ok"] and not result["changed"]
+        assert "DNS профиля не ответил" in result["last_error"]
+        assert applied == activated
+        assert reloaded == [str(path), str(path)]
+        return
+    assert result["ok"] and result["hot_applied"]
+    config = yaml.safe_load(applied)
+    assert config["dns"]["listen"] == "0.0.0.0:53"
+    assert config["dns"]["nameserver"] == ["https://8.8.4.4/dns-query"]
+    assert config["rules"] == ["MATCH,DIRECT"]
+    assert reloaded == [str(path)]
+    restored = mihomo_dns.profile_dns_original(applied, config_file=str(path), ui_state_dir=str(root))
+    assert restored == source["content"]
+
+
 def test_active_rejection_restores_disk_and_running_config(managed, monkeypatch):
     from services import mihomo_clash_client, mihomo_clash_target
 

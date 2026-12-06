@@ -381,14 +381,17 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
     const canRecover = !!data?.can_recover;
     const canRelease = !!data?.can_release;
     const canReenable = !!data?.can_reenable;
+    const canUseConfig = !!data?.can_use_config_dns;
     const blocked = !enabled && !canDisable && !canRecover && !canRelease && !canReenable && !data?.can_enable;
     const repair = ($(IDS.mode)?.value || data?.mode) === 'fake-ip' ? data?.fake_ip_repair : null;
     const repairNeeded = repair?.needed === true;
     const repairUnavailable = repairNeeded && repair?.can_repair !== true;
-    apply.disabled = busy || repairUnavailable || (!enabled && !canDisable && !canRecover && !canRelease && !canReenable && blocked);
+    apply.disabled = busy || (!canUseConfig && (repairUnavailable || blocked));
     apply.textContent = busy
       ? 'Выполняется…'
-      : (canReenable
+      : (canUseConfig
+        ? 'Включить DNS из профиля'
+        : canReenable
         ? 'Включить сохранённый DNS'
         : (canRelease
           ? 'Вернуть DNS Keenetic'
@@ -473,7 +476,8 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
         const row = document.createElement('li');
         row.dataset.state = item.state || 'configured';
         const address = item.address || item.server || 'endpoint';
-        row.textContent = `${String(item.scheme || 'DNS').toUpperCase()} · ${address} · ${item.route === 'proxy' ? `через ${item.route_name || 'proxy-группу'}` : 'DIRECT'} · настроен (маршрут проверяется listener-пробой)`;
+        const route = item.route === 'proxy' ? `через ${item.route_name || 'proxy-группу'}` : (item.route === 'rules' ? 'по правилам Mihomo' : 'DIRECT');
+        row.textContent = `${String(item.scheme || 'DNS').toUpperCase()} · ${address} · ${route} · настроен`;
         results.appendChild(row);
       });
     }
@@ -525,8 +529,9 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
     const canRecover = !!data?.can_recover;
     const canRelease = !!data?.can_release;
     const canReenable = !!data?.can_reenable;
+    const canUseConfig = !!data?.can_use_config_dns;
     const canReplace = !!data?.can_replace_dns;
-    const blocked = !enabled && !canDisable && !canRecover && !canRelease && !canReenable && !data?.can_enable;
+    const blocked = !enabled && !canDisable && !canRecover && !canRelease && !canReenable && !canUseConfig && !data?.can_enable;
     const altered = !!data?.tampered;
     const settingsLocked = busy || ((enabled || canDisable || altered) && !canReconfigure && !canReplace);
     const releaseRecord = guardRelease(data);
@@ -643,6 +648,7 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
       else if (enabled && altered) status.textContent = 'Защищённый DNS активен, но config.yaml был изменён вручную. Панель видит сохранённый DNS-блок и не станет автоматически откатывать ваши правки.';
       else if (enabled) status.textContent = 'Защищённый DNS активен: Mihomo отвечает на порту 53, а DNS override Keenetic включён.';
       else if (canReenable && canReplace) status.textContent = 'DNS Keenetic активен. Можно включить сохранённый DNS-блок, очистить его или применить выбранные настройки панели. При применении пресета исходный файл сохранится для восстановления.';
+      else if (canUseConfig) status.textContent = 'DNS-серверы профиля найдены. Их можно включить для устройств, которые используют DNS роутера.';
       else if (canReenable) status.textContent = 'Сохранённый DNS-блок отключён. Можно включить его обратно одной кнопкой — комментарии и пользовательские правки останутся на месте.';
       else if (canReplace) status.textContent = 'В файле есть отключённый DNS-блок. Можно удалить его или применить выбранные настройки панели; исходный файл сохранится для восстановления.';
       else if (released) status.textContent = guardReleaseText(data);
@@ -668,7 +674,8 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
         (bypass.reasons || []).forEach((reason) => addDetail(`DNS bypass: ${reason}`, 'warn'));
       }
       addDetail(`Активное ядро: ${data.active_core || 'не определено'}`, data.active_core === 'mihomo' ? 'ok' : 'warn');
-      if (data.proxy_group) addDetail(`Защищённый маршрут: ${data.proxy_group}`, 'ok');
+      if (data.dns_uses_profile) addDetail('Используются DNS-серверы и политики профиля.', 'ok');
+      else if (data.proxy_group) addDetail(`Защищённый маршрут: ${data.proxy_group}`, 'ok');
       if (data?.dns_selector?.enabled) {
         addDetail(`Переключатель DNS: ${data.dns_selector.name || 'DNS Proxy'} · ${data.dns_selector.upstream || data.proxy_group} ↔ DIRECT`, 'ok');
       } else if (data?.dns_selector?.missing) {
@@ -862,8 +869,9 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
     if (busy || !current) return;
     const recovery = !!current.can_recover;
     const softRelease = !!current.can_release;
+    const useConfig = !!current.can_use_config_dns;
     const reenable = !!current.can_reenable;
-    const action = softRelease ? 'release' : ((current.enabled || current.can_disable || recovery) ? 'disable' : (reenable ? 'resume' : 'enable'));
+    const action = softRelease ? 'release' : ((current.enabled || current.can_disable || recovery) ? 'disable' : (useConfig ? 'use-config' : (reenable ? 'resume' : 'enable')));
     const repair = action === 'enable' && ($(IDS.mode)?.value || current?.mode) === 'fake-ip'
       ? current?.fake_ip_repair
       : null;
@@ -873,17 +881,19 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
       ? 'Панель сохранит текущий config.yaml и весь раздел dns, изменит только dns.enable на false, перезапустит Mihomo для освобождения порта 53 и вернёт DNS прошивке Keenetic. Старый снимок поверх ваших правок восстановлен не будет.'
       : recovery
       ? 'DNS-блок уже отсутствует в config.yaml, а DNS override Keenetic выключен. Панель проверит текущий YAML и очистит только устаревшее состояние мастера; ваши ручные правки не будут заменены старым снимком.'
+      : useConfig
+      ? 'Панель проверит DNS-серверы из профиля и передаст Mihomo порт 53. Если маршрут Fake-IP не подтверждён, будет использован режим реальных IP. При сбое DNS вернётся Keenetic.'
       : reenable
       ? 'Панель включит сохранённый DNS-блок, изменив только dns.enable на true. Комментарии и пользовательские правки внутри блока останутся без изменений. Затем панель включит DNS override Keenetic, перезапустит Mihomo и проверит DNS.'
       : action === 'enable'
       ? `${repairsLegacyExclusion ? 'Панель сохранит резервную копию стартового скрипта XKeen, удалит из ipv4_exclude только 198.18.0.0/15, перезапустит XKeen и повторно проверит маршрут. Затем ' : 'Панель '}добавит отдельный DNS-блок, направит DoH через выбранную proxy-группу${createsDnsSelector ? ', создаст переключатель DNS Proxy с выходами через эту группу и DIRECT' : ''}, включит DNS override Keenetic, перезапустит Mihomo и проверит реальный DNS-ответ. При ошибке всё будет восстановлено.`
       : 'Панель вернёт точный снимок config.yaml и исходное состояние DNS Keenetic. Изменяются только объекты однокнопочной настройки.';
     const confirmed = await confirmMihomoAction({
-      title: action === 'enable' || reenable ? 'Включить защищённый DNS?' : (softRelease ? 'Вернуть DNS прошивке Keenetic?' : 'Отключить защищённый DNS?'),
+      title: useConfig ? 'Включить DNS из профиля?' : (action === 'enable' || reenable ? 'Включить защищённый DNS?' : (softRelease ? 'Вернуть DNS прошивке Keenetic?' : 'Отключить защищённый DNS?')),
       message,
-      okText: action === 'enable' ? (repairsLegacyExclusion ? 'Исправить и включить' : 'Включить') : (reenable ? 'Включить сохранённый DNS' : (softRelease ? 'Вернуть DNS Keenetic' : (recovery ? 'Сохранить текущий конфиг' : 'Восстановить'))),
+      okText: useConfig ? 'Включить DNS из профиля' : (action === 'enable' ? (repairsLegacyExclusion ? 'Исправить и включить' : 'Включить') : (reenable ? 'Включить сохранённый DNS' : (softRelease ? 'Вернуть DNS Keenetic' : (recovery ? 'Сохранить текущий конфиг' : 'Восстановить')))),
       cancelText: 'Отмена',
-      danger: action !== 'enable' && !reenable,
+      danger: action !== 'enable' && !reenable && !useConfig,
     }, message);
     if (!confirmed) return;
 
@@ -891,7 +901,9 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
     render(current);
     try {
       const result = await postAction(action);
-      toastXkeen(action === 'enable' || reenable
+      toastXkeen(useConfig
+        ? (result?.mode_fallback ? 'DNS профиля включён в режиме реальных IP. Маршрут Fake-IP не подтверждён.' : 'DNS профиля включён.')
+        : action === 'enable' || reenable
         ? `Защищённый DNS включён${result?.probe?.latency_ms != null ? ` · ${result.probe.latency_ms} мс` : ''}`
         : (result?.released
           ? 'DNS возвращён прошивке Keenetic; пользовательский блок Mihomo сохранён и отключён.'

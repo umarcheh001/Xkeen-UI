@@ -80,6 +80,34 @@ test('Mihomo DNS offers one-click re-enable for a preserved edited block', async
   await expect(page.locator('#mihomo-dns-apply')).toHaveText('Отключить и восстановить');
 });
 
+test('Mihomo DNS can take over from a subscription after a watchdog release', async ({ page }) => {
+  let enabled = false;
+  await page.route('**/api/mihomo/dns', async route => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toMatchObject({ action: 'use-config', confirmed: true });
+      enabled = true;
+      await route.fulfill({ json: { ok: true, enabled: true, mode: 'redir-host', mode_fallback: true } });
+      return;
+    }
+    await route.fulfill({ json: enabled
+      ? { ...ENABLED_STATUS, can_reconfigure: false, dns_uses_profile: true }
+      : { ...BASE_STATUS, can_reenable: false, can_use_config_dns: true, mode: 'fake-ip',
+          fake_ip_repair: { needed: true, can_repair: false }, watchdog: { source: 'guard' } }
+    });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await page.locator('#mihomo-dns-btn').click();
+  const apply = page.locator('#mihomo-dns-apply');
+  await expect(apply).toHaveText('Включить DNS из профиля');
+  await apply.click();
+  await expect(page.locator('#confirm-modal')).toContainText('режим реальных IP');
+  await page.locator('#confirm-modal-ok-btn').click();
+  await expect(page.locator('#toast-container .toast').filter({ hasText: 'DNS профиля включён в режиме реальных IP.' })).toBeVisible();
+  await expect(apply).toHaveText('Отключить и восстановить');
+});
+
 for (const action of ['clear', 'replace']) {
   test(`Mihomo DNS can ${action} a parked user block from the dialog`, async ({ page }) => {
     if (action === 'replace') await page.setViewportSize({ width: 390, height: 844 });

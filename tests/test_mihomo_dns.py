@@ -1757,6 +1757,73 @@ def test_user_released_dns_can_be_reenabled_without_losing_edits(tmp_path: Path,
     assert dns.get_status(config_file=str(config), ui_state_dir=str(state))["enabled"] is True
 
 
+@pytest.mark.parametrize("probe_ok", [True, False])
+def test_apply_profile_dns_preserves_resolvers_and_recovers_on_probe_failure(tmp_path: Path, monkeypatch, probe_ok):
+    config, state = _status_ready(tmp_path, monkeypatch)
+    original = """proxy-groups:
+- name: Profile VPN
+  type: select
+  proxies: [DIRECT]
+dns:
+  enable: false # previous watchdog release
+  nameserver:
+  - https://8.8.4.4/dns-query
+  - https://9.9.9.9/dns-query
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  nameserver-policy:
+    '+.lan': 192.0.2.53
+rules:
+- MATCH,Profile VPN
+"""
+    config.write_text(original, encoding="utf-8")
+    original_policy = {"provider_ignored": False}
+    switches = []
+    changes = []
+    monkeypatch.setattr(dns, "_dns_override_status", lambda: (switches[-1] if switches else False, "test"))
+    monkeypatch.setattr(dns, "_capture_dns_policy", lambda: original_policy)
+    monkeypatch.setattr(dns, "_configure_keenetic_dns_for_mihomo", lambda policy: changes.append(("configure", policy)))
+    monkeypatch.setattr(dns, "_restore_keenetic_dns_policy", lambda policy: changes.append(("restore", policy)))
+    monkeypatch.setattr(dns, "_set_dns_override", switches.append)
+    monkeypatch.setattr(dns, "_wait_for_port_53", lambda **_kwargs: True)
+    monkeypatch.setattr(dns, "_wait_for_mihomo", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(dns, "_ensure_mihomo_dns_capture", lambda: {"ok": True})
+    monkeypatch.setattr(dns, "_remove_mihomo_dns_capture", lambda: None)
+    monkeypatch.setattr(dns, "_dns_probe", lambda: {"ok": probe_ok})
+    assert dns.get_status(config_file=str(config), ui_state_dir=str(state))["can_use_config_dns"] is True
+
+    def apply(action):
+        return dns.apply_action(
+            action, config_file=str(config), ui_state_dir=str(state),
+            validate_config=lambda **_kwargs: "[exit code: 0]",
+            save_config=lambda value: config.write_text(value, encoding="utf-8"),
+            restart_xkeen=lambda **_kwargs: True,
+        )
+
+    if probe_ok:
+        result = apply("use-config")
+        assert result["enabled"] and result["mode_fallback"]
+        content = config.read_text(encoding="utf-8")
+        assert content == original.replace("enable: false", "enable: true").replace(
+            "dns:\n", "dns:\n  listen: 0.0.0.0:53\n",
+        ).replace("enhanced-mode: fake-ip", "enhanced-mode: redir-host")
+        status = dns.get_status(config_file=str(config), ui_state_dir=str(state))
+        assert status["enabled"] and status["can_disable"] and status["dns_uses_profile"]
+        assert status["proxy_groups"] == ["Profile VPN"]
+        assert [item["server"] for item in status["dns_diagnostics"]["upstreams"]["items"]] == [
+            "https://8.8.4.4/dns-query", "https://9.9.9.9/dns-query",
+        ]
+        assert apply("disable")["restored"]
+    else:
+        with pytest.raises(dns.MihomoDnsError) as failed:
+            apply("use-config")
+        assert failed.value.code == "dns_probe_failed"
+        assert failed.value.rolled_back
+    assert config.read_text(encoding="utf-8") == original
+    assert switches == [True, False]
+    assert changes == [("configure", original_policy), ("restore", original_policy)]
+
+
 def test_soft_release_rolls_the_file_back_when_mihomo_cannot_restart(tmp_path: Path, monkeypatch):
     config, state = _status_ready(tmp_path, monkeypatch)
     prepared, group = dns.build_enabled_config(BASE)
@@ -2105,8 +2172,9 @@ def test_dns_runtime_diagnostics_exposes_upstream_routes_and_provider_freshness(
     )
 
     assert diagnostics["upstreams"]["configured"] >= 1
-    assert all(item["route"] == "proxy" for item in diagnostics["upstreams"]["items"])
-    assert {item["address"] for item in diagnostics["upstreams"]["items"]} >= {"8.8.8.8", "1.1.1.1"}
+    upstreams = diagnostics["upstreams"]["items"]
+    assert {item["address"] for item in upstreams if item["route"] == "proxy"} >= {"8.8.8.8", "1.1.1.1"}
+    assert any(item["route"] == "direct" for item in upstreams)
     assert diagnostics["provider_freshness"]["state"] == "unknown"
     assert diagnostics["provider_freshness"]["reason"] == "Mihomo не сообщает панели путь к кэшу rule-provider."
 

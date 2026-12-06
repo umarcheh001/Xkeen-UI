@@ -154,6 +154,7 @@ MIHOMO_DNS_CAPTURE_INTERVAL = 30.0
 _MIHOMO_DNS_CAPTURE_STATE: dict[str, Any] = {"active": False, "at": 0.0}
 LEGACY_FAKE_IP_EXCLUSION = "198.18.0.0/15"
 _LOCK = threading.RLock()
+DNS_TYPE_MX = 15
 
 
 class MihomoDnsError(RuntimeError):
@@ -303,6 +304,23 @@ def _strip_yaml_scalar(value: str) -> str:
     return raw.replace("''", "'").strip()
 
 
+def _yaml_section(text: str, key: str) -> Any:
+    import yaml
+
+    section = _top_level_section(text, key)
+    if section is None:
+        return None
+    try:
+        parsed = yaml.safe_load(section[2])
+    except yaml.YAMLError:
+        # Aliases can refer to anchors defined outside this section.
+        try:
+            parsed = yaml.safe_load(text)
+        except yaml.YAMLError:
+            return None
+    return parsed.get(key) if isinstance(parsed, dict) else None
+
+
 def _dns_runtime_config(text: str) -> dict[str, Any]:
     """Inspect the user-visible DNS section without claiming ownership of it.
 
@@ -312,43 +330,23 @@ def _dns_runtime_config(text: str) -> dict[str, Any]:
     hash below, but runtime status must be based on the actual configuration.
     """
 
-    section = _top_level_section(text, "dns")
-    if section is None:
-        return {
-            "present": False,
-            "enabled": False,
-            "listen": "",
-            "listener_configured": False,
-            "mode": "",
-            "fake_ip_range": "",
-            "prefer_h3": False,
-        }
-
-    body = section[2]
-
-    def nested_scalar(key: str) -> str:
-        match = re.search(rf"^[ \t]+{re.escape(key)}[ \t]*:[ \t]*([^#\r\n]+)", body, re.MULTILINE)
-        return _strip_yaml_scalar(match.group(1)) if match else ""
-
-    enabled_value = nested_scalar("enable").lower()
-    dns_enabled = enabled_value in {"true", "yes", "on", "1"}
-    listen = nested_scalar("listen")
-    mode = nested_scalar("enhanced-mode").lower()
-    fake_ip_range = nested_scalar("fake-ip-range")
-    prefer_h3 = nested_scalar("prefer-h3").lower() in {"true", "yes", "on", "1"}
+    parsed = _yaml_section(text, "dns")
+    config = parsed if isinstance(parsed, dict) else {}
+    dns_enabled = config.get("enable") is True
+    listen = str(config.get("listen") or "")
     normalized_listen = listen.rsplit("/", 1)[0].strip().lower()
     listener_configured = bool(
         dns_enabled
         and re.search(r"(?:^|:)(?:53)$", normalized_listen)
     )
     return {
-        "present": True,
+        "present": _top_level_section(text, "dns") is not None,
         "enabled": dns_enabled,
         "listen": listen,
         "listener_configured": listener_configured,
-        "mode": mode,
-        "fake_ip_range": fake_ip_range,
-        "prefer_h3": prefer_h3,
+        "mode": str(config.get("enhanced-mode") or "").lower(),
+        "fake_ip_range": str(config.get("fake-ip-range") or ""),
+        "prefer_h3": config.get("prefer-h3") is True,
     }
 
 
@@ -444,20 +442,109 @@ def _with_dns_enabled(text: str) -> tuple[str, bool]:
     return source[:start] + patched_body + source[start + len(body):], True
 
 
+def _with_dns_listener(text: str, mode: str) -> str:
+    """Patch just the listener fields of a user's DNS mapping."""
+    import yaml
+
+    section = _top_level_section(text, "dns")
+    if section is None:
+        raise MihomoDnsError("В профиле нет раздела DNS.", code="dns_mapping_missing")
+    start, end, body = section
+    fields = {"enable": "true", "listen": DNS_LISTEN, "enhanced-mode": mode}
+    try:
+        tree = yaml.compose(body)
+        mapping = tree.value[0][1] if isinstance(tree, yaml.MappingNode) else None
+    except yaml.YAMLError as exc:
+        raise MihomoDnsError("DNS-блок с внешними YAML-ссылками нельзя применить автоматически.",
+                             code="dns_mapping_unsupported") from exc
+    if not isinstance(mapping, yaml.MappingNode):
+        raise MihomoDnsError("В профиле нет настроек DNS.", code="dns_mapping_missing")
+    if mapping.flow_style:
+        dns = _yaml_section(text, "dns")
+        dns.update({"enable": True, "listen": DNS_LISTEN, "enhanced-mode": mode})
+        rendered = yaml.safe_dump({"dns": dns}, allow_unicode=True, sort_keys=False)
+        return text[:start] + rendered + "\n" + text[end:]
+    edits = []
+    for key, value in mapping.value:
+        if key.value in fields:
+            if not isinstance(value, yaml.ScalarNode) or value.start_mark.line != key.start_mark.line:
+                raise MihomoDnsError("Не удалось обновить поля DNS-блока.", code="dns_mapping_unsupported")
+            edits.append((value.start_mark.index, value.end_mark.index, fields.pop(key.value)))
+    for left, right, replacement in sorted(edits, reverse=True):
+        body = body[:left] + replacement + body[right:]
+    head, _, tail = body.partition("\n")
+    indent = " " * mapping.value[0][0].start_mark.column
+    return text[:start] + head + "\n" + "".join(
+        f"{indent}{key}: {value}\n" for key, value in fields.items()
+    ) + tail + text[end:]
+
+
+def has_config_nameservers(text: str) -> bool:
+    mapping = _yaml_section(text, "dns")
+    upstreams = mapping.get("nameserver") if isinstance(mapping, dict) else None
+    return isinstance(upstreams, list) and any(isinstance(server, str) and server.strip() for server in upstreams)
+
+
+def profile_dns_original(content: str, *, config_file: str, ui_state_dir: str) -> str | None:
+    state = _load_state(ui_state_dir, config_file)
+    if not state.get("from_profile") or _sha256(content) != state.get("applied_sha256"):
+        return None
+    snapshot = state.get("original_config")
+    original = _read_text(snapshot) if snapshot else None
+    return original if original is not None and _sha256(original) == state.get("original_sha256") else None
+
+
+def preserve_profile_dns(original: str, updated: str) -> str:
+    active = _top_level_section(original, "dns")
+    incoming = _top_level_section(updated, "dns")
+    if active is None:
+        return updated
+    # Copy the resolved mapping so its anchors cannot refer to the old document.
+    import yaml
+
+    active_dns = yaml.safe_dump({"dns": _yaml_section(original, "dns")}, allow_unicode=True, sort_keys=False)
+    if incoming is None:
+        return updated.rstrip("\n") + "\n\n" + active_dns
+    start, end, _ = incoming
+    return updated[:start] + active_dns + updated[end:]
+
+
+def update_profile_dns_snapshot(original: str, applied: str, *, config_file: str, ui_state_dir: str) -> None:
+    state = _load_state(ui_state_dir, config_file)
+    section = _top_level_section(applied, "dns")
+    previous_snapshot = Path(state["original_config"]) if state.get("original_config") else None
+    snapshot = _snapshot_original(ui_state_dir, config_file, original)
+    state.update(original_config=snapshot, original_sha256=_sha256(original), applied_sha256=_sha256(applied),
+                 applied_dns_sha256=_sha256(section[2]) if section else "")
+    _save_state(ui_state_dir, config_file, state)
+    transaction_dir = Path(_state_dir(ui_state_dir, config_file), "transactions").resolve()
+    if (
+        previous_snapshot is not None and previous_snapshot.name == "config.before.yaml"
+        and previous_snapshot.parent.parent.resolve() == transaction_dir
+    ):
+        try:
+            previous_snapshot.unlink()
+            previous_snapshot.parent.rmdir()
+        except OSError:
+            pass
+
+
+def check_profile_dns_after_reload(content: str) -> None:
+    runtime = _dns_runtime_config(content)
+    fake_ip = runtime["mode"] == "fake-ip"
+    if fake_ip and not _fake_ip_route_available(content, runtime["fake_ip_range"] or DEFAULT_FAKE_IP_RANGE):
+        raise MihomoDnsError("Маршрут Fake-IP не подтверждён после обновления профиля.",
+                             code="fake_ip_route_unverified")
+    if not _dns_probe(timeout=4, qtype=DNS_TYPE_MX if fake_ip else 1).get("ok"):
+        raise MihomoDnsError("DNS профиля не ответил после обновления.", code="dns_probe_failed")
+
+
 def _proxy_groups(text: str) -> list[str]:
-    section = _top_level_section(text, "proxy-groups")
-    if not section:
-        return []
-    body = section[2]
-    names: list[str] = []
-    for line in body.splitlines()[1:]:
-        match = re.match(r"^[ \t]+-[ \t]*(?:\{[ \t]*)?name[ \t]*:[ \t]*(.+?)(?:,[ \t]*|\}[ \t]*|[ \t]+#.*)?$", line)
-        if not match:
-            continue
-        name = _strip_yaml_scalar(match.group(1).rstrip(" }").strip())
-        if name and name not in names:
-            names.append(name)
-    return names
+    groups = _yaml_section(text, "proxy-groups")
+    return list(dict.fromkeys(
+        group["name"] for group in groups
+        if isinstance(group, dict) and isinstance(group.get("name"), str) and group["name"]
+    )) if isinstance(groups, list) else []
 
 
 def _select_proxy_group(text: str) -> Optional[str]:
@@ -1103,35 +1190,32 @@ def _dns_upstream_items(config_text: str) -> list[dict[str, Any]]:
     probe separately.
     """
 
-    section = _top_level_section(config_text, "dns")
-    if section is None:
-        return []
-    body = section[2]
-    lines = body.splitlines()
-    in_nameserver = False
+    dns = _yaml_section(config_text, "dns")
+    values = dns.get("nameserver") if isinstance(dns, dict) else None
     items: list[dict[str, Any]] = []
-    for line in lines:
-        if re.match(r"^  nameserver[ \t]*:", line):
-            in_nameserver = True
-            continue
-        if in_nameserver and re.match(r"^  [A-Za-z0-9_.-]+[ \t]*:", line):
-            in_nameserver = False
-        if not in_nameserver:
-            continue
-        match = re.match(r"^    -[ \t]*(.+?)\s*$", line)
-        if not match:
-            continue
-        value = _strip_yaml_scalar(match.group(1))
+    for item in values if isinstance(values, list) else []:
+        value = str(item or "").strip()
         if not value or value in {"[]", "{}"}:
             continue
         base, _, fragment = value.partition("#")
-        route = "direct" if fragment.strip().upper().startswith("DIRECT") else "proxy"
-        parsed = urlsplit(base)
+        route_name = fragment.split("&", 1)[0].strip()
+        # A fragment consisting only of parameters does not select a proxy.
+        if "=" in route_name:
+            route_name = ""
+        route = (
+            "direct" if route_name.upper() == "DIRECT"
+            else "rules" if route_name == "RULES" or (not route_name and dns.get("respect-rules") is True)
+            else "proxy" if route_name
+            else "direct"
+        )
+        try:
+            parsed = urlsplit(base)
+        except ValueError:
+            continue
         scheme = parsed.scheme.lower() if parsed.scheme else "plain"
         address = parsed.hostname or base.split("/", 1)[0]
         # Keep fragments useful to operators without exposing arbitrary long
         # YAML values in the panel.
-        route_name = fragment.split("&", 1)[0].strip() if fragment else ("DIRECT" if route == "direct" else "")
         items.append({
             "server": value[:512],
             "address": str(address)[:256],
@@ -3100,7 +3184,7 @@ def _local_probe_hosts() -> list[str]:
     return list(dict.fromkeys(host for host in hosts if host))
 
 
-def _dns_probe(domain: str = PROBE_DOMAIN, timeout: float = 12.0) -> dict[str, Any]:
+def _dns_probe(domain: str = PROBE_DOMAIN, timeout: float = 12.0, *, qtype: int = 1) -> dict[str, Any]:
     started = time.monotonic()
     deadline = started + max(1.0, float(timeout or 0))
     labels = [label.encode("ascii") for label in domain.strip(".").split(".") if label]
@@ -3110,7 +3194,7 @@ def _dns_probe(domain: str = PROBE_DOMAIN, timeout: float = 12.0) -> dict[str, A
     while attempts < 4 and time.monotonic() < deadline:
         attempts += 1
         txid = random.randint(0, 65535)
-        packet = struct.pack("!HHHHHH", txid, 0x0100, 1, 0, 0, 0) + qname + struct.pack("!HH", 1, 1)
+        packet = struct.pack("!HHHHHH", txid, 0x0100, 1, 0, 0, 0) + qname + struct.pack("!HH", qtype, 1)
         for host in _local_probe_hosts():
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -3188,7 +3272,8 @@ def get_status(*, config_file: str, ui_state_dir: str = "") -> dict[str, Any]:
         and dns_runtime["listener_configured"]
         and override is True
     )
-    tampered = bool(state and not exact)
+    state_matches = bool(exact or (state.get("from_profile") and applied_hash and _sha256(text) == applied_hash))
+    tampered = bool(state and not state_matches)
     partial = bool(has_begin != has_end or (state and (has_begin or has_end) and not exact))
     group = str(state.get("proxy_group") or "") if exact else str(_select_proxy_group(text) or "")
     mode = str(state.get("mode") or dns_runtime.get("mode") or "redir-host").strip().lower()
@@ -3233,7 +3318,7 @@ def get_status(*, config_file: str, ui_state_dir: str = "") -> dict[str, Any]:
     # mapping that was authored without the assistant and has no state file.
     can_release = bool(
         override is True
-        and not exact
+        and not state_matches
         and (
             bool(state)
             or (core in {"", "mihomo"} and bool(dns_runtime["listener_configured"]))
@@ -3250,8 +3335,12 @@ def get_status(*, config_file: str, ui_state_dir: str = "") -> dict[str, Any]:
         and override is False
         and core == "mihomo"
     )
+    can_use_config_dns = bool(
+        not state and not has_begin and not has_end and core == "mihomo"
+        and override is False and not dns_runtime["listener_configured"] and has_config_nameservers(text)
+    )
     blockers: list[str] = []
-    if not enabled and not state and not can_reenable:
+    if not enabled and not state and not can_reenable and not can_use_config_dns:
         if core != "mihomo":
             blockers.append("Однокнопочная настройка доступна только при активном ядре Mihomo.")
         if has_dns:
@@ -3290,7 +3379,7 @@ def get_status(*, config_file: str, ui_state_dir: str = "") -> dict[str, Any]:
         )
     if partial and not state and not can_reenable:
         blockers.append("Обнаружен неполный служебный DNS-блок.")
-    can_disable = bool(exact and state)
+    can_disable = bool(state and state_matches)
     can_reconfigure = bool(enabled and exact and state and not state.get("preserved_user_config"))
     can_enable = bool(
         not can_reenable
@@ -3329,6 +3418,7 @@ def get_status(*, config_file: str, ui_state_dir: str = "") -> dict[str, Any]:
         "can_recover": can_recover,
         "can_release": can_release,
         "can_reenable": can_reenable,
+        "can_use_config_dns": can_use_config_dns,
         "can_enable": can_enable,
         "can_clear_dns": can_clear_dns,
         "can_replace_dns": can_replace_dns,
@@ -3341,6 +3431,7 @@ def get_status(*, config_file: str, ui_state_dir: str = "") -> dict[str, Any]:
         "keenetic_dns_policy": firmware_dns_policy,
         "dns_present": has_dns,
         "dns_enabled": bool(dns_runtime["enabled"]),
+        "dns_uses_profile": bool(state.get("from_profile")),
         "dns_listener_configured": bool(dns_runtime["listener_configured"]),
         "listen": str(dns_runtime["listen"] or DNS_LISTEN),
         "mode": mode if mode in DNS_MODES else "redir-host",
@@ -3523,16 +3614,47 @@ def _resume_preserved_dns(
     validate_config: Callable[..., str],
     save_config: Callable[[str], Any],
     restart_xkeen: Callable[..., Any],
+    from_config: bool = False,
 ) -> dict[str, Any]:
     """Bring back a DNS mapping parked by the user without rebuilding it."""
 
     runtime = _dns_runtime_config(current)
-    prepared, changed = _with_dns_enabled(current)
-    if not runtime.get("present") or not changed:
-        raise MihomoDnsError(
-            "Сохранённый DNS-блок уже включён или отсутствует.",
-            code="dns_reenable_unavailable",
-        )
+    mode_fallback = False
+    if from_config:
+        parsed = _yaml_section(current, "dns")
+        servers = []
+        for key in ("nameserver", "default-nameserver", "proxy-server-nameserver", "direct-nameserver", "fallback"):
+            values = parsed.get(key)
+            if isinstance(values, list):
+                servers.extend(values)
+        for key in ("nameserver-policy", "proxy-server-nameserver-policy"):
+            policy = parsed.get(key)
+            for values in policy.values() if isinstance(policy, dict) else ():
+                servers.extend(values if isinstance(values, list) else [values])
+        if any(_dns_server_loops_into_listener(server) for server in servers):
+            raise MihomoDnsError("Один из DNS-серверов профиля указывает на порт 53 этого роутера.",
+                                 code="dns_upstream_loop")
+        mode = runtime["mode"] if runtime["mode"] in DNS_MODES else "redir-host"
+        if mode == "fake-ip":
+            ip_range = runtime["fake_ip_range"] or DEFAULT_FAKE_IP_RANGE
+            try:
+                _normalize_fake_ip_options({"range": ip_range})
+                route_available = _fake_ip_route_available(current, ip_range)
+            except MihomoDnsError:
+                route_available = False
+            if not route_available:
+                mode = "redir-host"
+                mode_fallback = True
+        prepared = _with_dns_listener(current, mode)
+        runtime = _dns_runtime_config(prepared)
+    else:
+        prepared, changed = _with_dns_enabled(current)
+        if not runtime.get("present") or not changed:
+            raise MihomoDnsError(
+                "Сохранённый DNS-блок уже включён или отсутствует.",
+                code="dns_reenable_unavailable",
+            )
+        runtime = _dns_runtime_config(prepared)
     validation = validate_config(new_content=prepared) or ""
     if not _validation_ok(validation):
         raise MihomoDnsError(
@@ -3582,10 +3704,16 @@ def _resume_preserved_dns(
                 "Сохранённый DNS-слушатель Mihomo не запустился на порту 53.",
                 code="dns_listener_failed",
             )
+        if from_config and runtime["mode"] == "fake-ip":
+            route = _wait_for_fake_ip_route(prepared, runtime["fake_ip_range"] or DEFAULT_FAKE_IP_RANGE)
+            if not route["available"]:
+                raise MihomoDnsError("После запуска Mihomo маршрут Fake-IP не подтверждён.",
+                                     code="fake_ip_route_unverified", details=route)
         capture_attempted = True
         capture_result = _ensure_mihomo_dns_capture()
         _MIHOMO_DNS_CAPTURE_STATE["active"] = bool(capture_result.get("ok"))
-        probe = _dns_probe()
+        # Fake-IP can synthesize an A answer without reaching the provider.
+        probe = _dns_probe(qtype=DNS_TYPE_MX) if from_config and runtime["mode"] == "fake-ip" else _dns_probe()
         if not probe.get("ok"):
             raise MihomoDnsError(
                 "Mihomo запущен, но сохранённый защищённый DNS не ответил.",
@@ -3593,7 +3721,7 @@ def _resume_preserved_dns(
                 details=probe,
             )
 
-        group = str(_select_proxy_group(current) or "").strip() or None
+        group = None if from_config else str(_select_proxy_group(current) or "").strip() or None
         normalized_mode = str(runtime.get("mode") or "redir-host").strip().lower()
         next_state = {
             "enabled": True,
@@ -3602,6 +3730,8 @@ def _resume_preserved_dns(
             "original_config": snapshot,
             "original_sha256": _sha256(current),
             "applied_sha256": _sha256(prepared),
+            "applied_dns_sha256": _sha256(_top_level_section(prepared, "dns")[2]),
+            "from_profile": from_config,
             "original_dns_override": original_override,
             "original_dns_policy": original_dns_policy,
             "dns_capture": bool(capture_result.get("ok")),
@@ -3620,6 +3750,7 @@ def _resume_preserved_dns(
             "enabled": True,
             "reenabled": True,
             "preserved_current": True,
+            "mode_fallback": mode_fallback,
             "proxy_group": group,
             "listen": str(runtime.get("listen") or DNS_LISTEN),
             "mode": normalized_mode if normalized_mode in DNS_MODES else "redir-host",
@@ -3655,6 +3786,7 @@ def _resume_preserved_dns(
             except Exception as rollback_exc:
                 rollback_errors.append(str(rollback_exc))
         _clear_state(ui_state_dir, config_file)
+        _MIHOMO_DNS_CAPTURE_STATE.update({"active": False, "at": 0.0})
         if isinstance(exc, MihomoDnsError):
             if rollback_errors:
                 exc.details = {"cause": exc.details, "rollback": rollback_errors}
@@ -3965,12 +4097,18 @@ def apply_action(
     mobile_bs: bool = False,
     prefer_h3: Optional[bool] = None,
     repair_legacy_exclusion: bool = False,
+    expected_profile: str = "",
 ) -> dict[str, Any]:
     normalized = str(action or "").strip().lower()
-    if normalized not in {"enable", "replace", "clear", "disable", "release", "resume", "reconfigure"}:
+    if normalized not in {"enable", "replace", "clear", "disable", "release", "resume", "reconfigure", "use-config"}:
         raise MihomoDnsError("Неизвестное действие DNS Mihomo.", code="invalid_action")
 
-    with _LOCK:
+    from services.mihomo_runtime import CONFIG_LOCK
+
+    with _LOCK, CONFIG_LOCK:
+        if expected_profile and Path(config_file).resolve().name != expected_profile:
+            raise MihomoDnsError("Активный профиль изменился. DNS профиля не применён.",
+                                 code="dns_profile_changed")
         status = get_status(config_file=config_file, ui_state_dir=ui_state_dir)
         current = _read_text(config_file, "") or ""
         state = _load_state(ui_state_dir, config_file)
@@ -4049,8 +4187,12 @@ def apply_action(
                 repair_legacy_exclusion=repair_legacy_exclusion,
             )
 
-        if normalized == "resume":
-            if not status.get("can_reenable"):
+        if normalized == "use-config" and status.get("enabled") and state.get("from_profile"):
+            return {"ok": True, "enabled": True, "mode": status["mode"]}
+
+        if normalized in {"resume", "use-config"}:
+            from_config = normalized == "use-config"
+            if not status.get("can_use_config_dns" if from_config else "can_reenable"):
                 raise MihomoDnsError(
                     "Сохранённый DNS-блок нельзя включить в текущей конфигурации.",
                     code="dns_reenable_blocked",
@@ -4063,6 +4205,7 @@ def apply_action(
                 validate_config=validate_config,
                 save_config=save_config,
                 restart_xkeen=restart_xkeen,
+                from_config=from_config,
             )
 
         if normalized in {"enable", "replace"}:
@@ -4512,6 +4655,21 @@ def is_enabled(*, config_file: str, ui_state_dir: str, max_age: Optional[float] 
 
 
 def emergency_release(
+    *,
+    config_file: str,
+    ui_state_dir: str,
+    save_config: Callable[[str], Any],
+    restart_xkeen: Callable[..., Any],
+    reason: str,
+) -> dict[str, Any]:
+    from services.mihomo_runtime import CONFIG_LOCK
+
+    with _LOCK, CONFIG_LOCK:
+        return _emergency_release(config_file=config_file, ui_state_dir=ui_state_dir, save_config=save_config,
+                                  restart_xkeen=restart_xkeen, reason=reason)
+
+
+def _emergency_release(
     *,
     config_file: str,
     ui_state_dir: str,

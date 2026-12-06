@@ -88,6 +88,7 @@ from services.mihomo_dns import (
     apply_action as apply_mihomo_dns_action,
     diagnose_dns_runtime as diagnose_mihomo_dns,
     get_status as get_mihomo_dns_status,
+    is_enabled as mihomo_dns_is_enabled,
 )
 from services.mihomo_subscriptions import (
     apply_schedule_alignment as _mh_sub_apply_schedule_alignment,
@@ -1785,7 +1786,7 @@ def create_mihomo_blueprint(
         # Both assistants flip the same firmware switch and both want port 53.
         # Turning the second one on would overwrite the first one's record of the
         # original setting, leaving nothing able to put it back.
-        if action in {"enable", "replace"}:
+        if action in {"enable", "replace", "resume", "use-config"}:
             conflict = _dns_conflicting_protection(
                 want="mihomo-dns",
                 ui_state_dir=ui_state_dir,
@@ -4339,11 +4340,17 @@ def create_mihomo_blueprint(
     @bp.post("/api/mihomo/profiles/<name>/activate")
     def api_mihomo_profiles_activate(name: str):
         "Activate given Mihomo profile and restart xkeen."
+        data = request.get_json(silent=True)
+        use_dns = isinstance(data, dict) and data.get("use_profile_dns") is True
         try:
             with config_commit_lock:
-                _mh_activate_profile(name)
+                active = os.path.basename(_active_config_identity(MIHOMO_CONFIG_FILE))
+                if active != name:
+                    if mihomo_dns_is_enabled(config_file=MIHOMO_CONFIG_FILE, ui_state_dir=ui_state_dir):
+                        return _mihomo_error("Перед сменой профиля верните DNS прошивке Keenetic в разделе DNS.",
+                                             409, code="profile_dns_in_use")
+                    _mh_activate_profile(name)
                 restarted = restart_xkeen(source="mihomo-profile-activate")
-            return jsonify({"ok": True, "restarted": restarted})
         except FileNotFoundError:
             return _api_error("profile not found", 404, ok=False)
         except Exception as e:
@@ -4354,6 +4361,25 @@ def create_mihomo_blueprint(
                 exc=e,
                 status=400,
             )
+        reply = {"ok": True, "restarted": restarted}
+        if restarted and use_dns:
+            try:
+                conflict = _dns_conflicting_protection(
+                    want="mihomo-dns", ui_state_dir=ui_state_dir, mihomo_config_file=MIHOMO_CONFIG_FILE,
+                )
+                if conflict:
+                    raise MihomoDnsError(f"Сначала выключите {conflict}.", code="dns_protection_conflict")
+                dns = apply_mihomo_dns_action(
+                    "use-config", config_file=MIHOMO_CONFIG_FILE,
+                    ui_state_dir=ui_state_dir, validate_config=validate_config, save_config=save_config,
+                    restart_xkeen=restart_xkeen, expected_profile=name,
+                )
+                reply["dns"] = {key: dns[key] for key in ("enabled", "mode", "mode_fallback") if key in dns}
+            except MihomoDnsError as exc:
+                reply["dns"] = {"enabled": False, "error": str(exc), "code": exc.code}
+            except Exception:
+                reply["dns"] = {"enabled": False, "error": "Не удалось применить DNS профиля. Проверьте состояние в разделе DNS."}
+        return jsonify(reply)
 
     @bp.post("/api/mihomo/profiles/<name>/subscription")
     def api_mihomo_profile_subscription_schedule(name: str):

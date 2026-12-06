@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 701,
-      "size_bytes": 9475152,
+      "size_bytes": 9475162,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 173,
-      "size_bytes": 4302990,
+      "size_bytes": 4326166,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -180,7 +180,7 @@
       ],
       "removable": true,
       "unit_count": 25,
-      "size_bytes": 840983,
+      "size_bytes": 841059,
       "kind_counts": {
         "frontend_javascript": 3,
         "frontend_ui": 22
@@ -5376,7 +5376,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_frontend_runtime_hotfixes.py",
-      "size_bytes": 143900,
+      "size_bytes": 143889,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7808,7 +7808,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage0_contract.py",
-      "size_bytes": 11941,
+      "size_bytes": 11962,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -17083,7 +17083,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_route",
       "path": "xkeen-ui/routes/mihomo.py",
-      "size_bytes": 197910,
+      "size_bytes": 199722,
       "depends_on": [
         "core",
         "tool.editor",
@@ -17930,7 +17930,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_service",
       "path": "xkeen-ui/services/mihomo_dns.py",
-      "size_bytes": 206151,
+      "size_bytes": 214975,
       "depends_on": [
         "core",
         "tool.editor"
@@ -18129,7 +18129,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_service",
       "path": "xkeen-ui/services/mihomo_profile_subscriptions.py",
-      "size_bytes": 19220,
+      "size_bytes": 20556,
       "depends_on": [
         "core",
         "tool.editor",
@@ -18790,7 +18790,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_dns.py",
-      "size_bytes": 94664,
+      "size_bytes": 97909,
       "depends_on": [
         "core",
         "tool.editor"
@@ -19237,7 +19237,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_profile_subscriptions.py",
-      "size_bytes": 8434,
+      "size_bytes": 10769,
       "depends_on": [
         "core",
         "tool.editor"
@@ -19577,7 +19577,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_yaml_schema_runtime.py",
-      "size_bytes": 25811,
+      "size_bytes": 26570,
       "depends_on": [
         "core",
         "tool.editor"
@@ -19726,7 +19726,7 @@
       "module_id": "engine.mihomo",
       "kind": "editor_schema",
       "path": "xkeen-ui/static/schemas/mihomo-config.schema.json",
-      "size_bytes": 228184,
+      "size_bytes": 228389,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20462,7 +20462,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_dns.js",
-      "size_bytes": 54638,
+      "size_bytes": 55912,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20643,7 +20643,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_panel.js",
-      "size_bytes": 149545,
+      "size_bytes": 150546,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21120,7 +21120,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_dns_reenable.spec.mjs",
-      "size_bytes": 6142,
+      "size_bytes": 7641,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21351,7 +21351,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_profiles_mobile.spec.mjs",
-      "size_bytes": 17418,
+      "size_bytes": 17838,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21582,7 +21582,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/slots/mihomo_profile_wizard.html",
-      "size_bytes": 8154,
+      "size_bytes": 8620,
       "depends_on": [
         "core",
         "tool.editor"
@@ -28531,7 +28531,7 @@
       "module_id": "tool.editor",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/schema_semantic_validation.js",
-      "size_bytes": 80966,
+      "size_bytes": 81042,
       "depends_on": [
         "core"
       ],
@@ -38964,7 +38964,7 @@
       "evidence": {
         "tool.editor": {
           "unit_count": 25,
-          "size_bytes": 840983
+          "size_bytes": 841059
         },
         "tool.terminal": {
           "unit_count": 47,
