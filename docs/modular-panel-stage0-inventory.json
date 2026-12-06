@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 167,
-      "size_bytes": 4433552,
+      "size_bytes": 4433581,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 24,
@@ -23906,7 +23906,7 @@
       "module_id": "engine.xray",
       "kind": "backend_test",
       "path": "tests/test_xray_subscriptions.py",
-      "size_bytes": 264513,
+      "size_bytes": 264542,
       "depends_on": [
         "core",
         "tool.editor"

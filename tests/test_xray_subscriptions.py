@@ -2750,7 +2750,7 @@ def test_template_routing_meta_detects_shadowed_auto_pool_and_ru_direct_rules(tm
 
     meta = subs.get_subscription_routing_meta(str(xray_dir))
 
-    assert meta["auto_rule_shadowing_rule_tag"] == ""
+    assert meta["auto_rule_shadowing_rule_tag"] == "proxy-fallback"
     assert meta["auto_rule_shadowing_target_kind"] == "outbound"
     assert meta["auto_rule_shadowing_target_tag"] == "vless-reality"
     assert meta["auto_rule_shadowing_target_label"] == 'outbound "vless-reality"'
@@ -2775,7 +2775,7 @@ def test_template_zkeen_only_meta_detects_direct_catch_all_shadowing(tmp_path: P
 
     meta = subs.get_subscription_routing_meta(str(xray_dir))
 
-    assert meta["auto_rule_shadowing_rule_tag"] == ""
+    assert meta["auto_rule_shadowing_rule_tag"] == "direct-fallback"
     assert meta["auto_rule_shadowing_target_kind"] == "outbound"
     assert meta["auto_rule_shadowing_target_tag"] == "direct"
     assert meta["auto_rule_shadowing_target_label"] == 'outbound "direct"'
