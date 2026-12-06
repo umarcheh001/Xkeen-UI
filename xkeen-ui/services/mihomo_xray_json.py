@@ -38,11 +38,17 @@ from .xray_subscriptions import (
     _json_name_hint,
     _load_subscription_json,
     _subscription_body_source_probe,
+    _xray_json_requires_full_profile,
     parse_subscription_links,
 )
 
 
 SUPPORTED_PROTOCOLS = {"trojan", "vless", "hysteria", "hysteria2", "hy2"}
+STRUCTURED_PROFILE_REASON = "requires_full_profile"
+STRUCTURED_PROFILE_MESSAGE = (
+    "Xray-профиль использует балансировку, резервирование или цепочку прокси. "
+    "Для переноса маршрутизации импортируйте ссылку как полный профиль в разделе «Профили Mihomo»."
+)
 
 
 def convert_outbound_to_mihomo(
@@ -555,7 +561,7 @@ SubscriptionResult = Tuple[List[ProxyParseResult], List[Dict[str, str]]]
 def _iter_json_proxy_profiles(
     obj: Any,
     parent_name: str = "",
-) -> Iterable[List[Tuple[Dict[str, Any], str]]]:
+) -> Iterable[Tuple[List[Tuple[Dict[str, Any], str]], bool]]:
     """Yield the proxy outbounds belonging to each JSON profile wrapper."""
 
     if isinstance(obj, list):
@@ -567,12 +573,12 @@ def _iter_json_proxy_profiles(
 
     if _is_sing_box_subscription_config(obj):
         for outbound, name_hint in _iter_sing_box_proxy_outbounds(obj):
-            yield [(outbound, name_hint)]
+            yield [(outbound, name_hint)], False
         return
 
     name_hint = _json_name_hint(obj) or parent_name
     if _is_proxy_outbound(obj):
-        yield [(obj, name_hint)]
+        yield [(obj, name_hint)], _xray_json_requires_full_profile(obj)
         return
 
     outbounds = obj.get("outbounds")
@@ -583,7 +589,7 @@ def _iter_json_proxy_profiles(
             if _is_proxy_outbound(outbound)
         ]
         if profile:
-            yield profile
+            yield profile, _xray_json_requires_full_profile(obj)
         return
 
     for key in ("configs", "items", "nodes", "profiles", "servers", "subscriptions"):
@@ -629,7 +635,11 @@ def convert_subscription_text(
     # profiles (31 entries for the morinsq feed).  Prefer one convertible
     # outbound per logical profile so both cores expose the same catalog.
     item_idx = 0
-    for profile in profiles:
+    for profile, structured in profiles:
+        if structured:
+            outbound, name_hint = profile[0]
+            skipped.append({"name": name_hint or _fallback_name(outbound, 0), "reason": STRUCTURED_PROFILE_REASON})
+            continue
         profile_errors: List[Dict[str, str]] = []
         converted = False
         for outbound, name_hint in profile:

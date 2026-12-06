@@ -67,6 +67,50 @@ _SAMPLE_XRAY_SUBSCRIPTION = json.dumps(
 )
 
 
+def test_profile_from_subscription_preserves_native_yaml(client):
+    content = (
+        "# Provider configuration\n"
+        "proxies:\n"
+        "  - {name: entry, type: socks5, server: entry.example, port: 1080}\n"
+        "  - {name: exit, type: socks5, server: exit.example, port: 1080, dialer-proxy: entry}\n"
+        "proxy-groups:\n"
+        "  - {name: Route, type: fallback, proxies: [exit, entry]}\n"
+        "rules: ['MATCH,Route']\n"
+    )
+    source = "https://provider.example/sub"
+    with (
+        patch("services.mihomo_hwid_sub._fetch_provider_subscription_text", return_value=(content, {})) as fetch,
+        patch("routes.mihomo._mh_create_profile_from_content") as save,
+    ):
+        response = client.put("/api/mihomo/profiles/provider", json={"url": source})
+
+    assert response.status_code == 200
+    save.assert_called_once_with("provider", content)
+    assert fetch.call_args.args == (source,)
+    assert "mihomo/" in fetch.call_args.kwargs["headers"]["User-Agent"]
+
+
+def test_profile_from_subscription_rejects_node_list(client):
+    with (
+        patch("services.mihomo_hwid_sub._fetch_provider_subscription_text", return_value=("proxies: [{name: node}]", {})),
+        patch("routes.mihomo._mh_create_profile_from_content") as save,
+    ):
+        response = client.put("/api/mihomo/profiles/provider", json={"url": "https://provider.example/sub"})
+
+    assert response.status_code == 422
+    assert response.get_json()["code"] == "not_mihomo_profile"
+    save.assert_not_called()
+
+
+def test_parse_xray_json_reports_structured_profile(client):
+    profile = json.loads(_SAMPLE_XRAY_SUBSCRIPTION)[0]
+    profile["routing"] = {"balancers": [{"tag": "auto", "selector": ["proxy"]}]}
+    response = client.post("/api/mihomo/parse/xray-json", json={"text": json.dumps([profile])})
+
+    assert response.status_code == 422
+    assert response.get_json()["code"] == "requires_full_profile"
+
+
 def test_parse_xray_json_with_inline_text(client):
     r = client.post(
         "/api/mihomo/parse/xray-json", json={"text": _SAMPLE_XRAY_SUBSCRIPTION}

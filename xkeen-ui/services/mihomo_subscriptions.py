@@ -1225,13 +1225,19 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
         if meta.get('not_modified') or headers.get('x-xkeen-not-modified') == '1':
             blocks, skipped = [], []
         else:
-            from services.mihomo_xray_json import convert_subscription_source_text
+            from services.mihomo_xray_json import (
+                STRUCTURED_PROFILE_MESSAGE,
+                STRUCTURED_PROFILE_REASON,
+                convert_subscription_source_text,
+            )
 
             existing = [name for name in _all_proxy_names_from_config(active_text) if name not in set(old_names)]
             for other in state.get('subscriptions', []):
                 if other.get('id') != sub['id']:
                     existing.extend(other.get('proxy_names') or [])
             parsed, skipped, _ = convert_subscription_source_text(body, existing_names=existing)
+            if not parsed and any(item["reason"] == STRUCTURED_PROFILE_REASON for item in skipped):
+                raise RuntimeError(STRUCTURED_PROFILE_MESSAGE)
             blocks = [str(proxy.yaml).strip() for proxy in parsed]
     not_modified = bool(meta.get('not_modified') or headers.get('x-xkeen-not-modified') == '1')
     if not_modified:
@@ -1571,8 +1577,20 @@ def start_subscription_scheduler(
     tick = max(15, min(3600, tick))
 
     def _loop() -> None:
+        from services.mihomo_profile_subscriptions import refresh_due as refresh_due_profiles
+
         time.sleep(min(15, tick))
         while True:
+            try:
+                refresh_due_profiles(ui_state_dir, config_file=mihomo_config_file)
+            except Exception:
+                from core.logging import core_log_once
+
+                core_log_once(
+                    "warning",
+                    "mihomo_profile_subscriptions_scheduler_failed",
+                    "Mihomo profile subscriptions auto-refresh failed",
+                )
             try:
                 results = refresh_due_subscriptions(
                     ui_state_dir,

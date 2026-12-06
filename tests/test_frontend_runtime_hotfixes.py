@@ -1773,10 +1773,11 @@ def test_mihomo_server_side_config_swaps_resync_editor_after_activate_and_restor
     text = Path('xkeen-ui/static/js/features/mihomo_panel.js').read_text(encoding='utf-8')
 
     assert "async function loadLiveConfigIntoEditor()" in text
-    assert text.count("const syncResult = await loadLiveConfigIntoEditor();") >= 2
+    assert "const editor = await loadLiveConfigIntoEditor();" in text
+    assert "const syncResult = await loadLiveConfigIntoEditor();" in text
     assert "const res = await fetch('/api/mihomo/profiles/' + encodeURIComponent(name) + '/activate', { method: 'POST' });" in text
     assert "const res = await fetch('/api/mihomo/backups/' + encodeURIComponent(filename) + '/restore', { method: 'POST' });" in text
-    assert "config.yaml уже изменён на сервере, но редактор не удалось обновить." in text
+    assert "Активный конфиг изменён. Загрузите config.yaml в редактор повторно." in text
     assert "Восстановление из бэкапа заменит текущее содержимое редактора." in text
 
 
@@ -1792,16 +1793,16 @@ def test_mihomo_profiles_backups_panel_uses_compact_premium_vault_layout():
     assert 'class="xk-mihomo-backups-toolbar"' in template
     assert 'class="routing-editor-badge is-muted xk-mihomo-backups-active-pill"' in template
     assert 'class="xk-mihomo-vault-table-shell xk-mihomo-vault-table-shell--backups"' in template
-    assert 'class="xk-mihomo-profile-create-row"' in template
+    assert 'class="xk-mihomo-profile-wizard"' in template
 
     assert 'function buildMihomoMiniButton(action, label, opts) {' in script
     assert 'function buildMihomoNamePill(text) {' in script
-    assert 'function buildMihomoScrollingNamePill(text) {' in script
+    assert 'xk-mihomo-backup-filename' in script
     assert "label.className = 'routing-editor-badge is-ok xk-mihomo-backups-active-pill';" in script
     assert "label.className = 'routing-editor-badge is-muted xk-mihomo-backups-active-pill';" in script
     assert "buildMihomoMiniButton('activate', activateLabel, {" in script
     assert "buildMihomoMiniButton('restore', 'Восстановить бэкап', {" in script
-    assert "tbody.innerHTML = '<tr><td colspan=\"4\">' + buildMihomoRowBadge('Бэкапы не найдены', 'muted') + '</td></tr>';" in script
+    assert "tbody.innerHTML = '<tr><td colspan=\"2\">' + buildMihomoRowBadge('Бэкапы не найдены', 'muted') + '</td></tr>';" in script
 
     assert '.xk-mihomo-vault-grid {' in styles
     assert '.xk-mihomo-vault-table-shell--backups {' in styles

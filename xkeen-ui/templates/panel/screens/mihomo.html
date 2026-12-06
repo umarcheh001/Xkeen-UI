@@ -578,6 +578,10 @@
                       title="Добавить узлы в Mihomo: ссылка, подписка или конфигурация">
                 {{ op_icon('add-node') }}<span class="xk-action-label">Узел</span>
               </button>
+              <button id="mihomo-profile-menu-btn" type="button" class="terminal-tool-btn" aria-haspopup="dialog"
+                      title="Импорт полного профиля с группами и правилами">
+                {{ op_icon('file-add') }}<span class="xk-action-label">Полный профиль</span>
+              </button>
 
               {# Mixed boundary: the HWID trigger belongs to integration.happ; the
                  screen itself is composed only for engine.mihomo by the manifest. #}
@@ -648,7 +652,8 @@
 
 
       <!-- Профили и бэкапы Mihomo -->
-      <div class="commands-header" id="mihomo-profiles-link" role="button" tabindex="0">
+      <div class="commands-header" id="mihomo-profiles-link" role="button" tabindex="0"
+           aria-expanded="false" aria-controls="mihomo-profiles-panel">
         <h3>Профили и бэкапы Mihomo</h3>
         <span id="mihomo-profiles-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-disclosure-chevron') }}</span>
       </div>
@@ -657,13 +662,15 @@
         <div class="xk-mihomo-vault-grid">
           <section class="xk-mihomo-vault-card xk-mihomo-vault-card--profiles">
             <div class="xk-mihomo-vault-head">
-              <div class="xk-mihomo-vault-head-copy">
-                <h4>Профили</h4>
-                <p class="xk-card-desc">Локальные шаблоны для быстрого переключения и возврата к сохранённым вариантам `config.yaml`.</p>
+              <h4>Профили</h4>
+              <div class="xk-mihomo-vault-actions">
+                <button id="mihomo-refresh-profiles-btn" class="btn-secondary xk-mihomo-vault-head-btn" type="button" title="Обновить профили" aria-label="Обновить профили">
+                  {{ op_icon('refresh') }}<span class="xk-mihomo-row-action-label" aria-hidden="true">Обновить</span>
+                </button>
+                <button id="mihomo-new-profile-btn" class="btn-primary xk-mihomo-vault-button" type="button" aria-haspopup="dialog">
+                  {{ op_icon('add-node') }} Новый профиль
+                </button>
               </div>
-              <button id="mihomo-refresh-profiles-btn" class="btn-secondary btn-icon xk-mihomo-vault-head-btn" type="button" title="Обновить профили" aria-label="Обновить профили">
-                {{ op_icon('refresh') }}
-              </button>
             </div>
 
             <div class="xk-mihomo-vault-table-shell xk-mihomo-vault-table-shell--profiles">
@@ -671,7 +678,6 @@
                 <thead>
                   <tr>
                     <th>Профиль</th>
-                    <th>Статус</th>
                     <th>Действия</th>
                   </tr>
                 </thead>
@@ -679,82 +685,38 @@
               </table>
             </div>
 
-            <form class="xk-mihomo-profile-create" id="mihomo-profile-create-form">
-              <div class="xk-mihomo-profile-create-copy">
-                <h5>Новый профиль из редактора</h5>
-                <p class="xk-card-desc">Сохранить текущий текст редактора как отдельный профиль Mihomo.</p>
-              </div>
-              <div class="xk-mihomo-profile-create-row">
-                <div class="xk-mihomo-profile-field">
-                  <label class="xk-op-field-label" for="mihomo-new-profile-name">Имя профиля</label>
-                  <div class="xk-mihomo-profile-control-row">
-                    <input id="mihomo-new-profile-name"
-                           class="xkeen-input xk-mihomo-profile-input"
-                           type="text"
-                           autocomplete="off"
-                           aria-required="true"
-                           aria-invalid="false"
-                           aria-describedby="mihomo-new-profile-name-hint mihomo-new-profile-name-error"
-                           placeholder="Например, home">
-                    <button id="mihomo-save-profile-btn"
-                            class="btn-secondary btn-icon xk-mihomo-profile-save-btn"
-                            type="submit"
-                            title="Сохранить текущий config.yaml как профиль"
-                            aria-label="Сохранить текущий config.yaml как профиль">
-                      {{ op_icon('save') }}
-                    </button>
-                  </div>
-                  <span id="mihomo-new-profile-name-hint" class="xk-op-field-hint">Без расширения <code>.yaml</code>.</span>
-                  <span id="mihomo-new-profile-name-error" class="xk-op-field-error" role="alert" hidden>Введите имя профиля.</span>
-                </div>
-              </div>
-            </form>
           </section>
 
           <section class="xk-mihomo-vault-card xk-mihomo-vault-card--backups">
             <div class="xk-mihomo-vault-head">
-              <div class="xk-mihomo-vault-head-copy">
-                <h4>Бэкапы</h4>
-                <p class="xk-card-desc">Точки возврата для профилей Mihomo с быстрым просмотром, откатом и очисткой хвоста.</p>
-              </div>
-              <button id="mihomo-refresh-backups-btn" class="btn-secondary btn-icon xk-mihomo-vault-head-btn" type="button" title="Обновить бэкапы" aria-label="Обновить бэкапы">
-                {{ op_icon('refresh') }}
+              <h4>Бэкапы</h4>
+              <button id="mihomo-refresh-backups-btn" class="btn-secondary xk-mihomo-vault-head-btn" type="button" title="Обновить бэкапы" aria-label="Обновить бэкапы">
+                {{ op_icon('refresh') }}<span class="xk-mihomo-row-action-label" aria-hidden="true">Обновить</span>
               </button>
             </div>
 
             <div class="xk-mihomo-backups-toolbar">
-              <label class="xk-mihomo-backups-filter" for="mihomo-backups-active-only">
-                <input type="checkbox" id="mihomo-backups-active-only" checked>
-                <span>Только активный профиль</span>
-              </label>
-              <span id="mihomo-backups-active-profile-label" class="routing-editor-badge is-muted xk-mihomo-backups-active-pill">Активный профиль не выбран</span>
-              <div class="xk-mihomo-backups-clean">
-                <label class="xk-mihomo-backups-clean-label" for="mihomo-backups-clean-limit">
-                  <span>Оставить</span>
-                  <input
-                    id="mihomo-backups-clean-limit"
-                    class="xkeen-input xk-mihomo-backups-clean-input"
-                    type="number"
-                    min="0"
-                    value="5"
-                  >
-                  <span>шт.</span>
+              <div class="xk-mihomo-backups-scope">
+                <label class="xk-mihomo-backups-filter" for="mihomo-backups-active-only">
+                  <input type="checkbox" id="mihomo-backups-active-only" checked>
+                  <span>Только активный профиль</span>
                 </label>
-                <button id="mihomo-backups-clean-btn" class="btn-secondary btn-icon xk-mihomo-backups-clean-btn" type="button" title="Очистить бэкапы">{{ op_icon('trash') }}</button>
+                <span id="mihomo-backups-active-profile-label" class="routing-editor-badge is-muted xk-mihomo-backups-active-pill">Активный профиль не выбран</span>
               </div>
-            </div>
-
-            <div class="hint xk-card-desc xk-mihomo-backups-hint">
-              `0` — удалить все бэкапы с учётом текущего фильтра по профилю.
+              <div class="xk-mihomo-backups-clean">
+                <label class="xk-mihomo-backups-clean-label" for="mihomo-backups-clean-limit">Оставить последних</label>
+                <input id="mihomo-backups-clean-limit" class="xkeen-input xk-mihomo-backups-clean-input"
+                       type="number" min="0" step="1" value="5" title="0 удалит все бэкапы в выбранной области.">
+                <button id="mihomo-backups-clean-btn" class="btn-secondary xk-mihomo-backups-clean-btn"
+                        type="button" aria-label="Очистить бэкапы">{{ op_icon('trash') }} Очистить</button>
+              </div>
             </div>
 
             <div class="xk-mihomo-vault-table-shell xk-mihomo-vault-table-shell--backups">
               <table class="xkeen-table xk-mihomo-vault-table xk-mihomo-vault-table--backups" aria-label="Бэкапы Mihomo">
                 <thead>
                   <tr>
-                    <th>Файл</th>
-                    <th>Профиль</th>
-                    <th>Создан</th>
+                    <th>Дата и профиль</th>
                     <th>Действия</th>
                   </tr>
                 </thead>
@@ -764,6 +726,7 @@
           </section>
         </div>
       </div>
+      {% include "panel/slots/mihomo_profile_wizard.html" %}
     </div>
   </section>
 

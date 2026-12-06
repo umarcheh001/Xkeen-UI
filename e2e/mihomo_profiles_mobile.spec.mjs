@@ -7,7 +7,8 @@ test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceS
 test('profiles and backups fit phones with long names and keep their actions reachable', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const longName = 'very-long-profile-name-without-spaces-for-home-network.yaml';
-  const profiles = [{ name: 'default.yaml', is_active: true }, { name: longName, is_active: false }];
+  const subscriptionState = { managed: true, format: 'xray', enabled: true, interval_hours: 12, warnings: ['Проверка переноса'] };
+  const profiles = [{ name: 'default.yaml', is_active: true }, { name: longName, is_active: false, subscription: subscriptionState }];
   const backups = ['default.yaml', longName].map((profile, index) => ({
     profile, filename: `${profile}.20261202-21402${index}.bak`, created_at: `2026-12-02T21:40:2${index}`,
   }));
@@ -15,6 +16,11 @@ test('profiles and backups fit phones with long names and keep their actions rea
   await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: statusPayload() }));
   await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
   await page.route('**/api/mihomo/profiles', r => r.fulfill({ json: empty ? [] : profiles }));
+  await page.route('**/api/mihomo/profiles/*/subscription', async route => {
+    Object.assign(subscriptionState, route.request().postDataJSON());
+    await route.fulfill({ json: subscriptionState });
+  });
+  await page.route('**/api/mihomo/profiles/*/subscription/refresh', route => route.fulfill({ json: { ok: true, changed: false } }));
   await page.route('**/api/mihomo/backups?*', r => r.fulfill({ json: empty ? [] : backups.filter(b => b.profile === 'default.yaml') }));
   await page.route('**/api/mihomo/backups', r => r.fulfill({ json: empty ? [] : backups }));
   await page.goto('/');
@@ -30,19 +36,31 @@ test('profiles and backups fit phones with long names and keep their actions rea
 
   for (const theme of ['dark', 'light']) {
     await page.evaluate(theme => { window.XKeen.ui.applyTheme(theme); }, theme);
-    for (const viewport of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
+    for (const viewport of [
+      { width: 320, height: 580 }, { width: 360, height: 740 }, { width: 393, height: 850 },
+      { width: 430, height: 930 }, { width: 900, height: 360 },
+    ]) {
       await page.setViewportSize(viewport);
       await settleAnimations(panel);
       const layout = await panel.evaluate(element => {
         const bounds = element.getBoundingClientRect();
         const rows = [...element.querySelectorAll('tr[data-name], tr[data-filename]')];
-        const buttons = [...element.querySelectorAll('button')];
+        const buttons = [...element.querySelectorAll('button')].filter(button =>
+          !button.closest('details:not([open])') && button.getClientRects().length
+        );
         return {
           overflow: element.scrollWidth > element.clientWidth + 1,
           rowOverflow: rows.some(row => row.scrollWidth > row.clientWidth + 1),
           buttons: buttons.map(button => {
             const rect = button.getBoundingClientRect();
-            return { width: rect.width, height: rect.height, fits: rect.left >= bounds.left && rect.right <= bounds.right + 1 };
+            const label = button.querySelector('.xk-mihomo-row-action-label');
+            const textBox = label?.getBoundingClientRect();
+            return {
+              label: button.getAttribute('aria-label') || button.textContent.trim(),
+              height: rect.height,
+              fits: rect.left >= bounds.left && rect.right <= bounds.right + 1,
+              textFits: !textBox || (textBox.width > 0 && textBox.left >= rect.left && textBox.right <= rect.right),
+            };
           }),
           nestedScroll: [...element.querySelectorAll('.xk-mihomo-vault-table-shell')].some(shell => shell.scrollHeight > shell.clientHeight + 1),
         };
@@ -50,7 +68,11 @@ test('profiles and backups fit phones with long names and keep their actions rea
       expect(layout.overflow).toBe(false);
       expect(layout.rowOverflow).toBe(false);
       expect(layout.nestedScroll).toBe(false);
-      for (const button of layout.buttons) expect(button).toEqual({ width: 32, height: 32, fits: true });
+      for (const button of layout.buttons) {
+        expect(button.fits, button.label).toBe(true);
+        expect(button.height, button.label).toBeGreaterThanOrEqual(36);
+        expect(button.textFits, button.label).toBe(true);
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
     await page.setViewportSize({ width: 393, height: 1300 });
@@ -59,11 +81,111 @@ test('profiles and backups fit phones with long names and keep their actions rea
     await panel.screenshot({ path: testInfo.outputPath(`profiles-backups-${theme}.png`) });
   }
 
-  await page.locator('#mihomo-save-profile-btn').click();
+  await page.locator('#mihomo-new-profile-btn').click();
+  const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  const close = wizard.getByRole('button', { name: 'Закрыть мастер' });
+  await expect(close).toHaveCSS('width', '32px');
+  await expect(close).toHaveCSS('height', '32px');
+  await expect(close).toHaveAttribute('data-tooltip-silent', '1');
+  await close.hover();
+  await expect(close).not.toHaveAttribute('data-tooltip');
+  const subscription = 'https://provider.example/full-profile';
+  await wizard.getByLabel('Ссылка подписки', { exact: true }).fill(subscription);
+  await wizard.getByLabel('Формат', { exact: true }).selectOption('xray');
+  await wizard.getByText('Дополнительные настройки').click();
+  await expect(wizard.getByText('По умолчанию используется INCY.', { exact: false })).toBeVisible();
+  await wizard.getByLabel('User-Agent', { exact: true }).selectOption({ label: 'Happ' });
+  await wizard.screenshot({ path: testInfo.outputPath('profile-wizard-mobile.png'), animations: 'disabled' });
+  await page.setViewportSize({ width: 320, height: 360 });
+  await expect(wizard.getByRole('button', { name: 'Продолжить' })).toBeInViewport();
+  expect(await wizard.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1)).toBe(true);
+  await wizard.getByRole('button', { name: 'Продолжить' }).click();
+  await expect(wizard.getByText('provider.example · Xray JSON · Happ')).toBeVisible();
+  await expect(wizard.getByRole('button', { name: 'Создать профиль' })).toBeInViewport();
+  await page.setViewportSize({ width: 393, height: 850 });
+  await wizard.getByRole('button', { name: 'Создать профиль', exact: true }).click();
   await expect(page.locator('#mihomo-new-profile-name')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#mihomo-new-profile-name-error')).toBeVisible();
+  let completeSave;
+  const saving = new Promise(resolve => { completeSave = resolve; });
+  await page.route('**/api/mihomo/profiles/provider', async route => {
+    expect(route.request().method()).toBe('PUT');
+    expect(route.request().postDataJSON()).toMatchObject({ url: subscription, format: 'xray', auto_update: true, user_agent_preset: 'happ' });
+    await saving;
+    await route.fulfill({ json: { ok: true } });
+  });
+  let completeActivation;
+  const applying = new Promise(resolve => { completeActivation = resolve; });
+  await page.route('**/api/mihomo/profiles/provider.yaml/activate', async route => {
+    await applying;
+    await route.fulfill({ json: { ok: true, restarted: true } });
+  });
+  await page.locator('#mihomo-new-profile-name').fill('provider');
+  await wizard.getByRole('button', { name: 'Создать профиль', exact: true }).click();
+  await expect(wizard.getByText('Скачиваем, проверяем и сохраняем профиль…')).toBeVisible();
+  await expect(wizard.getByRole('button', { name: 'Закрыть мастер' })).toBeDisabled();
+  completeSave();
+  await expect(wizard.getByText('Профиль «provider.yaml» сохранён.')).toBeVisible();
+  await wizard.getByRole('button', { name: 'Активировать', exact: true }).click();
+  await expect(wizard.getByText('Активируем профиль и перезапускаем Mihomo…')).toBeVisible();
+  completeActivation();
+  await expect(wizard.getByText('Профиль «provider.yaml» активирован, Mihomo перезапущен.')).toBeVisible();
+  await wizard.getByRole('button', { name: 'Готово' }).click();
+  await panel.getByRole('button', { name: 'Приостановить автообновление' }).click();
+  await expect(panel.getByText('Автообновление на паузе')).toBeVisible();
+  await panel.getByRole('button', { name: 'Включить автообновление' }).click();
+  await expect(panel.getByText('Автообновление каждые 12 ч')).toBeVisible();
+  await panel.getByText('Интервал обновления', { exact: true }).click();
+  const interval = panel.locator('form[data-action="subscription-interval"]');
+  await interval.getByLabel('Часы').fill('24');
+  await interval.getByRole('button', { name: 'Сохранить интервал' }).click();
+  await expect(panel.getByText('Автообновление каждые 24 ч')).toBeVisible();
+  await panel.getByRole('button', { name: 'Обновить профиль из подписки' }).click();
   await page.locator('#mihomo-backups-active-only').check();
   await expect(panel.locator('#mihomo-backups-list tr')).toHaveCount(1);
+  await panel.getByLabel('Оставить последних').fill('0');
+  await panel.getByRole('button', { name: 'Очистить бэкапы' }).click();
+  const confirm = page.locator('#confirm-modal');
+  await expect(confirm.getByText('Удалить все бэкапы профиля «default.yaml»?')).toBeVisible();
+  await confirm.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await panel.getByLabel('Оставить последних').fill('5');
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await settleAnimations(panel);
+  await expect(panel.locator('table').first()).toHaveCSS('display', 'table');
+  await expect(panel.locator('thead').first()).toHaveCSS('position', 'static');
+  const profileCard = await panel.locator('.xk-mihomo-vault-card--profiles').boundingBox();
+  const backupCard = await panel.locator('.xk-mihomo-vault-card--backups').boundingBox();
+  expect(backupCard.x).toBeGreaterThan(profileCard.x + profileCard.width);
+  const [filter, clean] = await Promise.all([
+    panel.locator('.xk-mihomo-backups-filter').boundingBox(),
+    panel.getByRole('button', { name: 'Очистить бэкапы' }).boundingBox(),
+  ]);
+  expect(Math.abs(filter.y + filter.height / 2 - clean.y - clean.height / 2)).toBeLessThan(2);
+  await expect(panel.locator('#mihomo-backups-list .xk-mihomo-row-action-label').first()).toBeVisible();
+  for (const selector of ['#mihomo-profiles-list tr[data-active]', '#mihomo-backups-list tr[data-filename]']) {
+    const rowActions = panel.locator(selector).first().locator('.xk-mihomo-row-actions button');
+    const tops = await rowActions.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().top));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
+  }
+  for (const selector of ['#mihomo-refresh-profiles-btn', '#mihomo-refresh-backups-btn']) {
+    const fits = await panel.locator(selector).evaluate(button => button.scrollWidth <= button.clientWidth + 1);
+    expect(fits).toBe(true);
+  }
+  await panel.screenshot({ path: testInfo.outputPath('profiles-backups-desktop.png') });
+  await panel.getByRole('button', { name: 'Новый профиль' }).click();
+  await wizard.getByText('Дополнительные настройки').click();
+  for (const agent of ['', 'custom']) {
+    await wizard.getByLabel('User-Agent', { exact: true }).selectOption(agent);
+    const [select, profileName] = await Promise.all([
+      wizard.getByLabel('User-Agent', { exact: true }).boundingBox(),
+      wizard.getByLabel('Имя профиля в Xray JSON').boundingBox(),
+    ]);
+    expect(Math.abs(select.y - profileName.y)).toBeLessThan(1);
+    expect(profileName.x).toBeGreaterThanOrEqual(select.x + select.width);
+  }
+  await wizard.screenshot({ path: testInfo.outputPath('profile-wizard-desktop.png'), animations: 'disabled' });
+  await close.click();
+  await page.setViewportSize({ width: 393, height: 850 });
   empty = true;
   await page.locator('#mihomo-refresh-profiles-btn').click();
   await page.locator('#mihomo-refresh-backups-btn').click();
@@ -71,8 +193,80 @@ test('profiles and backups fit phones with long names and keep their actions rea
   await expect(panel.locator('#mihomo-backups-list')).toContainText('Бэкапы не найдены');
   expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
 
-  await page.setViewportSize({ width: 1440, height: 960 });
-  await settleAnimations(panel);
-  await expect(panel.locator('table').first()).toHaveCSS('display', 'table');
-  await expect(panel.locator('thead').first()).toHaveCSS('position', 'static');
+});
+
+test('full profiles are discoverable in the editor and Node import forwards a single URL', async ({ page }) => {
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  const more = page.locator('summary.xk-mihomo-menu-trigger');
+  await more.click();
+  await page.locator('#mihomo-profile-menu-btn').click();
+  await expect(wizard).toBeVisible();
+  await wizard.getByRole('button', { name: 'Закрыть мастер' }).click();
+  if (!(await page.locator('#mihomo-import-node-btn').isVisible())) await more.click();
+  await page.locator('#mihomo-import-node-btn').click();
+  const url = 'https://provider.example/subscription';
+  await page.locator('#mihomo-import-input').fill(url);
+  await page.getByRole('button', { name: 'Импортировать полный профиль' }).click();
+  await expect(page.locator('#mihomo-import-modal')).toBeHidden();
+  await expect(wizard.getByLabel('Ссылка подписки', { exact: true })).toHaveValue(url);
+  await wizard.getByText('Дополнительные настройки').click();
+  await wizard.getByLabel('User-Agent', { exact: true }).selectOption('custom');
+  await wizard.getByRole('button', { name: 'Продолжить' }).click();
+  await expect(wizard.getByText('Введите User-Agent латиницей.', { exact: false })).toBeVisible();
+  await wizard.getByLabel('Значение User-Agent').fill('Custom Client/1.0');
+  await wizard.getByRole('button', { name: 'Продолжить' }).click();
+  await expect(wizard.getByText('provider.example · Авто · Custom Client/1.0')).toBeVisible();
+});
+
+test('profile wizard highlights required fields and returns directly to the conversion setting', async ({ page }) => {
+  let saveRequests = 0;
+  await page.route('**/api/mihomo/profiles/trial', async route => {
+    const data = route.request().postDataJSON();
+    saveRequests += 1;
+    if (data.allow_approximate) {
+      await route.fulfill({ json: { ok: true, subscription: { warnings: ['Маршрутизация перенесена приближённо.'] } } });
+      return;
+    }
+    await route.fulfill({
+      status: 422,
+      json: {
+        error: 'Балансировщик использует leastLoad.',
+        hint: 'Разрешите приближённый перенос или выберите нативный Mihomo YAML.',
+        field: 'approximate',
+      },
+    });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await page.locator('summary.xk-mihomo-menu-trigger').click();
+  await page.locator('#mihomo-profile-menu-btn').click();
+  const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  const url = wizard.getByLabel('Ссылка подписки', { exact: true });
+  const name = wizard.getByLabel('Имя профиля', { exact: true });
+  const next = wizard.getByRole('button', { name: 'Продолжить' });
+  await expect(url).toHaveAttribute('required', '');
+  await next.click();
+  await expect(url).toHaveAttribute('aria-invalid', 'true');
+  await expect(url).toBeFocused();
+  await url.fill('https://provider.example/full');
+  await expect(url).toHaveAttribute('aria-invalid', 'false');
+  await next.click();
+  await name.fill('trial');
+  const create = wizard.getByRole('button', { name: 'Создать профиль' });
+  await create.click();
+  await wizard.getByRole('button', { name: 'Открыть настройки переноса' }).click();
+  const approximate = wizard.getByRole('checkbox', { name: 'Разрешить приближённый перенос', exact: false });
+  await expect(approximate).toBeFocused();
+  await expect(approximate).toHaveAttribute('aria-invalid', 'true');
+  await approximate.check();
+  await next.click();
+  await expect(name).toHaveValue('trial');
+  await create.click();
+  await expect(wizard.getByText('Профиль «trial.yaml» сохранён.')).toBeVisible();
+  await expect(wizard.getByText('Маршрутизация перенесена приближённо.')).toBeVisible();
+  expect(saveRequests).toBe(2);
 });

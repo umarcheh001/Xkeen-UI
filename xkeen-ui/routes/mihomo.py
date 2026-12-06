@@ -45,7 +45,6 @@ import json
 import os
 import re
 import secrets
-import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -111,7 +110,6 @@ from services.mihomo import (
     list_profiles_for_api as _mh_list_profiles_for_api,
     get_profile_content_for_api as _mh_get_profile_content_for_api,
     create_profile_from_content as _mh_create_profile_from_content,
-    delete_profile_by_name as _mh_delete_profile_by_name,
     activate_profile as _mh_activate_profile,
 )
 
@@ -342,6 +340,14 @@ def _mihomo_provider_direct_headers() -> Dict[str, str]:
     return {"User-Agent": ua} if ua else {}
 
 
+def _mihomo_provider_adapter_url(url: str, *, insecure: bool, direct_profile: bool = False) -> str:
+    params = {"url": url, "insecure": "1" if insecure else "0"}
+    if direct_profile:
+        params["client"] = "router"
+    port = _mihomo_ui_loopback_port_from_request()
+    return f"http://127.0.0.1:{port}/mihomo/provider.yaml?" + urllib.parse.urlencode(params)
+
+
 def _mihomo_provider_payload_is_non_empty(payload: str, meta: Dict[str, Any] | None = None) -> bool:
     summary = _mihomo_provider_payload_summary(payload, meta)
     return bool(summary.get("has_nodes"))
@@ -475,6 +481,7 @@ def _mihomo_provider_payload_summary(
         "xray_json": bool(m.get("xray_json")),
         "happ_fallback_used": bool(m.get("happ_fallback_used")),
         "happ_fallback_original_count": m.get("happ_fallback_original_count"),
+        "requires_full_profile": bool(m.get("requires_full_profile")),
         "proxy_count": m.get("proxy_count"),
         "skipped_count": m.get("skipped_count"),
         "proxy_section": bool(m.get("proxy_section")),
@@ -850,7 +857,7 @@ def create_mihomo_blueprint(
         try:
             payload, _meta = _mh_hwid_fetch_provider_payload(
                 url,
-                headers={},
+                headers=_mihomo_provider_direct_headers() if request.args.get("client") == "router" else {},
                 insecure=insecure,
                 timeout=20.0,
                 policy=policy,
@@ -967,10 +974,7 @@ def create_mihomo_blueprint(
                 result.get("hwid_response_headers") or {}
             )
             if result.get("ok") is True:
-                adapter_url = (
-                    f"http://127.0.0.1:{_ui_loopback_port()}/mihomo/provider.yaml?"
-                    + urllib.parse.urlencode({"url": url, "insecure": "1" if insecure else "0"})
-                )
+                adapter_url = _mihomo_provider_adapter_url(url, insecure=insecure)
                 result["provider_url"] = adapter_url
                 result["provider_headers"] = {}
                 result["provider_mode"] = "adapter"
@@ -989,9 +993,14 @@ def create_mihomo_blueprint(
                         direct_summary = _mihomo_provider_payload_summary(payload, meta)
                         current_provider_summary = direct_summary
                         if direct_summary.get("has_nodes"):
-                            result["provider_url"] = url
-                            result["provider_headers"] = dict(direct_headers)
-                            result["provider_mode"] = "direct_headers"
+                            if direct_summary.get("converted"):
+                                result["provider_url"] = _mihomo_provider_adapter_url(
+                                    url, insecure=insecure, direct_profile=True,
+                                )
+                            else:
+                                result["provider_url"] = url
+                                result["provider_headers"] = dict(direct_headers)
+                                result["provider_mode"] = "direct_headers"
                             result["provider_payload"] = direct_summary
                     except Exception as exc:
                         result["provider_direct_error"] = _subscription_fetch_failure_reason(exc)
@@ -1146,7 +1155,7 @@ def create_mihomo_blueprint(
         value = _active_config_identity(MIHOMO_CONFIG_FILE) + "\0" + _norm_text(content)
         return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
-    config_commit_lock = threading.RLock()
+    from services.mihomo_runtime import CONFIG_LOCK as config_commit_lock
     commit_results: dict[str, tuple[str, dict, int]] = {}
 
     def _commit_raw_mihomo_config(content: str, **kwargs):
@@ -3377,6 +3386,8 @@ def create_mihomo_blueprint(
 
         def parse_xray_subscription(url: str, existing_names):
             from services.mihomo_xray_json import (
+                STRUCTURED_PROFILE_MESSAGE,
+                STRUCTURED_PROFILE_REASON,
                 SubscriptionPlaceholderError as _XraySubscriptionPlaceholderError,
                 convert_subscription_source_text as _xray_convert_subscription_source_text,
             )
@@ -3398,6 +3409,8 @@ def create_mihomo_blueprint(
                     return None
                 raise
             if not proxies:
+                if any(item["reason"] == STRUCTURED_PROFILE_REASON for item in skipped):
+                    raise ValueError(STRUCTURED_PROFILE_MESSAGE)
                 raise ValueError("В подписке не найдено поддерживаемых узлов.")
             parsed_xray_sources.append((url, list(proxies)))
             return proxies, len(skipped or [])
@@ -3408,10 +3421,7 @@ def create_mihomo_blueprint(
             if reason:
                 raise ValueError(f"URL подписки заблокирован: {reason}")
 
-            ordinary_adapter = (
-                f"http://127.0.0.1:{_ui_loopback_port()}/mihomo/provider.yaml?"
-                + urllib.parse.urlencode({"url": url, "insecure": "0"})
-            )
+            ordinary_adapter = _mihomo_provider_adapter_url(url, insecure=False)
             try:
                 probe = _mh_hwid_probe_subscription_safe(
                     url,
@@ -3439,6 +3449,8 @@ def create_mihomo_blueprint(
                     )
                     current_summary = _mihomo_provider_payload_summary(payload, meta)
                     if current_summary.get("has_nodes"):
+                        if current_summary.get("converted"):
+                            return _mihomo_provider_adapter_url(url, insecure=False, direct_profile=True)
                         return url, direct_headers
                 except Exception:
                     current_summary = None
@@ -3766,6 +3778,8 @@ def create_mihomo_blueprint(
           - ``fetch_failed`` (502): network/HTTP error talking to upstream.
         """
         from services.mihomo_xray_json import (
+            STRUCTURED_PROFILE_MESSAGE,
+            STRUCTURED_PROFILE_REASON,
             SubscriptionPlaceholderError as _XraySubscriptionPlaceholderError,
             convert_subscription_source_text as _xray_convert_subscription_source_text,
             format_proxies_section as _xray_format_proxies_section,
@@ -3899,7 +3913,15 @@ def create_mihomo_blueprint(
                 status=400,
             )
 
+        structured_profiles = sum(item["reason"] == STRUCTURED_PROFILE_REASON for item in skipped)
         if not proxies:
+            if structured_profiles:
+                return _mihomo_error(
+                    STRUCTURED_PROFILE_MESSAGE,
+                    status=422,
+                    code=STRUCTURED_PROFILE_REASON,
+                    skipped=skipped,
+                )
             return _mihomo_error(
                 "В подписке не нашлось поддерживаемых прокси.",
                 status=422,
@@ -3915,6 +3937,7 @@ def create_mihomo_blueprint(
             "proxies_yaml": _xray_format_proxies_section(proxies),
             "skipped": skipped,
             "source_format": source_format,
+            "warnings": [STRUCTURED_PROFILE_MESSAGE] if structured_profiles else [],
         }), 200
 
 
@@ -4173,7 +4196,13 @@ def create_mihomo_blueprint(
     def api_mihomo_profiles_list():
         """List Mihomo profiles (name + is_active) via service layer."""
         try:
+            from services.mihomo_profile_subscriptions import list_metadata
+
             infos = _mh_list_profiles_for_api()
+            metadata = list_metadata(ui_state_dir)
+            for info in infos:
+                if info["name"] in metadata:
+                    info["subscription"] = metadata[info["name"]]
             return jsonify(infos)
         except Exception as e:
             return _mihomo_exception(
@@ -4203,15 +4232,78 @@ def create_mihomo_blueprint(
 
     @bp.put("/api/mihomo/profiles/<name>")
     def api_mihomo_profiles_put(name: str):
-        """Create a new Mihomo profile with given YAML content."""
-        content = request.data.decode("utf-8", errors="ignore")
+        """Create an inactive profile from editor YAML or a native subscription."""
+        if name in {".", ".."} or any(char in name for char in ("/", "\\", ":")):
+            return _mihomo_error("Имя профиля содержит недопустимые символы.", status=400, field="name")
+        if request.is_json:
+            guard = _patch_guard()
+            if guard is not None:
+                return guard
+            from services.mihomo_hwid_sub import fetch_mihomo_profile
+            from services.mihomo_profile_subscriptions import ProfileImportError, create as create_subscription_profile
+            from services.mihomo_xray_profile import ApproximateProfileRequired
+
+            data = request.get_json(silent=True)
+            if isinstance(data, dict) and any(key != "url" for key in data):
+                try:
+                    subscription = create_subscription_profile(
+                        ui_state_dir, name, data, base=load_text(MIHOMO_CONFIG_FILE, default="") or "",
+                    )
+                    return jsonify({"ok": True, "subscription": subscription})
+                except FileExistsError:
+                    return _mihomo_error("Профиль с таким именем уже существует.", status=409,
+                                         code="profile_exists", field="name", hint="Введите другое имя.")
+                except ApproximateProfileRequired as exc:
+                    return _mihomo_error(
+                        str(exc), status=422, code="profile_approximation_required", field="approximate",
+                        hint="Разрешите приближённый перенос или выберите нативный Mihomo YAML.",
+                    )
+                except ProfileImportError as exc:
+                    return _mihomo_error(str(exc), status=exc.status, code=exc.code, hint=exc.hint, field=exc.field)
+                except ValueError as exc:
+                    reason = str(exc)
+                    if reason == "not_mihomo_profile":
+                        reason = "По этой ссылке отсутствует полный профиль Mihomo или Xray."
+                    elif reason == "subscription_too_large":
+                        return _mihomo_error("Подписка превышает разрешённый размер.", status=413, code=reason)
+                    return _mihomo_error(reason, status=422, code="profile_import_failed")
+                except Exception:
+                    return _mihomo_error(
+                        "Не удалось скачать, проверить или сохранить профиль.",
+                        status=502, code="profile_import_failed",
+                    )
+            url = data.get("url") if isinstance(data, dict) else None
+            if not isinstance(url, str) or not url.strip():
+                return _api_error("Требуется URL подписки.", 400, ok=False)
+            try:
+                content = fetch_mihomo_profile(url.strip(), policy=_mihomo_provider_url_policy())
+            except Exception as exc:
+                reason = _subscription_fetch_failure_reason(exc)
+                if reason == "not_mihomo_profile":
+                    return _mihomo_error(
+                        "По этой ссылке провайдер не отдаёт полный YAML-профиль Mihomo.",
+                        status=422,
+                        code=reason,
+                    )
+                if reason.startswith("url_blocked:"):
+                    return _mihomo_error(
+                        "URL подписки заблокирован: " + reason.split(":", 1)[1],
+                        status=400,
+                        code="url_blocked",
+                    )
+                if reason == "subscription_too_large":
+                    return _mihomo_error("Подписка превышает разрешённый размер.", status=413, code=reason)
+                return _mihomo_fetch_failed_response(reason)
+        else:
+            content = request.data.decode("utf-8", errors="ignore")
         if not content.strip():
             return _api_error("empty content", 400, ok=False)
         try:
             _mh_create_profile_from_content(name, content)
             return jsonify({"ok": True})
         except FileExistsError:
-            return _api_error("profile already exists", 409, ok=False)
+            return _mihomo_error("Профиль с таким именем уже существует.", status=409,
+                                 code="profile_exists", field="name", hint="Введите другое имя.")
         except Exception as e:
             return _mihomo_exception(
                 "Не удалось сохранить профиль Mihomo.",
@@ -4225,7 +4317,9 @@ def create_mihomo_blueprint(
     def api_mihomo_profiles_delete(name: str):
         """Delete Mihomo profile."""
         try:
-            _mh_delete_profile_by_name(name)
+            from services.mihomo_profile_subscriptions import delete
+
+            delete(ui_state_dir, name)
             return jsonify({"ok": True})
         except RuntimeError:
             return _mihomo_error(
@@ -4246,8 +4340,9 @@ def create_mihomo_blueprint(
     def api_mihomo_profiles_activate(name: str):
         "Activate given Mihomo profile and restart xkeen."
         try:
-            _mh_activate_profile(name)
-            restarted = restart_xkeen(source="mihomo-profile-activate")
+            with config_commit_lock:
+                _mh_activate_profile(name)
+                restarted = restart_xkeen(source="mihomo-profile-activate")
             return jsonify({"ok": True, "restarted": restarted})
         except FileNotFoundError:
             return _api_error("profile not found", 404, ok=False)
@@ -4259,6 +4354,32 @@ def create_mihomo_blueprint(
                 exc=e,
                 status=400,
             )
+
+    @bp.post("/api/mihomo/profiles/<name>/subscription")
+    def api_mihomo_profile_subscription_schedule(name: str):
+        from services.mihomo_profile_subscriptions import set_schedule
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return _api_error("Ожидаются настройки расписания.", 400, ok=False)
+        try:
+            return jsonify(set_schedule(ui_state_dir, name, data))
+        except KeyError:
+            return _api_error("У профиля нет подписки.", 404, ok=False)
+        except ValueError as exc:
+            return _api_error(str(exc), 400, ok=False)
+
+    @bp.post("/api/mihomo/profiles/<name>/subscription/refresh")
+    def api_mihomo_profile_subscription_refresh(name: str):
+        from services.mihomo_profile_subscriptions import refresh
+
+        try:
+            result = refresh(ui_state_dir, name, config_file=MIHOMO_CONFIG_FILE)
+            return jsonify(result), 200 if result["ok"] else 409
+        except KeyError:
+            return _api_error("У профиля нет подписки.", 404, ok=False)
+        except ValueError as exc:
+            return _api_error(str(exc), 400, ok=False)
 
     # ---------- Backups ----------
 

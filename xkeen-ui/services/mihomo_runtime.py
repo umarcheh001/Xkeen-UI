@@ -12,6 +12,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import threading
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -79,6 +80,7 @@ except Exception as e:  # noqa: BLE001
 MAX_BACKUPS_PER_PROFILE = int(os.environ.get("MIHOMO_MAX_BACKUPS", "20"))
 RESTART_CMD = os.environ.get("MIHOMO_RESTART_CMD", shlex.join(build_xkeen_cmd("-restart")))
 RESTART_TIMEOUT = int(os.environ.get("MIHOMO_RESTART_TIMEOUT", "60"))
+CONFIG_LOCK = threading.RLock()
 
 
 def _mihomo_binary() -> str | None:
@@ -252,13 +254,12 @@ def get_profile_content(name: str) -> str:
 
 
 def create_profile(name: str, content: str) -> None:
-    ensure_mihomo_layout()
-    if not name.endswith(".yaml"):
-        name += ".yaml"
-    p = PROFILES_DIR / name
-    if p.exists():
-        raise FileExistsError(name)
-    p.write_text(content, encoding="utf-8")
+    with CONFIG_LOCK:
+        ensure_mihomo_layout()
+        if not name.endswith(".yaml"):
+            name += ".yaml"
+        with (PROFILES_DIR / name).open("x", encoding="utf-8") as profile:
+            profile.write(content)
 
 
 def delete_profile(name: str) -> None:
@@ -317,9 +318,12 @@ def list_backups(profile: Optional[str] = None) -> List[BackupInfo]:
 
 def create_backup_for_active_profile() -> BackupInfo:
     ensure_mihomo_layout()
-    active_path = _active_profile_path()
-    profile_name = active_path.name
-    profile_base = active_path.stem
+    return create_backup_for_profile(_active_profile_path())
+
+
+def create_backup_for_profile(path: Path) -> BackupInfo:
+    profile_name = path.name
+    profile_base = path.stem
 
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -330,7 +334,7 @@ def create_backup_for_active_profile() -> BackupInfo:
     backup_name = backup_path.name
     from services.mihomo_subscription_providers import freeze_for_backup
 
-    backup_path.write_text(freeze_for_backup(active_path.read_text(encoding="utf-8"), MIHOMO_ROOT), encoding="utf-8")
+    backup_path.write_text(freeze_for_backup(path.read_text(encoding="utf-8"), MIHOMO_ROOT), encoding="utf-8")
 
     infos = [b for b in list_backups(profile_name) if b.filename != backup_name]
     if len(infos) >= MAX_BACKUPS_PER_PROFILE:
@@ -405,6 +409,11 @@ def clean_backups(limit: int = 5, profile: Optional[str] = None) -> List[BackupI
 
 
 def save_config(new_content: str, *, provider_updates: dict[str, str] | None = None) -> BackupInfo:
+    with CONFIG_LOCK:
+        return _save_config(new_content, provider_updates)
+
+
+def _save_config(new_content: str, provider_updates: dict[str, str] | None) -> BackupInfo:
     ensure_mihomo_layout()
     backup_info = create_backup_for_active_profile()
     active_path = _active_profile_path()

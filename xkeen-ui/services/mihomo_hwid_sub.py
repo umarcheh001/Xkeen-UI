@@ -887,38 +887,25 @@ def provider_payload_from_subscription_text(text: str) -> tuple[str, Dict[str, A
     if not raw:
         return "proxies: []\n", {"format": "empty", "converted": False, "proxy_section": False}
 
-    if raw[:1] in ("[", "{"):
-        try:
-            from services.mihomo_xray_json import (
-                convert_subscription_text,
-                format_proxies_section,
-            )
-
-            proxies, skipped = convert_subscription_text(raw)
-            if proxies:
-                return format_proxies_section(proxies), {
-                    "format": "xray-json",
-                    "converted": True,
-                    "proxy_section": True,
-                    "xray_json": True,
-                    "proxy_count": len(proxies),
-                    "skipped_count": len(skipped),
-                }
-        except ValueError:
-            pass
-        except Exception:
-            pass
-
     decoded = _decode_base64_subscription_text(raw)
-    if decoded and decoded != raw:
-        try:
-            from services.mihomo_xray_json import (
-                SubscriptionPlaceholderError,
-                convert_subscription_source_text,
-                format_proxies_section,
-            )
+    candidate = decoded or raw
+    if candidate[:1] in ("[", "{") or (decoded and decoded != raw):
+        from services.mihomo_xray_json import (
+            STRUCTURED_PROFILE_MESSAGE,
+            STRUCTURED_PROFILE_REASON,
+            SubscriptionPlaceholderError,
+            convert_subscription_source_text,
+            format_proxies_section,
+        )
 
-            proxies, skipped, source_format = convert_subscription_source_text(decoded)
+        try:
+            proxies, skipped, source_format = convert_subscription_source_text(candidate)
+        except (SubscriptionPlaceholderError, ValueError):
+            pass
+        else:
+            requires_full_profile = any(item["reason"] == STRUCTURED_PROFILE_REASON for item in skipped)
+            if requires_full_profile and not proxies:
+                raise ValueError(STRUCTURED_PROFILE_MESSAGE)
             if proxies:
                 return format_proxies_section(proxies), {
                     "format": source_format,
@@ -927,13 +914,8 @@ def provider_payload_from_subscription_text(text: str) -> tuple[str, Dict[str, A
                     "xray_json": source_format == "xray-json",
                     "proxy_count": len(proxies),
                     "skipped_count": len(skipped),
+                    "requires_full_profile": requires_full_profile,
                 }
-        except SubscriptionPlaceholderError:
-            pass
-        except ValueError:
-            pass
-        except Exception:
-            pass
 
     proxies_section, top_level_keys = _yaml_extract_top_level_section(raw, "proxies")
     if proxies_section:
@@ -943,6 +925,7 @@ def provider_payload_from_subscription_text(text: str) -> tuple[str, Dict[str, A
             "converted": bool(converted),
             "proxy_section": True,
             "top_level_keys": top_level_keys,
+            "requires_full_profile": bool(re.search(r"(?m)^(?:proxy-groups|rules)\s*:", raw)),
         }
 
     # URI/base64 providers are already valid proxy-provider payloads.
@@ -1082,6 +1065,7 @@ def _fetch_provider_subscription_text(
         if len(raw) > max_bytes:
             raise ValueError("subscription_too_large")
         content_type = resp.headers.get("Content-Type") or ""
+        profile_interval = resp.headers.get("profile-update-interval") or ""
         hwid_response_headers = _extract_hwid_response_headers(resp.headers)
 
     charset = "utf-8"
@@ -1097,8 +1081,54 @@ def _fetch_provider_subscription_text(
         "content_type": content_type,
         "bytes": len(raw),
         "hwid_response_headers": hwid_response_headers,
+        "profile_update_interval": profile_interval,
         "validators": validators,
     }
+
+
+def parse_mihomo_profile(content: str) -> str:
+    """Recognize a full Mihomo configuration and retain the original YAML."""
+    import yaml
+
+    try:
+        config = yaml.safe_load(content)
+    except yaml.YAMLError as exc:
+        raise ValueError("not_mihomo_profile") from exc
+    if not isinstance(config, dict) or not (
+        (isinstance(config.get("proxies"), list) and config["proxies"])
+        or (isinstance(config.get("proxy-providers"), dict) and config["proxy-providers"])
+    ) or not (
+        isinstance(config.get("proxy-groups"), list) or isinstance(config.get("rules"), list)
+    ):
+        raise ValueError("not_mihomo_profile")
+    return content
+
+
+def fetch_mihomo_profile_source(
+    url: str, *, policy: URLPolicy, user_agent: str = "", validators: Dict[str, str] | None = None,
+) -> tuple[str, Dict[str, Any]]:
+    from services.subscription_request_profile import conditional_request_headers
+
+    allowed, reason = is_url_allowed(url, policy)
+    if not allowed:
+        raise ValueError("url_blocked:" + reason)
+    headers = {
+        "User-Agent": user_agent or _mihomo_hwid_user_agent(_detect_mihomo_version()),
+        "Accept": "application/json, */*" if user_agent else "text/yaml, */*",
+    }
+    return _fetch_provider_subscription_text(
+        url, headers=conditional_request_headers(headers, validators),
+        insecure=False, timeout=20.0, policy=policy, max_bytes=2 * 1024 * 1024,
+    )
+
+
+def fetch_mihomo_profile(url: str, *, policy: URLPolicy) -> str:
+    content, _ = fetch_mihomo_profile_source(url, policy=policy)
+    return parse_mihomo_profile(content)
+
+
+def happ_user_agent() -> str:
+    return str(os.environ.get(_HAPP_FALLBACK_UA_ENV) or _HAPP_FALLBACK_DEFAULT_UA).strip()
 
 
 def _happ_fallback_headers(headers: Dict[str, str]) -> Dict[str, str] | None:
@@ -1117,7 +1147,7 @@ def _happ_fallback_headers(headers: Dict[str, str]) -> Dict[str, str] | None:
     if not hwid or "happ" in ua.lower():
         return None
 
-    fallback_ua = str(os.environ.get(_HAPP_FALLBACK_UA_ENV) or _HAPP_FALLBACK_DEFAULT_UA).strip()
+    fallback_ua = happ_user_agent()
     if not fallback_ua:
         return None
     h["User-Agent"] = fallback_ua

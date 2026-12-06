@@ -1024,6 +1024,9 @@ let mihomoImportModuleApi = null;
     if (!probe || typeof probe !== 'object') return [];
     const messages = [];
     const payload = probe.provider_payload || null;
+    if (payload?.requires_full_profile) {
+      messages.push('Импорт узлов возьмёт только список прокси. Для сохранения групп, правил и цепочек загрузите полный YAML в разделе «Профили Mihomo».');
+    }
     const headerSources = [
       probe.hwid_response_headers,
       payload && typeof payload === 'object' ? payload.hwid_response_headers : null,
@@ -3746,11 +3749,13 @@ let mihomoImportModuleApi = null;
     }
 
     const proxies = Array.isArray(data.proxies) ? data.proxies : [];
+    const warnings = Array.isArray(data.warnings) ? data.warnings : [];
     return proxies.map((p) => ({
       type: 'proxy',
       proxy_name: String(p.proxy_name || '').trim(),
       content: String(p.proxy_yaml || '').trimEnd() + '\n',
       xrayBulk: true,
+      provider_warnings: warnings,
     }));
   }
 
@@ -4145,6 +4150,12 @@ let mihomoImportModuleApi = null;
     initMihomoImportCustomSelects(modal);
 
     wireButton(IDS.btnOpen, () => showModal(true));
+    wireButton('mihomo-import-full-profile', () => {
+      const value = String($(IDS.input)?.value || '').trim();
+      const url = /^https?:\/\/[^\s]+$/i.test(value) ? value : '';
+      showModal(false);
+      document.dispatchEvent(new CustomEvent('xkeen:mihomo-profile-wizard', { detail: { url } }));
+    });
     wireButton(IDS.btnClose, () => showModal(false));
     wireButton(IDS.btnCancel, () => showModal(false));
     modal.addEventListener('xkeen:modal-request-close', (event) => {

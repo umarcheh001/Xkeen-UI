@@ -1,0 +1,112 @@
+<dialog id="mihomo-profile-wizard" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-profile-wizard-title">
+  <form id="mihomo-profile-create-form" class="xk-mihomo-profile-create" novalidate>
+    <header>
+      <h4 id="mihomo-profile-wizard-title">Новый профиль Mihomo</h4>
+      <button type="button" class="modal-close" data-profile-wizard="close" aria-label="Закрыть мастер" data-tooltip-silent="1">{{ op_icon('close') }}</button>
+    </header>
+    <ol class="xk-mihomo-wizard-steps" aria-label="Шаги создания профиля">
+      <li aria-current="step">Источник</li>
+      <li>Сохранение</li>
+      <li>Готово</li>
+    </ol>
+    <div class="xk-mihomo-wizard-content">
+      <section data-profile-step="source">
+        <fieldset class="xk-mihomo-wizard-source">
+          <legend>Откуда взять конфигурацию</legend>
+          <label><input type="radio" name="profile_source" value="subscription" checked> Из подписки</label>
+          <label><input type="radio" name="profile_source" value="editor"> Из редактора</label>
+        </fieldset>
+        <div class="xk-mihomo-profile-field" data-profile-url>
+          <div class="xk-mihomo-wizard-label">
+            <label class="xk-op-field-label" for="mihomo-new-profile-url">Ссылка подписки</label><span class="xk-op-required" aria-hidden="true">*</span>
+          </div>
+          <input id="mihomo-new-profile-url" class="xkeen-input xk-mihomo-profile-input"
+                 type="url" autocomplete="off" spellcheck="false" placeholder="https://…" required
+                 aria-describedby="mihomo-profile-url-error">
+          <span id="mihomo-profile-url-error" class="xk-op-field-error" role="alert" hidden></span>
+        </div>
+        <div class="xk-mihomo-profile-field">
+          <label class="xk-op-field-label" for="mihomo-new-profile-format">Формат</label>
+          <select id="mihomo-new-profile-format" class="xkeen-input xk-mihomo-profile-input"
+                  aria-describedby="mihomo-profile-format-hint mihomo-profile-format-error">
+            <option value="auto">Авто</option>
+            <option value="mihomo">Mihomo YAML</option>
+            <option value="xray">Xray JSON</option>
+          </select>
+          <span id="mihomo-profile-format-hint" class="xk-op-field-hint">Авто запрашивает полный профиль Mihomo и распознаёт Xray JSON.</span>
+          <span id="mihomo-profile-format-error" class="xk-op-field-error" role="alert" hidden></span>
+        </div>
+        <details id="mihomo-profile-advanced" class="xk-mihomo-vault-details">
+          <summary>Дополнительные настройки</summary>
+          <div class="xk-mihomo-wizard-fields">
+            <div class="xk-mihomo-profile-field" data-profile-request>
+              <label class="xk-op-field-label" for="mihomo-new-profile-client">User-Agent</label>
+              <select id="mihomo-new-profile-client" class="xkeen-input xk-mihomo-profile-input" aria-describedby="mihomo-profile-client-hint">
+                <option value="">По умолчанию</option>
+                <option value="INCY">INCY</option>
+                <option value="Lacc">Lacc</option>
+                <option value="Happ">Happ</option>
+                <option value="custom">Свой User-Agent</option>
+              </select>
+              <span id="mihomo-profile-client-hint" class="xk-op-field-hint"></span>
+            </div>
+            <div class="xk-mihomo-profile-field" data-profile-xray>
+              <label class="xk-op-field-label" for="mihomo-new-profile-xray-name">Имя профиля в Xray JSON</label>
+              <input id="mihomo-new-profile-xray-name" class="xkeen-input xk-mihomo-profile-input" type="text" placeholder="Автовыбор">
+            </div>
+            <div class="xk-mihomo-profile-field" data-profile-custom-agent hidden>
+              <div class="xk-mihomo-wizard-label">
+                <label class="xk-op-field-label" for="mihomo-new-profile-user-agent">Значение User-Agent</label><span class="xk-op-required" aria-hidden="true">*</span>
+              </div>
+              <input id="mihomo-new-profile-user-agent" class="xkeen-input xk-mihomo-profile-input"
+                     type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="Например, INCY/1.0"
+                     aria-describedby="mihomo-profile-agent-error">
+              <span id="mihomo-profile-agent-error" class="xk-op-field-error" role="alert" hidden></span>
+            </div>
+            <label class="xk-mihomo-wizard-check" data-profile-xray>
+              <input id="mihomo-new-profile-approximate" type="checkbox" aria-describedby="mihomo-profile-approximate-error">
+              Разрешить приближённый перенос правил и балансировки
+            </label>
+            <span id="mihomo-profile-approximate-error" class="xk-op-field-error" role="alert" hidden></span>
+          </div>
+        </details>
+      </section>
+      <section data-profile-step="save" hidden>
+        <p id="mihomo-profile-source-summary"></p>
+        <div class="xk-mihomo-profile-field">
+          <div class="xk-mihomo-wizard-label">
+            <label class="xk-op-field-label" for="mihomo-new-profile-name">Имя профиля</label><span class="xk-op-required" aria-hidden="true">*</span>
+          </div>
+          <input id="mihomo-new-profile-name" class="xkeen-input xk-mihomo-profile-input" type="text" autocomplete="off" required
+                 aria-required="true" aria-invalid="false" aria-describedby="mihomo-new-profile-name-hint mihomo-new-profile-name-error" placeholder="Например, home">
+          <span id="mihomo-new-profile-name-hint" class="xk-op-field-hint">Без расширения <code>.yaml</code>.</span>
+          <span id="mihomo-new-profile-name-error" class="xk-op-field-error" role="alert" hidden>Введите имя профиля.</span>
+        </div>
+        <div class="xk-mihomo-wizard-fields" data-profile-schedule>
+          <label class="xk-mihomo-wizard-check"><input id="mihomo-new-profile-auto" type="checkbox" checked> Автообновление по ссылке</label>
+          <div class="xk-mihomo-profile-field" data-profile-interval>
+            <label class="xk-op-field-label" for="mihomo-new-profile-interval">Интервал в часах</label>
+            <input id="mihomo-new-profile-interval" class="xkeen-input xk-mihomo-profile-input" type="number" min="1" max="168" placeholder="По данным провайдера"
+                   aria-describedby="mihomo-profile-interval-error">
+            <span id="mihomo-profile-interval-error" class="xk-op-field-error" role="alert" hidden></span>
+          </div>
+        </div>
+      </section>
+      <section data-profile-step="done" hidden>
+        <p id="mihomo-profile-wizard-result" tabindex="-1"></p>
+        <ul id="mihomo-profile-wizard-warnings" hidden></ul>
+        <p id="mihomo-profile-activation-hint" class="xk-op-field-hint">Активация заменит текущий config.yaml и перезапустит Mihomo.</p>
+        <label id="mihomo-profile-dirty-confirm" class="xk-mihomo-wizard-check" hidden>
+          <input type="checkbox"> Заменить несохранённые изменения редактора
+        </label>
+      </section>
+      <div class="xk-mihomo-wizard-feedback" id="mihomo-profile-wizard-feedback" role="status" aria-live="polite"></div>
+      <button type="button" class="btn-secondary xk-mihomo-wizard-repair" data-profile-wizard="repair" hidden></button>
+    </div>
+    <footer>
+      <button type="button" class="btn-secondary" data-profile-wizard="back" hidden>Назад</button>
+      <button type="button" class="btn-secondary" data-profile-wizard="finish" hidden>Готово</button>
+      <button type="submit" class="btn-primary" id="mihomo-save-profile-btn">Продолжить</button>
+    </footer>
+  </form>
+</dialog>

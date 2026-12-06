@@ -710,6 +710,29 @@ def test_regular_provider_probe_fetches_without_hwid_headers(monkeypatch, client
     assert fetch_calls[0]["allow_http"] is True
 
 
+def test_regular_provider_probe_serves_converted_payload_with_same_headers(monkeypatch, client):
+    source = "https://provider.example/sub"
+    payload = "proxies:\n  - name: node\n    type: direct\n"
+    requests = []
+
+    def fetch(url, *, headers, **kwargs):
+        requests.append((url, headers))
+        return payload, {"format": "xray-json", "converted": True}
+
+    monkeypatch.setattr(mihomo, "_mh_hwid_probe_subscription_safe", lambda *args, **kwargs: {"ok": True})
+    monkeypatch.setattr(mihomo, "_mh_hwid_fetch_provider_payload", fetch)
+    response = client.post("/api/mihomo/provider/probe", json={"url": source})
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result["provider_mode"] == "adapter"
+    path = result["provider_url"].split("/mihomo/", 1)[1]
+    served = client.get("/mihomo/" + path)
+    assert served.status_code == 200
+    assert served.get_data(as_text=True) == payload
+    assert requests == [(source, {"User-Agent": "router"})] * 2
+
+
 def test_regular_provider_probe_falls_back_to_adapter_when_direct_headers_empty(monkeypatch, client):
     def fake_probe(url, *, headers, insecure, timeout, prefer, policy):
         return {

@@ -14,6 +14,7 @@ from services.mihomo_xray_json import (
     convert_subscription_text,
     format_proxies_section,
 )
+from services.xray_subscriptions import build_subscription_json_outbounds
 
 
 def _outbound_vless_xhttp_tls():
@@ -411,6 +412,35 @@ def test_convert_subscription_text_profile_fallback_does_not_consume_name():
 
     assert skipped == []
     assert [proxy.name for proxy in proxies] == ["Fallback profile"]
+
+
+@pytest.mark.parametrize("dependency", ["balancer", "dialerProxy", "proxySettings"])
+def test_convert_subscription_does_not_flatten_structured_profiles(dependency):
+    first = _outbound_vless_tcp_reality_vision()
+    first["tag"] = "primary"
+    second = _outbound_vless_xhttp_tls()
+    second["tag"] = "reserve"
+    profile = _full_xray_config("Managed route", first)
+    profile["outbounds"].append(second)
+    if dependency == "balancer":
+        profile["routing"] = {
+            "balancers": [{"tag": "auto", "selector": ["primary"], "fallbackTag": "reserve"}],
+            "rules": [{"type": "field", "network": "tcp,udp", "balancerTag": "auto"}],
+        }
+    elif dependency == "dialerProxy":
+        first["streamSettings"]["sockopt"] = {"dialerProxy": "reserve"}
+    else:
+        first["proxySettings"] = {"tag": "reserve"}
+
+    plain = _full_xray_config("Standalone", _outbound_vless_xhttp_tls())
+    proxies, skipped = convert_subscription_text(json.dumps([profile, plain]))
+
+    assert [proxy.name for proxy in proxies] == ["Standalone"]
+    assert skipped == [{"name": "Managed route", "reason": "requires_full_profile"}]
+    xray_outbounds, errors, stats = build_subscription_json_outbounds(json.dumps([profile, plain]), tag_prefix="test")
+    assert len(xray_outbounds) == 1
+    assert errors[0]["tag"] == "Managed route"
+    assert stats["warnings"] == [errors[0]["error"]]
 
 
 def test_convert_subscription_text_raises_for_non_json_body():

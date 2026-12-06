@@ -34,7 +34,8 @@ def test_profiles_markup_and_runtime_expose_form_table_validation_contract():
     runtime = MIHOMO_JS.read_text(encoding="utf-8")
     for fragment in ('aria-label="Профили Mihomo"', 'aria-label="Бэкапы Mihomo"', 'id="mihomo-profile-create-form"', 'class="xk-mihomo-profile-field"', 'aria-describedby="mihomo-new-profile-name-hint mihomo-new-profile-name-error"', 'id="mihomo-new-profile-name-error"', 'role="alert" hidden', 'Без расширения <code>.yaml</code>.'):
         assert fragment in panel
-    for fragment in ("profileCreateForm.addEventListener('submit'", "nameInput.setAttribute('aria-invalid'", "profileNameInput.addEventListener('input'", "nameError.hidden = !!name"):
+    for fragment in ("profileCreateForm.addEventListener('submit'", "control.setAttribute('aria-invalid'",
+                     "control.addEventListener('input'", "fieldError('name', 'Введите имя профиля.')"):
         assert fragment in runtime
 
 
@@ -55,32 +56,32 @@ def test_operator_layer_flattens_mihomo_tables_forms_and_actions():
     assert "translateY(" not in stage
 
 
-def test_profile_actions_and_create_row_keep_the_compact_layout_aligned():
+def test_profile_actions_and_wizard_keep_adaptive_layout():
     css = read_style_source(CSS)
-    assert '.xk-mihomo-vault-table--profiles .xk-mihomo-row-actions {' in css
-    assert 'grid-template-columns: repeat(3, var(--op-control-compact-h));' in css
-    assert '.xk-mihomo-mini-btn[data-action="activate"] {' in css
-    assert 'border-radius: 0 !important;' in css
-    assert '.xk-mihomo-profile-control-row {' in css
-    assert 'margin: 0 !important;' in css
-    assert 'body.panel-page .xk-mihomo-profile-input {' in css
-    assert 'body.panel-page .xk-mihomo-backups-clean-input {' in css
-    assert 'margin: 0 !important;' in css
+    assert '@container mihomo-vault (min-width: 1000px)' in css
+    assert '#mihomo-profiles-panel .xk-mihomo-row-actions' in css
+    assert 'body.panel-page .xk-mihomo-profile-wizard' in css
+    assert '.xk-mihomo-wizard-fields { grid-template-columns: minmax(0, 1fr); }' in css
+    assert '#mihomo-profile-wizard .modal-close' in css
+    assert '.xk-mihomo-profile-field { align-content: start;' in css
+    assert 'grid-template-columns: repeat(6, minmax(0, 1fr));' in css
 
 
-def test_profiles_and_backups_use_icon_only_actions_without_decorative_heading_icon():
+def test_profiles_and_backups_have_named_actions_and_wizard_entry_points():
     panel = PANEL
     runtime = MIHOMO_JS.read_text(encoding="utf-8")
     heading = panel.split('id="mihomo-profiles-link"', 1)[1].split('</div>', 1)[0]
 
     assert '<h3>Профили и бэкапы Mihomo</h3>' in heading
     assert "op_icon('archive')" not in heading
-    assert 'id="mihomo-refresh-profiles-btn" class="btn-secondary btn-icon' in panel
+    assert 'id="mihomo-refresh-profiles-btn" class="btn-secondary xk-mihomo-vault-head-btn"' in panel
     assert 'aria-label="Обновить профили"' in panel
-    assert 'id="mihomo-refresh-backups-btn" class="btn-secondary btn-icon' in panel
+    assert 'id="mihomo-refresh-backups-btn" class="btn-secondary xk-mihomo-vault-head-btn"' in panel
     assert 'aria-label="Обновить бэкапы"' in panel
-    assert 'id="mihomo-save-profile-btn"' in panel
-    assert 'class="btn-secondary btn-icon xk-mihomo-profile-save-btn"' in panel
+    assert 'id="mihomo-save-profile-btn">Продолжить' in panel
+    assert 'id="mihomo-new-profile-btn"' in panel
+    assert 'id="mihomo-profile-menu-btn"' in panel
+    assert 'id="mihomo-import-full-profile"' in panel
     assert "buildMihomoMiniButton('activate', activateLabel, {" in runtime
     assert "tone: isActive ? 'ok' : 'primary',\n              iconOnly: true," in runtime
 

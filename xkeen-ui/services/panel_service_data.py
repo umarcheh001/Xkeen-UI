@@ -22,6 +22,7 @@ _INSIDE_PANEL: Tuple[Tuple[str, bool], ...] = (
     ("dns_over_vless.json", False),
     ("dns-over-vless", True),
     ("mihomo-dns", True),
+    ("mihomo_profile_subscriptions.json", False),
     ("modules.json", False),
     ("module-installed.json", False),
     ("install-profile.json", False),

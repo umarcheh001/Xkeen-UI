@@ -5812,7 +5812,7 @@ def test_build_subscription_json_outbounds_keeps_failed_node_tag_blank(monkeypat
             },
         }
     )
-    monkeypatch.setattr(subs, "_iter_json_proxy_outbounds", lambda _obj: iter([(source, "Broken JSON")]))
+    monkeypatch.setattr(subs, "_iter_json_proxy_outbounds", lambda _obj, **kwargs: iter([(source, "Broken JSON")]))
 
     outbounds, errors, stats = subs.build_subscription_json_outbounds(
         "{}",

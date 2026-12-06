@@ -2450,16 +2450,59 @@ def _is_proxy_outbound(obj: Any) -> bool:
     return True
 
 
-def _iter_json_proxy_outbounds(obj: Any, parent_name: str = "") -> Iterable[Tuple[Dict[str, Any], str]]:
+def _xray_outbound_has_dialer(outbound: Dict[str, Any]) -> bool:
+    proxy = outbound.get("proxySettings")
+    stream = outbound.get("streamSettings")
+    sockopt = stream.get("sockopt") if isinstance(stream, dict) else None
+    return bool(
+        (isinstance(proxy, dict) and proxy.get("tag"))
+        or (isinstance(sockopt, dict) and sockopt.get("dialerProxy"))
+    )
+
+
+def _xray_json_requires_full_profile(obj: Dict[str, Any]) -> bool:
+    if _is_proxy_outbound(obj):
+        return _xray_outbound_has_dialer(obj)
+    outbounds = obj.get("outbounds")
+    if not isinstance(outbounds, list):
+        return False
+    proxies = [outbound for outbound in outbounds if _is_proxy_outbound(outbound)]
+    routing = obj.get("routing")
+    routing = routing if isinstance(routing, dict) else {}
+    rules = routing.get("rules")
+    routed_tags = {
+        str(rule.get("outboundTag") or "")
+        for rule in rules if isinstance(rule, dict)
+    } if isinstance(rules, list) else set()
+    proxy_tags = {str(outbound.get("tag") or "") for outbound in proxies} - {""}
+    return bool(
+        routing.get("balancers")
+        or len(routed_tags & proxy_tags) > 1
+        or any(_xray_outbound_has_dialer(outbound) for outbound in proxies)
+    )
+
+
+_STRUCTURED_XRAY_MESSAGE = (
+    "Профили с балансировкой, резервированием или цепочками прокси пропущены. "
+    "В Xray для них требуется исходная конфигурация с outbounds и routing."
+)
+
+
+def _iter_json_proxy_outbounds(
+    obj: Any, parent_name: str = "", *, structured_profiles: List[str] | None = None
+) -> Iterable[Tuple[Dict[str, Any], str]]:
     if isinstance(obj, list):
         for item in obj:
-            yield from _iter_json_proxy_outbounds(item, parent_name)
+            yield from _iter_json_proxy_outbounds(item, parent_name, structured_profiles=structured_profiles)
         return
 
     if not isinstance(obj, dict):
         return
 
     name_hint = _json_name_hint(obj) or parent_name
+    if structured_profiles is not None and _xray_json_requires_full_profile(obj):
+        structured_profiles.append(name_hint or "Xray")
+        return
     if _is_proxy_outbound(obj):
         yield obj, name_hint
         return
@@ -2474,7 +2517,7 @@ def _iter_json_proxy_outbounds(obj: Any, parent_name: str = "") -> Iterable[Tupl
     for key in ("configs", "items", "nodes", "profiles", "servers", "subscriptions"):
         child = obj.get(key)
         if isinstance(child, (dict, list)):
-            yield from _iter_json_proxy_outbounds(child, name_hint)
+            yield from _iter_json_proxy_outbounds(child, name_hint, structured_profiles=structured_profiles)
 
 
 def _sing_box_bool(value: Any) -> bool:
@@ -2667,11 +2710,13 @@ def _iter_sing_box_proxy_outbounds(obj: Any) -> Iterable[Tuple[Dict[str, Any], s
         yield outbound, _json_name_hint(source)
 
 
-def _iter_subscription_json_proxy_outbounds(obj: Any) -> Iterable[Tuple[Dict[str, Any], str]]:
+def _iter_subscription_json_proxy_outbounds(
+    obj: Any, *, structured_profiles: List[str] | None = None
+) -> Iterable[Tuple[Dict[str, Any], str]]:
     if _is_sing_box_subscription_config(obj):
         yield from _iter_sing_box_proxy_outbounds(obj)
         return
-    yield from _iter_json_proxy_outbounds(obj)
+    yield from _iter_json_proxy_outbounds(obj, structured_profiles=structured_profiles)
 
 
 def _parse_profile_interval_hours(headers: Dict[str, str]) -> int | None:
@@ -3315,7 +3360,10 @@ def build_subscription_json_outbounds(
     excluded_keys = {str(item or "").strip() for item in (excluded_node_keys or []) if str(item or "").strip()}
     candidates: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
     seen_logical_names: set[str] = set()
-    for idx, (source, name_hint) in enumerate(_iter_subscription_json_proxy_outbounds(obj)):
+    structured_profiles: List[str] = []
+    for idx, (source, name_hint) in enumerate(
+        _iter_subscription_json_proxy_outbounds(obj, structured_profiles=structured_profiles)
+    ):
         meta = _json_outbound_node_meta(source, name_hint, idx)
         logical_name = _json_profile_identity_name(source, meta.get("name"))
         if logical_name and logical_name in seen_logical_names:
@@ -3323,7 +3371,7 @@ def build_subscription_json_outbounds(
         if logical_name:
             seen_logical_names.add(logical_name)
         candidates.append((source, meta))
-    source_count = len(candidates)
+    source_count = len(candidates) + len(structured_profiles)
     filtered_candidates: List[Tuple[Dict[str, Any], Dict[str, Any], int]] = []
     preview_nodes: List[Dict[str, Any]] = []
     for source, meta in candidates:
@@ -3344,7 +3392,9 @@ def build_subscription_json_outbounds(
         filtered_candidates.append((source, meta, preview_idx))
 
     outbounds: List[Dict[str, Any]] = []
-    errors: List[Dict[str, Any]] = []
+    errors: List[Dict[str, Any]] = [
+        {"tag": name, "error": _STRUCTURED_XRAY_MESSAGE} for name in structured_profiles
+    ]
     used: set[str] = set()
 
     for idx, (source, meta, preview_idx) in enumerate(filtered_candidates):
@@ -3371,7 +3421,8 @@ def build_subscription_json_outbounds(
 
     return outbounds, errors, {
         "source_count": source_count,
-        "filtered_out_count": max(0, source_count - len(filtered_candidates)),
+        "filtered_out_count": max(0, len(candidates) - len(filtered_candidates)),
+        "warnings": [_STRUCTURED_XRAY_MESSAGE] if structured_profiles else [],
         "nodes": preview_nodes,
     }
 
@@ -6945,7 +6996,7 @@ def preview_subscription(payload: Dict[str, Any]) -> Dict[str, Any]:
     profile_interval = _parse_profile_interval_hours(headers)
 
     fetch_warnings = [str(item) for item in fetch_meta.get("warnings", []) if str(item or "").strip()]
-    warnings = fetch_warnings + _subscription_result_warnings(nodes)
+    warnings = fetch_warnings + list(stats.get("warnings", [])) + _subscription_result_warnings(nodes)
 
     return {
         "ok": True,
@@ -7155,7 +7206,7 @@ def _refresh_subscription_impl(
             node_latency = _prune_node_latency_map(node_latency, preview_nodes)
             node_tcp_latency = _prune_node_latency_map(node_tcp_latency, preview_nodes)
         if not links and not outbounds:
-            raise RuntimeError("no_supported_proxies")
+            raise RuntimeError(next(iter(stats.get("warnings", [])), "no_supported_proxies"))
         if source_count > 0 and not outbounds and filtered_out_count >= source_count:
             raise RuntimeError("Ни один узел не подошёл под фильтры подписки.")
         if not outbounds:
@@ -7244,7 +7295,7 @@ def _refresh_subscription_impl(
             sub.pop("profile_update_interval_hours", None)
 
         fetch_warnings = [str(item) for item in fetch_meta.get("warnings", []) if str(item or "").strip()]
-        warnings = fetch_warnings + _subscription_result_warnings(preview_nodes)
+        warnings = fetch_warnings + list(stats.get("warnings", [])) + _subscription_result_warnings(preview_nodes)
         sub.pop("last_error_retry_seconds", None)
         sub.pop("first_scheduled_failure_ts", None)
         runtime_balancer_tags = _read_string_list_value(sub, ROUTING_BALANCER_TAGS_KEYS)
