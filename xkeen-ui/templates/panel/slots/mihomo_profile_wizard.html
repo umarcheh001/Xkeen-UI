@@ -32,6 +32,8 @@
           <textarea id="mihomo-new-profile-text" class="xkeen-input xk-mihomo-profile-input" rows="4" spellcheck="false"
                     aria-describedby="mihomo-profile-text-error"></textarea>
           <span id="mihomo-profile-text-error" class="xk-op-field-error" role="alert" hidden></span>
+          <label for="mihomo-new-profile-file">Или выберите файл</label>
+          <input id="mihomo-new-profile-file" class="xkeen-input xk-mihomo-profile-input" type="file" accept=".yaml,.yml,.json,.txt">
         </div>
         <details id="mihomo-profile-advanced" class="xk-mihomo-vault-details">
           <summary>Дополнительные настройки</summary>
@@ -79,17 +81,23 @@
       </section>
       <section data-profile-step="settings" hidden>
         <p id="mihomo-profile-source-summary"></p>
+        <p id="mihomo-profile-routing-advice" class="xk-op-field-hint" hidden></p>
         <div class="xk-mihomo-profile-field" data-profile-template hidden>
           <label class="xk-op-field-label" for="mihomo-new-profile-template">Шаблон</label>
           <select id="mihomo-new-profile-template" class="xkeen-input xk-mihomo-profile-input" aria-describedby="mihomo-profile-template-error">
             <option value="router-universal.yaml">Xkeen Router Universal</option>
           </select>
           <span id="mihomo-profile-template-error" class="xk-op-field-error" role="alert" hidden></span>
+          <label class="xk-mihomo-wizard-check" data-profile-template-dns hidden>
+            <input id="mihomo-new-profile-template-dns" type="checkbox"> Включить DNS выбранного шаблона в профиль
+          </label>
         </div>
         <div class="xk-mihomo-profile-field" data-profile-xray hidden>
           <label class="xk-op-field-label" for="mihomo-new-profile-xray-name">Профиль Xray</label>
           <select id="mihomo-new-profile-xray-name" class="xkeen-input xk-mihomo-profile-input" aria-describedby="mihomo-profile-profile_name-error"></select>
           <span id="mihomo-profile-profile_name-error" class="xk-op-field-error" role="alert" hidden></span>
+        </div>
+        <div class="xk-mihomo-profile-field" data-profile-approximate hidden>
           <label class="xk-mihomo-wizard-check">
             <input id="mihomo-new-profile-approximate" type="checkbox" aria-describedby="mihomo-profile-approximate-error">
             Разрешить приближённый перенос правил и балансировки
@@ -117,6 +125,7 @@
       </section>
       <section data-profile-step="review" hidden>
         <p id="mihomo-profile-review" tabindex="-1"></p>
+        <ul id="mihomo-profile-review-routing" hidden></ul>
         <ul id="mihomo-profile-review-warnings" hidden></ul>
       </section>
       <section data-profile-step="done" hidden>

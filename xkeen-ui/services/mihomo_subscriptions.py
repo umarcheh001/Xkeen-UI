@@ -1310,6 +1310,11 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
         if sub['provider_name'] != name:
             raise RuntimeError('managed_provider_identity_changed')
         patched = providers.check_provider(active_text, name, cache_path)
+        if parser == REFRESH_PARSER_UNIVERSAL and sub.get("external_template") and not not_modified:
+            from services.mihomo_router_universal import check_external_groups
+            from services.subscription_source import load_subscription_yaml
+
+            check_external_groups(load_subscription_yaml(active_text), {name: nodes})
     else:
         patched = active_text
         if migrate:
@@ -1342,6 +1347,11 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
     entry.update(managed_yaml='\n\n'.join(blocks), proxy_names=names,
                  last_count=len(names), last_skipped_count=len(skipped), refresh_parser=parser,
                  last_hash=_hash_text('\n\n'.join(blocks)))
+    if parser == REFRESH_PARSER_UNIVERSAL and not not_modified:
+        proposal = meta.get("routing_proposal", "")
+        if proposal != sub.get("routing_proposal", ""):
+            entry["routing_notice"] = "Предложение маршрутизации провайдера изменилось. Действует выбранный шаблон."
+        entry["routing_proposal"] = proposal
     payload = providers.provider_payload(blocks) if native else None
     cache_changed = native and (not cache_path.exists() or _hash_text(cache_path.read_text(encoding='utf-8')) != _hash_text(payload))
     changed = bool(migrated or cache_changed or _hash_text(patched) != _hash_text(active_text))

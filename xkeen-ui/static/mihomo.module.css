@@ -3705,6 +3705,13 @@ body.panel-page #mihomo-profiles-panel :is(.xk-mihomo-row-actions button, .xk-mi
   overflow-wrap: anywhere;
 }
 :where(body.panel-page) .xk-mihomo-profile-options { display: flex; flex-wrap: wrap; gap: 0 12px; }
+:where(body.panel-page) .xk-mihomo-profile-options [data-action="own-rules"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(11px * var(--xk-font-scale, 1));
+}
+:where(body.panel-page) .xk-mihomo-profile-options [data-action="own-rules"] svg { width: 13px; height: 13px; }
 :where(body.panel-page) .xk-mihomo-profile-options:empty { display: none; }
 :where(body.panel-page) .xk-mihomo-profile-options details[open] { flex-basis: 100%; }
 :where(body.panel-page) .xk-mihomo-profile-options summary { align-content: center; }
@@ -3785,6 +3792,7 @@ body.panel-page .xk-mihomo-profile-wizard .xk-mihomo-profile-create {
 :where(body.panel-page) .xk-mihomo-profile-wizard header { justify-content: space-between; border-bottom: 1px solid var(--op-border); }
 :where(body.panel-page) .xk-mihomo-profile-wizard header h4 { margin: 0; color: var(--op-text-strong); }
 body.panel-page #mihomo-profile-wizard .modal-close,
+body.panel-page #mihomo-own-rules .modal-close,
 body.panel-page #mihomo-template-catalog .modal-close {
   --op-touch-target: 32px;
   flex: none;
@@ -3822,6 +3830,17 @@ body.panel-page #mihomo-profile-wizard footer .btn-primary:not(:disabled) {
 }
 :where(body.panel-page) .xk-mihomo-wizard-content { padding: 14px 16px; }
 :where(body.panel-page) .xk-mihomo-wizard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+:where(body.panel-page) #mihomo-own-rules :is([data-rules-status], fieldset) { overflow-wrap: anywhere; }
+:where(body.panel-page) #mihomo-own-rules fieldset {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--op-border);
+  border-radius: 8px;
+}
+:where(body.panel-page) #mihomo-own-rules fieldset[data-conflict] { border-color: var(--op-danger); }
+:where(body.panel-page) #mihomo-own-rules fieldset .xk-mihomo-wizard-actions { margin-top: 8px; }
+:where(body.panel-page) #mihomo-own-rules footer { flex-wrap: wrap; }
 :where(body.panel-page) .xk-mihomo-catalog { display: grid; gap: 10px; }
 :where(body.panel-page) .xk-mihomo-catalog h5 { margin: 10px 0 4px; }
 :where(body.panel-page) .xk-mihomo-catalog-row {
@@ -11343,6 +11362,9 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-backups-toolbar .xk-mihomo-backups-filter { min-height: 34px; }
   :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-backups-clean { margin-inline-start: auto; }
   body.panel-page #mihomo-profile-wizard { --op-touch-target: 36px; }
+  body.panel-page #mihomo-own-rules { --op-touch-target: 36px; }
+  :where(body.panel-page) #mihomo-own-rules .xk-mihomo-wizard-fields { grid-template-columns: minmax(0, 1fr); }
+  :where(body.panel-page) #mihomo-own-rules [data-rules-status]:empty { display: none; }
   body.panel-page #mihomo-profile-wizard :is(header, footer) { padding: 6px 12px; }
   :where(body.panel-page) #mihomo-profile-wizard .xk-mihomo-wizard-steps { padding: 8px 12px 0; }
   :where(body.panel-page) #mihomo-profile-wizard .xk-mihomo-wizard-steps li { padding-block: 3px 6px; }

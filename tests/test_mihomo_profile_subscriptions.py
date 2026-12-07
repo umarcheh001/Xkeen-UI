@@ -230,3 +230,160 @@ def test_active_rejection_restores_disk_and_running_config(managed, monkeypatch)
     assert "восстановлена" in result["last_error"]
     assert applied == [source["content"], original]
     assert path.read_text() == original
+
+
+def test_own_rules_keep_order_and_block_update_until_rebound(managed):
+    root, path, source, requests = managed
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    source["content"] = (
+        "mixed-port: 1080\nfind-process-mode: off\n"
+        "proxies: [{name: A, type: direct}]\n"
+        "rules: ['DOMAIN-SUFFIX,lan,DIRECT', 'DOMAIN,provider.example,A', 'MATCH,DIRECT']\n"
+    )
+    assert profiles.refresh(root, path.name, **options)["ok"]
+    initial = profiles.own_rules(root, path.name, **options)
+    items = [
+        {"type": "DOMAIN", "value": "one.example", "target": "REJECT"},
+        {"type": "DOMAIN", "value": "two.example", "target": "A"},
+        {"type": "DOMAIN", "value": "late.example", "target": "REJECT", "placement": "before-final"},
+    ]
+    saved = profiles.own_rules(root, path.name, {"revision": initial["revision"], "rules": items}, **options)
+    active = path.read_text(encoding="utf-8")
+    assert "find-process-mode: off\n" in active
+    assert yaml.safe_load(active)["rules"] == [
+        "DOMAIN-SUFFIX,lan,DIRECT", "DOMAIN,one.example,REJECT", "DOMAIN,two.example,A",
+        "DOMAIN,provider.example,A", "DOMAIN,late.example,REJECT", "MATCH,DIRECT",
+    ]
+    source["content"] = source["content"].replace("name: A", "name: B").replace("provider.example,A", "provider.example,B")
+    result = profiles.refresh(root, path.name, **options)
+    assert not result["ok"] and not result["changed"]
+    assert path.read_text(encoding="utf-8") == active
+    loaded = profiles.own_rules(root, path.name, **options)
+    assert loaded["rules"] == saved["rules"]
+    assert loaded["conflict"]["id"] == saved["rules"][1]["id"]
+    assert "B" in loaded["conflict"]["targets"]
+
+    draft = {"revision": loaded["revision"], "rules": loaded["rules"], "retry_update": True}
+    draft["rules"][1]["enabled"] = False
+    with pytest.raises(profiles.SourceError) as error:
+        profiles.own_rules(root, path.name, draft, **options)
+    assert error.value.code == "own_rule_disable_confirmation"
+    draft["rules"][1].update(enabled=True, target="B")
+    rebound = profiles.own_rules(root, path.name, draft, **options)
+    assert rebound["hot_applied"] is False and rebound["changed"]
+    assert requests[-1] is None
+    assert [item["id"] for item in rebound["rules"]] == [item["id"] for item in saved["rules"]]
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["rules"] == [
+        "DOMAIN-SUFFIX,lan,DIRECT", "DOMAIN,one.example,REJECT", "DOMAIN,two.example,B",
+        "DOMAIN,provider.example,B", "DOMAIN,late.example,REJECT", "MATCH,DIRECT",
+    ]
+
+
+def test_own_rules_restore_and_local_copy(managed, monkeypatch):
+    root, path, _, _ = managed
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    initial = profiles.own_rules(root, path.name, **options)
+    items = [{"type": "DOMAIN", "value": "test.example", "target": "REJECT", "override_local": True}]
+    saved = profiles.own_rules(root, path.name, {"revision": initial["revision"], "rules": items}, **options)
+    backup = runtime.create_backup_for_profile(path)
+    original = path.read_text(encoding="utf-8")
+    path.write_text(original + "# manual change\n", encoding="utf-8")
+    with pytest.raises(profiles.SourceError) as error:
+        profiles.own_rules(root, path.name, **options)
+    assert error.value.code == "profile_edited"
+    profiles.copy_as_local(path.name, "copy")
+    assert "# manual change" in (path.parent / "copy.yaml").read_text(encoding="utf-8")
+    assert yaml.safe_load((path.parent / "copy.yaml").read_text(encoding="utf-8"))["rules"][0] == "DOMAIN,test.example,REJECT"
+    assert profiles.own_rules(root, "copy", **options)["rules"] == []
+
+    monkeypatch.setattr(runtime, "_active_profile_path", lambda: path)
+    profiles.restore_backup(root, backup.filename, config_file=str(path))
+    assert path.read_text(encoding="utf-8") == original
+    assert profiles.own_rules(root, path.name, **options)["rules"] == saved["rules"]
+    assert profiles.refresh(root, path.name, **options)["ok"]
+
+
+def test_template_conflict_saves_rebinding_until_template_is_applied(managed):
+    root, path, _, _ = managed
+    options = {"config_file": str(path)}
+    initial = profiles.own_rules(root, path.name, **options)
+    rules = [{"type": "DOMAIN", "value": "test.example", "target": "A"}]
+    # Edit while the profile is inactive.
+    profiles.own_rules(root, path.name, {"revision": initial["revision"], "rules": rules},
+                       config_file=str(runtime.CONFIG_PATH))
+    original = path.read_text(encoding="utf-8")
+    candidate = "mixed-port: 1080\nproxies: [{name: B, type: direct}]\nrules: ['MATCH,DIRECT']\n"
+    save = lambda text: path.write_text(text, encoding="utf-8")
+    with pytest.raises(profiles.SourceError) as error:
+        profiles.save_generated(root, str(path), candidate, save)
+    assert error.value.code == "own_rule_conflict"
+    assert path.read_text(encoding="utf-8") == original
+    draft = profiles.own_rules(root, path.name, **options)
+    assert draft["conflict"]["template"]
+    draft["rules"][0]["target"] = "B"
+    assert profiles.own_rules(root, path.name, draft, **options)["draft"]
+    assert path.read_text(encoding="utf-8") == original
+
+    profiles.save_generated(root, str(path), candidate, save)
+    saved = profiles.own_rules(root, path.name, **options)
+    assert saved["conflict"] is None
+    assert saved["rules"] == draft["rules"]
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["rules"] == ["DOMAIN,test.example,B", "MATCH,DIRECT"]
+
+
+def test_missing_rule_provider_keeps_active_protection_until_explicit_disable(managed, monkeypatch):
+    from services import mihomo_clash_client, mihomo_clash_target
+
+    root, path, source, _ = managed
+    options = {"config_file": str(path)}
+    original = source["content"]
+    source["content"] += "rule-providers: {private-domains: {type: inline, behavior: domain, payload: ['+.lan']}}\n"
+    assert profiles.refresh(root, path.name, config_file=str(runtime.CONFIG_PATH))["ok"]
+    initial = profiles.own_rules(root, path.name, **options)
+    reloads = []
+    monkeypatch.setattr(mihomo_clash_target, "discover_mihomo_clash_target", lambda *args: SimpleNamespace(target="test"))
+    monkeypatch.setattr(mihomo_clash_client, "MihomoClashClient", lambda _: SimpleNamespace(
+        reload_config_file=lambda path: reloads.append(path),
+    ))
+    saved = profiles.own_rules(root, path.name, {"revision": initial["revision"], "rules": [
+        {"type": "RULE-SET", "value": "private-domains", "target": "REJECT"},
+    ]}, **options)
+    active = path.read_text(encoding="utf-8")
+    assert saved["hot_applied"] and len(reloads) == 1
+
+    source["content"] = original
+    assert not profiles.refresh(root, path.name, **options)["ok"]
+    assert len(reloads) == 1 and path.read_text(encoding="utf-8") == active
+    draft = profiles.own_rules(root, path.name, **options)
+    assert draft["conflict"]["providers"] == []
+    draft["rules"][0]["enabled"] = False
+    draft.update(allow_disable=True, retry_update=True)
+    assert profiles.own_rules(root, path.name, draft, **options)["hot_applied"]
+    assert len(reloads) == 2
+    assert profiles.own_rules(root, path.name, **options)["rules"] == draft["rules"]
+
+
+def test_rules_yaml_export_can_be_imported_as_an_editable_profile(managed):
+    from flask import Flask
+    from routes.mihomo import create_mihomo_blueprint
+
+    root, path, _, _ = managed
+    app = Flask(__name__)
+    app.register_blueprint(create_mihomo_blueprint(
+        MIHOMO_CONFIG_FILE=str(runtime.CONFIG_PATH), MIHOMO_TEMPLATES_DIR=str(root),
+        MIHOMO_DEFAULT_TEMPLATE=str(root / "custom.yaml"), restart_xkeen=lambda: None, ui_state_dir=str(root),
+    ))
+    client = app.test_client()
+    url = "/api/mihomo/profiles/" + path.name
+    initial = client.get(url + "/own-rules").get_json()
+    saved = client.put(url + "/own-rules", json={"revision": initial["revision"], "rules": [
+        {"type": "DOMAIN", "value": "example.net", "target": "REJECT"},
+    ]})
+    assert saved.status_code == 200, saved.get_json()
+    exported = client.get(url + "?download=1")
+    assert exported.status_code == 200
+    assert exported.headers["Content-Disposition"] == "attachment; filename=remote.yaml"
+    assert yaml.safe_load(exported.data)["rules"][0] == "DOMAIN,example.net,REJECT"
+    imported_url = "/api/mihomo/profiles/imported.yaml"
+    assert client.put(imported_url, data=exported.data).status_code == 200
+    assert client.get(imported_url + "/own-rules").get_json()["rules"] == saved.get_json()["rules"]

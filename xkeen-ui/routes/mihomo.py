@@ -49,13 +49,15 @@ import secrets
 import urllib.error
 import urllib.parse
 import urllib.request
+from io import BytesIO
+from pathlib import Path
 from typing import Any, Dict
 
 
 def _active_config_identity(path: str) -> str:
     return os.path.normcase(os.path.realpath(str(path)))
 
-from flask import Blueprint, jsonify, request, current_app, redirect, session
+from flask import Blueprint, jsonify, request, current_app, redirect, send_file, session
 
 from routes.common.errors import exception_response
 from mihomo_server_core import (
@@ -137,7 +139,6 @@ def _xray_fetch_subscription_body(url: str) -> tuple[str, Dict[str, str]]:
 from services.mihomo_backups import (
     list_backups_for_profile as _mh_list_backups_for_profile,
     get_backup_content as _mh_get_backup_content,
-    restore_backup_file as _mh_restore_backup_file,
     delete_backup_file as _mh_delete_backup_file,
     clean_backups_for_api as _mh_clean_backups_for_api,
 )
@@ -852,10 +853,16 @@ def create_mihomo_blueprint(
 
     def _universal_config(state, template):
         from services.mihomo_router_universal import build_universal
+        from services.mihomo_profile_subscriptions import apply_template_rules, rules_for_rebuild
+        from services import mihomo_dns
 
         base = load_text(MIHOMO_CONFIG_FILE, default="") or ""
         state["_xk_collect_warnings"] = True
-        return build_universal(state, base, template_text=template)[0], state.get("_xk_warnings", [])
+        original = mihomo_dns.profile_dns_original(base, config_file=MIHOMO_CONFIG_FILE, ui_state_dir=ui_state_dir) or base
+        content = build_universal(state, base, template_text=template)[0]
+        path = Path(MIHOMO_CONFIG_FILE).resolve()
+        items = rules_for_rebuild(ui_state_dir, path, original)
+        return apply_template_rules(ui_state_dir, path, original, content, items), state.get("_xk_warnings", [])
 
     def _save_universal(state, template, *, override=""):
         from services.mihomo_router_universal import save_universal
@@ -863,8 +870,14 @@ def create_mihomo_blueprint(
         return save_universal(state, MIHOMO_CONFIG_FILE, ui_state_dir,
                               template_text=template, save_config=save_config, override=override)
 
+    def _save_generated(content):
+        from services.mihomo_profile_subscriptions import save_generated
+
+        return save_generated(ui_state_dir, MIHOMO_CONFIG_FILE, content, save_config)
+
     def _source_error(exc):
-        return _mihomo_error(str(exc), status=exc.status, code=exc.code, field=exc.field, hint=exc.hint)
+        extra = {"details": exc.details} if hasattr(exc, "details") else {}
+        return _mihomo_error(str(exc), status=exc.status, code=exc.code, field=exc.field, hint=exc.hint, **extra)
 
     @bp.get("/mihomo/provider.yaml")
     def public_mihomo_provider_yaml():
@@ -2430,7 +2443,7 @@ def create_mihomo_blueprint(
                 cfg, warnings = _save_universal(state, template)
                 active_profile = get_active_profile_name()
             else:
-                cfg, active_profile, warnings = mihomo_svc.generate_and_save_config(state)
+                cfg, active_profile, warnings = mihomo_svc.generate_and_save_config(state, save_callback=_save_generated)
                 _sync_mihomo_managed_subscriptions(state, cfg)
             return (
                 jsonify(
@@ -2471,7 +2484,7 @@ def create_mihomo_blueprint(
                     if not cfg.strip():
                         return _api_error("Empty config", 400, ok=False)
                     ensure_mihomo_layout()
-                    save_config(cfg.rstrip("\n"))
+                    cfg = _save_generated(cfg.rstrip("\n"))
                     _sync_mihomo_managed_subscriptions(state, cfg)
                 active_profile = get_active_profile_name()
                 running_core = resolve_running_core_for_status(core_runtime().running)
@@ -2508,7 +2521,7 @@ def create_mihomo_blueprint(
                 cfg, warnings = _save_universal(state, template)
                 log = restart_mihomo_and_get_log()
             else:
-                cfg, log, warnings = mihomo_svc.generate_save_and_restart(state)
+                cfg, log, warnings = mihomo_svc.generate_save_and_restart(state, save_callback=_save_generated)
                 _sync_mihomo_managed_subscriptions(state, cfg)
             return (
                 jsonify({"ok": True, "config_length": len(cfg), "log": log, "warnings": warnings}),
@@ -2555,8 +2568,9 @@ def create_mihomo_blueprint(
                     return _api_error("Empty config", 400, ok=False)
 
                 ensure_mihomo_layout()
-                save_config(cfg_to_save)
-                if _same_config_text(cfg_to_save, cfg_generated):
+                from_generator = _same_config_text(cfg_to_save, cfg_generated)
+                cfg_to_save = _save_generated(cfg_to_save)
+                if from_generator:
                     _sync_mihomo_managed_subscriptions(state, cfg_to_save)
             active_profile = get_active_profile_name()
 
@@ -4343,13 +4357,21 @@ def create_mihomo_blueprint(
     def api_mihomo_profiles_list():
         """List Mihomo profiles (name + is_active) via service layer."""
         try:
+            from services import mihomo_runtime
             from services.mihomo_profile_subscriptions import list_metadata
 
             infos = _mh_list_profiles_for_api()
             metadata = list_metadata(ui_state_dir)
+            notices = {
+                entry["universal_profile_path"]: entry["routing_notice"]
+                for entry in _mh_sub_list_subscriptions(ui_state_dir)
+                if entry.get("universal_profile_path") and entry.get("routing_notice")
+            }
             for info in infos:
                 if info["name"] in metadata:
                     info["subscription"] = metadata[info["name"]]
+                if notice := notices.get(str((mihomo_runtime.PROFILES_DIR / info["name"]).resolve())):
+                    info["routing_notice"] = notice
             return jsonify(infos)
         except Exception as e:
             return _mihomo_exception(
@@ -4365,6 +4387,13 @@ def create_mihomo_blueprint(
         """Return raw YAML content of the given Mihomo profile."""
         try:
             content = _mh_get_profile_content_for_api(name)
+            if request.args.get("download") == "1":
+                from services import mihomo_runtime as runtime
+                from services.mihomo_subscription_providers import freeze_for_backup
+
+                content = freeze_for_backup(content, runtime.MIHOMO_ROOT)
+                return send_file(BytesIO(content.encode("utf-8")), mimetype="application/x-yaml",
+                                 as_attachment=True, download_name=name)
             return current_app.response_class(content, mimetype="text/plain; charset=utf-8")
         except FileNotFoundError:
             return _api_error("profile not found", 404, ok=False)
@@ -4376,6 +4405,40 @@ def create_mihomo_blueprint(
                 exc=e,
                 status=400,
             )
+
+    @bp.route("/api/mihomo/profiles/<name>/own-rules", methods=["GET", "PUT"])
+    def api_mihomo_profile_own_rules(name):
+        from services.mihomo_profile_subscriptions import own_rules
+
+        guard = _patch_guard()
+        if guard is not None:
+            return guard
+        data = request.get_json(silent=True) if request.method == "PUT" else None
+        if request.method == "PUT" and not isinstance(data, dict):
+            return _mihomo_error("Укажите правила профиля.", field="rules")
+        try:
+            return jsonify(ok=True, **own_rules(ui_state_dir, name, data, config_file=MIHOMO_CONFIG_FILE))
+        except SourceError as exc:
+            return _source_error(exc)
+        except FileNotFoundError:
+            return _api_error("profile not found", 404)
+        except ValueError as exc:
+            return _mihomo_error(str(exc), status=409, field="rules")
+
+    @bp.post("/api/mihomo/profiles/<name>/local-copy")
+    def api_mihomo_profile_local_copy(name):
+        from services.mihomo_profile_subscriptions import copy_as_local
+
+        data = request.get_json(silent=True) or {}
+        try:
+            copy_as_local(name, data.get("name") if isinstance(data, dict) else None)
+            return jsonify(ok=True)
+        except FileExistsError:
+            return _mihomo_error("Профиль с таким именем уже существует.", status=409, field="name")
+        except FileNotFoundError:
+            return _api_error("profile not found", 404)
+        except ValueError as exc:
+            return _mihomo_error(str(exc), status=400, field="name")
 
     @bp.put("/api/mihomo/profiles/<name>")
     def api_mihomo_profiles_put(name: str):
@@ -4616,7 +4679,9 @@ def create_mihomo_blueprint(
     @bp.post("/api/mihomo/backups/<filename>/restore")
     def api_mihomo_backup_restore(filename: str):
         try:
-            _mh_restore_backup_file(filename)
+            from services.mihomo_profile_subscriptions import restore_backup
+
+            restore_backup(ui_state_dir, filename, config_file=MIHOMO_CONFIG_FILE)
             # Перезапуск после восстановления бэкапа, чтобы конфиг применился
             restarted = restart_xkeen(source="mihomo-backup-restore")
             return jsonify({"ok": True, "restarted": restarted})

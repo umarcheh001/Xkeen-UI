@@ -61,7 +61,7 @@ def _build_full_config_and_warnings(state: Dict[str, Any]) -> Tuple[str, List[st
 
 
 
-def generate_and_save_config(state: Dict[str, Any]) -> Tuple[str, str, List[str]]:
+def generate_and_save_config(state: Dict[str, Any], *, save_callback=None) -> Tuple[str, str, List[str]]:
     """Generate config from state and save it into the active profile.
 
     Returns:
@@ -72,13 +72,16 @@ def generate_and_save_config(state: Dict[str, Any]) -> Tuple[str, str, List[str]
     """
     cfg, warnings = _build_full_config_and_warnings(state)
     ensure_mihomo_layout()
-    save_config(cfg)
+    if save_callback is None:
+        save_config(cfg)
+    else:
+        cfg = save_callback(cfg)
     active_profile = get_active_profile_name()
     return cfg, active_profile, warnings
 
 
 
-def generate_save_and_restart(payload: Dict[str, Any]) -> Tuple[str, str, List[str]]:
+def generate_save_and_restart(payload: Dict[str, Any], *, save_callback=None) -> Tuple[str, str, List[str]]:
     """Generate config, save it and restart mihomo via xkeen.
 
     The *payload* parameter is intentionally a bit more generic than just
@@ -147,7 +150,11 @@ def generate_save_and_restart(payload: Dict[str, Any]) -> Tuple[str, str, List[s
         cfg, warnings_list = _build_full_config_and_warnings(state)
 
     ensure_mihomo_layout()
-    log = restart_mihomo_and_get_log(cfg)
+    if save_callback is None:
+        log = restart_mihomo_and_get_log(cfg)
+    else:
+        cfg = save_callback(cfg)
+        log = restart_mihomo_and_get_log()
 
     # Log restart result into the common restart.log so that all restarts are tracked.
     try:

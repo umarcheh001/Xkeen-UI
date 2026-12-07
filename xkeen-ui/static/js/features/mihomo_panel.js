@@ -2787,7 +2787,13 @@ let mihomoPanelModuleApi = null;
           '<td><div class="xk-mihomo-profile-identity">' + buildMihomoNamePill(name) +
             (isActive ? buildMihomoRowBadge('Активен', 'ok') : '') + '</div>' +
             (managed ? '<div class="xk-op-field-hint">' + escapeHtml(subscriptionStatus) + '</div>' : '') +
+            (subscription?.own_rules_conflict && subscription.own_rules_conflict !== subscriptionStatus
+              ? '<div class="xk-op-field-hint">' + escapeHtml(subscription.own_rules_conflict) + '</div>' : '') +
+            (p.routing_notice ? '<div class="xk-op-field-hint">' + escapeHtml(p.routing_notice) + '</div>' : '') +
             '<div class="xk-mihomo-profile-options">' +
+            buildMihomoMiniButton('own-rules', 'Свои правила', {
+              icon: 'edit', title: 'Свои правила профиля',
+            }) +
             (subscription?.warnings?.length ? '<details class="xk-mihomo-vault-details"><summary>' +
               (subscription.format === 'xray' ? 'Перенос из Xray' : 'Подробности обновления') + '</summary><ul>' +
               subscription.warnings.map(warning => '<li>' + escapeHtml(warning) + '</li>').join('') + '</ul></details>' : '') +
@@ -2987,6 +2993,8 @@ let mihomoPanelModuleApi = null;
       template: get('template'), profile_name: get('xray-name'), approximate: get('approximate'), interval: get('interval'),
     };
     const client = get('client');
+    const file = get('file');
+    const templateDns = get('template-dns');
     const auto = get('auto');
     const advanced = $('mihomo-profile-advanced');
     const submit = $('mihomo-save-profile-btn');
@@ -2998,7 +3006,7 @@ let mihomoPanelModuleApi = null;
     const catalogButton = $('mihomo-template-catalog-btn');
     const filter = $('mihomo-template-catalog-type');
     const steps = ['source', 'settings', 'review', 'done'];
-    let step, opener, source, sourceKey, candidate, controller, saving, saved, applied, items = [];
+    let step, opener, source, sourceKey, candidate, controller, saving, saved, applied, catalogIntent, items = [];
     const remote = () => form.elements.profile_source.value === 'subscription';
     const pasted = () => form.elements.profile_source.value === 'paste';
     const nodeList = () => ['share-links', 'mihomo-nodes', 'xray-nodes', 'sing-box'].includes(source?.format);
@@ -3020,6 +3028,8 @@ let mihomoPanelModuleApi = null;
 
     function resetSource() {
       discard(source?.source_token);
+      if (fields.template.value.startsWith('proposal:')) fields.template.value = 'router-universal.yaml';
+      templateDns.checked = false;
       source = sourceKey = null;
       discard(candidate);
       candidate = null;
@@ -3053,7 +3063,7 @@ let mihomoPanelModuleApi = null;
         report(message, 'error');
         return;
       }
-      const field = error.field === 'text' && !pasted() ? '' : error.field;
+      const field = (error.field === 'text' && !pasted()) || (error.field === 'url' && !remote()) ? '' : error.field;
       if (!fields[field]) {
         report(message, 'error');
         return;
@@ -3066,7 +3076,10 @@ let mihomoPanelModuleApi = null;
     function syncFields() {
       for (const [name, visible] of Object.entries({
         url: remote(), paste: pasted(), request: remote(), 'custom-agent': remote() && client.value === 'custom',
-        template: nodeList(), xray: source?.format === 'xray', schedule: remote() && !source?.catalog_type,
+        template: nodeList(), xray: source?.format === 'xray',
+        'template-dns': nodeList() && fields.template.value !== 'router-universal.yaml',
+        approximate: source?.format === 'xray' || source?.catalog_type === 'routing' || nodeList(),
+        schedule: remote() && !source?.catalog_type,
         interval: auto.checked,
       })) dialog.querySelector('[data-profile-' + name + ']').hidden = !visible;
       fields.interval.disabled = !remote() || !auto.checked || !!source?.catalog_type;
@@ -3110,6 +3123,7 @@ let mihomoPanelModuleApi = null;
 
     const requestData = () => ({
       [remote() ? 'url' : 'text']: inputValue(), format: fields.format.value,
+      ...(catalogIntent ? { catalog_intent: true } : {}),
       user_agent: remote() && !['happ', 'hwid'].includes(client.value) ? (client.value === 'custom' ? fields.agent.value.trim() : client.value) : '',
       user_agent_preset: remote() && ['happ', 'hwid'].includes(client.value) ? client.value : '',
     });
@@ -3169,6 +3183,17 @@ let mihomoPanelModuleApi = null;
         if (found.issue) throw Object.assign(new Error(found.issue.message), found.issue);
         source = found;
         sourceKey = key;
+        if (!fields.name.value && found.suggested_name) fields.name.value = found.suggested_name.replace(/[/\\:\x00-\x1f]/g, ' ').trim();
+        const advice = $('mihomo-profile-routing-advice');
+        const recommendations = Object.entries(found.provider_recommendations || {}).map(([k, v]) => k + '=' + v);
+        advice.textContent = [
+          found.review_application && 'Ссылка onadd предлагает применение. Проверьте маршрут и DNS перед добавлением.',
+          found.routing_proposals?.length && (nodeList()
+            ? 'Доступны предложения провайдера (' + found.proposal_field + '). Выберите их в списке шаблонов.'
+            : 'Провайдер предлагает внешнюю маршрутизацию. Для полного профиля используется его собственная маршрутизация.'),
+          recommendations.length && 'Рекомендации провайдера: ' + recommendations.join(', ') + '.',
+        ].filter(Boolean).join(' ');
+        advice.hidden = !advice.textContent;
         const label = {
           mihomo: 'Маршрутизация провайдера', xray: 'Профиль Xray JSON', 'mihomo-template': 'Шаблон Mihomo',
           'routing-yaml': 'Маршрутизация', 'routing-json': 'Маршрутизация', 'routing-link': 'Ссылка маршрутизации',
@@ -3182,7 +3207,10 @@ let mihomoPanelModuleApi = null;
         report();
         syncFields();
         if (advance) showStep('settings');
-        if (nodeList()) loadCatalog().catch(() => {});
+        if (nodeList()) {
+          updateTemplateOptions();
+          loadCatalog().catch(() => {});
+        }
       });
     }
 
@@ -3214,8 +3242,11 @@ let mihomoPanelModuleApi = null;
       }
       await runWork(async (signal) => {
         report('Собираем конфигурацию…', 'busy');
+        const template = fields.template.value;
+        const providerRouting = template.startsWith('proposal:') ? Number(template.slice(9)) : null;
         const prepared = await call('prepare', {
-          name, source_token: source.source_token, template: fields.template.value,
+          name, source_token: source.source_token, template, provider_routing: providerRouting,
+          template_dns: nodeList() && template !== 'router-universal.yaml' && templateDns.checked,
           profile_name: fields.profile_name.value, allow_approximate: fields.approximate.checked,
           auto_update: auto.checked, interval_hours: fields.interval.value,
         }, signal);
@@ -3229,14 +3260,23 @@ let mihomoPanelModuleApi = null;
         if (signal.aborted) { discard(candidate); candidate = null; return; }
         $('mihomo-profile-review').textContent = name + ' · ' + (source.catalog_type ? 'Готово к добавлению в каталог' : 'Конфигурация прошла проверку');
         showWarnings('mihomo-profile-review-warnings', prepared.warnings || []);
+        const routing = prepared.routing_preview;
+        showWarnings('mihomo-profile-review-routing', routing ? [
+          'Финальный маршрут — ' + (routing.final || 'в конфигурации отсутствует MATCH'),
+          routing.dns_changed ? 'DNS изменится. Поля: ' + (routing.dns_fields.join(', ') || 'нет') +
+            '. Записи hosts: ' + routing.hosts_count + '.' : 'DNS сохраняется.',
+          ...(routing.dns_changes || []),
+          routing.fallback && 'Резервный источник — ' + routing.fallback,
+        ].filter(Boolean) : []);
         report();
         showStep('review');
       });
     }
 
-    function openWizard({ value = '', preset = '', trigger = $('mihomo-new-profile-btn') } = {}) {
+    function openWizard({ value = '', preset = '', trigger = $('mihomo-new-profile-btn'), catalogOnly = false } = {}) {
       if (dialog.open) return;
       opener = trigger;
+      catalogIntent = catalogOnly;
       form.reset();
       resetSource();
       cancelWork();
@@ -3263,12 +3303,17 @@ let mihomoPanelModuleApi = null;
       items = [...data.items, ...(extra?.items || []).map((item) => ({
         name: item.title || item.filename, type: 'routing', builtin: item.builtin, source: item.builtin ? 'В поставке Xray' : 'Локальный файл Xray',
       }))];
+      updateTemplateOptions();
+      renderCatalog();
+    }
+
+    function updateTemplateOptions() {
       const selection = fields.template.value;
       fields.template.replaceChildren(new Option('Xkeen Router Universal', 'router-universal.yaml'), ...items
         .filter((item) => item.usable && item.name !== 'router-universal.yaml')
-        .map((item) => new Option(item.name, item.name)));
+        .map((item) => new Option(item.title || item.name, item.id || item.name)), ...(source?.routing_proposals || [])
+        .map((proposal, index) => new Option('От провайдера · ' + proposal.name, 'proposal:' + index)));
       if ([...fields.template.options].some((option) => option.value === selection)) fields.template.value = selection;
-      renderCatalog();
     }
 
     function renderCatalog() {
@@ -3286,7 +3331,7 @@ let mihomoPanelModuleApi = null;
           name.textContent = item.name;
           const info = document.createElement('span');
           info.textContent = [
-            item.source, item.last_success_ts ? new Date(item.last_success_ts * 1000).toLocaleString() : 'Без обновлений',
+            item.source, item.origin_format, item.last_success_ts ? new Date(item.last_success_ts * 1000).toLocaleString() : 'Без обновлений',
             item.last_error, item.fallback && 'Резервный источник ' + item.fallback,
           ].filter(Boolean).join(' · ');
           row.append(name, info);
@@ -3319,9 +3364,26 @@ let mihomoPanelModuleApi = null;
     $('mihomo-template-catalog-close').addEventListener('click', () => catalog.close());
     $('mihomo-template-catalog-add').addEventListener('click', () => {
       catalog.close();
-      openWizard({ trigger: catalogButton });
+      openWizard({ trigger: catalogButton, catalogOnly: true });
     });
     controls('inspect').addEventListener('click', () => inspectSource(false));
+    file.addEventListener('change', async () => {
+      const selected = file.files[0];
+      if (!selected) return;
+      if (selected.size > 2 * 1024 * 1024) {
+        fieldError('text', 'Файл превышает 2 МиБ.');
+        file.value = '';
+        return;
+      }
+      try {
+        const text = await selected.text();
+        if (!dialog.open || !pasted() || file.files[0] !== selected) return;
+        fields.text.value = text;
+        fields.text.dispatchEvent(new Event('input', { bubbles: true }));
+      } catch (_) {
+        if (dialog.open && pasted()) fieldError('text', 'Не удалось прочитать файл.');
+      }
+    });
     for (const [name, feature] of [['legacy-node', 'mihomoImport'], ['legacy-hwid', 'mihomoHwidSub']]) {
       controls(name)?.addEventListener('click', async () => {
         const value = inputValue();
@@ -3477,6 +3539,183 @@ let mihomoPanelModuleApi = null;
     }
   };
 
+  async function editOwnRules(name, opener) {
+    const dialog = $('mihomo-own-rules');
+    if (!dialog || dialog.open) return;
+    const form = dialog.querySelector('form');
+    const get = key => dialog.querySelector('[data-rules-' + key + ']');
+    const list = get('list');
+    const note = get('status');
+    const add = get('add');
+    const save = get('save');
+    const close = get('close');
+    const copy = get('copy');
+    const copySave = get('copy-save');
+    const confirmation = get('confirm');
+    const allowDisable = form.elements.allow_disable;
+    const copyName = form.elements.copy_name;
+    const url = '/api/mihomo/profiles/' + encodeURIComponent(name);
+    let loaded;
+    let items = [];
+    let busy = false;
+    async function request(path, method, body) {
+      const res = await fetch(url + path, body ? {
+        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      } : undefined);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw Object.assign(new Error([data.error, data.hint].filter(Boolean).join(' ') || 'Не удалось выполнить запрос.'), data);
+      return data;
+    }
+    function setBusy(value) {
+      busy = value;
+      form.setAttribute('aria-busy', String(value));
+      close.disabled = copySave.disabled = value;
+      add.disabled = value || items.length >= 128;
+      save.disabled = value || !loaded;
+      list.inert = value;
+    }
+    function showStatus(message, focus = false) {
+      note.textContent = message;
+      if (focus) note.focus();
+    }
+    function options(values, selected) {
+      return [...new Set([...(selected ? [selected] : []), ...values])].map(value =>
+        '<option value="' + escapeHtml(value) + '"' + (value === selected ? ' selected' : '') + '>' +
+        escapeHtml(value) + (values.includes(value) ? '' : ' · отсутствует') + '</option>'
+      ).join('');
+    }
+    function render() {
+      const choices = loaded.conflict || loaded;
+      list.innerHTML = items.map((item, index) => {
+        const inputClass = ' class="xkeen-input xk-mihomo-profile-input"';
+        const option = (value, label, selected) =>
+          '<option value="' + value + '"' + (selected ? ' selected' : '') + '>' + label + '</option>';
+        const provider = item.type === 'RULE-SET';
+        return '<fieldset data-index="' + index + '"' + (item.id && item.id === loaded.conflict?.id ? ' data-conflict' : '') + '>' +
+          '<legend>Правило ' + (index + 1) + '</legend><div class="xk-mihomo-wizard-fields">' +
+          '<label class="xk-mihomo-profile-field">Тип<select data-key="type"' + inputClass + '>' +
+          options(loaded.types, item.type) + '</select></label>' +
+          '<label class="xk-mihomo-profile-field">' + (provider ? 'Набор правил' : 'Значение') + (provider
+            ? '<select data-key="value"' + inputClass + '><option value="">Выберите набор</option>' + options(choices.providers, item.value) + '</select>'
+            : '<input data-key="value" maxlength="256" value="' + escapeHtml(item.value) + '"' + inputClass + '>') + '</label>' +
+          '<label class="xk-mihomo-profile-field">Цель<select data-key="target"' + inputClass + '>' +
+          options(choices.targets, item.target) + '</select></label>' +
+          '<label class="xk-mihomo-profile-field">Место<select data-key="placement"' + inputClass + '>' +
+          option('before-provider', 'До правил провайдера', !item.override_local && item.placement === 'before-provider') +
+          option('before-final', 'Перед финальным правилом', item.placement === 'before-final') +
+          option('override-local', 'Переопределить локальные маршруты', item.override_local) + '</select></label>' +
+          '</div><div class="xk-mihomo-wizard-actions">' +
+          '<label><input type="checkbox" data-key="enabled"' + (item.enabled ? ' checked' : '') + '> Включено</label>' +
+          '<button type="button" class="btn-secondary" data-move="-1"' + (index === 0 ? ' disabled' : '') + '>Выше</button>' +
+          '<button type="button" class="btn-secondary" data-move="1"' + (index === items.length - 1 ? ' disabled' : '') + '>Ниже</button>' +
+          '<button type="button" class="btn-secondary" data-remove>Удалить</button></div></fieldset>';
+      }).join('');
+      add.disabled = busy || items.length >= 128;
+    }
+    list.oninput = event => {
+      const item = items[event.target.closest('fieldset')?.dataset.index];
+      const key = event.target.dataset.key;
+      if (!item || !key) return;
+      const { value, checked } = event.target;
+      if (key === 'placement') {
+        item.override_local = value === 'override-local';
+        item.placement = item.override_local ? 'before-provider' : value;
+      } else {
+        item[key] = key === 'enabled' ? checked : value;
+        if (key === 'type') {
+          const index = event.target.closest('fieldset').dataset.index;
+          item.value = '';
+          render();
+          list.querySelectorAll('fieldset')[index]?.querySelector('[data-key="value"]').focus();
+        }
+      }
+    };
+    list.onclick = event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const index = Number(button.closest('fieldset').dataset.index);
+      const next = index + Number(button.dataset.move || 0);
+      if (button.hasAttribute('data-remove')) items.splice(index, 1);
+      else [items[index], items[next]] = [items[next], items[index]];
+      render();
+      (list.querySelectorAll('fieldset')[Math.min(next, items.length - 1)]?.querySelector('[data-key="type"]') || add).focus();
+    };
+    close.onclick = () => dialog.close();
+    dialog.oncancel = event => { if (busy) event.preventDefault(); };
+    dialog.onclose = () => (opener.isConnected ? opener : $(IDS.profilesHeader))?.focus();
+    add.onclick = () => {
+      items.push({ type: 'DOMAIN', value: '', target: 'REJECT', enabled: true, placement: 'before-provider', override_local: false });
+      render();
+      list.lastElementChild.querySelector('[data-key="value"]').focus();
+    };
+    copySave.onclick = async () => {
+      if (!copyName.value.trim()) { copyName.focus(); return; }
+      setBusy(true);
+      try {
+        await request('/local-copy', 'POST', { name: copyName.value.trim() });
+        dialog.close();
+        setStatus('Локальная копия профиля сохранена.', false);
+        await MP.loadProfiles();
+      } catch (error) {
+        showStatus(error.message, true);
+      } finally {
+        setBusy(false);
+      }
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (busy || !loaded) return;
+      setBusy(true);
+      const retryUpdate = !!loaded.conflict && !loaded.conflict.template;
+      showStatus(retryUpdate ? 'Проверяем обновление подписки…' : 'Проверяем правила…');
+      try {
+        const result = await request('/own-rules', 'PUT', {
+          revision: loaded.revision, rules: items, allow_disable: allowDisable.checked,
+          retry_update: retryUpdate,
+        });
+        if (result.hot_applied && !isEditorDirty()) await loadLiveConfigIntoEditor();
+        dialog.close();
+        setStatus(result.draft ? 'Новая привязка сохранена. Повторите сборку шаблона.' : 'Свои правила сохранены.', false);
+        await MP.loadProfiles();
+        if (result.changed) await MP.loadBackups();
+      } catch (error) {
+        if (error.code === 'own_rule_disable_confirmation') confirmation.hidden = false;
+        if (error.details && loaded.conflict) {
+          loaded.conflict = error.details;
+          render();
+        }
+        showStatus(error.message, true);
+      } finally {
+        setBusy(false);
+      }
+    };
+    $('mihomo-own-rules-title').textContent = 'Свои правила · ' + name;
+    get('export').href = url + '?download=1';
+    list.replaceChildren();
+    copy.hidden = confirmation.hidden = add.hidden = true;
+    allowDisable.checked = false;
+    save.textContent = 'Сохранить правила';
+    showStatus('Загружаем правила…');
+    setBusy(true);
+    dialog.showModal();
+    try {
+      loaded = await request('/own-rules');
+      items = loaded.rules;
+      if (loaded.conflict && !loaded.conflict.template) save.textContent = 'Сохранить и обновить';
+      showStatus(loaded.conflict ? loaded.conflict.message + ' Выберите новую цель или отключите правило.' : '');
+      add.hidden = false;
+      render();
+    } catch (error) {
+      if (error.code === 'profile_edited') {
+        copyName.value = name.replace(/\.yaml$/, '') + '-local';
+        copy.hidden = false;
+      }
+      showStatus(error.message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function attachProfilesHandlers() {
     const tbody = $(IDS.profilesList);
     if (!tbody) return;
@@ -3520,6 +3759,11 @@ let mihomoPanelModuleApi = null;
       const name = tr && tr.dataset.name;
       const action = btn.dataset.action;
       if (!name || !action) return;
+
+      if (action === 'own-rules') {
+        await editOwnRules(name, btn);
+        return;
+      }
 
       if (action === 'refresh-subscription' || action === 'toggle-subscription') {
         if (btn.disabled) return;
@@ -3657,13 +3901,14 @@ let mihomoPanelModuleApi = null;
           cancelText: 'Отмена',
         }))) return;
 
+        const restoreMessage = 'Восстановить конфиг и свои правила из бэкапа ' + filename + '?';
         const ok = await confirmAction({
           title: 'Восстановить бэкап',
-          message: 'Восстановить конфиг из бэкапа ' + filename + '?',
+          message: restoreMessage,
           okText: 'Восстановить',
           cancelText: 'Отменить',
           danger: true,
-        }, 'Восстановить конфиг из бэкапа ' + filename + '?');
+        }, restoreMessage);
         if (!ok) return;
         try {
           const res = await fetch('/api/mihomo/backups/' + encodeURIComponent(filename) + '/restore', { method: 'POST' });

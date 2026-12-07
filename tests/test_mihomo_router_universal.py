@@ -7,6 +7,7 @@ import yaml
 from flask import Flask
 
 from routes import mihomo as routes
+from services import mihomo_own_rules as own_rules
 from services import mihomo_profile_subscriptions as profiles
 from services import mihomo_subscriptions as subscriptions
 from services.mihomo_generator_meta import DEVEL_TEMPLATES_DIR, UNIVERSAL_TEMPLATE
@@ -143,3 +144,17 @@ def test_generator_preview_apply_and_hot_refresh(tmp_path, monkeypatch):
     path = tmp_path / saved["proxy-providers"][entry["provider_name"]]["path"]
     assert yaml.safe_load(path.read_text(encoding="utf-8"))["proxies"][0]["name"] == "Updated"
     assert json.loads((tmp_path / subscriptions.STATE_FILENAME).read_text(encoding="utf-8"))["subscriptions"]
+
+    items = own_rules.normalize([
+        {"type": "DOMAIN", "value": "blocked.example", "target": "REJECT"},
+        {"type": "DOMAIN", "value": "local.example", "target": "DIRECT", "placement": "before-final"},
+    ])
+    config_file.write_text(own_rules.apply(original, items), encoding="utf-8")
+    new_preview = client.post("/api/mihomo/preview", json={"state": state}).get_json()["content"]
+    response = client.post("/api/mihomo/generate_apply", json={"state": state, "configOverride": new_preview})
+    assert response.status_code == 202, response.get_json()
+    rebuilt = config_file.read_text(encoding="utf-8")
+    assert own_rules.read(rebuilt)[1] == items
+    rules = yaml.safe_load(rebuilt)["rules"]
+    assert rules.index("RULE-SET,private@domain,DIRECT") < rules.index("DOMAIN,blocked.example,REJECT")
+    assert rules[-2:] == ["DOMAIN,local.example,DIRECT", "MATCH,Остальное"]

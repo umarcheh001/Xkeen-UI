@@ -53,37 +53,37 @@
           "accessible_label": "Новый профиль"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3887",
+          "location": "xkeen-ui/templates/panel.html:L3925",
           "control_type": "text+icon",
           "accessible_label": "Добавить в маршрутизацию"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3942",
+          "location": "xkeen-ui/templates/panel.html:L3980",
           "control_type": "text+icon",
           "accessible_label": "Новая сессия"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4111",
+          "location": "xkeen-ui/templates/panel.html:L4149",
           "control_type": "text+icon",
           "accessible_label": "Добавить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4941",
+          "location": "xkeen-ui/templates/panel.html:L4979",
           "control_type": "text+icon",
           "accessible_label": "В черновик"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5005",
+          "location": "xkeen-ui/templates/panel.html:L5043",
           "control_type": "text+icon",
           "accessible_label": "Добавить пример proxy"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5309",
+          "location": "xkeen-ui/templates/panel.html:L5347",
           "control_type": "text+icon",
           "accessible_label": "Добавить в редактор без сохранения"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5967",
+          "location": "xkeen-ui/templates/panel.html:L6005",
           "control_type": "text+icon",
           "accessible_label": "Добавить строку"
         }
@@ -175,7 +175,7 @@
           "accessible_label": "Smart: заблокировать узел для хоста"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3981",
+          "location": "xkeen-ui/templates/panel.html:L4019",
           "control_type": "icon-only",
           "accessible_label": "Отключить логи"
         }
@@ -201,7 +201,7 @@
           "accessible_label": "Сохранить и применить на роутере"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3716",
+          "location": "xkeen-ui/templates/panel.html:L3754",
           "control_type": "text+icon",
           "accessible_label": "Вставить в поле"
         }
@@ -273,7 +273,7 @@
           "accessible_label": "Назад"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3085",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3098",
           "control_type": "runtime-action",
           "accessible_label": "Назад"
         },
@@ -293,12 +293,12 @@
           "accessible_label": "Назад"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3330",
+          "location": "xkeen-ui/templates/panel.html:L3368",
           "control_type": "icon-only",
           "accessible_label": "К списку шаблонов"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3873",
+          "location": "xkeen-ui/templates/panel.html:L3911",
           "control_type": "icon-only",
           "accessible_label": "Предыдущая страница"
         }
@@ -330,7 +330,7 @@
           "accessible_label": "Быстрое действие"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3760",
+          "location": "xkeen-ui/templates/panel.html:L3798",
           "control_type": "icon-only",
           "accessible_label": "Entware mark 255"
         },
@@ -356,12 +356,12 @@
           "accessible_label": "Закладка"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2443",
+          "location": "xkeen-ui/templates/panel.html:L2481",
           "control_type": "text+icon",
           "accessible_label": "Добавить папку в закладки"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5968",
+          "location": "xkeen-ui/templates/panel.html:L6006",
           "control_type": "text+icon",
           "accessible_label": "Добавить текущую папку активной панели"
         }
@@ -387,7 +387,7 @@
           "accessible_label": "Очистить экран"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2612",
+          "location": "xkeen-ui/templates/panel.html:L2650",
           "control_type": "text+icon",
           "accessible_label": "Очистить отображение журнала"
         }
@@ -464,7 +464,7 @@
           "accessible_label": "Подтвердить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2804",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2810",
           "control_type": "runtime-action",
           "accessible_label": "Подтвердить"
         },
@@ -489,12 +489,12 @@
           "accessible_label": "Подтвердить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2534",
+          "location": "xkeen-ui/templates/panel.html:L2572",
           "control_type": "icon-only",
           "accessible_label": "Выделить всё или снять выделение"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4939",
+          "location": "xkeen-ui/templates/panel.html:L4977",
           "control_type": "text+icon",
           "accessible_label": "Проверить изменение"
         }
@@ -530,7 +530,7 @@
           "accessible_label": "Раскрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3835",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L4080",
           "control_type": "runtime-action",
           "accessible_label": "Раскрыть"
         },
@@ -590,12 +590,12 @@
           "accessible_label": "Качество данных —"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2184",
+          "location": "xkeen-ui/templates/panel.html:L2222",
           "control_type": "text+icon",
           "accessible_label": "ЯдраУстановленные версии и обновления"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2623",
+          "location": "xkeen-ui/templates/panel.html:L2661",
           "control_type": "text+icon",
           "accessible_label": "Сводка Развернуть"
         },
@@ -605,27 +605,27 @@
           "accessible_label": "Обнаруженные DAT"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4735",
-          "control_type": "icon-only",
-          "accessible_label": "Фингерпринт клиента"
-        },
-        {
-          "location": "xkeen-ui/templates/panel.html:L4756",
-          "control_type": "icon-only",
-          "accessible_label": "X25519MLKEM768"
-        },
-        {
           "location": "xkeen-ui/templates/panel.html:L477",
           "control_type": "icon-only",
           "accessible_label": "Обнаруженные DAT"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5228",
+          "location": "xkeen-ui/templates/panel.html:L4773",
+          "control_type": "icon-only",
+          "accessible_label": "Фингерпринт клиента"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L4794",
+          "control_type": "icon-only",
+          "accessible_label": "X25519MLKEM768"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L5266",
           "control_type": "text+icon",
           "accessible_label": "Свернуть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5285",
+          "location": "xkeen-ui/templates/panel.html:L5323",
           "control_type": "text+icon",
           "accessible_label": "Свернуть"
         }
@@ -681,42 +681,42 @@
           "accessible_label": "Показать все устройства и маршруты. История трафика сохраняется."
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2019",
+          "location": "xkeen-ui/templates/panel.html:L2057",
           "control_type": "text+icon",
           "accessible_label": "Удалить все записи журнала на роутере"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2150",
+          "location": "xkeen-ui/templates/panel.html:L2188",
           "control_type": "text+icon",
           "accessible_label": "Удалить все записи журнала на роутере"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2418",
+          "location": "xkeen-ui/templates/panel.html:L2456",
           "control_type": "text+icon",
           "accessible_label": "Удалить все записи журнала на роутере"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2674",
+          "location": "xkeen-ui/templates/panel.html:L2712",
           "control_type": "text+icon",
           "accessible_label": "Удалить все записи журнала на роутере"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3759",
+          "location": "xkeen-ui/templates/panel.html:L3797",
           "control_type": "text+icon",
           "accessible_label": "Очистить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4042",
+          "location": "xkeen-ui/templates/panel.html:L4080",
           "control_type": "text+icon",
           "accessible_label": "Очистить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4095",
+          "location": "xkeen-ui/templates/panel.html:L4133",
           "control_type": "text+icon",
           "accessible_label": "Очистить историю команд"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6060",
+          "location": "xkeen-ui/templates/panel.html:L6098",
           "control_type": "icon-only",
           "accessible_label": "Очистить историю"
         }
@@ -762,7 +762,7 @@
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3086",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3099",
           "control_type": "runtime-action",
           "accessible_label": "Закрыть"
         },
@@ -922,112 +922,117 @@
           "accessible_label": "Закрыть мастер"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L1978",
+          "location": "xkeen-ui/templates/panel.html:L1987",
           "control_type": "icon-only",
           "accessible_label": "Закрыть каталог"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2010",
+          "location": "xkeen-ui/templates/panel.html:L2008",
+          "control_type": "icon-only",
+          "accessible_label": "Закрыть"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L2048",
           "control_type": "icon-only",
           "accessible_label": "Очистить поиск"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2141",
+          "location": "xkeen-ui/templates/panel.html:L2179",
           "control_type": "icon-only",
           "accessible_label": "Очистить поиск"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2409",
+          "location": "xkeen-ui/templates/panel.html:L2447",
           "control_type": "icon-only",
           "accessible_label": "Очистить поиск"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2441",
+          "location": "xkeen-ui/templates/panel.html:L2479",
           "control_type": "icon-only",
           "accessible_label": "Закрыть меню"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2482",
+          "location": "xkeen-ui/templates/panel.html:L2520",
           "control_type": "icon-only",
           "accessible_label": "Очистить фильтр"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2502",
+          "location": "xkeen-ui/templates/panel.html:L2540",
           "control_type": "icon-only",
           "accessible_label": "Очистить фильтр"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2574",
+          "location": "xkeen-ui/templates/panel.html:L2612",
           "control_type": "icon-only",
           "accessible_label": "Очистить поиск"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2582",
+          "location": "xkeen-ui/templates/panel.html:L2620",
           "control_type": "icon-only",
           "accessible_label": "Закрыть меню логов"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2621",
+          "location": "xkeen-ui/templates/panel.html:L2659",
           "control_type": "icon-only",
           "accessible_label": "Закрыть фильтры и сводку"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2641",
+          "location": "xkeen-ui/templates/panel.html:L2679",
           "control_type": "icon-only",
           "accessible_label": "Снять выбор"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2665",
+          "location": "xkeen-ui/templates/panel.html:L2703",
           "control_type": "icon-only",
           "accessible_label": "Очистить поиск"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2694",
+          "location": "xkeen-ui/templates/panel.html:L2732",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2711",
+          "location": "xkeen-ui/templates/panel.html:L2749",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2737",
+          "location": "xkeen-ui/templates/panel.html:L2775",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3087",
+          "location": "xkeen-ui/templates/panel.html:L3125",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3135",
+          "location": "xkeen-ui/templates/panel.html:L3173",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3300",
+          "location": "xkeen-ui/templates/panel.html:L3338",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3332",
+          "location": "xkeen-ui/templates/panel.html:L3370",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3377",
+          "location": "xkeen-ui/templates/panel.html:L3415",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3417",
+          "location": "xkeen-ui/templates/panel.html:L3455",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3459",
+          "location": "xkeen-ui/templates/panel.html:L3497",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
@@ -1037,232 +1042,232 @@
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3727",
+          "location": "xkeen-ui/templates/panel.html:L3765",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3829",
+          "location": "xkeen-ui/templates/panel.html:L3867",
           "control_type": "icon-only",
           "accessible_label": "Закрыть просмотр геофайла"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3997",
+          "location": "xkeen-ui/templates/panel.html:L4035",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4017",
+          "location": "xkeen-ui/templates/panel.html:L4055",
           "control_type": "icon-only",
           "accessible_label": "Очистить поиск"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4085",
+          "location": "xkeen-ui/templates/panel.html:L4123",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4106",
+          "location": "xkeen-ui/templates/panel.html:L4144",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4138",
+          "location": "xkeen-ui/templates/panel.html:L4176",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4179",
+          "location": "xkeen-ui/templates/panel.html:L4217",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4195",
+          "location": "xkeen-ui/templates/panel.html:L4233",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4230",
+          "location": "xkeen-ui/templates/panel.html:L4268",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4287",
+          "location": "xkeen-ui/templates/panel.html:L4325",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4303",
+          "location": "xkeen-ui/templates/panel.html:L4341",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4322",
+          "location": "xkeen-ui/templates/panel.html:L4360",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4349",
+          "location": "xkeen-ui/templates/panel.html:L4387",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4407",
+          "location": "xkeen-ui/templates/panel.html:L4445",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4436",
+          "location": "xkeen-ui/templates/panel.html:L4474",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4509",
+          "location": "xkeen-ui/templates/panel.html:L4547",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4678",
+          "location": "xkeen-ui/templates/panel.html:L4716",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4961",
+          "location": "xkeen-ui/templates/panel.html:L4999",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5110",
+          "location": "xkeen-ui/templates/panel.html:L5148",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5170",
+          "location": "xkeen-ui/templates/panel.html:L5208",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5323",
+          "location": "xkeen-ui/templates/panel.html:L5361",
           "control_type": "icon-only",
           "accessible_label": "Закрыть справку"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5374",
+          "location": "xkeen-ui/templates/panel.html:L5412",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5395",
+          "location": "xkeen-ui/templates/panel.html:L5433",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5493",
+          "location": "xkeen-ui/templates/panel.html:L5531",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5524",
+          "location": "xkeen-ui/templates/panel.html:L5562",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5561",
+          "location": "xkeen-ui/templates/panel.html:L5599",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5586",
+          "location": "xkeen-ui/templates/panel.html:L5624",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5625",
+          "location": "xkeen-ui/templates/panel.html:L5663",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5682",
+          "location": "xkeen-ui/templates/panel.html:L5720",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5706",
+          "location": "xkeen-ui/templates/panel.html:L5744",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5742",
+          "location": "xkeen-ui/templates/panel.html:L5780",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5769",
+          "location": "xkeen-ui/templates/panel.html:L5807",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5788",
+          "location": "xkeen-ui/templates/panel.html:L5826",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5817",
+          "location": "xkeen-ui/templates/panel.html:L5855",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5870",
+          "location": "xkeen-ui/templates/panel.html:L5908",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5903",
+          "location": "xkeen-ui/templates/panel.html:L5941",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5923",
+          "location": "xkeen-ui/templates/panel.html:L5961",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5955",
+          "location": "xkeen-ui/templates/panel.html:L5993",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5983",
+          "location": "xkeen-ui/templates/panel.html:L6021",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6023",
+          "location": "xkeen-ui/templates/panel.html:L6061",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6044",
+          "location": "xkeen-ui/templates/panel.html:L6082",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6075",
+          "location": "xkeen-ui/templates/panel.html:L6113",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6102",
+          "location": "xkeen-ui/templates/panel.html:L6140",
           "control_type": "icon-only",
           "accessible_label": "Close"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6182",
+          "location": "xkeen-ui/templates/panel.html:L6220",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6208",
+          "location": "xkeen-ui/templates/panel.html:L6246",
           "control_type": "icon-only",
           "accessible_label": "Закрыть"
         },
@@ -1304,7 +1309,7 @@
           "accessible_label": "Сравнить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2736",
+          "location": "xkeen-ui/templates/panel.html:L2774",
           "control_type": "icon-only",
           "accessible_label": "Раскладка окна"
         }
@@ -1351,7 +1356,7 @@
           "accessible_label": "Отсоединиться"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3943",
+          "location": "xkeen-ui/templates/panel.html:L3981",
           "control_type": "text+icon",
           "accessible_label": "Отсоединиться"
         }
@@ -1362,7 +1367,7 @@
       "tabler_asset": "users",
       "usage": [
         {
-          "location": "xkeen-ui/templates/panel.html:L2611",
+          "location": "xkeen-ui/templates/panel.html:L2649",
           "control_type": "text+icon",
           "accessible_label": "Имена устройств"
         }
@@ -1489,7 +1494,7 @@
           "accessible_label": "Скачать"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2798",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2804",
           "control_type": "runtime-action",
           "accessible_label": "Скачать"
         },
@@ -1529,32 +1534,32 @@
           "accessible_label": "Конфиг"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2211",
+          "location": "xkeen-ui/templates/panel.html:L2249",
           "control_type": "text+icon",
           "accessible_label": "Обновить Xray до стабильной версии"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2216",
+          "location": "xkeen-ui/templates/panel.html:L2254",
           "control_type": "text+icon",
           "accessible_label": "Обновить Xray до pre-release"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2232",
+          "location": "xkeen-ui/templates/panel.html:L2270",
           "control_type": "text+icon",
           "accessible_label": "Обновить Mihomo до стабильной версии"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2237",
+          "location": "xkeen-ui/templates/panel.html:L2275",
           "control_type": "text+icon",
           "accessible_label": "Обновить Mihomo до pre-release"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2608",
+          "location": "xkeen-ui/templates/panel.html:L2646",
           "control_type": "text+icon",
           "accessible_label": "Скачать текущий логфайл."
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3845",
+          "location": "xkeen-ui/templates/panel.html:L3883",
           "control_type": "text+icon",
           "accessible_label": "xk-geodat"
         },
@@ -1579,7 +1584,7 @@
           "accessible_label": "Скачать"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6193",
+          "location": "xkeen-ui/templates/panel.html:L6231",
           "control_type": "text+icon",
           "accessible_label": "Скачать"
         }
@@ -1666,82 +1671,82 @@
           "accessible_label": "Скопировать отчёт"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2017",
+          "location": "xkeen-ui/templates/panel.html:L2055",
           "control_type": "text+icon",
           "accessible_label": "Скопировать весь журнал текстом"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2148",
+          "location": "xkeen-ui/templates/panel.html:L2186",
           "control_type": "text+icon",
           "accessible_label": "Скопировать весь журнал текстом"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2416",
+          "location": "xkeen-ui/templates/panel.html:L2454",
           "control_type": "text+icon",
           "accessible_label": "Скопировать весь журнал текстом"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2535",
+          "location": "xkeen-ui/templates/panel.html:L2573",
           "control_type": "text+icon",
           "accessible_label": "Копировать"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2607",
+          "location": "xkeen-ui/templates/panel.html:L2645",
           "control_type": "text+icon",
           "accessible_label": "Скопировать строки, видимые после фильтров."
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2639",
+          "location": "xkeen-ui/templates/panel.html:L2677",
           "control_type": "text+icon",
           "accessible_label": "Копировать строки лога"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2672",
+          "location": "xkeen-ui/templates/panel.html:L2710",
           "control_type": "text+icon",
           "accessible_label": "Скопировать весь журнал текстом"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3318",
+          "location": "xkeen-ui/templates/panel.html:L3356",
           "control_type": "text+icon",
           "accessible_label": "Копировать"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3871",
+          "location": "xkeen-ui/templates/panel.html:L3909",
           "control_type": "icon-only",
           "accessible_label": "Скопировать выбранный тег"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4039",
+          "location": "xkeen-ui/templates/panel.html:L4077",
           "control_type": "text+icon",
           "accessible_label": "Копировать"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4040",
+          "location": "xkeen-ui/templates/panel.html:L4078",
           "control_type": "text+icon",
           "accessible_label": "Копировать весь буфер"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4125",
+          "location": "xkeen-ui/templates/panel.html:L4163",
           "control_type": "text+icon",
           "accessible_label": "Copy"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4360",
+          "location": "xkeen-ui/templates/panel.html:L4398",
           "control_type": "text+icon",
           "accessible_label": "Скопировать адрес USDT (TON)"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4368",
+          "location": "xkeen-ui/templates/panel.html:L4406",
           "control_type": "text+icon",
           "accessible_label": "Скопировать адрес TONCOIN"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4376",
+          "location": "xkeen-ui/templates/panel.html:L4414",
           "control_type": "text+icon",
           "accessible_label": "Скопировать адрес BITCOIN"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4384",
+          "location": "xkeen-ui/templates/panel.html:L4422",
           "control_type": "text+icon",
           "accessible_label": "Скопировать адрес Ethereum"
         }
@@ -1762,6 +1767,11 @@
           "accessible_label": "Редактировать"
         },
         {
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2795",
+          "control_type": "runtime-action",
+          "accessible_label": "Редактировать"
+        },
+        {
           "location": "xkeen-ui/static/js/features/module_manager/render.js:L43",
           "control_type": "runtime-action",
           "accessible_label": "Редактировать"
@@ -1777,7 +1787,7 @@
           "accessible_label": "Редактировать"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3365",
+          "location": "xkeen-ui/templates/panel.html:L3403",
           "control_type": "text+icon",
           "accessible_label": "Редактировать шаблон"
         },
@@ -1787,7 +1797,7 @@
           "accessible_label": "Конфиг"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5029",
+          "location": "xkeen-ui/templates/panel.html:L5067",
           "control_type": "text+icon",
           "accessible_label": "Переименовать"
         },
@@ -1818,7 +1828,7 @@
           "accessible_label": "Mihomo…было активным"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4242",
+          "location": "xkeen-ui/templates/panel.html:L4280",
           "control_type": "text+icon",
           "accessible_label": "Mihomo …"
         }
@@ -1839,7 +1849,7 @@
           "accessible_label": "Xray…было активным"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4235",
+          "location": "xkeen-ui/templates/panel.html:L4273",
           "control_type": "text+icon",
           "accessible_label": "Xray …"
         }
@@ -1849,6 +1859,11 @@
       "semantic_name": "export",
       "tabler_asset": "file-export",
       "usage": [
+        {
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3693",
+          "control_type": "runtime-action",
+          "accessible_label": "Экспорт"
+        },
         {
           "location": "xkeen-ui/templates/panel.html:L1022",
           "control_type": "text+icon",
@@ -1860,7 +1875,7 @@
           "accessible_label": "JSON"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4113",
+          "location": "xkeen-ui/templates/panel.html:L4151",
           "control_type": "text+icon",
           "accessible_label": "Export"
         }
@@ -1891,7 +1906,7 @@
           "accessible_label": "Импорт полного профиля с группами и правилами"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4811",
+          "location": "xkeen-ui/templates/panel.html:L4849",
           "control_type": "text+icon",
           "accessible_label": "Импортировать полный профиль"
         }
@@ -1912,7 +1927,7 @@
           "accessible_label": "Фильтры и сводка"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2584",
+          "location": "xkeen-ui/templates/panel.html:L2622",
           "control_type": "text+icon",
           "accessible_label": "Фильтры и сводка"
         }
@@ -1954,7 +1969,7 @@
           "accessible_label": "Форматировать"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2986",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2992",
           "control_type": "runtime-action",
           "accessible_label": "Форматировать"
         },
@@ -1974,32 +1989,32 @@
           "accessible_label": "YAML"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3715",
+          "location": "xkeen-ui/templates/panel.html:L3753",
           "control_type": "text+icon",
           "accessible_label": "Собрать"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4030",
+          "location": "xkeen-ui/templates/panel.html:L4068",
           "control_type": "text+icon",
           "accessible_label": "Подсветка логов"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4837",
+          "location": "xkeen-ui/templates/panel.html:L4875",
           "control_type": "text+icon",
           "accessible_label": "Разобрать на узлы"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4940",
+          "location": "xkeen-ui/templates/panel.html:L4978",
           "control_type": "text+icon",
           "accessible_label": "Распознать"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5058",
+          "location": "xkeen-ui/templates/panel.html:L5096",
           "control_type": "text+icon",
           "accessible_label": "Подготовить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6240",
+          "location": "xkeen-ui/templates/panel.html:L6278",
           "control_type": "text+icon",
           "accessible_label": "Форматировать"
         }
@@ -2035,7 +2050,7 @@
           "accessible_label": "Дальше"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3875",
+          "location": "xkeen-ui/templates/panel.html:L3913",
           "control_type": "icon-only",
           "accessible_label": "Следующая страница"
         }
@@ -2111,32 +2126,32 @@
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2022",
+          "location": "xkeen-ui/templates/panel.html:L2060",
           "control_type": "icon-only",
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2153",
+          "location": "xkeen-ui/templates/panel.html:L2191",
           "control_type": "icon-only",
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2421",
+          "location": "xkeen-ui/templates/panel.html:L2459",
           "control_type": "icon-only",
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2617",
+          "location": "xkeen-ui/templates/panel.html:L2655",
           "control_type": "icon-only",
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2677",
+          "location": "xkeen-ui/templates/panel.html:L2715",
           "control_type": "icon-only",
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3932",
+          "location": "xkeen-ui/templates/panel.html:L3970",
           "control_type": "icon-only",
           "accessible_label": "Полный экран / обычный режим"
         },
@@ -2214,7 +2229,7 @@
           "accessible_label": "Справка"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2529",
+          "location": "xkeen-ui/templates/panel.html:L2567",
           "control_type": "text+icon",
           "accessible_label": "Справка"
         },
@@ -2224,7 +2239,7 @@
           "accessible_label": "Подсказка по DAT-файлам"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5235",
+          "location": "xkeen-ui/templates/panel.html:L5273",
           "control_type": "text+icon",
           "accessible_label": "Справка по HWID-профилю"
         },
@@ -2265,12 +2280,12 @@
           "accessible_label": "Домой"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2477",
+          "location": "xkeen-ui/templates/panel.html:L2515",
           "control_type": "icon-only",
           "accessible_label": "В корень или домой"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2497",
+          "location": "xkeen-ui/templates/panel.html:L2535",
           "control_type": "icon-only",
           "accessible_label": "В корень или домой"
         }
@@ -2286,7 +2301,7 @@
           "accessible_label": "HWID"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3113",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3127",
           "control_type": "runtime-action",
           "accessible_label": "HWID"
         },
@@ -2301,7 +2316,7 @@
           "accessible_label": "HWID"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4836",
+          "location": "xkeen-ui/templates/panel.html:L4874",
           "control_type": "text+icon",
           "accessible_label": "Настроить HWID"
         }
@@ -2342,12 +2357,12 @@
           "accessible_label": "Импорт"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4041",
+          "location": "xkeen-ui/templates/panel.html:L4079",
           "control_type": "text+icon",
           "accessible_label": "Вставить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4114",
+          "location": "xkeen-ui/templates/panel.html:L4152",
           "control_type": "text+icon",
           "accessible_label": "Import"
         }
@@ -2509,12 +2524,12 @@
           "accessible_label": "Найти правило"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2449",
+          "location": "xkeen-ui/templates/panel.html:L2487",
           "control_type": "icon-only",
           "accessible_label": "Операции"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2640",
+          "location": "xkeen-ui/templates/panel.html:L2678",
           "control_type": "text+icon",
           "accessible_label": "Копировать таблицей"
         },
@@ -2524,12 +2539,12 @@
           "accessible_label": "Правила"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3964",
+          "location": "xkeen-ui/templates/panel.html:L4002",
           "control_type": "text+icon",
           "accessible_label": "Логи Xray"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3986",
+          "location": "xkeen-ui/templates/panel.html:L4024",
           "control_type": "text+icon",
           "accessible_label": "История"
         }
@@ -2657,7 +2672,7 @@
       "tabler_asset": "minimize",
       "usage": [
         {
-          "location": "xkeen-ui/templates/panel.html:L3993",
+          "location": "xkeen-ui/templates/panel.html:L4031",
           "control_type": "text+icon",
           "accessible_label": "Свернуть"
         }
@@ -2729,37 +2744,37 @@
           "accessible_label": "Ещё"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2014",
+          "location": "xkeen-ui/templates/panel.html:L2052",
           "control_type": "icon-only",
           "accessible_label": "Ещё"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2145",
+          "location": "xkeen-ui/templates/panel.html:L2183",
           "control_type": "icon-only",
           "accessible_label": "Ещё"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2413",
+          "location": "xkeen-ui/templates/panel.html:L2451",
           "control_type": "icon-only",
           "accessible_label": "Ещё"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2439",
+          "location": "xkeen-ui/templates/panel.html:L2477",
           "control_type": "icon-only",
           "accessible_label": "Меню файлового менеджера"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2537",
+          "location": "xkeen-ui/templates/panel.html:L2575",
           "control_type": "icon-only",
           "accessible_label": "Действия с файлами"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2580",
+          "location": "xkeen-ui/templates/panel.html:L2618",
           "control_type": "icon-only",
           "accessible_label": "Ещё"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2669",
+          "location": "xkeen-ui/templates/panel.html:L2707",
           "control_type": "icon-only",
           "accessible_label": "Ещё"
         },
@@ -2769,22 +2784,22 @@
           "accessible_label": "Ещё"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3934",
+          "location": "xkeen-ui/templates/panel.html:L3972",
           "control_type": "icon-only",
           "accessible_label": "Меню терминала"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4031",
+          "location": "xkeen-ui/templates/panel.html:L4069",
           "control_type": "text+icon",
           "accessible_label": "Автопрокрутка"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4037",
+          "location": "xkeen-ui/templates/panel.html:L4075",
           "control_type": "text+icon",
           "accessible_label": "Буфер"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4055",
+          "location": "xkeen-ui/templates/panel.html:L4093",
           "control_type": "text+icon",
           "accessible_label": "Быстрые команды"
         },
@@ -2825,17 +2840,17 @@
           "accessible_label": "Изменить направление сортировки"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2635",
+          "location": "xkeen-ui/templates/panel.html:L2673",
           "control_type": "icon-only",
           "accessible_label": "Снять паузу и показать накопившиеся строки."
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4015",
+          "location": "xkeen-ui/templates/panel.html:L4053",
           "control_type": "icon-only",
           "accessible_label": "Следующее совпадение"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4032",
+          "location": "xkeen-ui/templates/panel.html:L4070",
           "control_type": "text+icon",
           "accessible_label": "В конец"
         }
@@ -2871,22 +2886,22 @@
           "accessible_label": "Вверх"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2478",
+          "location": "xkeen-ui/templates/panel.html:L2516",
           "control_type": "icon-only",
           "accessible_label": "Вверх"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2498",
+          "location": "xkeen-ui/templates/panel.html:L2536",
           "control_type": "icon-only",
           "accessible_label": "Вверх"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4014",
+          "location": "xkeen-ui/templates/panel.html:L4052",
           "control_type": "icon-only",
           "accessible_label": "Предыдущее совпадение"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5686",
+          "location": "xkeen-ui/templates/panel.html:L5724",
           "control_type": "text+icon",
           "accessible_label": "Вверх"
         }
@@ -2973,7 +2988,7 @@
           "accessible_label": "Открыть"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4266",
+          "location": "xkeen-ui/templates/panel.html:L4304",
           "control_type": "navigation",
           "accessible_label": "Открыть модули"
         }
@@ -3025,7 +3040,7 @@
           "accessible_label": "Пауза логов"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2567",
+          "location": "xkeen-ui/templates/panel.html:L2605",
           "control_type": "text+icon",
           "accessible_label": "Пауза"
         }
@@ -3107,7 +3122,7 @@
           "accessible_label": "Проверить маршрут"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4493",
+          "location": "xkeen-ui/templates/panel.html:L4531",
           "control_type": "text+icon",
           "accessible_label": "Проверить выбранные"
         },
@@ -3148,7 +3163,7 @@
           "accessible_label": "Начать просмотр логов"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2566",
+          "location": "xkeen-ui/templates/panel.html:L2604",
           "control_type": "text+icon",
           "accessible_label": "Пуск"
         },
@@ -3158,17 +3173,17 @@
           "accessible_label": "Запустить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3979",
+          "location": "xkeen-ui/templates/panel.html:L4017",
           "control_type": "icon-only",
           "accessible_label": "Запустить tail"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4126",
+          "location": "xkeen-ui/templates/panel.html:L4164",
           "control_type": "text+icon",
           "accessible_label": "Run"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4943",
+          "location": "xkeen-ui/templates/panel.html:L4981",
           "control_type": "text+icon",
           "accessible_label": "Сохранить и применить"
         }
@@ -3230,7 +3245,7 @@
           "accessible_label": "Предпросмотр"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2869",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2875",
           "control_type": "runtime-action",
           "accessible_label": "Предпросмотр"
         },
@@ -3255,7 +3270,7 @@
           "accessible_label": "IP выхода"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4024",
+          "location": "xkeen-ui/templates/panel.html:L4062",
           "control_type": "text+icon",
           "accessible_label": "Вид"
         }
@@ -3412,57 +3427,57 @@
           "accessible_label": "Обновить бэкапы"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2016",
+          "location": "xkeen-ui/templates/panel.html:L2054",
           "control_type": "text+icon",
           "accessible_label": "Перечитать журнал с роутера"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2147",
+          "location": "xkeen-ui/templates/panel.html:L2185",
           "control_type": "text+icon",
           "accessible_label": "Перечитать журнал с роутера"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2196",
+          "location": "xkeen-ui/templates/panel.html:L2234",
           "control_type": "text+icon",
           "accessible_label": "Проверить обновления"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2415",
+          "location": "xkeen-ui/templates/panel.html:L2453",
           "control_type": "text+icon",
           "accessible_label": "Перечитать журнал с роутера"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2479",
+          "location": "xkeen-ui/templates/panel.html:L2517",
           "control_type": "icon-only",
           "accessible_label": "Обновить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2499",
+          "location": "xkeen-ui/templates/panel.html:L2537",
           "control_type": "icon-only",
           "accessible_label": "Обновить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2610",
+          "location": "xkeen-ui/templates/panel.html:L2648",
           "control_type": "text+icon",
           "accessible_label": "Перечитать снимок файла с роутера."
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2671",
+          "location": "xkeen-ui/templates/panel.html:L2709",
           "control_type": "text+icon",
           "accessible_label": "Перечитать журнал с роутера"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2715",
+          "location": "xkeen-ui/templates/panel.html:L2753",
           "control_type": "icon-only",
           "accessible_label": "Обновить список устройств"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3074",
+          "location": "xkeen-ui/templates/panel.html:L3112",
           "control_type": "text+icon",
           "accessible_label": "Вернуть поля окна к значениям по умолчанию. Роутер при этом не меняется — настройки применятся, только когда вы включите функцию."
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3363",
+          "location": "xkeen-ui/templates/panel.html:L3401",
           "control_type": "text+icon",
           "accessible_label": "Обновить список"
         },
@@ -3472,7 +3487,7 @@
           "accessible_label": "Обновить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3846",
+          "location": "xkeen-ui/templates/panel.html:L3884",
           "control_type": "icon-only",
           "accessible_label": "Обновить содержимое"
         },
@@ -3482,12 +3497,12 @@
           "accessible_label": "Обновить статусы"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4333",
+          "location": "xkeen-ui/templates/panel.html:L4371",
           "control_type": "text+icon",
           "accessible_label": "Повторить загрузку каталога"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4450",
+          "location": "xkeen-ui/templates/panel.html:L4488",
           "control_type": "icon-only",
           "accessible_label": "Обновить серверы"
         },
@@ -3497,12 +3512,12 @@
           "accessible_label": "Обновить список файлов"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6061",
+          "location": "xkeen-ui/templates/panel.html:L6099",
           "control_type": "icon-only",
           "accessible_label": "Обновить операции"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6085",
+          "location": "xkeen-ui/templates/panel.html:L6123",
           "control_type": "icon-only",
           "accessible_label": "Обновить список дисков"
         },
@@ -3538,12 +3553,12 @@
           "accessible_label": "Перезагрузить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3939",
+          "location": "xkeen-ui/templates/panel.html:L3977",
           "control_type": "text+icon",
           "accessible_label": "Переподключиться"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3940",
+          "location": "xkeen-ui/templates/panel.html:L3978",
           "control_type": "text+icon",
           "accessible_label": "Повторить сейчас"
         },
@@ -3615,12 +3630,12 @@
           "accessible_label": "Перезапустить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5232",
+          "location": "xkeen-ui/templates/panel.html:L5270",
           "control_type": "text+icon",
           "accessible_label": "Вернуть автоматически определённые значения панели"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5310",
+          "location": "xkeen-ui/templates/panel.html:L5348",
           "control_type": "text+icon",
           "accessible_label": "Сохранить и перезапустить"
         }
@@ -3641,7 +3656,7 @@
           "accessible_label": "Восстановить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2875",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2881",
           "control_type": "runtime-action",
           "accessible_label": "Восстановить"
         },
@@ -3671,7 +3686,7 @@
           "accessible_label": "Авто-бэкап"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3711",
+          "location": "xkeen-ui/templates/panel.html:L3749",
           "control_type": "text+icon",
           "accessible_label": "Заполнить из поля"
         },
@@ -3681,7 +3696,7 @@
           "accessible_label": "Восстановить из резервной копии"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5966",
+          "location": "xkeen-ui/templates/panel.html:L6004",
           "control_type": "text+icon",
           "accessible_label": "Вернуть стандартный набор"
         },
@@ -3742,57 +3757,57 @@
           "accessible_label": "Сохранить config.yaml"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2057",
+          "location": "xkeen-ui/templates/panel.html:L2095",
           "control_type": "text+icon",
           "accessible_label": "Сохранить port_proxying.lst"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2079",
+          "location": "xkeen-ui/templates/panel.html:L2117",
           "control_type": "text+icon",
           "accessible_label": "Сохранить port_exclude.lst"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2099",
+          "location": "xkeen-ui/templates/panel.html:L2137",
           "control_type": "text+icon",
           "accessible_label": "Сохранить ip_exclude.lst"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2121",
+          "location": "xkeen-ui/templates/panel.html:L2159",
           "control_type": "text+icon",
           "accessible_label": "Сохранить xkeen.json"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2721",
+          "location": "xkeen-ui/templates/panel.html:L2759",
           "control_type": "text+icon",
           "accessible_label": "Сохранить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3364",
+          "location": "xkeen-ui/templates/panel.html:L3402",
           "control_type": "text+icon",
           "accessible_label": "Сохранить как шаблон"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3815",
+          "location": "xkeen-ui/templates/panel.html:L3853",
           "control_type": "text+icon",
           "accessible_label": "Сохранить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4168",
+          "location": "xkeen-ui/templates/panel.html:L4206",
           "control_type": "text+icon",
           "accessible_label": "Сохранить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4662",
+          "location": "xkeen-ui/templates/panel.html:L4700",
           "control_type": "text+icon",
           "accessible_label": "Применить изменения"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4664",
+          "location": "xkeen-ui/templates/panel.html:L4702",
           "control_type": "text+icon",
           "accessible_label": "Применить пресет панели"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4942",
+          "location": "xkeen-ui/templates/panel.html:L4980",
           "control_type": "text+icon",
           "accessible_label": "Сохранить"
         },
@@ -3802,14 +3817,9 @@
           "accessible_label": "Сохранить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5972",
+          "location": "xkeen-ui/templates/panel.html:L6010",
           "control_type": "text+icon",
           "accessible_label": "Сохранить избранное"
-        },
-        {
-          "location": "xkeen-ui/templates/panel.html:L6197",
-          "control_type": "text+icon",
-          "accessible_label": "Сохранить"
         },
         {
           "location": "xkeen-ui/templates/panel.html:L620",
@@ -3817,7 +3827,12 @@
           "accessible_label": "Применить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L6241",
+          "location": "xkeen-ui/templates/panel.html:L6235",
+          "control_type": "text+icon",
+          "accessible_label": "Сохранить"
+        },
+        {
+          "location": "xkeen-ui/templates/panel.html:L6279",
           "control_type": "text+icon",
           "accessible_label": "Сохранить"
         },
@@ -3868,12 +3883,12 @@
           "accessible_label": "Проверить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3933",
+          "location": "xkeen-ui/templates/panel.html:L3971",
           "control_type": "icon-only",
           "accessible_label": "Поиск в терминале"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4456",
+          "location": "xkeen-ui/templates/panel.html:L4494",
           "control_type": "text+icon",
           "accessible_label": "Найти серверы"
         }
@@ -3910,7 +3925,7 @@
           "accessible_label": "Настройки"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3000",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3008",
           "control_type": "runtime-action",
           "accessible_label": "Настройки"
         },
@@ -3940,7 +3955,7 @@
           "accessible_label": "Конфигурация"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2444",
+          "location": "xkeen-ui/templates/panel.html:L2482",
           "control_type": "text+icon",
           "accessible_label": "Управление закладками"
         },
@@ -4022,27 +4037,27 @@
           "accessible_label": "Порядок логов"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2012",
+          "location": "xkeen-ui/templates/panel.html:L2050",
           "control_type": "icon-only",
           "accessible_label": "Порядок: старые сверху"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2143",
+          "location": "xkeen-ui/templates/panel.html:L2181",
           "control_type": "icon-only",
           "accessible_label": "Порядок: старые сверху"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2411",
+          "location": "xkeen-ui/templates/panel.html:L2449",
           "control_type": "icon-only",
           "accessible_label": "Порядок: старые сверху"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2578",
+          "location": "xkeen-ui/templates/panel.html:L2616",
           "control_type": "icon-only",
           "accessible_label": "Порядок: старые сверху"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2667",
+          "location": "xkeen-ui/templates/panel.html:L2705",
           "control_type": "icon-only",
           "accessible_label": "Порядок: старые сверху"
         }
@@ -4089,7 +4104,7 @@
           "accessible_label": "Отключить поток логов"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2568",
+          "location": "xkeen-ui/templates/panel.html:L2606",
           "control_type": "text+icon",
           "accessible_label": "Стоп"
         },
@@ -4099,17 +4114,17 @@
           "accessible_label": "Остановить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3941",
+          "location": "xkeen-ui/templates/panel.html:L3979",
           "control_type": "text+icon",
           "accessible_label": "Остановить автоподключение"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3944",
+          "location": "xkeen-ui/templates/panel.html:L3982",
           "control_type": "text+icon",
           "accessible_label": "Завершить PTY"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3980",
+          "location": "xkeen-ui/templates/panel.html:L4018",
           "control_type": "icon-only",
           "accessible_label": "Остановить tail"
         }
@@ -4135,7 +4150,7 @@
           "accessible_label": "Хранилище"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2448",
+          "location": "xkeen-ui/templates/panel.html:L2486",
           "control_type": "icon-only",
           "accessible_label": "Накопители и разделы"
         }
@@ -4239,12 +4254,12 @@
           "accessible_label": "Логи"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2177",
+          "location": "xkeen-ui/templates/panel.html:L2215",
           "control_type": "text+icon",
           "accessible_label": "Открыть терминал"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2178",
+          "location": "xkeen-ui/templates/panel.html:L2216",
           "control_type": "text+icon",
           "accessible_label": "Открыть интерактивную оболочку"
         }
@@ -4321,7 +4336,7 @@
           "accessible_label": "Соединения"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2536",
+          "location": "xkeen-ui/templates/panel.html:L2574",
           "control_type": "text+icon",
           "accessible_label": "Перенести"
         },
@@ -4331,7 +4346,7 @@
           "accessible_label": "Входы"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5059",
+          "location": "xkeen-ui/templates/panel.html:L5097",
           "control_type": "text+icon",
           "accessible_label": "Заменить"
         }
@@ -4382,7 +4397,7 @@
           "accessible_label": "Удалить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2812",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2818",
           "control_type": "runtime-action",
           "accessible_label": "Удалить"
         },
@@ -4432,37 +4447,37 @@
           "accessible_label": "Очистить бэкапы"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2614",
+          "location": "xkeen-ui/templates/panel.html:L2652",
           "control_type": "text+icon",
           "accessible_label": "Очистить логфайлы"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L3366",
+          "location": "xkeen-ui/templates/panel.html:L3404",
           "control_type": "text+icon",
           "accessible_label": "Удалить шаблон"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4112",
+          "location": "xkeen-ui/templates/panel.html:L4150",
           "control_type": "text+icon",
           "accessible_label": "Удалить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4167",
+          "location": "xkeen-ui/templates/panel.html:L4205",
           "control_type": "text+icon",
           "accessible_label": "Удалить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L4663",
+          "location": "xkeen-ui/templates/panel.html:L4701",
           "control_type": "text+icon",
           "accessible_label": "Очистить DNS-блок"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5405",
+          "location": "xkeen-ui/templates/panel.html:L5443",
           "control_type": "icon-only",
           "accessible_label": "Удалить профиль"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5455",
+          "location": "xkeen-ui/templates/panel.html:L5493",
           "control_type": "icon-only",
           "accessible_label": "Удалить hostkey"
         },
@@ -4508,7 +4523,7 @@
           "accessible_label": "Загрузить"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L2609",
+          "location": "xkeen-ui/templates/panel.html:L2647",
           "control_type": "text+icon",
           "accessible_label": "Подгрузить более старые строки (увеличить окно назад)."
         },
@@ -4549,7 +4564,7 @@
           "accessible_label": "Проверить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3225",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3256",
           "control_type": "runtime-action",
           "accessible_label": "Проверить"
         },
@@ -4564,7 +4579,7 @@
           "accessible_label": "Проверка"
         },
         {
-          "location": "xkeen-ui/templates/panel.html:L5308",
+          "location": "xkeen-ui/templates/panel.html:L5346",
           "control_type": "text+icon",
           "accessible_label": "Проверить"
         }

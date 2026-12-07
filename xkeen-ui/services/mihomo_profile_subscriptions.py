@@ -78,7 +78,8 @@ def _profile_yaml(content):
 
 
 def _public(entry):
-    return {"managed": bool(entry.get("url")), **{key: entry.get(key) for key in (
+    return {"managed": bool(entry.get("url")), "own_rules_conflict": (entry.get("own_rule_conflict") or {}).get("message"),
+            **{key: entry.get(key) for key in (
         "format", "enabled", "interval_hours", "next_update_ts", "last_success_ts", "last_error", "warnings", "has_dns",
     )}}
 
@@ -188,7 +189,11 @@ def _read_source(entry, *, pasted="", validators=None):
         raise
     if meta.get("warnings"):
         source.warnings.extend(meta["warnings"])
-    return source, {"validators": meta.get("validators", {}), **source.public(), "user_agent": meta.get("user_agent", "")}
+    from services.mihomo_external_routing import proposal_fingerprint
+
+    return source, {"validators": meta.get("validators", {}), **source.public(), "user_agent": meta.get("user_agent", ""),
+                    "routing_proposal": proposal_fingerprint(source),
+                    "template_update_interval": headers.get("template-update-interval", "")}
 
 
 def _prepare(entry, *, base, pasted="", validators=None, downloaded=None):
@@ -259,6 +264,13 @@ def _install(config_file, path, original, content, commit, *, verify_dns=False):
                     raise ValueError("Старая версия профиля восстановлена на диске. Проверьте состояние Mihomo.") from exc
             error = str(exc) if isinstance(exc, mihomo_dns.MihomoDnsError) else "Обновление не применилось."
             raise ValueError(f"{error} Старая версия профиля восстановлена.") from exc
+        if client:
+            try:
+                from services.mihomo_clash_cache import invalidate_shared_mihomo_cache
+
+                invalidate_shared_mihomo_cache(namespaces={"status", "groups", "providers", "rules", "yaml", "dns"})
+            except Exception:
+                pass
         return client is not None
 
 
@@ -319,6 +331,12 @@ def create(state_dir, name, data, *, base):
 
 
 def save_prepared(state_dir, name, entry, data, content, meta):
+    from services import mihomo_own_rules as rules
+
+    if entry.get("url"):
+        content = rules.without_marker(content)
+    elif content.startswith(rules.MARKER):
+        entry["own_rules"] = rules.read(content)[1]
     path = runtime.PROFILES_DIR / name
     now = time.time()
     entry.update({
@@ -327,6 +345,7 @@ def save_prepared(state_dir, name, entry, data, content, meta):
         "interval_hours": _interval(data.get("interval_hours") or meta.get("profile_update_interval")),
         "revision": _hash(content), "last_success_ts": now,
         "has_dns": meta["format"] == "mihomo" and mihomo_dns.has_config_nameservers(content),
+        "routing_proposal": meta.get("routing_proposal", ""),
     })
     entry["next_update_ts"] = now + entry["interval_hours"] * 3600 if entry["enabled"] else None
     with _LOCK, runtime.CONFIG_LOCK:
@@ -365,8 +384,177 @@ def set_schedule(state_dir, name, data):
         return _public(entry)
 
 
-def refresh(state_dir, name, *, config_file, due_only=False):
-    from services.mihomo_clash_cache import invalidate_shared_mihomo_cache
+def own_rules(state_dir, name, data=None, *, config_file):
+    from services import mihomo_own_rules as rules
+
+    name = file_name(name)
+    path = runtime.PROFILES_DIR / name
+    with _LOCK:
+        original = path.read_text(encoding="utf-8")
+        active = Path(config_file).resolve() == path.resolve()
+        base = original
+        if active:
+            base = mihomo_dns.profile_dns_original(original, config_file=config_file, ui_state_dir=state_dir) or original
+        state = _read(state_dir)
+        entry = state.get(name, {})
+        if entry.get("revision") and entry["revision"] != _hash(base):
+            raise rules.edited_error()
+        clean, previous = rules.read(base)
+        draft = entry.get("rule_draft")
+        revision = _hash(original if draft is None else original + json.dumps(draft))
+        conflict = entry.get("own_rule_conflict")
+        if data is None:
+            return {"rules": previous if draft is None else draft, "revision": revision, "conflict": conflict,
+                    **rules.choices(clean)}
+        if data.get("revision") != revision:
+            raise SourceError("profile_edited", "Профиль изменился во время редактирования.", status=409)
+        items = rules.normalize(data.get("rules"), previous, allow_disable=data.get("allow_disable") is True)
+        if conflict and conflict.get("template"):
+            rules.check_references(items, conflict)
+            state[name] = {**entry, "rule_draft": items}
+            _write(state_dir, state)
+            return {"rules": items, "revision": _hash(original + json.dumps(items)), "draft": True}
+        if entry.get("url") and conflict and data.get("retry_update") is True:
+            result = refresh(state_dir, name, config_file=config_file, proposed_rules=items)
+            if not result["ok"]:
+                error = SourceError("own_rule_conflict", result["last_error"], field="rules", status=409)
+                error.details = _read(state_dir).get(name, {}).get("own_rule_conflict")
+                raise error
+            return {"rules": items, "revision": _hash(path.read_text(encoding="utf-8")), **result}
+        if items == previous:
+            return {"rules": items, "revision": revision, "changed": False}
+        content = rules.apply(clean, items)
+        with_dns = base != original
+        candidate = mihomo_dns.preserve_profile_dns(original, content) if with_dns else content
+        _validate(candidate)
+
+        def commit():
+            if items or entry.get("url") or entry.get("format"):
+                state[name] = {**entry, "own_rules": items, "revision": _hash(content)}
+            else:
+                state.pop(name, None)
+            _commit_config(state_dir, state, config_file, content, candidate, with_dns=with_dns)
+
+        applied = _install(config_file, path, original, candidate, commit, verify_dns=with_dns)
+        return {"rules": items, "revision": _hash(candidate), "changed": True, "hot_applied": applied}
+
+
+def copy_as_local(name, destination):
+    from services.mihomo_own_rules import without_marker
+    from services.mihomo_subscription_providers import freeze_for_backup
+
+    with runtime.CONFIG_LOCK:
+        content = runtime.get_profile_content(file_name(name))
+        runtime.create_profile(file_name(destination), freeze_for_backup(without_marker(content), runtime.MIHOMO_ROOT))
+
+
+def restore_backup(state_dir, filename, *, config_file):
+    from services import mihomo_own_rules as rules
+
+    with _LOCK, runtime.CONFIG_LOCK:
+        backup = runtime.read_backup(filename)
+        _, items = rules.read(backup)
+        state = _read(state_dir)
+        runtime.ensure_mihomo_layout()
+        path = Path(config_file).resolve()
+        name = path.name
+        entry = state.get(name, {})
+        original = path.read_text(encoding="utf-8")
+        runtime.restore_backup(filename)
+        if items or entry.get("own_rules") or "rule_draft" in entry or entry.get("own_rule_conflict"):
+            try:
+                if items or entry.get("url") or entry.get("format"):
+                    state[name] = {**entry, "own_rules": items, "revision": _hash(backup),
+                                   "validator": {}, "last_error": "",
+                                   "has_dns": entry.get("format") == "mihomo" and mihomo_dns.has_config_nameservers(backup)}
+                    state[name].pop("own_rule_conflict", None)
+                    state[name].pop("rule_draft", None)
+                else:
+                    state.pop(name, None)
+                _write(state_dir, state)
+            except Exception:
+                _atomic_write_text(str(path), original)
+                raise
+
+
+def rules_for_rebuild(state_dir, path, content):
+    from services import mihomo_own_rules as rules
+
+    entry = _read(state_dir).get(path.name, {})
+    if (entry.get("url") or entry.get("own_rules") or "rule_draft" in entry) and entry.get("revision") != _hash(content):
+        raise rules.edited_error()
+    return entry["rule_draft"] if "rule_draft" in entry else rules.read(content)[1]
+
+
+def apply_template_rules(state_dir, path, base, content, items):
+    from services import mihomo_own_rules as rules
+
+    try:
+        return rules.apply(content, items)
+    except rules.RuleConflict as exc:
+        with _LOCK:
+            state = _read(state_dir)
+            entry = state.get(path.name, {})
+            if not entry.get("revision") or entry["revision"] == _hash(base):
+                state[path.name] = {**entry, "revision": _hash(base),
+                                    "own_rule_conflict": {**exc.details, "template": True}}
+                _write(state_dir, state)
+        exc.hint = "Откройте «Свои правила» этого профиля, сохраните новую привязку и повторите сборку шаблона."
+        raise
+
+
+def commit_template_rules(state_dir, config_file, path, base, candidate, items, *, with_dns):
+    state = _read(state_dir)
+    entry = state.get(path.name, {})
+    if items or "rule_draft" in entry or entry.get("own_rule_conflict"):
+        entry.update(own_rules=items, revision=_hash(base))
+        entry.pop("own_rule_conflict", None)
+        entry.pop("rule_draft", None)
+        state[path.name] = entry
+        _commit_config(state_dir, state, config_file, base, candidate, with_dns=with_dns)
+    elif with_dns:
+        mihomo_dns.update_profile_dns_snapshot(base, candidate, config_file=config_file, ui_state_dir=state_dir)
+
+
+def save_generated(state_dir, config_file, content, save_config):
+    from services import mihomo_own_rules as rules
+
+    with _LOCK, runtime.CONFIG_LOCK:
+        path = Path(config_file).resolve()
+        original = path.read_text(encoding="utf-8") if path.is_file() else ""
+        dns_base = mihomo_dns.profile_dns_original(original, config_file=config_file, ui_state_dir=state_dir)
+        base = dns_base if dns_base is not None else original
+        items = rules_for_rebuild(state_dir, path, base)
+        entry = _read(state_dir).get(path.name, {})
+        if not items and "rule_draft" not in entry:
+            save_config(content)
+            return content
+
+        rebuilt = apply_template_rules(state_dir, path, base, rules.read(content)[0], items)
+        candidate = mihomo_dns.preserve_profile_dns(original, rebuilt) if dns_base is not None else rebuilt
+        _validate(candidate)
+        save_config(candidate)
+        try:
+            commit_template_rules(state_dir, config_file, path, rebuilt, candidate, items, with_dns=dns_base is not None)
+        except Exception:
+            _atomic_write_text(str(path), original)
+            raise
+        return candidate
+
+
+def _commit_config(state_dir, state, config_file, content, candidate, *, with_dns):
+    previous = _read(state_dir) if with_dns else None
+    _write(state_dir, state)
+    if with_dns:
+        try:
+            mihomo_dns.update_profile_dns_snapshot(content, candidate, config_file=config_file, ui_state_dir=state_dir)
+        except Exception:
+            _write(state_dir, previous)
+            raise
+
+
+def refresh(state_dir, name, *, config_file, due_only=False, proposed_rules=None):
+    from services import mihomo_own_rules as rules
 
     with _LOCK:
         name = file_name(name)
@@ -387,17 +575,32 @@ def refresh(state_dir, name, *, config_file, due_only=False):
             ) if Path(config_file).resolve() == path.resolve() else None
             base = original if dns_transaction is None else dns_transaction
             if _hash(base) != entry["revision"]:
-                raise ValueError("Профиль изменён вручную. Для дальнейшего обновления создайте профиль из ссылки заново.")
-            content, meta = _prepare(entry, base=base, validators=entry.get("validator"))
+                raise rules.edited_error()
+            clean, embedded_rules = rules.read(base)
+            saved_rules = entry.get("own_rules", embedded_rules)
+            if saved_rules != embedded_rules:
+                raise rules.edited_error()
+            items = saved_rules if proposed_rules is None else proposed_rules
+            content, meta = _prepare(entry, base=clean, validators=entry.get("validator") if proposed_rules is None else None)
+            if content is None and proposed_rules is not None:
+                raise ValueError("Подписка не вернула конфигурацию для перепривязки правила.")
             if content is not None and entry["format"] == "mihomo":
-                content, preserved = _local_settings(content, base)
+                content, preserved = _local_settings(content, clean)
                 if preserved:
                     meta["warnings"].append("Сохранены локальные входы и настройки контроллера Mihomo.")
             if content is not None:
+                content = rules.apply(rules.without_marker(content), items)
+                entry["own_rules"] = items
                 entry["warnings"] = meta["warnings"]
+                proposal = meta.get("routing_proposal", "")
+                if entry.get("routing_proposal", "") != proposal:
+                    entry["warnings"].append("Предложение маршрутизации провайдера изменилось. Сохраняется вручную выбранный профиль.")
+                entry["routing_proposal"] = proposal
                 entry["has_dns"] = entry["format"] == "mihomo" and mihomo_dns.has_config_nameservers(content)
                 entry["revision"] = _hash(content)
             received = meta.get("validators", {})
+            if not (entry.get("own_rule_conflict") or {}).get("template"):
+                entry.pop("own_rule_conflict", None)
             if content is None:
                 entry["validator"] = {**entry.get("validator", {}), **{key: value for key, value in received.items() if value}}
             else:
@@ -411,9 +614,7 @@ def refresh(state_dir, name, *, config_file, due_only=False):
                 _validate(candidate)
 
                 def commit():
-                    _write(state_dir, state)
-                    if dns_transaction is not None:
-                        mihomo_dns.update_profile_dns_snapshot(content, candidate, config_file=config_file, ui_state_dir=state_dir)
+                    _commit_config(state_dir, state, config_file, content, candidate, with_dns=dns_transaction is not None)
 
                 applied = _install(config_file, path, original, candidate, commit,
                                    verify_dns=dns_transaction is not None)
@@ -423,15 +624,14 @@ def refresh(state_dir, name, *, config_file, due_only=False):
         except Exception as exc:
             # Network exceptions may include the private subscription URL.
             entry = previous
+            if isinstance(exc, rules.RuleConflict):
+                entry["own_rule_conflict"] = exc.details
             entry["last_error"] = str(exc)[:700] if isinstance(exc, ValueError) else "Не удалось скачать или проверить профиль."
+            if getattr(exc, "code", None) == "profile_edited":
+                entry["last_error"] += " " + exc.hint
             entry["next_update_ts"] = now + 900 if entry["enabled"] else None
             state[name] = entry
             _write(state_dir, state)
-        if applied:
-            try:
-                invalidate_shared_mihomo_cache(namespaces={"status", "groups", "providers", "rules", "yaml", "dns"})
-            except Exception:
-                pass
         return {**_public(entry), "ok": not entry["last_error"], "changed": changed, "hot_applied": applied}
 
 

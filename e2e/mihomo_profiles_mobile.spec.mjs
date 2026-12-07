@@ -4,6 +4,51 @@ import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs'
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
 
+test('repairs a subscription rule conflict on a phone', async ({ page }) => {
+  const profile = { name: 'remote.yaml', is_active: false };
+  const rule = { id: 'a'.repeat(32), type: 'DOMAIN', value: 'test.example', target: 'VPN', enabled: true,
+    placement: 'before-provider', override_local: false };
+  let attempts = 0;
+  await page.setViewportSize({ width: 360, height: 600 });
+  await page.route('**/api/mihomo/profiles', r => r.fulfill({ json: [profile] }));
+  await page.route('**/api/mihomo/backups**', r => r.fulfill({ json: [] }));
+  await page.route('**/api/mihomo/profiles/remote.yaml/own-rules', async route => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({ json: { ok: true, revision: 'old', rules: [rule], types: ['DOMAIN', 'RULE-SET'],
+        targets: ['VPN', 'DIRECT'], providers: [],
+        conflict: { id: rule.id, message: 'Цель VPN отсутствует.', targets: ['New VPN', 'DIRECT'], providers: [] } } });
+    }
+    const data = route.request().postDataJSON();
+    expect(data).toMatchObject({ revision: 'old', retry_update: true });
+    if (++attempts === 1) {
+      expect(data.rules[0].enabled).toBe(false);
+      expect(data.allow_disable).toBe(false);
+      return route.fulfill({ status: 409, json: { code: 'own_rule_disable_confirmation', error: 'Подтвердите отключение.' } });
+    }
+    expect(data.rules[0]).toEqual({ ...rule, target: 'New VPN' });
+    return route.fulfill({ json: { ok: true, changed: true } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await page.locator('#mihomo-profiles-link').click();
+  await page.getByRole('button', { name: 'Свои правила', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Свои правила · remote.yaml' });
+  await expect(dialog.getByText('Цель VPN отсутствует.', { exact: false })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Скачать YAML' })).toHaveAttribute('href', '/api/mihomo/profiles/remote.yaml?download=1');
+  const enabled = dialog.getByLabel('Включено');
+  const save = dialog.getByRole('button', { name: 'Сохранить и обновить' });
+  await enabled.uncheck();
+  await save.click();
+  await expect(dialog.getByLabel(/Разрешить отключение защиты/)).toBeVisible();
+  await enabled.check();
+  await dialog.getByLabel('Цель').selectOption('New VPN');
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await save.click();
+  await expect(dialog).toBeHidden();
+  expect(attempts).toBe(2);
+});
+
 test('profiles and backups fit phones with long names and keep their actions reachable', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const longName = 'very-long-profile-name-without-spaces-for-home-network.yaml';
@@ -233,10 +278,17 @@ test('the common wizard cancels a stale download and adds a template to the cata
   await wizard.getByRole('button', { name: 'Отменить', exact: true }).click();
   release();
   await wizard.getByText('Вставить текст', { exact: true }).click();
-  await wizard.getByLabel('Содержимое источника').fill("proxy-groups: [{name: Route, type: select, proxies: [DIRECT]}]\nrules: ['MATCH,Route']");
+  const template = "dns: {enable: true, nameserver: [1.1.1.1]}\n" +
+    "proxy-groups: [{name: Route, type: select, proxies: [DIRECT]}]\nrules: ['MATCH,Route']";
+  await wizard.getByLabel('Или выберите файл').setInputFiles({
+    name: 'template.yaml', mimeType: 'application/x-yaml', buffer: Buffer.from(template),
+  });
+  await expect(wizard.getByLabel('Содержимое источника')).toHaveValue(template);
   await wizard.getByRole('button', { name: 'Продолжить' }).click();
   await wizard.getByLabel('Имя записи').fill('Local template');
   await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await expect(wizard.getByText(/Финальный маршрут.*MATCH,Route/)).toBeVisible();
+  await expect(wizard.getByText(/dns.nameserver.*1.1.1.1/)).toBeVisible();
   await wizard.getByRole('button', { name: 'Добавить шаблон' }).click();
   await expect(wizard.getByText('Добавлено в каталог «Local template.yaml».')).toBeVisible();
   await expect(wizard.getByRole('button', { name: 'Активировать' })).toBeHidden();

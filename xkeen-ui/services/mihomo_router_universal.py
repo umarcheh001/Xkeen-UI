@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
+from re import _constants, _parser
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -77,19 +79,174 @@ def _node_names(nodes):
     return names
 
 
-def build_universal(state, base, *, template_text=None, downloaded=None, local_template=False):
+def read_local_template(template):
+    config = load_subscription_yaml(template)
+    groups = config.get("proxy-groups") if isinstance(config, dict) else None
+    if not isinstance(groups, list) or not groups or not isinstance(config.get("rules"), list):
+        raise SourceError("template_invalid", "Нужен шаблон Mihomo с группами и правилами.", field="template")
+    if str(config.get("mode", "rule")).lower() != "rule":
+        raise _template_error("Шаблону маршрутизации нужен режим rule.")
+    if any(not isinstance(group, dict) or not isinstance(group.get("name"), str) for group in groups):
+        raise SourceError("template_invalid", "У каждой группы должно быть имя.", field="template")
+    for group in groups:
+        for field in ("proxies", "use"):
+            members = group.get(field)
+            if members is not None and (not isinstance(members, list) or any(not isinstance(member, str) for member in members)):
+                raise _template_error(f"Поле {field} группы «{group['name']}» должно быть списком имён.")
+    providers = config.get("proxy-providers")
+    if providers is not None and (not isinstance(providers, dict) or any(
+        not isinstance(name, str) or not isinstance(spec, dict) for name, spec in providers.items()
+    )):
+        raise _template_error("Проверьте определения proxy-providers в шаблоне.")
+    nodes = config.get("proxies")
+    if nodes is not None and (not isinstance(nodes, list) or any(not isinstance(node, dict) for node in nodes)):
+        raise _template_error("Поле proxies шаблона должно быть списком узлов.")
+    if config.get("find-process-mode") is False:
+        config["find-process-mode"] = "off"
+    if any(node.get("dialer-proxy") for node in nodes or []):
+        raise SourceError("template_chain", "В шаблоне есть цепочка узлов.", field="template")
+    return config
+
+
+def _template_error(message):
+    return SourceError("template_invalid", message, field="template")
+
+
+def _group_matches(group, nodes, *, explicit=False):
+    def patterns(field):
+        value = group.get(field) or ""
+        if not isinstance(value, str) or len(value) > 512:
+            raise _template_error(f"Проверьте {field} группы «{group['name']}».")
+        try:
+            compiled = []
+            for part in value.split("`"):
+                if not part:
+                    continue
+                if _check_filter_expression(_parser.parse(part, 0)) > 1:
+                    raise re.error("combined repetitions")
+                compiled.append(re.compile(part))
+            return compiled
+        except re.error as exc:
+            raise _template_error(f"Неподдерживаемый {field} группы «{group['name']}».") from exc
+
+    include = [] if explicit else patterns("filter")
+    exclude = patterns("exclude-filter")
+    excluded = str(group.get("exclude-type") or "").lower().split("|")
+    return [node for node in nodes if node.get("type", "").lower() not in excluded
+            and (not include or any(pattern.search(node["name"]) for pattern in include))
+            and not any(pattern.search(node["name"]) for pattern in exclude)]
+
+
+def _check_filter_expression(tokens, *, repeating=False):
+    # A preview runs in the web process. Avoid exponential backtracking on names from subscriptions.
+    repeated = 0
+    for operation, argument in tokens:
+        if operation in {_constants.MAX_REPEAT, _constants.MIN_REPEAT}:
+            if repeating:
+                raise re.error("nested repetitions")
+            _check_filter_expression(argument[2], repeating=True)
+            repeated += argument[1] > 1
+        elif operation is _constants.SUBPATTERN:
+            repeated += _check_filter_expression(argument[3], repeating=repeating)
+        elif operation is _constants.BRANCH:
+            if repeating:
+                raise re.error("repeated alternatives")
+            repeated += max(_check_filter_expression(branch) for branch in argument[1])
+        elif operation in {_constants.ASSERT, _constants.ASSERT_NOT}:
+            if repeating:
+                raise re.error("repeated lookaround")
+            repeated += _check_filter_expression(argument[1])
+        elif operation in {_constants.GROUPREF, _constants.GROUPREF_EXISTS, _constants.ATOMIC_GROUP,
+                           _constants.POSSESSIVE_REPEAT}:
+            raise re.error("unsupported expression")
+    return repeated
+
+
+def configure_external_groups(config, sources, *, allow_approximate=False):
+    groups = config["proxy-groups"]
+    providers = config["proxy-providers"]
+    explicit = any("remnawave" in group for group in groups) or "remnawave" in config
+    warnings = []
+    legacy = any(any(group.get(key) for key in ("include-all", "include-all-proxies", "include-all-providers", "use"))
+                 for group in groups)
+    for group in groups:
+        options = group.pop("remnawave", {}) or {}
+        if not isinstance(options, dict) or set(options) - {"include-proxies", "shuffle-proxies-order", "select-random-proxy"}:
+            raise _template_error(f"Неподдерживаемые параметры remnawave группы «{group['name']}».")
+        if any(type(options[key]) is not bool for key in options):
+            raise _template_error(f"Параметры remnawave группы «{group['name']}» должны быть true или false.")
+        if options.get("select-random-proxy"):
+            raise _template_error(f"Группа «{group['name']}» требует select-random-proxy. Используйте шаблон с фиксированным составом группы.")
+        if options.get("shuffle-proxies-order"):
+            message = f"В группе «{group['name']}» сохраняется порядок узлов подписки вместо shuffle-proxies-order."
+            if not allow_approximate:
+                raise SourceError("routing_approximation_required", message, field="approximate")
+            warnings.append(message)
+        include = options.get("include-proxies", True)
+        if not isinstance(include, bool):
+            raise _template_error("include-proxies должен быть true или false.")
+        used = group.get("use") or []
+        marked = [name for name in used if _remnawave_provider(providers.get(name, {}))]
+        if not explicit and legacy:
+            include = bool(marked or any(group.get(key) for key in ("include-all", "include-all-proxies", "include-all-providers")))
+        for key in ("include-all", "include-all-proxies", "include-all-providers"):
+            group.pop(key, None)
+        group["proxies"] = [member for member in group.get("proxies") or [] if member != "Example VLESS"]
+        group["use"] = list(dict.fromkeys([*(name for name in used if name not in marked), *(sources if include else [])]))
+        if not group["use"]:
+            group.pop("use")
+            if not group["proxies"]:
+                if not group.get("empty-fallback"):
+                    raise _template_error(f"Группа «{group['name']}» пуста. Укажите empty-fallback или добавьте участников.")
+                group["proxies"] = [group["empty-fallback"]]
+    for name in list(providers):
+        if _remnawave_provider(providers[name]):
+            providers.pop(name)
+        else:
+            providers[name].pop("remnawave", None)
+    config.pop("remnawave", None)
+    if not any(set(group.get("use") or []).intersection(sources) for group in groups):
+        raise _template_error("Шаблон не подключает узлы подписки ни к одной группе.")
+    check_external_groups(config, {name: providers[name]["payload"] for name in sources}, assemble=True)
+    return warnings
+
+
+def _remnawave_provider(provider):
+    options = provider.get("remnawave")
+    if options is None:
+        return False
+    if not isinstance(options, dict) or type(options.get("include-proxies", False)) is not bool:
+        raise _template_error("Параметр include-proxies провайдера должен быть true или false.")
+    return options.get("include-proxies", False)
+
+
+def check_external_groups(config, payloads, *, assemble=False):
+    known = {item["name"]: item for item in [*(config.get("proxies") or []), *(config.get("proxy-groups") or [])]}
+    known.update({name: {"name": name, "type": name.lower()} for name in ("DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE")})
+    for group in config.get("proxy-groups") or []:
+        used = group.get("use") or []
+        if any(name not in payloads for name in used):
+            continue
+        nodes = [node for name in used for node in payloads[name]]
+        explicit = [known[name] for name in group.get("proxies") or [] if name in known]
+        if _group_matches(group, nodes) or _group_matches(group, explicit, explicit=True):
+            continue
+        fallback = group.get("empty-fallback")
+        if assemble and fallback in known and fallback != group["name"] and _group_matches(group, [known[fallback]], explicit=True):
+            group.setdefault("proxies", []).append(fallback)
+        else:
+            raise _template_error(f"Группа «{group['name']}» пуста после фильтрации. Укажите empty-fallback или измените фильтр.")
+
+
+def build_universal(state, base, *, template_text=None, downloaded=None, local_template=False,
+                    external_template=False, use_template_dns=False, allow_approximate=False):
     """Assemble a self-contained preview and retain source metadata for applying it."""
     template = template_text if template_text is not None else load_template_text(UNIVERSAL_TEMPLATE)
     enabled = state.get("enabledRuleGroups", UNIVERSAL_DEFAULT_RULES)
     if local_template:
-        config = load_subscription_yaml(template)
-        groups = config.get("proxy-groups") if isinstance(config, dict) else None
-        if not groups or not isinstance(config.get("rules"), list):
-            raise SourceError("template_invalid", "Нужен шаблон Mihomo с группами и правилами.", field="template")
-        if config.get("find-process-mode") is False:
-            config["find-process-mode"] = "off"
-        if any(node.get("dialer-proxy") for node in config.get("proxies") or []):
-            raise SourceError("template_chain", "В шаблоне есть цепочка узлов.", field="template")
+        config = read_local_template(template)
+        external_template = external_template or "remnawave" in config or any(
+            "remnawave" in group for group in config["proxy-groups"])
         config["proxies"] = [node for node in config.get("proxies") or [] if node.get("name") != "Example VLESS"]
         config["proxy-providers"] = {
             name: spec for name, spec in (config.get("proxy-providers") or {}).items() if name not in ROUTER_PROVIDER_NAMES
@@ -98,8 +255,19 @@ def build_universal(state, base, *, template_text=None, downloaded=None, local_t
         content = apply_rule_group_filtering(template, enabled, UNIVERSAL_PROFILE)
         config = yaml.safe_load(insert_proxies_from_state(content, state))
     config.pop("anchors", None)
+    config.pop("prizrak-box", None)
     current = _profile_yaml(base) or {}
+    if use_template_dns and "dns" in config:
+        if not isinstance(config["dns"], dict):
+            raise _template_error("Раздел DNS шаблона должен быть объектом.")
+        config["dns"].pop("listen", None)
+        config["dns"]["enable"] = bool(config["dns"].get("enable", True))
+        active_dns = current.get("dns") or {}
+        if isinstance(active_dns, dict) and "listen" in active_dns:
+            config["dns"]["listen"] = active_dns["listen"]
     for key in (*sorted(ROUTER_SETTINGS), "dns", "hosts"):
+        if use_template_dns and key in {"dns", "hosts"} and key in config:
+            continue
         config.pop(key, None)
         if key in current:
             config[key] = current[key]
@@ -123,7 +291,7 @@ def build_universal(state, base, *, template_text=None, downloaded=None, local_t
         config["proxy-providers"][key] = {
             "type": "inline", "payload": nodes, "health-check": health.copy(),
         }
-        if prefix:
+        if prefix and not external_template:
             config["proxy-providers"][key]["override"] = {"additional-prefix": prefix}
         sources[key] = (url, meta)
         if state.get("_xk_collect_warnings"):
@@ -139,7 +307,14 @@ def build_universal(state, base, *, template_text=None, downloaded=None, local_t
             field="proxies", hint="Добавьте узел или ссылку на простую подписку.",
         )
     final_target = next((rule.split(",")[1] for rule in config["rules"] if isinstance(rule, str) and rule.startswith("MATCH,")), "")
+    if external_template:
+        warnings = configure_external_groups(config, sources, allow_approximate=allow_approximate)
+        for _, meta in sources.values():
+            meta["external_template"] = True
+        state.setdefault("_xk_warnings", []).extend(warnings)
     for group in groups:
+        if external_template:
+            continue
         if local_template:
             members = group.get("proxies") or []
             group["proxies"] = [member for member in members if member != "Example VLESS"]
@@ -195,6 +370,8 @@ def managed_config(content, sources, config_file, *, profile_path=None, source_o
             "proxy_names": [node["name"] for node in nodes], "managed_yaml": "\n\n".join(blocks),
             "last_count": len(nodes), "interval_hours": _interval(meta.get("profile_update_interval")),
             "http_validators": meta["validators"],
+            "routing_proposal": meta.get("routing_proposal", ""),
+            **({"external_template": True} if meta.get("external_template") else {}),
             **(source_options or {}),
         })
     for group in config["proxy-groups"]:
@@ -204,16 +381,19 @@ def managed_config(content, sources, config_file, *, profile_path=None, source_o
 
 
 def save_universal(state, config_file, ui_state_dir, *, template_text, save_config, override=""):
-    from services import mihomo_dns, mihomo_runtime, mihomo_subscriptions as subscriptions
+    from services import mihomo_dns, mihomo_own_rules as rules, mihomo_runtime, mihomo_subscriptions as subscriptions
     from services.io.atomic import _atomic_write_text
-    from services.mihomo_profile_subscriptions import _validate
+    from services import mihomo_profile_subscriptions as profiles
 
     path = Path(config_file).resolve()
     original = path.read_text(encoding="utf-8") if path.is_file() else ""
+    dns_base = mihomo_dns.profile_dns_original(original, config_file=config_file, ui_state_dir=ui_state_dir)
+    base = dns_base if dns_base is not None else original
+    items = profiles.rules_for_rebuild(ui_state_dir, path, base)
     state["_xk_collect_warnings"] = True
     content, sources = build_universal(state, original, template_text=template_text)
     if override.strip() and override.rstrip() != content.rstrip():
-        edited = _profile_yaml(override)
+        edited = _profile_yaml(rules.read(override)[0])
         generated = _profile_yaml(content)
         if not isinstance(edited, dict) or edited.get("proxy-providers") != generated["proxy-providers"]:
             raise SourceError("source_changed", "Состав узлов изменился. Обновите предпросмотр и повторите применение.")
@@ -222,32 +402,34 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
             if key in generated:
                 edited[key] = generated[key]
         content = yaml.safe_dump(edited, sort_keys=False, allow_unicode=True)
-    _validate(content)
-    with subscriptions._STATE_LOCK, mihomo_runtime.CONFIG_LOCK:
+    profiles._validate(profiles.apply_template_rules(ui_state_dir, path, base, content, items))
+    with profiles._LOCK, subscriptions._STATE_LOCK, mihomo_runtime.CONFIG_LOCK:
         current = Path(config_file).resolve()
         if path != current or original != (current.read_text(encoding="utf-8") if current.is_file() else ""):
             raise SourceError("active_config_changed", "Активная конфигурация изменилась. Повторите применение.")
+        if profiles.rules_for_rebuild(ui_state_dir, path, base) != items:
+            raise SourceError("active_config_changed", "Свои правила изменились. Повторите применение.")
         if save_config is mihomo_runtime.save_config:
             mihomo_runtime.ensure_mihomo_layout()
             path = Path(config_file).resolve()
         content, updates, entries = managed_config(content, sources, config_file)
+        restored = content
+        if dns_base is not None:
+            config = _profile_yaml(content)
+            original_dns = _profile_yaml(dns_base)
+            config.pop("dns", None)
+            if "dns" in original_dns:
+                config["dns"] = original_dns["dns"]
+            restored = yaml.safe_dump(config, sort_keys=False, allow_unicode=True)
+        content, restored = rules.apply(content, items), rules.apply(restored, items)
         config_before = path.read_text(encoding="utf-8") if path.is_file() else None
         snapshots = {file: Path(file).read_text(encoding="utf-8") if Path(file).is_file() else None for file in updates}
-        dns_base = mihomo_dns.profile_dns_original(original, config_file=config_file, ui_state_dir=ui_state_dir)
-        previous_state = subscriptions.load_subscription_state(ui_state_dir) if dns_base is not None else None
+        previous_state = subscriptions.load_subscription_state(ui_state_dir)
         try:
             save_config(content, provider_updates=updates)
             subscriptions.sync_universal_sources(ui_state_dir, str(path), entries, content)
-            if dns_base is not None:
-                restored = _profile_yaml(content)
-                original_dns = _profile_yaml(dns_base)
-                restored.pop("dns", None)
-                if "dns" in original_dns:
-                    restored["dns"] = original_dns["dns"]
-                mihomo_dns.update_profile_dns_snapshot(
-                    yaml.safe_dump(restored, sort_keys=False, allow_unicode=True), content,
-                    config_file=config_file, ui_state_dir=ui_state_dir,
-                )
+            profiles.commit_template_rules(ui_state_dir, config_file, path, restored, content, items,
+                                           with_dns=dns_base is not None)
         except Exception:
             if config_before is None:
                 path.unlink(missing_ok=True)
@@ -258,7 +440,6 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
                     Path(file).unlink(missing_ok=True)
                 else:
                     _atomic_write_text(file, previous, mode=0o600)
-            if previous_state is not None:
-                subscriptions._write_state(ui_state_dir, previous_state)
+            subscriptions._write_state(ui_state_dir, previous_state)
             raise
     return content, state.get("_xk_warnings", [])

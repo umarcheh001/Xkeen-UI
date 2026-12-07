@@ -730,6 +730,35 @@
         </div>
       </div>
       {% include "panel/slots/mihomo_profile_wizard.html" %}
+      <dialog id="mihomo-own-rules" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-own-rules-title">
+        <form class="xk-mihomo-profile-create">
+          <header>
+            <h4 id="mihomo-own-rules-title">Свои правила</h4>
+            <button type="button" class="modal-close" data-rules-close aria-label="Закрыть" data-tooltip-silent="1">{{ op_icon('close') }}</button>
+          </header>
+          <div class="xk-mihomo-wizard-content">
+            <p data-rules-status role="status" tabindex="-1"></p>
+            <div data-rules-list></div>
+            <div class="xk-mihomo-wizard-actions">
+              <button type="button" class="btn-secondary" data-rules-add hidden>Добавить правило</button>
+            </div>
+            <label class="xk-mihomo-wizard-check" data-rules-confirm hidden>
+              <input type="checkbox" name="allow_disable">
+              Разрешить отключение защиты. Трафик может пойти напрямую.
+            </label>
+            <div class="xk-mihomo-wizard-actions" data-rules-copy hidden>
+              <label class="xk-mihomo-profile-field">Имя локальной копии
+                <input class="xkeen-input xk-mihomo-profile-input" name="copy_name" maxlength="160">
+              </label>
+              <button type="button" class="btn-secondary" data-rules-copy-save>Сохранить как локальную копию</button>
+            </div>
+          </div>
+          <footer>
+            <a class="btn-secondary" data-rules-export download>Скачать YAML</a>
+            <button type="submit" class="btn-primary" data-rules-save disabled>Сохранить правила</button>
+          </footer>
+        </form>
+      </dialog>
     </div>
   </section>
 

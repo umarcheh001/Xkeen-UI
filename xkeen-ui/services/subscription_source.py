@@ -30,6 +30,7 @@ _HTML = re.compile(r"^(?:<!doctype\s+html\b|<(?:html|head|body|title|meta|script
 _ROUTING_KEYS = {
     "routes", "routeorder", "directsites", "directip", "proxysites", "proxyip", "blocksites", "blockip",
     "directrules", "proxyrules", "blockrules", "globalproxy", "remotednsdomain", "domesticdnsdomain",
+    "domainstrategy", "remotedns", "domesticdns", "ruleseturls",
 }
 _PROFILE_WRAPPERS = ("configs", "items", "nodes", "profiles", "servers", "subscriptions")
 _LIMIT_ERROR = "subscription_too_large"
@@ -259,7 +260,9 @@ def _format(text):
     meaningful = trimmed.strip()
     if meaningful.startswith(("-----BEGIN AGE ENCRYPTED FILE-----", "age-encryption.org/v1")):
         return "age"
-    if "\n" not in meaningful and _ROUTING_LINK.match(meaningful):
+    if _ROUTING_LINK.match(meaningful) and all(
+        _ROUTING_LINK.match(line.strip()) for line in meaningful.splitlines() if line.strip()
+    ):
         return "routing-link"
     if meaningful.startswith(("{", "[")):
         try:
@@ -312,7 +315,7 @@ def describe_source(body, *, url="", headers=None, max_bytes=MAX_PROFILE_SOURCE_
             if decoded_kind != "unknown":
                 kind, content, payload = decoded_kind, decoded, decoded_payload
                 metadata = {**decoded_metadata, **metadata}
-    if kind in {"xray", "xray-nodes", "sing-box"}:
+    if kind in {"xray", "xray-nodes", "sing-box", "routing-json"}:
         content = payload
     if kind == "unknown" and "text/html" in content_type:
         kind = "html"
