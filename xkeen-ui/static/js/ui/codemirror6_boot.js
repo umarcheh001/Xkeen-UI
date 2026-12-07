@@ -1463,11 +1463,11 @@ function createExtraKeymap(extraKeys, getBridge) {
   return bindings.length ? keymap.of(bindings) : [];
 }
 
-function mobileEditingExtension() {
+function mobileEditingExtension(wrapLines) {
   const media = window.matchMedia(MOBILE_LAYOUT_QUERY);
   const wrapping = new Compartment();
   return [
-    wrapping.of(media.matches ? EditorView.lineWrapping : []),
+    wrapping.of(wrapLines && media.matches ? EditorView.lineWrapping : []),
     EditorView.contentAttributes.of({ autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
     ViewPlugin.define(view => {
       let frame = 0;
@@ -1482,7 +1482,7 @@ function mobileEditingExtension() {
         });
       };
       const change = () => {
-        view.dispatch({ effects: wrapping.reconfigure(media.matches ? EditorView.lineWrapping : []) });
+        if (wrapLines) view.dispatch({ effects: wrapping.reconfigure(media.matches ? EditorView.lineWrapping : []) });
         resize();
       };
       media.addEventListener('change', change);
@@ -1507,7 +1507,7 @@ function buildState(ctx, options, value, selection) {
     selection,
     extensions: [
       basicSetup,
-      mobileEditingExtension(),
+      mobileEditingExtension(options.mobileLineWrapping),
       indentationMarkers(),
       saveKeymap,
       updateListener,
@@ -1971,6 +1971,7 @@ function createBridge(target, opts = {}) {
       mode: normalizeMode(opts.mode || opts.language || opts.mime),
       readOnly: !!opts.readOnly,
       lineWrapping: opts.lineWrapping !== false,
+      mobileLineWrapping: opts.mobileLineWrapping !== false,
       theme: opts.theme || 'material-darker',
       fullScreen: false,
       lint: opts.lint !== false,

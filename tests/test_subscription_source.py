@@ -30,6 +30,17 @@ def test_metadata_precedence_and_url_safe_encoding():
     }
 
 
+def test_subscription_userinfo_keeps_valid_numbers_and_discards_other_metadata():
+    config = '# subscription-userinfo: upload=90; total=200\nvless://test'
+    assert describe_source(config).public()["subscription_usage"] == {"upload": 90, "total": 200}
+    usage = describe_source(config, headers={"Subscription-Userinfo": (
+        "Upload=0; download=80; total=1000; expire=1893456000; secret=hidden; broken"
+    )}).public()["subscription_usage"]
+    assert usage == {"upload": 0, "download": 80, "total": 1000, "expire": 1893456000}
+    bad = {"subscription-userinfo": "upload=-1; download=NaN; total=0; expire=9999999999999999"}
+    assert "subscription_usage" not in describe_source(config, headers=bad).public()
+
+
 def test_html_with_proxy_link_and_yaml_with_anchors():
     html = "<!-- header --><html><body>vless://example</body></html>"
     assert describe_source(html).format == "html"
@@ -70,6 +81,8 @@ def server():
                 return
             unchanged = self.headers.get("If-None-Match") == '"revision"'
             self.send_response(304 if unchanged else 200)
+            if unchanged and self.path == "/usage":
+                self.send_header("subscription-userinfo", "download=600; expire=1893456000")
             if not unchanged:
                 self.send_header("ETag", '"revision"')
             self.end_headers()
@@ -88,6 +101,16 @@ def server():
         httpd.shutdown()
         httpd.server_close()
         thread.join()
+
+
+def test_conditional_response_carries_updated_usage(server):
+    origin, _ = server
+    policy = URLPolicy((), True, True, True)
+    url = origin + "/usage"
+    _, info = fetch_mihomo_profile_source(url, policy=policy)
+    body, unchanged = fetch_mihomo_profile_source(url, policy=policy, validators=info["validators"])
+    assert not body and unchanged["not_modified"]
+    assert unchanged["subscription_usage"] == {"download": 600, "expire": 1893456000}
 
 
 def test_conditional_request_depends_on_url_and_profile(server):

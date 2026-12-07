@@ -865,6 +865,7 @@ def create_app(*, ws_runtime: bool = False):
                 mihomo_config_file=MIHOMO_CONFIG_FILE,
                 restart_xkeen=restart_xkeen,
                 save_callback=_mihomo_save_config,
+                templates_dir=MIHOMO_TEMPLATES_DIR,
             )
         except Exception as e:  # noqa: BLE001
             try:

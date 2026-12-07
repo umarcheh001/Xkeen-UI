@@ -53,8 +53,10 @@ test('a working subscription says so in words and counts its nodes', async ({ pa
     last_update_ts: now - 300,
     next_update_ts: now + 26 * 3600,
     interval_hours: 24,
+    subscription_usage: { upload: 0, download: 10 * 1024 ** 3, total: 5 * 1024 ** 3 },
   })]);
   await openSubscriptionsModal(page);
+  await expect(page.locator('tr[data-sub-id="live-sub"]')).toContainText('Осталось 0 Б из 5 ГиБ');
 
   const seen = await readState(page, 'live-sub');
   expect(seen.tone).toBe('ok');

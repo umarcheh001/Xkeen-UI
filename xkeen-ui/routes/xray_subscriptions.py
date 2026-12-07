@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import os
+import secrets
 import time
+from io import BytesIO
 from contextlib import nullcontext
 from typing import Any, Callable
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, send_file, session
 from services import subscription_pause
 from services.latency_jobs import create_latency_job, get_latency_job
 from services.subscription_cron import next_cron, router_timezone
@@ -216,6 +218,11 @@ def create_xray_subscriptions_blueprint(
         try:
             if "request_profile" in payload:
                 payload["request_profile"] = validate_request_profile(payload.get("request_profile"))
+            payload.pop("_native_owner", None)
+            if payload.pop("include_native", False) is True:
+                if "xray_native_owner" not in session:
+                    session["xray_native_owner"] = secrets.token_urlsafe(24)
+                payload["_native_owner"] = session["xray_native_owner"]
             result = preview_subscription(payload)
         except ValueError as exc:
             return error_response(str(exc), 400, ok=False)
@@ -238,6 +245,23 @@ def create_xray_subscriptions_blueprint(
                 log_tag="xray_subscriptions.preview_failed",
             )
         return jsonify(result), 200
+
+    @bp.post("/api/xray/subscriptions/native-profile")
+    def api_export_xray_subscription_profile():
+        from services.subscription_source import SourceError
+        from services.xray_native_subscription import export
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return error_response("Выберите профиль Xray.", 400, ok=False)
+        try:
+            body = export(session.get("xray_native_owner"), data.get("token"), data.get("index"))
+        except SourceError as exc:
+            return error_response(str(exc), exc.status, ok=False, code=exc.code)
+        response = send_file(BytesIO(body), mimetype="application/json", as_attachment=True,
+                             download_name=f"xray-profile-{data['index'] + 1}.json")
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @bp.get("/api/xray/subscriptions/request-profile")
     def api_xray_subscription_request_profile():

@@ -283,8 +283,15 @@ test('remote source is requested only on explicit parse; busy hotkeys do not dup
   await expect(page.locator('#mihomo-import-review-btn')).toBeEnabled();
 });
 
-test('managed subscriptions remain reachable from the source without loading preview', async ({ page }) => {
+test('managed subscriptions remain reachable from the source without loading preview', async ({ page }, testInfo) => {
   await prepare(page);
+  let releaseSave;
+  const waitForSave = new Promise(resolve => { releaseSave = resolve; });
+  await page.route('**/api/mihomo/subscriptions/synthetic-sub', async route => {
+    expect(route.request().postDataJSON()).toEqual({ interval_hours: 168 });
+    await waitForSave;
+    await route.fulfill({ json: { ok: true } });
+  });
   await page.route('**/api/mihomo/subscriptions', (route) => route.fulfill({
     json: { ok: true, subscriptions: [{
       id: 'synthetic-sub', tag: 'Stage3 fixture', source: 'config',
@@ -304,6 +311,17 @@ test('managed subscriptions remain reachable from the source without loading pre
   await expect(interval).toHaveCSS('padding-right', '4px');
   await interval.hover();
   await page.locator('#mihomo-import-xray-managed').screenshot({ path: '.tmp/mihomo-managed-interval.png' });
+  const save = details.getByRole('button', { name: 'Сохранить интервал обновления' });
+  await save.hover();
+  await expect(page.locator('#xk-tooltip-portal')).toContainText('Сохранить интервал обновления');
+  await save.click();
+  await expect(save).toHaveAttribute('aria-busy', 'true');
+  await expect(save.locator('use')).toHaveAttribute('href', /#xk-refresh$/);
+  await expect(save.locator('svg')).toHaveCSS('animation-name', 'xk-sub-pingall-spin');
+  await details.screenshot({ path: testInfo.outputPath('mihomo-import-subscription-save.png'), animations: 'disabled' });
+  releaseSave();
+  await expect(save).not.toHaveAttribute('aria-busy');
+  await expect(save.locator('use')).toHaveAttribute('href', /#xk-save$/);
   await expect(page.locator(`${MODAL} .cm-editor, ${MODAL} .monaco-editor`)).toHaveCount(0);
 });
 

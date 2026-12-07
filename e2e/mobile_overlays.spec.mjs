@@ -245,8 +245,9 @@ test('phone DNS diagnostics fills the name row and keeps compact actions aligned
     }
   }
   await page.setViewportSize({ width: 393, height: 700 });
-  await page.getByLabel('Имя', { exact: true }).fill('example.com');
-  await page.getByLabel('Тип', { exact: true }).selectOption('AAAA');
+  const dns = page.getByRole('tabpanel', { name: 'Прокси' });
+  await dns.getByLabel('Имя', { exact: true }).fill('example.com');
+  await dns.getByLabel('Тип', { exact: true }).selectOption('AAAA');
   await page.locator('#mihomo-clash-dns-query').tap();
   await expect(page.locator('#mihomo-clash-dns-result')).toContainText('2001:db8::1');
 });

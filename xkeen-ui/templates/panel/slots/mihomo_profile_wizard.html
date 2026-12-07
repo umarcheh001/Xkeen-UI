@@ -1,4 +1,4 @@
-<dialog id="mihomo-profile-wizard" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-profile-wizard-title">
+<dialog id="mihomo-profile-wizard" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-profile-wizard-title" data-keyboard-tooltips>
   <form id="mihomo-profile-create-form" class="xk-mihomo-profile-create" novalidate>
     <header>
       <h4 id="mihomo-profile-wizard-title">Новый профиль Mihomo</h4>
@@ -36,7 +36,7 @@
           <input id="mihomo-new-profile-file" class="xkeen-input xk-mihomo-profile-input" type="file" accept=".yaml,.yml,.json,.txt">
         </div>
         <details id="mihomo-profile-advanced" class="xk-mihomo-vault-details">
-          <summary>Дополнительные настройки</summary>
+          <summary data-tooltip="Формат ответа, User-Agent и специальные способы импорта">Дополнительные настройки</summary>
           <div class="xk-mihomo-wizard-fields">
           <div class="xk-mihomo-profile-field">
           <label class="xk-op-field-label" for="mihomo-new-profile-format">Формат</label>
@@ -71,12 +71,15 @@
               <span id="mihomo-profile-agent-error" class="xk-op-field-error" role="alert" hidden></span>
             </div>
           </div>
+          <div class="xk-mihomo-wizard-actions xk-mihomo-wizard-special-actions">
+            <button type="button" class="btn-secondary" data-profile-wizard="inspect"
+                    data-tooltip="Скачивает и распознаёт источник без перехода к настройкам">Проверить источник</button>
+            <button type="button" class="btn-secondary" data-profile-wizard="legacy-node"
+                    data-tooltip="Переносит введённый источник в инструмент вставки или замены узлов текущего YAML">Узлы в текущий конфиг</button>
+            {% if has_happ %}<button type="button" class="btn-secondary" data-profile-wizard="legacy-hwid"
+                    data-tooltip="Переносит ссылку в расширенную диагностику HWID устройства">Диагностика HWID</button>{% endif %}
+          </div>
         </details>
-        <div class="xk-mihomo-wizard-actions">
-          <button type="button" class="btn-secondary" data-profile-wizard="inspect">Проверить источник</button>
-          <button type="button" class="btn-secondary" data-profile-wizard="legacy-node">Импорт узлов</button>
-          {% if has_happ %}<button type="button" class="btn-secondary" data-profile-wizard="legacy-hwid">Настройки HWID</button>{% endif %}
-        </div>
         <p id="mihomo-profile-source-description" class="xk-op-field-hint" role="status" hidden></p>
       </section>
       <section data-profile-step="settings" hidden>
@@ -91,6 +94,20 @@
           <label class="xk-mihomo-wizard-check" data-profile-template-dns hidden>
             <input id="mihomo-new-profile-template-dns" type="checkbox"> Включить DNS выбранного шаблона в профиль
           </label>
+        </div>
+        <div class="xk-mihomo-profile-field" data-profile-template-interval hidden>
+          <label class="xk-op-field-label" for="mihomo-new-profile-template-interval">Автообновление шаблона, часы</label>
+          <input id="mihomo-new-profile-template-interval" class="xkeen-input xk-mihomo-profile-input"
+                 type="number" min="0" max="8760" placeholder="По данным источника" aria-describedby="mihomo-profile-template_interval-hint mihomo-profile-template_interval-error">
+          <span id="mihomo-profile-template_interval-hint" class="xk-op-field-hint">0 выключает автообновление шаблона.</span>
+          <span id="mihomo-profile-template_interval-error" class="xk-op-field-error" role="alert" hidden></span>
+        </div>
+        <div class="xk-mihomo-profile-field" data-profile-primary-group hidden>
+          <label class="xk-op-field-label" for="mihomo-new-profile-primary-group">Основная группа подписки</label>
+          <select id="mihomo-new-profile-primary-group" class="xkeen-input xk-mihomo-profile-input"
+                  aria-describedby="mihomo-profile-primary_group-hint mihomo-profile-primary_group-error"></select>
+          <span id="mihomo-profile-primary_group-hint" class="xk-op-field-hint">Шаблон подключит эту группу вместе с её узлами и зависимостями.</span>
+          <span id="mihomo-profile-primary_group-error" class="xk-op-field-error" role="alert" hidden></span>
         </div>
         <div class="xk-mihomo-profile-field" data-profile-xray hidden>
           <label class="xk-op-field-label" for="mihomo-new-profile-xray-name">Профиль Xray</label>
@@ -143,9 +160,9 @@
       <div class="xk-mihomo-wizard-feedback" id="mihomo-profile-wizard-feedback" role="status" aria-live="polite"></div>
     </div>
     <footer>
-      <button type="button" class="btn-secondary" data-profile-wizard="back" hidden>Назад</button>
-      <button type="button" class="btn-secondary" data-profile-wizard="cancel-work" hidden>Отменить</button>
-      <button type="button" class="btn-secondary" data-profile-wizard="finish" hidden>Готово</button>
+      <button type="button" class="btn-secondary" data-profile-wizard="back" data-tooltip="Вернуться к предыдущему шагу с введёнными данными" hidden>Назад</button>
+      <button type="button" class="btn-secondary" data-profile-wizard="cancel-work" data-tooltip="Прервать проверку и остаться в мастере" hidden>Отменить</button>
+      <button type="button" class="btn-secondary" data-profile-wizard="finish" data-tooltip="Закрыть мастер" hidden>Готово</button>
       <button type="submit" class="btn-primary" id="mihomo-save-profile-btn">Продолжить</button>
     </footer>
   </form>

@@ -53,5 +53,7 @@ proxy-providers:
 `['xhttp-opts']['h2-flow']`. Готовый Mihomo YAML из Remnawave панель сохраняет
 с этими полями; для Xray JSON и URI поддерживаемые параметры переносит парсер.
 
+Поля из ветки `mihomo` в Host Mapper требуют Mihomo-сборки с поддержкой соответствующих расширений Prizrak-Core. В Xray полный JSON сохраняет собственные параметры транспорта в `streamSettings`. При предпросмотре ссылок маршрутизации Xray принимает совместимые списки доменов и IP, а правила `DirectRules`, `ProxyRules`, `BlockRules` и `RuleSetUrls` требуют Mihomo.
+
 См. [документацию Prizrak-Core](https://docs.prizrak.app/ru/for-devs/remnawave-integration/)
 и [изменение UDP/443 в r10](https://github.com/legiz-ru/Prizrak-Core/releases/tag/v1.19.33-r10).

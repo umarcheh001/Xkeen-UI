@@ -99,7 +99,7 @@ for (const view of ['routing', 'mihomo']) {
             };
           });
           expect(layout.height).toBe(32);
-          expect(layout.controls).toHaveLength(view === 'routing' ? 6 : 7);
+          expect(layout.controls).toHaveLength(6);
           expect(new Set(layout.controls.map(control => control.top)).size).toBe(1);
           expect(layout.controls.every(control => control.height === 32 && control.name)).toBe(true);
           expect(layout.overflow).toBe(false);
@@ -109,7 +109,7 @@ for (const view of ['routing', 'mihomo']) {
             await expect(toolbar.locator('selectedcontent')).toContainText('05_');
             await expect(toolbar.locator('#routing-reset-btn')).toBeVisible();
           } else {
-            for (const id of ['mihomo-import-node-btn', 'mihomo-hwid-sub-btn', 'mihomo-validate-btn']) await expect(toolbar.locator(`#${id}`)).toBeVisible();
+            for (const id of ['mihomo-profile-menu-btn', 'mihomo-validate-btn']) await expect(toolbar.locator(`#${id}`)).toBeVisible();
           }
           await more.click();
           await settleAnimations(menu);
@@ -190,7 +190,7 @@ for (const view of ['routing', 'mihomo']) {
         await expect.poll(() => page.evaluate(() => window.XKeen.features.routingShell.getEditorText())).toBe(baseline);
         await expect(reset).toBeDisabled();
       } else {
-        for (const [id, modalId] of [['mihomo-import-node-btn', 'mihomo-import-modal'], ['mihomo-hwid-sub-btn', 'mihomo-hwid-modal'], ['mihomo-validate-btn', 'mihomo-validation-modal']]) {
+        for (const [id, modalId] of [['mihomo-profile-menu-btn', 'mihomo-profile-wizard'], ['mihomo-validate-btn', 'mihomo-validation-modal']]) {
           if (id === 'mihomo-validate-btn') await page.evaluate(() => window.XKeen.features.mihomoPanel.setEditorText('mode: rule\nproxies: []\nproxy-groups: []\nrules: []\n'));
           await toolbar.locator(`#${id}`).click();
           const modal = page.locator(`#${modalId}`);
@@ -232,7 +232,7 @@ for (const view of ['routing', 'mihomo']) {
       await expect(page.locator('#routing-body .xk-routing-fileblock #routing-fragment-select')).toBeVisible();
       await expect(menu.locator('#routing-reset-btn')).toHaveCount(1);
     } else {
-      for (const id of ['mihomo-import-node-btn', 'mihomo-hwid-sub-btn', 'mihomo-validate-btn']) await expect(menu.locator(`#${id}`)).toHaveCount(1);
+      for (const id of ['mihomo-profile-menu-btn', 'mihomo-import-node-btn', 'mihomo-hwid-sub-btn', 'mihomo-validate-btn']) await expect(menu.locator(`#${id}`)).toHaveCount(1);
     }
   });
 }

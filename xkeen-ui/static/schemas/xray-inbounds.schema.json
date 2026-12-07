@@ -799,7 +799,7 @@
           "x-ui-explain": "Это настройки современного HTTP-based транспорта XHTTP, который в новых Xray-конфигах обычно приходит на смену gRPC.",
           "x-ui-use-case": "Нужен, когда сервер настроен на XHTTP и вы хотите браузероподобный transport для CDN или современных VLESS/TLS-сценариев.",
           "x-ui-example": "{ \"path\": \"/gateway\", \"mode\": \"stream-up\" }",
-          "x-ui-warning": "Параметры XHTTP должны совпадать с сервером, а `mode` нельзя оставлять произвольным вроде `auto` — здесь допустимы только конкретные режимы схемы.",
+          "x-ui-warning": "Параметры XHTTP должны совпадать с сервером. `auto` позволяет ядру выбрать режим.",
           "properties": {
             "path": {
               "type": "string",
@@ -820,12 +820,22 @@
             "mode": {
               "type": "string",
               "enum": [
+                "auto",
                 "stream-one",
                 "stream-up",
                 "packet-up"
               ],
               "default": "stream-one",
-              "description": "Режим XHTTP. `stream-one` — безопасный baseline, `stream-up` — чаще для browser-like TCP, `packet-up` — для packet/UDP-like сценариев."
+              "description": "Режим XHTTP. `auto` выбирает режим по настройкам транспорта. `stream-one`, `stream-up` и `packet-up` задают его явно."
+            },
+            "downloadSettings": {
+              "$ref": "#/definitions/streamSettings",
+              "description": "Отдельный транспорт для нисходящего потока XHTTP."
+            },
+            "extra": {
+              "type": "object",
+              "description": "Дополнительные параметры XHTTP из исходного профиля Xray.",
+              "additionalProperties": true
             },
             "headers": {
               "type": "object",

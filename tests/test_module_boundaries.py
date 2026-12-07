@@ -347,6 +347,7 @@ CORE_PUBLIC_SURFACE = [
     "js/features/module_parts.js",
     "js/features/provider_diagnostics_hint.js",
     "js/features/restart_log.js",
+    "js/features/subscription_usage.js",
     "js/features/xkeen_runtime.js",
     "js/features/xkeen_texts.js",
     "js/features/xray_log_line_class.js",

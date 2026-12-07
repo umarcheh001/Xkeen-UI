@@ -6,7 +6,7 @@ import ipaddress
 import re
 
 from services.mihomo_xray_json import convert_outbound_to_mihomo
-from services.xray_subscriptions import _json_name_hint, _load_subscription_json
+from services.subscription_source import _json_name_hint, _load_subscription_json
 
 
 class ApproximateProfileRequired(ValueError):

@@ -16,7 +16,9 @@ from services import mihomo_dns, mihomo_runtime as runtime
 from services.io.atomic import _atomic_write_json, _atomic_write_text
 from services.mihomo_hwid_sub import fetch_mihomo_profile_source, get_device_info, happ_user_agent
 from services.mihomo_xray_profile import convert_xray_profile
-from services.subscription_source import MAX_PROFILE_CONFIG_BYTES, MAX_PROFILE_SOURCE_BYTES, SourceError, describe_source
+from services.subscription_source import (
+    MAX_PROFILE_CONFIG_BYTES, MAX_PROFILE_SOURCE_BYTES, SourceError, describe_source, update_subscription_usage,
+)
 from services.url_policy import URLPolicy, env_flag
 
 
@@ -78,7 +80,14 @@ def _profile_yaml(content):
 
 
 def _public(entry):
+    from urllib.parse import urlsplit
+
     return {"managed": bool(entry.get("url")), "own_rules_conflict": (entry.get("own_rule_conflict") or {}).get("message"),
+            "migration_host": urlsplit(entry.get("migration_url") or "").hostname,
+            "can_restore_url": bool(entry.get("previous_url")),
+            "template_last_success_ts": entry.get("template_last_success_ts"),
+            "template_last_error": entry.get("template_last_error"),
+            **({"subscription_usage": entry["subscription_usage"]} if entry.get("subscription_usage") else {}),
             **{key: entry.get(key) for key in (
         "format", "enabled", "interval_hours", "next_update_ts", "last_success_ts", "last_error", "warnings", "has_dns",
     )}}
@@ -97,11 +106,13 @@ ROUTER_SETTINGS = frozenset({
 })
 
 
-def _local_settings(content, original):
+def _local_settings(content, original, *, initializing=False):
     import yaml
 
-    candidate = _profile_yaml(content)
     current = _profile_yaml(original)
+    if initializing and (not isinstance(current, dict) or not ROUTER_SETTINGS.intersection(current)):
+        return content, False
+    candidate = _profile_yaml(content)
     keys = ROUTER_SETTINGS
     if all((key in candidate) == (key in current) and candidate.get(key) == current.get(key) for key in keys):
         return content, False
@@ -111,7 +122,9 @@ def _local_settings(content, original):
     return yaml.safe_dump(candidate, allow_unicode=True, sort_keys=False), True
 
 
-def _validate(content):
+def _validate(content, *, home=None):
+    import os
+
     binary = runtime._mihomo_binary()
     if not binary:
         raise ProfileImportError("profile_core_unavailable", "Ядро Mihomo недоступно.",
@@ -123,8 +136,9 @@ def _validate(content):
         path.write_text(content, encoding="utf-8")
         try:
             result = subprocess.run(
-                [binary, "-t", "-d", str(runtime.MIHOMO_ROOT), "-f", str(path)],
+                [binary, "-t", "-d", str(home or runtime.MIHOMO_ROOT), "-f", str(path)],
                 capture_output=True, timeout=40, check=False,
+                env={**os.environ, "SAFE_PATHS": str(runtime.MIHOMO_ROOT)} if home else None,
             )
         except subprocess.TimeoutExpired as exc:
             raise ProfileImportError("profile_core_timeout", "Истекло время проверки профиля ядром Mihomo.",
@@ -191,26 +205,64 @@ def _read_source(entry, *, pasted="", validators=None):
         source.warnings.extend(meta["warnings"])
     from services.mihomo_external_routing import proposal_fingerprint
 
+    from services.mihomo_template_updates import migration_url
+
     return source, {"validators": meta.get("validators", {}), **source.public(), "user_agent": meta.get("user_agent", ""),
                     "routing_proposal": proposal_fingerprint(source),
+                    "migration_url": migration_url(url, source.metadata),
                     "template_update_interval": headers.get("template-update-interval", "")}
 
 
-def _prepare(entry, *, base, pasted="", validators=None, downloaded=None):
+def _source_snapshot(source, meta):
+    return {"content": source.content, "metadata": source.metadata,
+            "meta": {key: meta[key] for key in ("format", "warnings", "routing_proposal", "migration_url",
+                                                "profile_update_interval", "validators") if key in meta}}
+
+
+def _prepare(entry, *, base, pasted="", validators=None, downloaded=None, refreshing=False):
     import yaml
 
     source, meta = downloaded if downloaded is not None else _read_source(entry, pasted=pasted, validators=validators)
     if source is None:
         return None, meta
     requested = entry.get("format")
+    selection = entry.get("graph_template")
+    if entry.get("nodes_template"):
+        from services.mihomo_router_universal import build_universal
+
+        settings = entry["nodes_template"]
+        content, _ = build_universal({}, base, template_text=settings["template"], local_template=True,
+                                     external_template=True, use_template_dns=settings["template_dns"],
+                                     allow_approximate=settings["approximate"], downloaded={"": (source, meta)})
+        return content, {**meta, "format": "mihomo", "nodes_template": settings, "source_snapshot": _source_snapshot(source, meta)}
+    if selection:
+        from services.mihomo_profile_graph import compose
+
+        if source.format != "mihomo" or requested == "xray":
+            raise ProfileImportError("profile_chain_changed", "Для выбранного шаблона нужен полный профиль Mihomo YAML.",
+                                     field="format")
+        content, graph_template, summary, warnings = compose(source, selection["template"], base, selection)
+        return content, {**meta, "graph_template": graph_template, "graph_summary": summary,
+                         "source_snapshot": _source_snapshot(source, meta) if selection.get("catalog") or selection.get("schedule") else None,
+                         "warnings": [*meta["warnings"], *selection["warnings"], *warnings]}
     if source.format == "mihomo":
         if requested != "xray":
-            return source.content, meta
+            content = source.content
+            if entry.get("url") and base:
+                try:
+                    content, preserved = _local_settings(content, base, initializing=not refreshing)
+                except yaml.YAMLError as exc:
+                    raise ProfileImportError("profile_base_invalid", "В текущем конфиге Mihomo ошибка YAML.",
+                                             hint="Исправьте текущий config.yaml в редакторе.") from exc
+                if preserved:
+                    meta = {**meta, "warnings": [*meta["warnings"],
+                        "Сохранены локальные входы и настройки контроллера Mihomo."]}
+            return content, meta
         raise ProfileImportError("profile_received_mihomo", "Сервер вернул профиль Mihomo YAML.",
                                  field="format", hint="Выберите «Авто» или «Mihomo YAML».")
     if source.format in {"share-links", "mihomo-nodes", "xray-nodes", "sing-box"}:
         raise ProfileImportError("profile_received_links", "Источник поддерживается в импорте узлов.",
-                                 field="format", hint="Откройте «Узел» или запросите полный профиль у провайдера.")
+                                 field="format", hint="Откройте «Импорт в Mihomo» или запросите полный профиль у провайдера.")
     if source.format != "xray":
         raise source.error(field="url" if entry.get("url") else "text")
     if requested == "mihomo":
@@ -230,9 +282,10 @@ def _prepare(entry, *, base, pasted="", validators=None, downloaded=None):
     return content, {**meta, "format": "xray", "profile_name": profile, "warnings": [*meta["warnings"], *warnings]}
 
 
-def _install(config_file, path, original, content, commit, *, verify_dns=False):
+def _install(config_file, path, original, content, commit, *, verify_dns=False, geo_assets=None):
     from services.mihomo_clash_client import MihomoClashClient
     from services.mihomo_clash_target import discover_mihomo_clash_target
+    from services.mihomo_update_resources import install_geodata
 
     with runtime.CONFIG_LOCK:
         if path.read_text(encoding="utf-8") != original:
@@ -250,11 +303,12 @@ def _install(config_file, path, original, content, commit, *, verify_dns=False):
         runtime.create_backup_for_profile(path)
         _atomic_write_text(str(path), content)
         try:
-            if client:
-                client.reload_config_file(str(config_path))
-                if verify_dns:
-                    mihomo_dns.check_profile_dns_after_reload(content)
-            commit()
+            with install_geodata(geo_assets):
+                if client:
+                    client.reload_config_file(str(config_path))
+                    if verify_dns:
+                        mihomo_dns.check_profile_dns_after_reload(content)
+                commit()
         except Exception as exc:
             _atomic_write_text(str(path), original)
             if client:
@@ -347,9 +401,21 @@ def save_prepared(state_dir, name, entry, data, content, meta):
         "has_dns": meta["format"] == "mihomo" and mihomo_dns.has_config_nameservers(content),
         "routing_proposal": meta.get("routing_proposal", ""),
     })
+    update_subscription_usage(entry, meta.get("subscription_usage"))
+    for key in ("graph_template", "nodes_template"):
+        if key in meta:
+            entry[key] = meta[key]
+    if meta.get("source_snapshot"):
+        entry["source_snapshot"] = meta["source_snapshot"]
+    if meta.get("migration_url"):
+        entry["migration_url"] = meta["migration_url"]
     entry["next_update_ts"] = now + entry["interval_hours"] * 3600 if entry["enabled"] else None
     with _LOCK, runtime.CONFIG_LOCK:
         state = _read(state_dir)
+        if entry.get("graph_template", {}).get("uses_http"):
+            from services.mihomo_profile_graph import prepare_cache
+
+            prepare_cache(runtime.MIHOMO_ROOT)
         runtime.create_profile(name, content)
         try:
             state[name] = entry
@@ -553,19 +619,53 @@ def _commit_config(state_dir, state, config_file, content, candidate, *, with_dn
             raise
 
 
-def refresh(state_dir, name, *, config_file, due_only=False, proposed_rules=None):
+def refresh(state_dir, name, *, config_file, due_only=False, proposed_rules=None, templates_dir=None,
+            template_only=False, migration=None):
     from services import mihomo_own_rules as rules
+    from services import mihomo_template_updates as templates
+    from services.subscription_source import SubscriptionSource
 
     with _LOCK:
         name = file_name(name)
         state = _read(state_dir)
         previous = state[name]
-        if not previous.get("url"):
+        selection_key = "nodes_template" if previous.get("nodes_template") else "graph_template"
+        if not previous.get("url") and not previous.get(selection_key):
             raise KeyError(name)
         entry = dict(previous)
         now = time.time()
-        if due_only and (not entry["enabled"] or (entry["next_update_ts"] or 0) > now):
+        target = None
+        if migration:
+            if migration not in {"accept", "restore"}:
+                raise ValueError("Неизвестное действие для адреса подписки.")
+            target = previous.get("migration_url" if migration == "accept" else "previous_url")
+            if not target:
+                raise ValueError("Адрес для перехода отсутствует.")
+        source_due = not template_only and bool(entry.get("url")) and (not due_only or (
+            entry["enabled"] and (entry["next_update_ts"] or 0) <= now))
+        selection = entry.get(selection_key)
+        active = Path(config_file).resolve() == (runtime.PROFILES_DIR / name).resolve()
+        binding_added = False
+        if selection and (active or not due_only) and not (selection.get("catalog") or selection.get("schedule")):
+            binding = templates.existing_binding(templates_dir, template=selection["template"])
+            if binding:
+                selection = {**selection, "catalog": binding}
+                entry[selection_key] = selection
+                binding_added = True
+        next_template, schedule = (templates.selected(selection, templates_dir, now=now) if selection and
+                                   (active or not due_only) and (not due_only or (entry.get("template_retry_ts") or 0) <= now)
+                                   else (None, None))
+        template_changed = next_template is not None and next_template != selection["template"]
+        if not source_due and not template_changed:
+            if binding_added or (schedule is not None and schedule != selection.get("schedule")):
+                if schedule is not None:
+                    entry[selection_key] = {**selection, "schedule": schedule}
+                state[name] = entry
+                _write(state_dir, state)
             return None
+        if schedule is not None or template_changed:
+            entry[selection_key] = {**selection, "template": next_template,
+                                       **({"schedule": schedule} if schedule is not None else {})}
         path = runtime.PROFILES_DIR / name
         changed = applied = False
         try:
@@ -581,15 +681,38 @@ def refresh(state_dir, name, *, config_file, due_only=False, proposed_rules=None
             if saved_rules != embedded_rules:
                 raise rules.edited_error()
             items = saved_rules if proposed_rules is None else proposed_rules
-            content, meta = _prepare(entry, base=clean, validators=entry.get("validator") if proposed_rules is None else None)
+            if target:
+                entry["url"] = target
+                entry["validator"] = {}
+                if migration == "restore":
+                    entry.update(previous.get("previous_request") or {})
+                elif not templates.same_origin(previous["url"], target):
+                    entry.update(hwid=False, user_agent="")
+            downloaded = (_read_source(entry, validators=entry.get("validator") if proposed_rules is None else None)
+                          if source_due else (None, {}))
+            if downloaded[0] is None and template_changed:
+                snapshot = entry.get("source_snapshot")
+                if snapshot:
+                    cached = SubscriptionSource(snapshot["meta"]["format"], snapshot["content"], "", snapshot["metadata"],
+                                                list(snapshot["meta"].get("warnings", [])))
+                    downloaded = cached, {**snapshot["meta"], **downloaded[1]}
+                elif entry.get("url"):
+                    downloaded = _read_source(entry)
+                else:
+                    raise ValueError("Исходный YAML для пересборки отсутствует. Повторите импорт.")
+            content, meta = _prepare(entry, base=clean, downloaded=downloaded, refreshing=True)
             if content is None and proposed_rules is not None:
                 raise ValueError("Подписка не вернула конфигурацию для перепривязки правила.")
-            if content is not None and entry["format"] == "mihomo":
-                content, preserved = _local_settings(content, clean)
-                if preserved:
-                    meta["warnings"].append("Сохранены локальные входы и настройки контроллера Mihomo.")
             if content is not None:
+                if selection and active:
+                    from services.mihomo_update_resources import prepare_rules
+
+                    content = prepare_rules(content)
                 content = rules.apply(rules.without_marker(content), items)
+                if selection_key in meta:
+                    entry[selection_key] = meta[selection_key]
+                if meta.get("source_snapshot"):
+                    entry["source_snapshot"] = meta["source_snapshot"]
                 entry["own_rules"] = items
                 entry["warnings"] = meta["warnings"]
                 proposal = meta.get("routing_proposal", "")
@@ -598,6 +721,20 @@ def refresh(state_dir, name, *, config_file, due_only=False, proposed_rules=None
                 entry["routing_proposal"] = proposal
                 entry["has_dns"] = entry["format"] == "mihomo" and mihomo_dns.has_config_nameservers(content)
                 entry["revision"] = _hash(content)
+            if migration:
+                if content is None:
+                    raise ValueError("Новый адрес не вернул профиль.")
+                if migration == "accept":
+                    entry["previous_url"] = previous["url"]
+                    entry["previous_request"] = {key: previous.get(key) for key in ("hwid", "user_agent")}
+                else:
+                    entry.pop("previous_url", None)
+                    entry.pop("previous_request", None)
+            if source_due:
+                if "migration_url" in meta:
+                    entry["migration_url"] = meta["migration_url"]
+                elif migration:
+                    entry.pop("migration_url", None)
             received = meta.get("validators", {})
             if not (entry.get("own_rule_conflict") or {}).get("template"):
                 entry.pop("own_rule_conflict", None)
@@ -605,41 +742,81 @@ def refresh(state_dir, name, *, config_file, due_only=False, proposed_rules=None
                 entry["validator"] = {**entry.get("validator", {}), **{key: value for key, value in received.items() if value}}
             else:
                 entry["validator"] = received
-            entry["last_success_ts"] = now
-            entry["last_error"] = ""
-            entry["next_update_ts"] = now + entry["interval_hours"] * 3600 if entry["enabled"] else None
+            if source_due:
+                update_subscription_usage(entry, meta.get("subscription_usage"), not_modified=meta.get("not_modified", False))
+                entry.update(last_success_ts=now, last_error="")
+            if template_changed:
+                entry.pop("template_retry_ts", None)
+                entry.update(template_last_success_ts=now, template_last_error="")
+            if source_due:
+                entry["next_update_ts"] = now + entry["interval_hours"] * 3600 if entry["enabled"] else None
             state[name] = entry
             if content is not None and entry["revision"] != previous["revision"]:
                 candidate = content if dns_transaction is None else mihomo_dns.preserve_profile_dns(original, content)
-                _validate(candidate)
+                geo_assets = {}
+                if selection and active:
+                    from services.mihomo_update_resources import geodata_candidate, validation_home
+
+                    geo_assets = geodata_candidate(candidate, original)
+                    if geo_assets:
+                        with validation_home(runtime.MIHOMO_ROOT, geo_assets) as home:
+                            _validate(candidate, home=home)
+                if not geo_assets:
+                    _validate(candidate)
+                if entry.get("graph_template", {}).get("uses_http"):
+                    from services.mihomo_profile_graph import prepare_cache
+
+                    prepare_cache(runtime.MIHOMO_ROOT)
 
                 def commit():
                     _commit_config(state_dir, state, config_file, content, candidate, with_dns=dns_transaction is not None)
 
                 applied = _install(config_file, path, original, candidate, commit,
-                                   verify_dns=dns_transaction is not None)
+                                   verify_dns=dns_transaction is not None, **({"geo_assets": geo_assets} if geo_assets else {}))
                 changed = True
             else:
                 _write(state_dir, state)
+            if template_changed and templates_dir:
+                try:
+                    templates.accepted(templates_dir, selection.get("catalog"), next_template)
+                except OSError:
+                    pass
         except Exception as exc:
             # Network exceptions may include the private subscription URL.
             entry = previous
             if isinstance(exc, rules.RuleConflict):
                 entry["own_rule_conflict"] = exc.details
-            entry["last_error"] = str(exc)[:700] if isinstance(exc, ValueError) else "Не удалось скачать или проверить профиль."
+            error = str(exc)[:700] if isinstance(exc, ValueError) else "Не удалось скачать или проверить профиль."
             if getattr(exc, "code", None) == "profile_edited":
-                entry["last_error"] += " " + exc.hint
-            entry["next_update_ts"] = now + 900 if entry["enabled"] else None
+                error += " " + exc.hint
+            if source_due:
+                entry["last_error"] = error
+            if source_due:
+                entry["next_update_ts"] = now + 900 if entry["enabled"] else None
+            if template_changed and templates_dir:
+                try:
+                    templates.report_failure(templates_dir, selection.get("catalog"), next_template, error)
+                except OSError:
+                    pass
+            if template_changed and schedule:
+                entry[selection_key] = {**selection, "schedule": {**selection["schedule"],
+                    "next_update_ts": now + templates.RETRY_SECONDS, "last_error": error}}
+            if template_changed:
+                entry["template_last_error"] = error
+                entry["template_retry_ts"] = now + templates.RETRY_SECONDS
             state[name] = entry
             _write(state_dir, state)
-        return {**_public(entry), "ok": not entry["last_error"], "changed": changed, "hot_applied": applied}
+            return {**_public(entry), "ok": False, "changed": False, "hot_applied": False, "last_error": error}
+        return {**_public(entry), "ok": True, "changed": changed, "hot_applied": applied}
 
 
-def refresh_due(state_dir, *, config_file):
-    due = list_metadata(state_dir)
-    for name, entry in due.items():
-        if entry["enabled"] and float(entry["next_update_ts"] or 0) <= time.time():
+def refresh_due(state_dir, *, config_file, templates_dir=None):
+    active = Path(config_file).resolve()
+    for name, entry in _read(state_dir).items():
+        if ((entry.get("graph_template") or entry.get("nodes_template")) and (runtime.PROFILES_DIR / name).resolve() == active) or (
+            entry.get("enabled") and float(entry.get("next_update_ts") or 0) <= time.time()
+        ):
             try:
-                refresh(state_dir, name, config_file=config_file, due_only=True)
+                refresh(state_dir, name, config_file=config_file, due_only=True, templates_dir=templates_dir)
             except KeyError:
                 continue

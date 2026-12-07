@@ -79,7 +79,7 @@ def _node_names(nodes):
     return names
 
 
-def read_local_template(template):
+def read_local_template(template, *, allow_chains=False):
     config = load_subscription_yaml(template)
     groups = config.get("proxy-groups") if isinstance(config, dict) else None
     if not isinstance(groups, list) or not groups or not isinstance(config.get("rules"), list):
@@ -103,7 +103,7 @@ def read_local_template(template):
         raise _template_error("Поле proxies шаблона должно быть списком узлов.")
     if config.get("find-process-mode") is False:
         config["find-process-mode"] = "off"
-    if any(node.get("dialer-proxy") for node in nodes or []):
+    if not allow_chains and any(node.get("dialer-proxy") for node in nodes or []):
         raise SourceError("template_chain", "В шаблоне есть цепочка узлов.", field="template")
     return config
 
@@ -239,7 +239,7 @@ def check_external_groups(config, payloads, *, assemble=False):
 
 
 def build_universal(state, base, *, template_text=None, downloaded=None, local_template=False,
-                    external_template=False, use_template_dns=False, allow_approximate=False):
+                    external_template=False, use_template_dns=False, allow_approximate=False, preview=False):
     """Assemble a self-contained preview and retain source metadata for applying it."""
     template = template_text if template_text is not None else load_template_text(UNIVERSAL_TEMPLATE)
     enabled = state.get("enabledRuleGroups", UNIVERSAL_DEFAULT_RULES)
@@ -301,11 +301,14 @@ def build_universal(state, base, *, template_text=None, downloaded=None, local_t
     group_names = {group["name"] for group in groups}
     if group_names.intersection(_node_names(config["proxies"])):
         raise SourceError("duplicate_proxy_name", "Имя узла совпадает с именем группы.", field="proxies")
-    if not config["proxies"] and not sources:
+    needs_sources = not config["proxies"] and not sources
+    if needs_sources and (not preview or local_template):
         raise SourceError(
             "empty_proxy_group", "Группы Fallback и Fastest остались без узлов.",
             field="proxies", hint="Добавьте узел или ссылку на простую подписку.",
         )
+    if preview:
+        state["_xk_needs_sources"] = needs_sources
     final_target = next((rule.split(",")[1] for rule in config["rules"] if isinstance(rule, str) and rule.startswith("MATCH,")), "")
     if external_template:
         warnings = configure_external_groups(config, sources, allow_approximate=allow_approximate)
@@ -342,7 +345,7 @@ def node_blocks(nodes):
     return [yaml.safe_dump([{"name": node["name"], **node}], sort_keys=False, allow_unicode=True).rstrip() for node in nodes]
 
 
-def managed_config(content, sources, config_file, *, profile_path=None, source_options=None):
+def managed_config(content, sources, config_file, *, profile_path=None, source_options=None, existing_id=None):
     from services import mihomo_subscription_providers as providers
 
     config_path = os.path.realpath(profile_path or config_file)
@@ -354,7 +357,7 @@ def managed_config(content, sources, config_file, *, profile_path=None, source_o
         if not url:
             continue
         digest = hashlib.sha256((config_path + "\0" + url).encode()).hexdigest()[:24]
-        sub_id = "universal-" + digest
+        sub_id = existing_id or "universal-" + digest
         name, path = providers.provider_identity(config_file, sub_id, profile_path=profile_path)
         spec = config["proxy-providers"].pop(key)
         nodes = spec.pop("payload")
@@ -371,6 +374,8 @@ def managed_config(content, sources, config_file, *, profile_path=None, source_o
             "last_count": len(nodes), "interval_hours": _interval(meta.get("profile_update_interval")),
             "http_validators": meta["validators"],
             "routing_proposal": meta.get("routing_proposal", ""),
+            **({"subscription_usage": meta["subscription_usage"]} if meta.get("subscription_usage") else {}),
+            **({"migration_url": meta["migration_url"]} if meta.get("migration_url") else {}),
             **({"external_template": True} if meta.get("external_template") else {}),
             **(source_options or {}),
         })

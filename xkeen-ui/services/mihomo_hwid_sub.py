@@ -1040,7 +1040,11 @@ def _fetch_provider_subscription_text(
         "url": url,
     }
     if status == 304:
-        return "", {"not_modified": True, "validators": validators}
+        from services.subscription_source import parse_subscription_userinfo
+
+        usage = parse_subscription_userinfo(response_headers.get("subscription-userinfo"))
+        return "", {"not_modified": True, "validators": validators,
+                    **({"subscription_usage": usage} if usage else {})}
     content_type = response_headers.get("content-type", "")
     profile_interval = response_headers.get("profile-update-interval", "")
     hwid_response_headers = _extract_hwid_response_headers(response_headers)

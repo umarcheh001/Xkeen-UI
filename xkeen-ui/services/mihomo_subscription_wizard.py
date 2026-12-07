@@ -14,6 +14,7 @@ import yaml
 
 from services import mihomo_profile_subscriptions as profiles
 from services import mihomo_external_routing as external
+from services import mihomo_template_updates as updates
 from services.io.atomic import _atomic_write_json, _atomic_write_text
 from services.mihomo_generator_meta import UNIVERSAL_TEMPLATE
 from services.mihomo_xray_profile import ApproximateProfileRequired
@@ -80,12 +81,20 @@ def read(owner, data):
     elif source.format == "xray":
         from services.mihomo_xray_profile import _profiles
         from services.subscription_source import load_subscription_json
-        from services.xray_subscriptions import _json_name_hint
+        from services.subscription_source import _json_name_hint
 
         result["profile_names"] = list(dict.fromkeys(
             name[:200] for item in _profiles(load_subscription_json(source.content))
             if (name := _json_name_hint(item)) and len(name) <= 200
         ))[:100]
+    elif source.format == "mihomo":
+        from services.mihomo_profile_graph import group_options
+
+        try:
+            groups, suggested, required = group_options(load_subscription_yaml(source.content), source.metadata)
+            result.update(primary_groups=groups, suggested_primary_group=suggested, primary_group_required=required)
+        except SourceError:
+            result["primary_groups"] = []
     if links and source.format != "routing-link":
         result["routing_proposals"] = [external.public_proposal(item) for item in links]
         result["proposal_field"] = proposal_field
@@ -125,8 +134,8 @@ def catalog(templates_dir, bundled_dir):
             "name": name, "title": meta.get("title", name), "id": meta.get("id") or name,
             "origin_format": meta.get("origin_format", ""), "builtin": name in _BUILTINS, "type": kind,
             "source": meta.get("source", "В поставке" if name in _BUILTINS else "Локальный файл"),
-            "last_success_ts": meta.get("last_success_ts"), "last_error": meta.get("last_error", ""),
-            "fallback": meta.get("fallback", ""),
+            **updates.public(meta),
+            "last_error": meta.get("apply_error") or meta.get("last_error", ""),
             "usable": (kind == "template" and path.suffix in {".yaml", ".yml"})
                       or (kind == "routing" and meta.get("compiled") is True),
         })
@@ -171,6 +180,11 @@ def _template_config(source, spec, approximate):
 def _catalog_template(directory, name, universal):
     root = Path(directory)
     record = next((item for item in catalog(directory, root) if item["id"] == name and item["usable"]), None)
+    filename = record["name"] if record else name
+    if isinstance(filename, str) and Path(filename).name == filename and "/" not in filename and "\\" not in filename:
+        meta = _catalog_meta(root, filename)
+        if meta.get("latest"):
+            return meta["latest"], root / filename
     if record and record["type"] == "routing":
         path = root / record["name"]
         return json.loads(path.read_text(encoding="utf-8"))["template"], path
@@ -251,17 +265,30 @@ def prepare(owner, data, base, *, templates_dir, universal):
         if kind == "template":
             from services.mihomo_router_universal import read_local_template
 
-            read_local_template(template)
+            read_local_template(template, allow_chains=True)
         review = _review(template, base, proposed=True)
         review["fallback"] = spec.get("fallback", "")
         meta.update(external=spec, source_format=source.format, template=template,
                     warnings=[*meta["warnings"], *warnings],
                     routing_preview=review)
+        if entry["url"].startswith("https://") and not spec:
+            spec.update(refs=[entry["url"]], kind=kind)
+        meta["schedule"] = updates.initial(spec, source, override=data.get("template_interval"),
+                                           headers={"template-update-interval": meta.get("template_update_interval")})
         value = (name, entry, source.content, meta, {}, kind, base, data)
     elif source.format in {"mihomo", "xray"}:
-        if data.get("provider_routing") is not None:
-            raise SourceError("requires_full_profile", "Внешний шаблон поверх полного профиля требует переноса графа групп и цепочек.",
-                              field="template")
+        options = dict(data)
+        proposal = data.get("provider_routing")
+        if source.format == "xray" and proposal is not None:
+            raise SourceError("template_invalid", "Выбор шаблона поддерживается для полного YAML Mihomo.", field="template")
+        if source.format == "mihomo" and (proposal is not None or data.get("template")):
+            template, _, warnings = _chosen_template(data, meta, templates_dir, universal, options)
+            entry["graph_template"] = {
+                "template": template, "profile": name, "primary": data.get("primary_group"),
+                "template_dns": data.get("template_dns") is True, "approximate": entry["allow_approximate"],
+                "warnings": warnings, "universal": proposal is None and options["template"] == UNIVERSAL_TEMPLATE,
+                **options.get("template_tracking", {}),
+            }
         try:
             content, meta = profiles._prepare(entry, base=base, downloaded=(source, meta))
         except ApproximateProfileRequired as exc:
@@ -272,22 +299,15 @@ def prepare(owner, data, base, *, templates_dir, universal):
                 raise
             raise SourceError("profile_conversion_failed", str(exc), field="profile_name") from exc
         meta["routing_preview"] = _review(content, base)
-        value = (name, entry, content, meta, {}, "profile", base, data)
+        if "graph_summary" in meta:
+            meta["routing_preview"]["graph"] = meta["graph_summary"]
+        value = (name, entry, content, meta, {}, "profile", base, options)
     else:
         template_name = data.get("template") or UNIVERSAL_TEMPLATE
-        proposal = data.get("provider_routing")
         options = dict(data)
-        if proposal is not None:
-            if type(proposal) is not int or not 0 <= proposal < len(meta["links"]):
-                raise SourceError("routing_proposal_invalid", "Выберите предложение провайдера.", field="template")
-            proposed_source, spec = _resolve(meta["links"][proposal])
-            template, warnings = _template_config(proposed_source, spec, entry["allow_approximate"])
-            meta["warnings"].extend(warnings)
-        else:
-            template, template_path = _catalog_template(templates_dir, template_name, universal)
-            options.update(template=template_name, template_revision=profiles._hash(template))
-            spec = _catalog_meta(template_path.parent, template_path.name)
-            meta["warnings"].extend(spec.get("warnings", []))
+        template, spec, warnings = _chosen_template(data, meta, templates_dir, universal, options)
+        meta["warnings"].extend(warnings)
+        proposal = data.get("provider_routing")
         external_template = bool(spec.get("external") or spec.get("compiled") or proposal is not None)
         state = {}
         content, sources = build_universal(state, base, template_text=template,
@@ -298,9 +318,43 @@ def prepare(owner, data, base, *, templates_dir, universal):
         meta["warnings"].extend(state.get("_xk_warnings", []))
         meta["routing_preview"] = _review(content, base)
         options["routing_choice"] = spec.get("id") or ("provider" if proposal is not None else template_name)
+        if options.get("template_tracking"):
+            options["node_template"] = {
+                "template": template, "template_dns": data.get("template_dns") is True,
+                "approximate": entry["allow_approximate"], "warnings": list(warnings),
+                **options["template_tracking"],
+            }
+            if not entry["url"]:
+                entry["nodes_template"] = options["node_template"]
+                meta.update(format="mihomo", source_snapshot=profiles._source_snapshot(source, {**meta, "format": source.format}),
+                            nodes_template=entry["nodes_template"])
+                sources = {}
+                value = (name, entry, content, meta, sources, "profile", base, options)
+                return {"candidate": _preview(owner, "prepared", value), "warnings": meta["warnings"],
+                        "routing_preview": meta["routing_preview"]}
         value = (name, entry, content, meta, sources, "nodes", base, options)
     return {"candidate": _preview(owner, "prepared", value), "warnings": meta["warnings"],
             "routing_preview": meta.get("routing_preview")}
+
+
+def _chosen_template(data, meta, templates_dir, universal, options):
+    proposal = data.get("provider_routing")
+    if proposal is not None:
+        if type(proposal) is not int or not 0 <= proposal < len(meta["links"]):
+            raise SourceError("routing_proposal_invalid", "Выберите предложение провайдера.", field="template")
+        source, spec = _resolve(meta["links"][proposal])
+        template, warnings = _template_config(source, spec, data.get("allow_approximate") is True)
+        track = updates.initial(spec, source, override=data.get("template_interval"))
+        if track["refs"]:
+            options["template_tracking"] = {"schedule": track}
+        return template, spec, warnings
+    name = data.get("template") or UNIVERSAL_TEMPLATE
+    template, path = _catalog_template(templates_dir, name, universal)
+    options.update(template=name, template_revision=profiles._hash(template))
+    spec = _catalog_meta(path.parent, path.name)
+    if spec.get("refs") and spec.get("id"):
+        options["template_tracking"] = {"catalog": {"file": path.name, "id": spec["id"]}}
+    return template, spec, spec.get("warnings", [])
 
 
 def validate(owner, token):
@@ -319,7 +373,7 @@ def save(owner, token, state_dir, templates_dir, config_file, base, *, universal
     name, entry, content, meta, sources, kind, previous_base, options = _preview(owner, "validated", token=token)
     if kind in {"profile", "nodes"} and base != previous_base:
         raise SourceError("active_config_changed", "Активная конфигурация изменилась. Повторите сборку.", status=409)
-    if kind == "nodes" and "template_revision" in options:
+    if kind in {"nodes", "profile"} and "template_revision" in options:
         template, _ = _catalog_template(templates_dir, options["template"], universal)
         if profiles._hash(template) != options["template_revision"]:
             raise SourceError("template_changed", "Шаблон изменился. Проверьте конфигурацию снова.", field="template", status=409)
@@ -350,8 +404,8 @@ def save(owner, token, state_dir, templates_dir, config_file, base, *, universal
                     "origin_format": spec.get("origin") or ("json" if source_format == "routing-json" else "yaml"),
                     "last_success_ts": time.time() if spec.get("host") or entry["url"].startswith("https://") else None,
                     "last_error": spec.get("last_error", ""), "fallback": spec.get("fallback", ""),
-                    "refs": [ref for ref in spec.get("refs", [entry["url"]]) if ref.startswith("https://")],
-                    "update_interval": spec.get("interval") or spec.get("header_interval") or meta.get("template_update_interval", ""),
+                    **meta["schedule"],
+                    "allow_approximate": options.get("allow_approximate") is True,
                     "compiled": source_format == "routing-json", "external": kind == "template",
                     "warnings": meta["warnings"],
                 }, mode=0o600)
@@ -371,6 +425,7 @@ def save(owner, token, state_dir, templates_dir, config_file, base, *, universal
                 content, sources, config_file, profile_path=str(path), source_options={
                     "enabled": entry["enabled"], "source_options": {"user_agent": entry["user_agent"], "hwid": entry["hwid"]},
                     "routing_choice": options["routing_choice"],
+                    **({"node_template": options["node_template"]} if options.get("node_template") else {}),
                 },
             )
             for registration in entries:

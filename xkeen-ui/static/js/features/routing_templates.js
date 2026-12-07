@@ -570,7 +570,7 @@ editEngineSelect: 'routing-template-edit-engine-select',
       if (ta) hideNode(ta);
       showNode(host);
 
-      const value = previewTextFallback() || PREVIEW_PLACEHOLDER;
+      const value = _selectedContent ? normalizePreview(_selectedContent) : (previewTextFallback() || PREVIEW_PLACEHOLDER);
 
       if (!_previewMonaco) {
         const ed = await runtime.create(host, {
@@ -611,7 +611,9 @@ editEngineSelect: 'routing-template-edit-engine-select',
 
     const cm = ensurePreviewEditor();
     const fac = _previewCmFacade || createCodeMirrorFacade(cm);
-    const value = previewTextFallback() || PREVIEW_PLACEHOLDER;
+    const value = _selectedContent ? normalizePreview(_selectedContent) : (previewTextFallback() || PREVIEW_PLACEHOLDER);
+    const ta = el(IDS.preview);
+    if (ta) ta.value = value;
     if (cm && cm.setValue) {
       try {
         if (fac && typeof fac.set === 'function') fac.set(value);
@@ -620,12 +622,8 @@ editEngineSelect: 'routing-template-edit-engine-select',
       } catch (e) {}
       const w = cmWrapper(cm);
       if (w) showNode(w);
-    } else {
-      const ta = el(IDS.preview);
-      if (ta) {
-        try { ta.value = value; } catch (e) {}
-        showNode(ta);
-      }
+    } else if (ta) {
+      showNode(ta);
     }
 
     _previewKind = 'codemirror';
@@ -1481,6 +1479,42 @@ async function submitEditTemplate() {
     closeModal();
   }
 
+  async function previewExternalRouting(form) {
+    const request = ++_previewRequest;
+    const fields = new FormData(form);
+    const targets = Object.fromEntries(['direct', 'block', 'proxy'].map(key => [key, String(fields.get(key) || '').trim()]));
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    setStatus('Загрузка маршрутизации…', false);
+    try {
+      const response = await fetch('/api/routing/templates/external-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: fields.get('source'), targets }),
+      });
+      const data = await response.json();
+      if (request !== _previewRequest) return;
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось загрузить маршрутизацию.');
+      _selected = { filename: 'external-routing.json', title: data.name, builtin: true };
+      _selectedContent = JSON.stringify({ routing: data.routing }, null, 2) + '\n';
+      el(IDS.modal).dataset.templateSelected = '';
+      el(IDS.modal).toggleAttribute('data-template-builtin', true);
+      el(IDS.title).textContent = data.name;
+      el(IDS.desc).textContent = [data.origin, ...(data.warnings || [])].filter(Boolean).join(' · ');
+      el(IDS.btnDelete).disabled = true;
+      el(IDS.btnEdit).disabled = true;
+      el(IDS.btnImport).disabled = false;
+      setPreviewText(_selectedContent);
+      form.closest('details').open = false;
+      setStatus('', false);
+      scheduleEngineSync();
+    } catch (error) {
+      if (request === _previewRequest) setStatus(error.message, true);
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
   function prefillSaveModalFromSelection() {
     const inpName = el(IDS.saveFilename);
     const inpTitle = el(IDS.saveTitle);
@@ -1765,6 +1799,14 @@ if (btnEdit && !(btnEdit.dataset && btnEdit.dataset.xkWired === '1')) {
         await doDeleteSelected();
       });
       if (btnDelete.dataset) btnDelete.dataset.xkWired = '1';
+    }
+    const external = el('routing-template-external-form');
+    if (external && !external.dataset.xkWired) {
+      external.dataset.xkWired = '1';
+      external.addEventListener('submit', event => {
+        event.preventDefault();
+        previewExternalRouting(external);
+      });
     }
 
 

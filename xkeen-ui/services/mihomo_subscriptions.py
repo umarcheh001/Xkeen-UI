@@ -1230,7 +1230,8 @@ def _mark_failed(
     }
 
 
-def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
+def _prepare_subscription(state, sub, active_text, *, config_file, migrate, template_work=None, source_due=True,
+                          address_action=None):
     from services import mihomo_subscription_providers as providers
 
     entry = copy.deepcopy(sub)
@@ -1248,6 +1249,24 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
     if not old_names:
         raise RuntimeError('managed_proxy_not_found')
     parser = _clean_refresh_parser(sub.get('refresh_parser'))
+    if address_action:
+        from services.mihomo_template_updates import same_origin
+
+        if parser != REFRESH_PARSER_UNIVERSAL or address_action not in {"accept", "restore"}:
+            raise ValueError("Выбранное действие с адресом недоступно.")
+        url = sub.get("migration_url" if address_action == "accept" else "previous_url")
+        if not url:
+            raise ValueError("Адрес для перехода отсутствует.")
+        entry.update(url=url, http_validators={})
+        if address_action == "restore":
+            entry["source_options"] = entry.pop("previous_request", {})
+            entry.pop("previous_url", None)
+        else:
+            entry.update(previous_url=sub["url"], previous_request=sub.get("source_options") or {})
+            if not same_origin(sub["url"], url):
+                entry["source_options"] = {}
+        entry.pop("migration_url", None)
+        sub = entry
     validators = dict(sub.get('http_validators') or {})
     if validators.get('url') != sub.get('url') or not validators.get('request_key') or not (validators.get('etag') or validators.get('last_modified')):
         validators = {}
@@ -1257,7 +1276,8 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
         from services.mihomo_router_universal import fetch_nodes, node_blocks
 
         options = sub.get("source_options")
-        nodes, meta = fetch_nodes(sub["url"], validators=validators, **({"source_options": options} if options else {}))
+        nodes, meta = (fetch_nodes(sub["url"], validators=validators, **({"source_options": options} if options else {}))
+                       if source_due else ([], {"not_modified": True}))
         if nodes:
             universal_names = [node["name"] for node in nodes]
         blocks, skipped = node_blocks(nodes), []
@@ -1283,6 +1303,12 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
                 raise RuntimeError(STRUCTURED_PROFILE_MESSAGE)
             blocks = [str(proxy.yaml).strip() for proxy in parsed]
     not_modified = bool(meta.get('not_modified') or headers.get('x-xkeen-not-modified') == '1')
+    if source_due:
+        from services.subscription_source import parse_subscription_userinfo, update_subscription_usage
+
+        usage = (meta.get("subscription_usage") or (meta.get("source") or {}).get("subscription_usage")
+                 or parse_subscription_userinfo(headers.get("subscription-userinfo")))
+        update_subscription_usage(entry, usage, not_modified=not_modified)
     if not_modified:
         if not old_yaml:
             raise RuntimeError('subscription_cache_missing')
@@ -1310,7 +1336,22 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
         if sub['provider_name'] != name:
             raise RuntimeError('managed_provider_identity_changed')
         patched = providers.check_provider(active_text, name, cache_path)
-        if parser == REFRESH_PARSER_UNIVERSAL and sub.get("external_template") and not not_modified:
+        if template_work is not None and template_work[0] != sub["node_template"]["template"]:
+            from services.mihomo_router_universal import build_universal, managed_config
+            from services.subscription_source import describe_source
+
+            template, schedule = template_work
+            selection = sub["node_template"]
+            source = describe_source(providers.provider_payload(blocks))
+            candidate, sources = build_universal(
+                {}, active_text, template_text=template, local_template=True, external_template=True,
+                use_template_dns=selection["template_dns"], allow_approximate=selection["approximate"],
+                downloaded={sub["url"]: (source, {"validators": {}, "warnings": []})},
+            )
+            patched, _, registrations = managed_config(candidate, sources, config_file, existing_id=sub["id"])
+            if len(registrations) != 1 or registrations[0]["provider_name"] != name:
+                raise RuntimeError("Идентификатор провайдера изменился при пересборке шаблона.")
+        elif parser == REFRESH_PARSER_UNIVERSAL and sub.get("external_template") and not not_modified:
             from services.mihomo_router_universal import check_external_groups
             from services.subscription_source import load_subscription_yaml
 
@@ -1342,6 +1383,11 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
                     new_proxy_blocks=blocks, groups=_clean_string_list(sub.get('groups'))).rstrip('\n')
     if native:
         entry['provider_name'] = name
+    if template_work is not None:
+        template, schedule = template_work
+        entry["node_template"] = {**sub["node_template"], "template": template}
+        if schedule is not None:
+            entry["node_template"]["schedule"] = schedule
     if is_generator:
         generator['proxies'][index]['yaml'] = '\n\n'.join(blocks)
     entry.update(managed_yaml='\n\n'.join(blocks), proxy_names=names,
@@ -1352,6 +1398,7 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
         if proposal != sub.get("routing_proposal", ""):
             entry["routing_notice"] = "Предложение маршрутизации провайдера изменилось. Действует выбранный шаблон."
         entry["routing_proposal"] = proposal
+        entry["migration_url"] = meta.get("migration_url") or ""
     payload = providers.provider_payload(blocks) if native else None
     cache_changed = native and (not cache_path.exists() or _hash_text(cache_path.read_text(encoding='utf-8')) != _hash_text(payload))
     changed = bool(migrated or cache_changed or _hash_text(patched) != _hash_text(active_text))
@@ -1361,7 +1408,13 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
             'payload': payload, 'cache_changed': cache_changed, 'migrated': migrated, 'result': result}
 
 
-def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, restart, force=False, save_callback=None):
+def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, restart, force=False, save_callback=None,
+                  template_work=None, template_only=(), templates_dir=None, address_action=None):
+    import contextlib
+    import sys
+
+    from services import mihomo_dns, mihomo_profile_subscriptions as profiles
+    from services import mihomo_own_rules as rules, mihomo_template_updates as templates
     from services.mihomo_clash_client import MihomoClashClient
     from services.mihomo_clash_target import discover_mihomo_clash_target
 
@@ -1383,6 +1436,10 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                 except Exception:
                     pass  # Existing static configs retain their reload/restart path.
         prepared, results = [], []
+        template_work = template_work or {}
+        dns_base = None
+        if template_work:
+            dns_base = mihomo_dns.profile_dns_original(original, config_file=mihomo_config_file, ui_state_dir=ui_state_dir)
         # Move tail members first so each provider keeps its position relative
         # to other subscriptions in fallback/select groups.
         for sub_id in reversed(ids):
@@ -1397,7 +1454,16 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                     if client is None or sub.get('source') != 'config' or not owned_nodes_unchanged(original, sub.get('managed_yaml') or ''):
                         raise RuntimeError('active_config_changed')
                 candidate_state = copy.deepcopy(state)
-                item = _prepare_subscription(candidate_state, sub, content, config_file=mihomo_config_file, migrate=client is not None)
+                rebuilding = sub_id in template_work and template_work[sub_id][0] != sub["node_template"]["template"]
+                before = dns_base if rebuilding and dns_base is not None and content == original else content
+                item = _prepare_subscription(candidate_state, sub, before, config_file=mihomo_config_file,
+                    migrate=client is not None, template_work=template_work.get(sub_id), source_due=sub_id not in template_only,
+                    **({"address_action": address_action} if address_action else {}))
+                if sub_id in template_work and item["entry"].get("node_template", {}).get("template") != sub["node_template"]["template"]:
+                    _, items = rules.read(before)
+                    item["content"] = rules.apply(item["content"], items)
+                    item["entry"].pop("template_retry_ts", None)
+                item["template_changed"] = rebuilding
                 if rebasing and not item['entry'].get('provider_name'):
                     raise RuntimeError('active_config_changed')
                 state = candidate_state
@@ -1406,20 +1472,49 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                 entry.update(last_ok=True, last_error='', last_update_ts=now_ts, last_success_ts=now_ts,
                              last_changed=item['result']['changed'], failure_count=0)
                 entry.pop('last_error_retry_seconds', None)
-                _schedule_next(entry, now_ts)
+                if sub_id not in template_only:
+                    _schedule_next(entry, now_ts)
                 state['subscriptions'][idx] = entry
                 item['result']['next_update_ts'] = entry.get('next_update_ts')
                 prepared.append(item)
                 results.append(item['result'])
             except Exception as exc:
                 results.append(_mark_failed(ui_state_dir, state, idx, sub, str(exc), now_ts=now_ts, persist=False))
-        config_changed = _hash_text(content) != _hash_text(original)
+                if sub_id in template_work:
+                    state["subscriptions"][idx]["template_retry_ts"] = now_ts + templates.RETRY_SECONDS
+                    if templates_dir:
+                        try:
+                            templates.report_failure(templates_dir, sub["node_template"].get("catalog"),
+                                                     template_work[sub_id][0], results[-1]["error"])
+                        except OSError:
+                            pass
+        template_changed = any(item["template_changed"] for item in prepared)
+        restored = content
+        config_changed = False
         changed_files = [item for item in prepared if item['cache_changed']]
         pending = [item for item in prepared if item['entry'].get('pending_apply')]
         snapshots, updated = {}, []
+        resources = contextlib.ExitStack()
         attempted_reload = False
         wrote_config = False
         try:
+            if dns_base is not None and template_changed:
+                content = mihomo_dns.preserve_profile_dns(original, content)
+            config_changed = _hash_text(content) != _hash_text(original)
+            if config_changed and template_changed:
+                from services.mihomo_update_resources import geodata_candidate, install_geodata, prepare_rules, validation_home
+
+                content = prepare_rules(content)
+                config_changed = _hash_text(content) != _hash_text(original)
+                if dns_base is not None:
+                    restored = prepare_rules(restored)
+                assets = geodata_candidate(content, original)
+                if assets:
+                    with validation_home(profiles.runtime.MIHOMO_ROOT, assets) as home:
+                        profiles._validate(content, home=home)
+                    resources.enter_context(install_geodata(assets))
+                else:
+                    profiles._validate(content)
             for item in changed_files:
                 path = item['cache_path']
                 snapshots[path] = path.read_text(encoding='utf-8') if path.exists() else None
@@ -1446,6 +1541,8 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
             if active_apply and (config_changed or any(not item['entry'].get('provider_name') for item in pending)):
                 attempted_reload = True
                 applied = _apply_or_restart(mihomo_config_file, restart_xkeen, source='mihomo-subscriptions-batch' if len(ids) > 1 else 'mihomo-subscription-refresh')
+                if dns_base is not None and template_changed:
+                    mihomo_dns.check_profile_dns_after_reload(content)
                 for item in prepared:
                     if item['result']['changed'] or item in pending:
                         item['result'].update(applied)
@@ -1465,7 +1562,10 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
             state['last_config_hash'] = _hash_text(content)
             state['last_synced_ts'] = now_ts
             _write_state(ui_state_dir, state)
+            if dns_base is not None and template_changed:
+                mihomo_dns.update_profile_dns_snapshot(restored, content, config_file=mihomo_config_file, ui_state_dir=ui_state_dir)
         except Exception as exc:
+            resources.__exit__(*sys.exc_info())
             for path, text in snapshots.items():
                 if text is None:
                     path.unlink(missing_ok=True)
@@ -1487,10 +1587,27 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                 idx, sub = _find_subscription(state, result['id'])
                 error = str(exc) if result.get('ok') else result.get('error', 'refresh_failed')
                 result.update(_mark_failed(ui_state_dir, state, idx, sub, error, now_ts=now_ts, persist=False))
+                if result["id"] in template_work:
+                    state["subscriptions"][idx]["template_retry_ts"] = now_ts + templates.RETRY_SECONDS
+                    if templates_dir:
+                        try:
+                            templates.report_failure(templates_dir, sub["node_template"].get("catalog"),
+                                                     template_work[result["id"]][0], result["error"])
+                        except OSError:
+                            pass
                 if recovery_failed:
                     result['recovery_failed'] = True
             _write_state(ui_state_dir, state)
         else:
+            resources.close()
+            if templates_dir:
+                for item in prepared:
+                    selection = item["entry"].get("node_template", {})
+                    if item["result"]["id"] in template_work:
+                        try:
+                            templates.accepted(templates_dir, selection.get("catalog"), selection.get("template"))
+                        except OSError:
+                            pass
             try:
                 from services.mihomo_clash_cache import invalidate_shared_mihomo_cache
                 invalidate_shared_mihomo_cache(namespaces={'status', 'groups', 'providers', 'rules', 'yaml'})
@@ -1505,10 +1622,10 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
 
 def refresh_subscription(ui_state_dir: str, sub_id: str, *, mihomo_config_file: str,
                          restart_xkeen: RestartCallback | None = None, restart: bool = True,
-                         force: bool = False, save_callback: SaveCallback | None = None) -> Dict[str, Any]:
+                         force: bool = False, save_callback: SaveCallback | None = None, address_action=None) -> Dict[str, Any]:
     return _refresh_many(ui_state_dir, [sub_id], mihomo_config_file=mihomo_config_file,
                          restart_xkeen=restart_xkeen, restart=restart, force=force,
-                         save_callback=save_callback)[0]
+                         save_callback=save_callback, **({"address_action": address_action} if address_action else {}))[0]
 
 
 def _refresh_lookahead_seconds() -> int:
@@ -1573,7 +1690,10 @@ def refresh_due_subscriptions(
     restart_xkeen: RestartCallback | None = None,
     restart: bool = True,
     save_callback: SaveCallback | None = None,
+    templates_dir=None,
 ) -> List[Dict[str, Any]]:
+    from services import mihomo_template_updates as templates
+
     with _STATE_LOCK:
         state = load_subscription_state(ui_state_dir)
         now_ts = _now()
@@ -1581,9 +1701,11 @@ def refresh_due_subscriptions(
 
         due_subs: List[Dict[str, Any]] = []
         has_due = False
+        template_work = {}
+        template_only = set()
         active_path = os.path.realpath(mihomo_config_file)
         for sub in list(state.get("subscriptions") or []):
-            if not isinstance(sub, dict) or not bool(sub.get("enabled", True)):
+            if not isinstance(sub, dict):
                 continue
             if sub.get("universal_profile_path") and sub["universal_profile_path"] != active_path:
                 continue
@@ -1591,23 +1713,32 @@ def refresh_due_subscriptions(
                 due_ts = float(sub.get("next_update_ts") or 0)
             except Exception:
                 due_ts = 0.0
-            if due_ts <= now_ts:
+            if sub.get("node_template") and (sub.get("template_retry_ts") or 0) <= now_ts:
+                template, schedule = templates.selected(sub["node_template"], templates_dir, now=now_ts)
+                if template != sub["node_template"]["template"] or (schedule and schedule != sub["node_template"].get("schedule")):
+                    template_work[sub["id"]] = template, schedule
+            if bool(sub.get("enabled", True)) and due_ts <= now_ts:
                 has_due = True
-            elif due_ts > now_ts + lookahead:
+            elif sub["id"] in template_work:
+                template_only.add(sub["id"])
+            elif not sub.get("enabled", True) or due_ts > now_ts + lookahead:
                 continue
             due_subs.append(sub)
 
         # Never refresh early on its own: the look-ahead only widens a batch that
         # already has at least one genuinely due subscription. Without this guard
         # every tick would keep pulling schedules forward.
-        if not has_due:
+        if not has_due and not template_work:
             return []
 
         batch = env_flag("XKEEN_MIHOMO_SUBSCRIPTIONS_RESTART_BATCH", True)
-        if batch:
+        if batch or template_work:
+            if not has_due:
+                due_subs = [sub for sub in due_subs if sub["id"] in template_work]
             return _refresh_many(ui_state_dir, [sub["id"] for sub in due_subs],
                 mihomo_config_file=mihomo_config_file, restart_xkeen=restart_xkeen,
-                restart=restart, save_callback=save_callback)
+                restart=restart, save_callback=save_callback, template_work=template_work,
+                template_only=template_only, templates_dir=templates_dir)
         return [refresh_subscription(ui_state_dir, sub["id"], mihomo_config_file=mihomo_config_file,
                     restart_xkeen=restart_xkeen, restart=restart, save_callback=save_callback)
                 for sub in due_subs]
@@ -1619,6 +1750,7 @@ def start_subscription_scheduler(
     mihomo_config_file: str,
     restart_xkeen: RestartCallback | None = None,
     save_callback: SaveCallback | None = None,
+    templates_dir=None,
 ) -> bool:
     global _SCHEDULER_STARTED
 
@@ -1638,11 +1770,14 @@ def start_subscription_scheduler(
 
     def _loop() -> None:
         from services.mihomo_profile_subscriptions import refresh_due as refresh_due_profiles
+        from services.mihomo_template_updates import refresh_catalog
 
         time.sleep(min(15, tick))
         while True:
             try:
-                refresh_due_profiles(ui_state_dir, config_file=mihomo_config_file)
+                if templates_dir:
+                    refresh_catalog(templates_dir)
+                refresh_due_profiles(ui_state_dir, config_file=mihomo_config_file, templates_dir=templates_dir)
             except Exception:
                 from core.logging import core_log_once
 
@@ -1658,6 +1793,7 @@ def start_subscription_scheduler(
                     restart_xkeen=restart_xkeen,
                     restart=True,
                     save_callback=save_callback,
+                    templates_dir=templates_dir,
                 )
                 if results:
                     try:

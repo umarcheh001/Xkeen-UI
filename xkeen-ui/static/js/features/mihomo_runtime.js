@@ -1,3 +1,5 @@
+import { iconHref } from 'xk-core/js/ui/operator_icons.js';
+
 const mihomoRuntimeFallbackState = {
   mihomoEditor: null,
 };
@@ -142,6 +144,28 @@ export async function confirmMihomoAction(opts, fallbackText) {
   } catch (e2) {
     return false;
   }
+}
+
+export function bindMihomoSubscriptionAction(button, action, tooltip) {
+  button.classList.add('xk-mi-sub-action');
+  if (tooltip) button.dataset.tooltip = tooltip;
+  button.onclick = async () => {
+    if (button.disabled || button.hasAttribute('aria-busy')) return;
+    const icon = button.querySelector('svg use');
+    const idleIcon = icon?.getAttribute('href');
+    button.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-disabled', 'true');
+    button.dataset.tooltipSilent = '1';
+    if (idleIcon) icon.setAttribute('href', iconHref('refresh'));
+    try {
+      await action();
+    } finally {
+      if (idleIcon) icon.setAttribute('href', idleIcon);
+      button.removeAttribute('aria-disabled');
+      button.removeAttribute('aria-busy');
+      delete button.dataset.tooltipSilent;
+    }
+  };
 }
 
 export function getSharedMihomoEditor() {

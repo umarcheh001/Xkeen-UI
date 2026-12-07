@@ -797,7 +797,8 @@ def test_refresh_subscription_does_not_restart_when_provider_reorders_nodes(tmp_
     bodies = ["\n".join(links), "\n".join(reversed(links))]
 
     def fetch_subscription_body(_url):
-        return bodies.pop(0), {}
+        download = 100 if len(bodies) == 2 else 200
+        return bodies.pop(0), {"subscription-userinfo": f"upload=0; download={download}; total=1000"}
 
     monkeypatch.setattr(subs, "fetch_subscription_body", fetch_subscription_body)
 
@@ -826,6 +827,7 @@ def test_refresh_subscription_does_not_restart_when_provider_reorders_nodes(tmp_
     assert first["ok"] is True
     assert first["changed"] is True
     assert first["restarted"] is True
+    assert subs.list_subscriptions(str(ui_state_dir))[0]["subscription_usage"]["download"] == 100
 
     out_path = xray_dir / "04_outbounds.demo.json"
     raw_path = jsonc_dir / "04_outbounds.demo.jsonc"
@@ -850,6 +852,9 @@ def test_refresh_subscription_does_not_restart_when_provider_reorders_nodes(tmp_
     assert out_path.read_text(encoding="utf-8") == first_output
     assert raw_path.read_text(encoding="utf-8") == first_raw
     assert subs.load_subscription_state(str(ui_state_dir))["subscriptions"][0]["last_hash"] == first_hash
+    assert subs.list_subscriptions(str(ui_state_dir))[0]["subscription_usage"]["download"] == 200
+    subs.upsert_subscription(str(ui_state_dir), {"id": "demo", "url": "https://example.com/new"})
+    assert "subscription_usage" not in subs.list_subscriptions(str(ui_state_dir))[0]
 
 
 def test_refresh_subscription_preserves_manual_outbound_edits_on_update(tmp_path: Path, monkeypatch):
@@ -1270,7 +1275,7 @@ def test_preview_subscription_returns_nodes_without_state_changes(tmp_path: Path
     monkeypatch.setattr(
         subs,
         "fetch_subscription_body",
-        lambda _url: (body, {}),
+        lambda _url: (body, {"subscription-userinfo": "upload=0; download=200; total=1000; expire=1900000000"}),
     )
 
     result = subs.preview_subscription(
@@ -1285,6 +1290,7 @@ def test_preview_subscription_returns_nodes_without_state_changes(tmp_path: Path
     assert result["source_count"] == 3
     assert result["filtered_out_count"] == 0
     assert result["source_format"] == "links"
+    assert result["subscription_usage"] == {"upload": 0, "download": 200, "total": 1000, "expire": 1900000000}
     assert {n["name"] for n in result["nodes"]} == {"Germany", "Netherlands", "USA"}
 
     # No state file should have been created.

@@ -851,7 +851,7 @@ def create_mihomo_blueprint(
         content = load_text(path, default=None)
         return content if content is not None else (DEVEL_TEMPLATES_DIR / UNIVERSAL_TEMPLATE).read_text(encoding="utf-8")
 
-    def _universal_config(state, template):
+    def _universal_config(state, template, *, preview=False):
         from services.mihomo_router_universal import build_universal
         from services.mihomo_profile_subscriptions import apply_template_rules, rules_for_rebuild
         from services import mihomo_dns
@@ -859,7 +859,7 @@ def create_mihomo_blueprint(
         base = load_text(MIHOMO_CONFIG_FILE, default="") or ""
         state["_xk_collect_warnings"] = True
         original = mihomo_dns.profile_dns_original(base, config_file=MIHOMO_CONFIG_FILE, ui_state_dir=ui_state_dir) or base
-        content = build_universal(state, base, template_text=template)[0]
+        content = build_universal(state, base, template_text=template, preview=preview)[0]
         path = Path(MIHOMO_CONFIG_FILE).resolve()
         items = rules_for_rebuild(ui_state_dir, path, original)
         return apply_template_rules(ui_state_dir, path, original, content, items), state.get("_xk_warnings", [])
@@ -1999,9 +1999,9 @@ def create_mihomo_blueprint(
         """Generate Mihomo config preview from UI state without saving or restart."""
         data = request.get_json(silent=True) or {}
         try:
-            state = data.get("state", data)
+            state = dict(data.get("state", data))
             template = _universal_template(state)
-            cfg, warnings = (_universal_config(dict(state), template) if template is not None
+            cfg, warnings = (_universal_config(state, template, preview=True) if template is not None
                              else mihomo_svc.generate_preview(data))
         except SourceError as exc:
             return _source_error(exc)
@@ -2013,7 +2013,10 @@ def create_mihomo_blueprint(
                 exc=exc,
                 status=400,
             )
-        return jsonify({"ok": True, "content": cfg, "warnings": warnings}), 200
+        result = {"ok": True, "content": cfg, "warnings": warnings}
+        if template is not None and state["_xk_needs_sources"]:
+            result["needs_sources"] = True
+        return jsonify(result), 200
 
     @bp.get("/api/mihomo/profile_defaults")
     def api_mihomo_profile_defaults():
@@ -3637,11 +3640,13 @@ def create_mihomo_blueprint(
     def api_mihomo_subscriptions_list():
         """List Xray-JSON subscriptions managed through the Mihomo generator."""
         try:
+            private = {"node_template", "migration_url", "previous_url", "previous_request"}
             return (
                 jsonify(
                     {
                         "ok": True,
-                        "subscriptions": _mh_sub_list_subscriptions(ui_state_dir),
+                        "subscriptions": [{k: v for k, v in entry.items() if k not in private}
+                                          for entry in _mh_sub_list_subscriptions(ui_state_dir)],
                     }
                 ),
                 200,
@@ -4295,6 +4300,19 @@ def create_mihomo_blueprint(
 
         return jsonify(ok=True, items=catalog(MIHOMO_TEMPLATES_DIR, DEVEL_TEMPLATES_DIR))
 
+    @bp.post("/api/mihomo/subscription/catalog/<name>/schedule")
+    def api_mihomo_template_schedule(name):
+        from services.mihomo_template_updates import update_catalog
+
+        data = request.get_json(silent=True)
+        hours = data.get("interval_hours") if isinstance(data, dict) else None
+        if type(hours) is not int or not 0 <= hours <= 8760:
+            return _api_error("Укажите интервал шаблона от 0 до 8760 часов.", 422)
+        try:
+            return jsonify(ok=True, **update_catalog(MIHOMO_TEMPLATES_DIR, name, settings=hours))
+        except (KeyError, ValueError):
+            return _api_error("У записи нет внешнего источника.", 404)
+
     @bp.post("/api/mihomo/subscription/wizard/<action>")
     def api_mihomo_subscription_wizard(action):
         from services import mihomo_subscription_wizard as wizard
@@ -4359,19 +4377,25 @@ def create_mihomo_blueprint(
         try:
             from services import mihomo_runtime
             from services.mihomo_profile_subscriptions import list_metadata
+            from urllib.parse import urlsplit
 
             infos = _mh_list_profiles_for_api()
             metadata = list_metadata(ui_state_dir)
-            notices = {
-                entry["universal_profile_path"]: entry["routing_notice"]
-                for entry in _mh_sub_list_subscriptions(ui_state_dir)
-                if entry.get("universal_profile_path") and entry.get("routing_notice")
-            }
+            managed_nodes = {entry["universal_profile_path"]: entry for entry in _mh_sub_list_subscriptions(ui_state_dir)
+                             if entry.get("universal_profile_path")}
             for info in infos:
                 if info["name"] in metadata:
                     info["subscription"] = metadata[info["name"]]
-                if notice := notices.get(str((mihomo_runtime.PROFILES_DIR / info["name"]).resolve())):
-                    info["routing_notice"] = notice
+                entry = managed_nodes.get(str((mihomo_runtime.PROFILES_DIR / info["name"]).resolve()), {})
+                if entry.get("subscription_usage"):
+                    info["subscription_usage"] = entry["subscription_usage"]
+                if entry.get("routing_notice"):
+                    info["routing_notice"] = entry["routing_notice"]
+                if entry.get("migration_url") or entry.get("previous_url"):
+                    info["subscription_address"] = {
+                        "migration_host": urlsplit(entry.get("migration_url") or "").hostname,
+                        "can_restore_url": bool(entry.get("previous_url")),
+                    }
             return jsonify(infos)
         except Exception as e:
             return _mihomo_exception(
@@ -4553,17 +4577,66 @@ def create_mihomo_blueprint(
     @bp.post("/api/mihomo/profiles/<name>/activate")
     def api_mihomo_profiles_activate(name: str):
         "Activate given Mihomo profile and restart xkeen."
+        from services import mihomo_profile_subscriptions as profiles
+        from services.mihomo_update_resources import geodata_candidate, install_geodata, prepare_rules, validation_home
+
         data = request.get_json(silent=True)
         use_dns = isinstance(data, dict) and data.get("use_profile_dns") is True
         try:
-            with config_commit_lock:
+            profile_name = profiles.file_name(name)
+            managed_state = profiles._read(ui_state_dir).get(profile_name, {})
+            managed = managed_state.get("graph_template") or managed_state.get("nodes_template")
+            if managed:
+                checked = profiles.refresh(ui_state_dir, profile_name, config_file=MIHOMO_CONFIG_FILE,
+                                           templates_dir=MIHOMO_TEMPLATES_DIR, template_only=True)
+                if checked and not checked["ok"]:
+                    return _mihomo_error(checked["last_error"], 409, code="profile_template_preflight")
+            node_managed = any(entry.get("node_template") and
+                os.path.basename(entry.get("universal_profile_path") or "") == profile_name
+                for entry in _mh_sub_list_subscriptions(ui_state_dir))
+            with profiles._LOCK, config_commit_lock:
                 active = os.path.basename(_active_config_identity(MIHOMO_CONFIG_FILE))
+                assets = {}
+                candidate = None
+                previous = None
+                candidate_path = None
                 if active != name:
                     if mihomo_dns_is_enabled(config_file=MIHOMO_CONFIG_FILE, ui_state_dir=ui_state_dir):
                         return _mihomo_error("Перед сменой профиля верните DNS прошивке Keenetic в разделе DNS.",
                                              409, code="profile_dns_in_use")
-                    _mh_activate_profile(name)
-                restarted = restart_xkeen(source="mihomo-profile-activate")
+                    if managed or node_managed:
+                        candidate_path = profiles.runtime.PROFILES_DIR / profile_name
+                        previous = candidate_path.read_text(encoding="utf-8")
+                        candidate = prepare_rules(previous)
+                        original = load_text(MIHOMO_CONFIG_FILE, default="") or ""
+                        assets = geodata_candidate(candidate, original)
+                        if assets:
+                            with validation_home(profiles.runtime.MIHOMO_ROOT, assets) as home:
+                                profiles._validate(candidate, home=home)
+                        elif candidate != previous:
+                            profiles._validate(candidate)
+                try:
+                    with install_geodata(assets):
+                        if candidate is not None and candidate != previous:
+                            from services.io.atomic import _atomic_write_text
+
+                            _atomic_write_text(str(candidate_path), candidate)
+                        if active != name:
+                            _mh_activate_profile(name)
+                        restarted = restart_xkeen(source="mihomo-profile-activate")
+                        if not restarted and (managed or node_managed):
+                            raise ValueError("Ядро не запустилось с выбранным профилем.")
+                        if managed and candidate is not None and candidate != previous:
+                            state = profiles._read(ui_state_dir)
+                            state[profile_name]["revision"] = profiles._hash(candidate)
+                            profiles._write(ui_state_dir, state)
+                except Exception:
+                    if candidate is not None and candidate != previous:
+                        _atomic_write_text(str(candidate_path), previous)
+                    if (managed or node_managed) and active != name:
+                        _mh_activate_profile(active)
+                        restart_xkeen(source="mihomo-profile-activate-rollback")
+                    raise
         except FileNotFoundError:
             return _api_error("profile not found", 404, ok=False)
         except Exception as e:
@@ -4613,12 +4686,37 @@ def create_mihomo_blueprint(
         from services.mihomo_profile_subscriptions import refresh
 
         try:
-            result = refresh(ui_state_dir, name, config_file=MIHOMO_CONFIG_FILE)
+            result = refresh(ui_state_dir, name, config_file=MIHOMO_CONFIG_FILE, templates_dir=MIHOMO_TEMPLATES_DIR)
+            if result is None:
+                return _api_error("У профиля нет доступного обновления.", 409, ok=False)
             return jsonify(result), 200 if result["ok"] else 409
         except KeyError:
             return _api_error("У профиля нет подписки.", 404, ok=False)
         except ValueError as exc:
             return _api_error(str(exc), 400, ok=False)
+
+    @bp.post("/api/mihomo/profiles/<name>/subscription/address")
+    def api_mihomo_profile_subscription_address(name: str):
+        from services.mihomo_profile_subscriptions import refresh
+
+        data = request.get_json(silent=True)
+        action = data.get("action") if isinstance(data, dict) else None
+        if action not in ("accept", "restore"):
+            return _api_error("Выберите действие для адреса подписки.", 422, ok=False)
+        try:
+            try:
+                result = refresh(ui_state_dir, name, config_file=MIHOMO_CONFIG_FILE, migration=action)
+            except KeyError:
+                active_path = _active_config_identity(MIHOMO_CONFIG_FILE)
+                matches = [entry for entry in _mh_sub_list_subscriptions(ui_state_dir)
+                           if entry.get("universal_profile_path") == active_path and os.path.basename(active_path) == name]
+                if len(matches) != 1:
+                    return _api_error("Для проверки адреса активируйте профиль подписки.", 409, ok=False)
+                result = _mh_sub_refresh_subscription(ui_state_dir, matches[0]["id"], mihomo_config_file=MIHOMO_CONFIG_FILE,
+                    restart_xkeen=restart_xkeen, save_callback=save_config, address_action=action)
+            return jsonify(result), 200 if result and result["ok"] else 409
+        except (KeyError, ValueError):
+            return _api_error("Адрес для перехода отсутствует.", 409, ok=False)
 
     # ---------- Backups ----------
 

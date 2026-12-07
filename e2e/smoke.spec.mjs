@@ -191,9 +191,12 @@ test('mihomo generator keeps its editor controls and subscription fields aligned
 });
 
 
-test('mihomo managed subscription confirmation stays clickable without an overlapping tooltip', async ({ page }) => {
+test('mihomo managed subscription confirmation stays clickable without an overlapping tooltip', async ({ page }, testInfo) => {
   let subscriptionPresent = true;
   let deleteRequested = false;
+  let refreshCalls = 0;
+  let releaseRefresh;
+  const waitForRefresh = new Promise(resolve => { releaseRefresh = resolve; });
   await page.route('**/api/mihomo/subscriptions', async (route) => {
     await route.fulfill({
       status: 200,
@@ -222,21 +225,39 @@ test('mihomo managed subscription confirmation stays clickable without an overla
       body: JSON.stringify({ ok: true, subscription: { id: 'e2e-subscription' } }),
     });
   });
+  await page.route('**/api/mihomo/subscriptions/e2e-subscription/refresh', async route => {
+    refreshCalls += 1;
+    await waitForRefresh;
+    await route.fulfill({ json: { ok: true, changed: false } });
+  });
 
   await page.goto('/mihomo_generator');
   await waitForMihomoGeneratorPreview(page);
 
+  await page.locator('#mihomoManagedSubscriptionsBlock > summary').click();
+  const card = page.locator('.mihomo-managed-sub-item');
+  expect(await card.evaluate(node => getComputedStyle(node).backgroundColor)).toBe(await page.locator('#validationLog').evaluate(node => getComputedStyle(node).backgroundColor));
+  const refresh = card.getByRole('button', { name: 'Обновить подписку сейчас' });
+  const idleColor = await refresh.evaluate(node => getComputedStyle(node).backgroundColor);
+  await refresh.hover();
+  await expect.poll(() => refresh.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe(idleColor);
+  await refresh.click();
+  await expect(refresh).toHaveAttribute('aria-busy', 'true');
+  await expect(refresh.locator('svg')).toHaveCSS('animation-name', 'xk-sub-pingall-spin');
+  await page.locator('#mihomoManagedSubscriptionsBlock').screenshot({ path: testInfo.outputPath('mihomo-generator-subscription-refresh.png'), animations: 'disabled' });
+  await refresh.evaluate(node => node.click());
+  releaseRefresh();
+  await expect(refresh).not.toHaveAttribute('aria-busy');
+  expect(refreshCalls).toBe(1);
   const deleteButton = page.getByRole('button', { name: 'Удалить запись автообновления' });
   await expect(deleteButton).toBeVisible();
-  await expect(deleteButton).toHaveAttribute('data-tooltip-silent', '1');
-  await expect(deleteButton).not.toHaveAttribute('data-tooltip', /.+/);
-
   await deleteButton.hover();
-  await expect(page.locator('#xk-tooltip-portal')).toBeHidden();
+  await expect(page.locator('#xk-tooltip-portal')).toContainText('Уже добавленные узлы останутся в YAML');
   await deleteButton.click();
 
   const confirm = page.locator('#confirm-modal');
   await expect(confirm).toBeVisible();
+  await expect(page.locator('#xk-tooltip-portal')).toBeHidden();
   const remove = confirm.getByRole('button', { name: 'Удалить', exact: true });
   await expect(remove).toBeEnabled();
   await remove.click();
@@ -450,7 +471,7 @@ test('mihomo generator removes optional rule groups from preview when all checkb
   await expect
     .poll(() => page.evaluate(() => document.querySelectorAll('.rule-group-checkbox:checked').length))
     .toBeGreaterThan(0);
-  await expect(page.locator('#stateSummary')).toContainText(/Rule-групп:\s*[1-9]/);
+  await expect(page.locator('#stateSummary')).toContainText(/Пакетов правил:\s*[1-9]/);
   await expect.poll(() => getMihomoGeneratorPreviewText(page)).toContain('- name: YouTube');
 
   await page.locator('#ruleGroupsSelectAll').evaluate((node) => {
@@ -458,7 +479,7 @@ test('mihomo generator removes optional rule groups from preview when all checkb
     node.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
-  await expect(page.locator('#stateSummary')).toContainText('Rule-групп: 0');
+  await expect(page.locator('#stateSummary')).toContainText('Пакетов правил: 0');
   await expect.poll(() => getMihomoGeneratorPreviewText(page)).not.toContain('- name: YouTube');
   await expect.poll(() => getMihomoGeneratorPreviewText(page)).not.toContain('- name: Discord');
   await expect.poll(() => getMihomoGeneratorPreviewText(page)).toContain('- name: Заблок. сервисы');
@@ -470,6 +491,7 @@ test('mihomo preview modal collapses the empty log column', async ({ page }) => 
   await waitForMihomoGeneratorPreview(page);
 
   await page.locator('#defaultGroupsInput').fill('GhostGroup');
+  await page.getByLabel('Действия с YAML').click();
   await page.locator('#generateBtn').click();
 
   await expect(page.locator('#mihomoResultModal')).toBeVisible();
@@ -507,6 +529,7 @@ test('mihomo generator keeps a readable neutral validation log', async ({ page }
   await page.locator('#validationLog').evaluate((node) => {
     node.textContent = 'line 1\nline 2\nline 3\nline 4\nline 5';
   });
+  await page.locator('#generator-validation-log > summary').click();
 
   await expect(page.locator('.validation-log-panel')).toHaveCSS('background-image', 'none');
   await expect(page.locator('#validationLog')).toHaveCSS('background-image', 'none');

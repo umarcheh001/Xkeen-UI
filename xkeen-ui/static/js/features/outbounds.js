@@ -23,6 +23,7 @@ import {
 } from 'xk-core/js/ui/country_flags.js';
 import { appendHappDecryptorCardLink } from 'xk-core/js/ui/happ_decryptor_link.js';
 import { appendProviderDiagnosticsHint } from 'xk-core/js/features/provider_diagnostics_hint.js';
+import { formatSubscriptionUsage } from 'xk-core/js/features/subscription_usage.js';
 
 let outboundsModuleApi = null;
 
@@ -6000,6 +6001,8 @@ let outboundsModuleApi = null;
                     <div id="outbounds-subscriptions-empty" class="xk-pool-empty">Подписок пока нет.</div>
                   </div>
                   <div id="outbounds-subscriptions-status" class="modal-hint xk-sub-status"></div>
+                  <div id="outbounds-subscriptions-usage" class="xk-sub-field-note" aria-live="polite" hidden></div>
+                  <div id="outbounds-subscriptions-native-profiles" class="xk-sub-field-hint" hidden></div>
                 </section>
               </div>
               <section id="outbounds-subscriptions-nodes-panel" class="xk-sub-panel xk-sub-node-panel">
@@ -7340,6 +7343,7 @@ let outboundsModuleApi = null;
         const tag = escapeHtml(String(sub && sub.tag ? sub.tag : ''));
         const url = escapeHtml(subsShortUrl(sub && sub.url));
         const filterText = escapeHtml(subsFilterSummary(sub));
+        const usage = formatSubscriptionUsage(sub?.subscription_usage);
         const fileRaw = String(sub && sub.output_file ? sub.output_file : '');
         const file = escapeHtml(fileRaw);
         const filePath = escapeHtml(subsGeneratedFilePath(fileRaw));
@@ -7360,6 +7364,7 @@ let outboundsModuleApi = null;
             <div class="xk-sub-main">${tag || id}</div>
             ${badgesHtml ? `<div class="xk-sub-badges">${badgesHtml}</div>` : ''}
             <div class="xk-sub-muted">${metaBits.join(' · ')}</div>
+            ${usage ? `<div class="xk-sub-muted">${escapeHtml(usage)}</div>` : ''}
           </td>
           <td class="xk-sub-status-cell">
             <div class="xk-sub-state-row"${state.hint ? ` title="${escapeHtml(state.hint)}" data-tooltip="${escapeHtml(state.hint)}"` : ''}>
@@ -7587,7 +7592,62 @@ let outboundsModuleApi = null;
       return true;
     }
 
+    function subsRenderNativeProfiles() {
+      const root = document.getElementById('outbounds-subscriptions-native-profiles');
+      if (!root) return;
+      root.replaceChildren();
+      const preview = _subscriptionPreview;
+      root.hidden = !preview?.nativeToken || !preview.nativeProfiles.length;
+      if (root.hidden) return;
+      const label = document.createElement('label');
+      label.textContent = 'Полная конфигурация Xray ';
+      const select = document.createElement('select');
+      select.className = 'xkeen-input';
+      for (const profile of preview.nativeProfiles) {
+        const details = [profile.name, `выходов ${profile.outbounds}`, `балансировщиков ${profile.balancers}`,
+          ...profile.observatory, profile.dns && 'DNS'].filter(Boolean);
+        select.append(new Option(details.join(' · '), profile.index));
+      }
+      label.append(select);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn-secondary';
+      button.textContent = 'Скачать JSON Xray';
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          const index = Number(select.value);
+          const response = await fetch('/api/xray/subscriptions/native-profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: preview.nativeToken, index }),
+          });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            throw new Error(data.error || 'Не удалось скачать профиль.');
+          }
+          const blobUrl = URL.createObjectURL(await response.blob());
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = 'xray-profile-' + (index + 1) + '.json';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        } catch (error) {
+          subsSetStatus(error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+      root.append(label, button);
+    }
+
     function subsRenderNodeList() {
+      subsRenderNativeProfiles();
+      const usage = document.getElementById('outbounds-subscriptions-usage');
+      if (usage) {
+        usage.textContent = formatSubscriptionUsage(_subscriptionPreview?.usage);
+        usage.hidden = !usage.textContent;
+      }
       xrayHideDelayHistory();
       const panel = $(SUB_IDS.nodesPanel);
       const caption = $(SUB_IDS.nodesCaption);
@@ -8244,6 +8304,7 @@ let outboundsModuleApi = null;
         transport_filter: formState.transport_filter,
         request_profile: formState.request_profile,
         excluded_node_keys: formState.excluded_node_keys.slice(),
+        include_native: true,
       };
       _subscriptionPreviewBusy = true;
       subsSyncSubscriptionFormState();
@@ -8255,6 +8316,11 @@ let outboundsModuleApi = null;
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
+        const current = subsReadFormState();
+        if (formState.url !== current.url || JSON.stringify(formState.request_profile) !== JSON.stringify(current.request_profile)) {
+          subsSetStatus('', false);
+          return false;
+        }
         if (!res.ok || !data || data.ok === false) {
           throw new Error(String((data && (data.error || data.message)) || ('HTTP ' + res.status)));
         }
@@ -8270,6 +8336,9 @@ let outboundsModuleApi = null;
           hwidResponseHeaders: subsPlainObject(data.hwid_response_headers),
           hwidLimitInfo: subsPlainObject(data.hwid_limit_info),
           profileUpdateIntervalHours: Number(data.profile_update_interval_hours || 0),
+          usage: data.subscription_usage,
+          nativeToken: typeof data.native_token === 'string' ? data.native_token : '',
+          nativeProfiles: Array.isArray(data.native_profiles) ? data.native_profiles : [],
           tagPrefix: String(data.tag_prefix || payload.tag || ''),
           ts: Date.now(),
         };

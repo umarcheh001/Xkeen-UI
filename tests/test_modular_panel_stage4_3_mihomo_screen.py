@@ -35,7 +35,7 @@ def test_mihomo_screen_is_owned_by_engine_mihomo_partial():
     for foreign in ('id="view-routing"', 'id="view-xkeen"', 'id="view-xray-logs"'):
         assert foreign not in mihomo
     # Mihomo modals move with the modal split in 4.4.
-    assert 'class="modal' not in mihomo
+    assert not re.search(r'class="modal(?:\s|")', mihomo)
 
 
 def test_mihomo_screen_composition_preserves_dom_contract():

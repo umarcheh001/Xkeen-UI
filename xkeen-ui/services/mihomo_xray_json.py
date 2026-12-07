@@ -30,13 +30,12 @@ from .mihomo_proxy_parsers import (
     _yaml_list,
     _yaml_str,
 )
+from .subscription_source import _json_name_hint, _load_subscription_json
 from .xray_subscriptions import (
     SubscriptionPlaceholderError,
     _is_sing_box_subscription_config,
     _is_proxy_outbound,
     _iter_sing_box_proxy_outbounds,
-    _json_name_hint,
-    _load_subscription_json,
     _subscription_body_source_probe,
     _xray_json_requires_full_profile,
     parse_subscription_links,

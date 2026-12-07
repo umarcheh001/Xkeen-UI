@@ -18,7 +18,8 @@ SUPPORTED_SCHEMES = (
 )
 _METADATA_KEYS = (
     "profile-title", "profile-update-interval", "subscription-userinfo",
-    "prizrak-routing", "routing", "prizrak-routing-override",
+    "prizrak-routing", "routing", "prizrak-routing-override", "primary-group",
+    "template-update-interval", "new-url", "new-domain",
 )
 _METADATA_ALIASES = {
     "profile_update_interval": "profile-update-interval",
@@ -65,14 +66,42 @@ class SubscriptionSource:
 
     def public(self):
         interval = self.metadata.get("profile-update-interval", "")
+        usage = parse_subscription_userinfo(self.metadata.get("subscription-userinfo"))
         return {
             "format": self.format, "origin": self.origin, "warnings": self.warnings,
             "profile_update_interval": interval if re.fullmatch(r"[0-9]{1,4}", interval) else "",
+            **({"subscription_usage": usage} if usage else {}),
         }
 
     def error(self, *, field="url"):
         code, message, hint = _FORMAT_ERRORS[self.format]
         return SourceError(code, message, hint=hint, field=field)
+
+
+def parse_subscription_userinfo(value):
+    """Read provider byte counters and a Unix timestamp in seconds."""
+    if not isinstance(value, str) or len(value) > 8192:
+        return {}
+    usage = {}
+    for field in value.split(";"):
+        name, sep, number = field.partition("=")
+        name, number = name.strip().lower(), number.strip()
+        if not sep or name not in {"upload", "download", "total", "expire"} or not re.fullmatch(r"[0-9]{1,19}", number):
+            continue
+        count = int(number)
+        if name == "expire":
+            if 0 < count <= 253402300799:
+                usage[name] = count
+        elif count <= 2**63 - 1 and (count or name != "total"):
+            usage[name] = count
+    return usage
+
+
+def update_subscription_usage(entry, usage, *, not_modified=False):
+    if usage:
+        entry["subscription_usage"] = usage
+    elif not not_modified:
+        entry.pop("subscription_usage", None)
 
 
 def _decode_base64(text, limit):
@@ -126,6 +155,54 @@ def load_subscription_json(text):
         ) from exc
     _check_json_depth(data)
     return data
+
+
+def _decode_subscription_base64_text(text: str) -> str | None:
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    compact = re.sub(r"\s+", "", raw)
+    if not compact:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9+/=_-]+", compact):
+        return None
+    try:
+        padded = compact.replace("-", "+").replace("_", "/")
+        padded += "=" * (-len(padded) % 4)
+        decoded = base64.b64decode(padded.encode("utf-8"), validate=False).decode("utf-8", errors="replace")
+    except Exception:
+        return None
+    decoded = decoded.strip()
+    return decoded or None
+
+
+def _load_subscription_json(body: str) -> Any | None:
+    text = str(body or "").strip().lstrip("\ufeff")
+    if not text:
+        return None
+
+    candidates = [text]
+    decoded = _decode_subscription_base64_text(text)
+    if decoded and decoded not in candidates:
+        candidates.append(decoded)
+
+    for candidate in candidates:
+        stripped = str(candidate or "").strip().lstrip("\ufeff")
+        if not stripped or stripped[0] not in "[{":
+            continue
+        try:
+            return load_subscription_json(stripped)
+        except ValueError:
+            continue
+    return None
+
+
+def _json_name_hint(obj: Dict[str, Any]) -> str:
+    for key in ("remarks", "remark", "name", "ps", "title", "tag"):
+        value = str(obj.get(key) or "").strip()
+        if value:
+            return value
+    return ""
 
 
 def _json_format(data):

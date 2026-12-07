@@ -573,30 +573,10 @@
                 {{ op_icon('download') }}<span class="xk-action-label">Конфиг</span>
               </button>
 
-              <button id="mihomo-import-source-btn"
-                      type="button"
-                      class="terminal-tool-btn"
-                      title="Добавить узлы в Mihomo: ссылка, подписка или конфигурация">
-                {{ op_icon('add-node') }}<span class="xk-action-label">Узел</span>
-              </button>
-              <button id="mihomo-import-node-btn" type="button" class="terminal-tool-btn">Расширенный импорт узлов</button>
               <button id="mihomo-profile-menu-btn" type="button" class="terminal-tool-btn" aria-haspopup="dialog"
-                      title="Импорт полного профиля с группами и правилами">
-                {{ op_icon('file-add') }}<span class="xk-action-label">Подписка / профиль</span>
+                      aria-label="Импорт в Mihomo" data-tooltip="Добавить подписку, профиль или узлы по ссылке, из файла или текста">
+                {{ op_icon('file-add') }}<span class="xk-action-label">Импорт в Mihomo</span>
               </button>
-
-              {# Mixed boundary: the HWID trigger belongs to integration.happ; the
-                 screen itself is composed only for engine.mihomo by the manifest. #}
-              {% if has_happ %}
-              <button id="mihomo-hwid-source-btn"
-                      type="button"
-                      class="terminal-tool-btn"
-                      data-tooltip="HWID-подписка Mihomo: probe заголовков, YAML preview и diagnostics/compare view.">
-                {{ op_icon('hwid') }}<span class="xk-action-label">HWID</span>
-              </button>
-              <button id="mihomo-hwid-sub-btn" type="button" class="terminal-tool-btn">Диагностика HWID</button>
-              {% endif %}
-
               <button id="mihomo-proxy-tools-btn"
                       type="button"
                       class="terminal-tool-btn"
@@ -624,6 +604,19 @@
                       data-tooltip="Проверить config.yaml через mihomo (без сохранения и рестарта)">
                 {{ op_icon('validate') }}<span class="xk-action-label">Проверка</span>
               </button>
+            </div>
+            <div class="terminal-menu-section" role="group" aria-label="Расширенные инструменты">
+              <div class="terminal-menu-title">Расширенные инструменты</div>
+              <button id="mihomo-import-node-btn" type="button" class="terminal-tool-btn"
+                      data-tooltip="Вставка или замена отдельных узлов в текущем YAML">
+                {{ op_icon('add-node') }}<span>Узлы в текущий конфиг</span>
+              </button>
+              {% if has_happ %}
+              <button id="mihomo-hwid-sub-btn" type="button" class="terminal-tool-btn"
+                      data-tooltip="Проверить HWID-заголовки, устройство и ответ провайдера">
+                {{ op_icon('hwid') }}<span>Диагностика HWID</span>
+              </button>
+              {% endif %}
             </div>
           </div>
         </details>

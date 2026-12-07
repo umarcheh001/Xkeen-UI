@@ -45,7 +45,10 @@ from services.subscription_request_profile import (
     request_headers_key as _subscription_request_key,
 )
 from services.subscription_http import SubscriptionRedirect as _SafeRedirect, read_subscription, without_validators
-from services.subscription_source import SUPPORTED_SCHEMES, describe_source, load_subscription_json
+from services.subscription_source import (
+    SUPPORTED_SCHEMES, _decode_subscription_base64_text, _json_name_hint,
+    _load_subscription_json, describe_source, load_subscription_json, parse_subscription_userinfo, update_subscription_usage,
+)
 from services.url_policy import URLPolicy, env_flag, is_url_allowed
 from services.xray_config_files import OUTBOUNDS_FILE, ROUTING_FILE, ensure_xray_jsonc_dir, jsonc_path_for
 from services import xray_transport_groups as transport_groups
@@ -1019,6 +1022,8 @@ def upsert_subscription(ui_state_dir: str, payload: Dict[str, Any]) -> Dict[str,
 
         now_ts = _now()
         sub = dict(base)
+        if base.get("url") != url or base.get("request_profile") != request_profile:
+            sub.pop("subscription_usage", None)
         for alias in (
             NAME_FILTER_KEYS[1:]
             + TYPE_FILTER_KEYS[1:]
@@ -2306,25 +2311,6 @@ def _looks_like_proxy_list(text: str) -> bool:
     return any(s in low for s in SUPPORTED_SCHEMES)
 
 
-def _decode_subscription_base64_text(text: str) -> str | None:
-    raw = str(text or "").strip()
-    if not raw:
-        return None
-    compact = re.sub(r"\s+", "", raw)
-    if not compact:
-        return None
-    if not re.fullmatch(r"[A-Za-z0-9+/=_-]+", compact):
-        return None
-    try:
-        padded = compact.replace("-", "+").replace("_", "/")
-        padded += "=" * (-len(padded) % 4)
-        decoded = base64.b64decode(padded.encode("utf-8"), validate=False).decode("utf-8", errors="replace")
-    except Exception:
-        return None
-    decoded = decoded.strip()
-    return decoded or None
-
-
 def _decode_subscription_base64(text: str) -> str | None:
     decoded = _decode_subscription_base64_text(text)
     if decoded and _looks_like_proxy_list(decoded):
@@ -2368,35 +2354,6 @@ def parse_subscription_links(body: str) -> List[str]:
     return links
 
 
-def _load_subscription_json(body: str) -> Any | None:
-    text = str(body or "").strip().lstrip("\ufeff")
-    if not text:
-        return None
-
-    candidates = [text]
-    decoded = _decode_subscription_base64_text(text)
-    if decoded and decoded not in candidates:
-        candidates.append(decoded)
-
-    for candidate in candidates:
-        stripped = str(candidate or "").strip().lstrip("\ufeff")
-        if not stripped or stripped[0] not in "[{":
-            continue
-        try:
-            return load_subscription_json(stripped)
-        except ValueError:
-            continue
-    return None
-
-
-def _json_name_hint(obj: Dict[str, Any]) -> str:
-    for key in ("remarks", "remark", "name", "ps", "title", "tag"):
-        value = str(obj.get(key) or "").strip()
-        if value:
-            return value
-    return ""
-
-
 def _is_proxy_outbound(obj: Any) -> bool:
     if not isinstance(obj, dict):
         return False
@@ -2435,6 +2392,9 @@ def _xray_json_requires_full_profile(obj: Dict[str, Any]) -> bool:
     proxy_tags = {str(outbound.get("tag") or "") for outbound in proxies} - {""}
     return bool(
         routing.get("balancers")
+        or obj.get("observatory")
+        or obj.get("burstObservatory")
+        or any(isinstance(item, dict) and item.get("protocol") == "loopback" for item in outbounds)
         or len(routed_tags & proxy_tags) > 1
         or any(_xray_outbound_has_dialer(outbound) for outbound in proxies)
     )
@@ -2442,7 +2402,7 @@ def _xray_json_requires_full_profile(obj: Dict[str, Any]) -> bool:
 
 _STRUCTURED_XRAY_MESSAGE = (
     "Профили с балансировкой, резервированием или цепочками прокси пропущены. "
-    "В Xray для них требуется исходная конфигурация с outbounds и routing."
+    "Выберите полную конфигурацию Xray в предпросмотре подписки."
 )
 
 
@@ -6951,9 +6911,16 @@ def preview_subscription(payload: Dict[str, Any]) -> Dict[str, Any]:
     source_count = int(stats.get("source_count") or 0)
     filtered_out_count = int(stats.get("filtered_out_count") or 0)
     profile_interval = _parse_profile_interval_hours({**source.metadata, **headers})
+    usage = parse_subscription_userinfo(source.metadata.get("subscription-userinfo"))
 
     fetch_warnings = [str(item) for item in fetch_meta.get("warnings", []) if str(item or "").strip()]
     warnings = fetch_warnings + source.warnings + list(stats.get("warnings", [])) + _subscription_result_warnings(nodes)
+
+    native = {}
+    if data.get("_native_owner") and source.format == "xray":
+        from services.xray_native_subscription import remember
+
+        native = remember(data["_native_owner"], body)
 
     return {
         "ok": True,
@@ -6969,6 +6936,8 @@ def preview_subscription(payload: Dict[str, Any]) -> Dict[str, Any]:
         "hwid_limit_info": fetch_meta.get("hwid_limit_info") or {},
         "profile_update_interval_hours": profile_interval,
         "tag_prefix": tag_prefix,
+        **({"subscription_usage": usage} if usage else {}),
+        **native,
     }
 
 
@@ -7246,6 +7215,7 @@ def _refresh_subscription_impl(
             pass
 
         interval = _clamp_interval(sub.get("interval_hours") or DEFAULT_INTERVAL_HOURS)
+        update_subscription_usage(sub, parse_subscription_userinfo(source.metadata.get("subscription-userinfo")))
         profile_interval = _parse_profile_interval_hours(headers)
         if profile_interval is not None:
             sub["profile_update_interval_hours"] = profile_interval

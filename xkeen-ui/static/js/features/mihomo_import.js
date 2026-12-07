@@ -2,6 +2,7 @@ import { getMihomoPanelApi } from './mihomo_panel.js';
 import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 import { getMihomoYamlPatchApi } from './mihomo_yaml_patch.js';
 import {
+  bindMihomoSubscriptionAction,
   confirmMihomoAction,
   getMihomoCoreHttpApi,
   getMihomoEditorEngineApi,
@@ -14,6 +15,7 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import { appendHappDecryptorCardLink } from 'xk-core/js/ui/happ_decryptor_link.js';
 import { mihomoCountryFlag } from './mihomo_clash/visuals.js';
 import { appendProviderDiagnosticsHint } from 'xk-core/js/features/provider_diagnostics_hint.js';
+import { formatSubscriptionUsage } from 'xk-core/js/features/subscription_usage.js';
 import {
   beginMihomoImportRequest,
   commitMihomoImportResult,
@@ -1211,9 +1213,7 @@ let mihomoImportModuleApi = null;
     btn.className = 'btn-secondary btn-icon xk-mi-managed-btn' + (extraClass ? ' ' + extraClass : '');
     btn.innerHTML = iconHtml(iconName);
     btn.setAttribute('aria-label', safeLabel);
-    btn.setAttribute('title', safeLabel);
-    btn.setAttribute('data-tooltip', safeLabel);
-    btn.onclick = onClick;
+    bindMihomoSubscriptionAction(btn, onClick, safeLabel);
     return btn;
   }
 
@@ -1251,6 +1251,8 @@ let mihomoImportModuleApi = null;
       meta.textContent =
         `${stateText} · ${nodeText} · каждые ${intervalHours} ч · след.: ` +
         (enabled ? formatXraySubTime(sub && sub.next_update_ts) : 'не запланировано');
+      const usage = formatSubscriptionUsage(sub?.subscription_usage);
+      if (usage) meta.append(' · ' + usage);
 
       copy.appendChild(title);
       copy.appendChild(meta);

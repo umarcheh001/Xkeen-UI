@@ -282,6 +282,7 @@
       }
       currentEl = null;
       portal.setAttribute('hidden', '');
+      if (portal.parentElement !== document.body) document.body.appendChild(portal);
     }
 
     function positionFor(el) {
@@ -299,7 +300,7 @@
       // scheduled. This closes the small race where a modal is closed while
       // the pointer remains stationary over its former resize handle.
       try {
-        if (el.matches && el.matches('.modal-resizer, [data-tooltip-silent="1"], [data-xk-no-tooltip="1"]')) {
+        if (!el.getClientRects().length || el.matches(':disabled, .modal-resizer, [data-tooltip-silent="1"], [data-xk-no-tooltip="1"]')) {
           hide();
           return;
         }
@@ -308,6 +309,9 @@
           hide();
           return;
         }
+        // Native modal dialogs are in the top layer, above the body portal.
+        const container = el.closest('dialog[open]') || document.body;
+        if (portal.parentElement !== container) container.appendChild(portal);
       } catch (e0) {
         hide();
         return;
@@ -446,6 +450,15 @@
     );
 
     document.addEventListener(
+      'focusin',
+      (e) => {
+        const el = findTooltipEl(e.target);
+        if (el?.closest('dialog[open][data-keyboard-tooltips]') && el.matches(':focus-visible')) showFor(el);
+      },
+      true
+    );
+
+    document.addEventListener(
       'focusout',
       () => {
         hide();
@@ -470,13 +483,14 @@
         if (!currentEl) return;
         try {
           const ownerModal = currentEl.closest && currentEl.closest('.modal, dialog');
-          if (!document.documentElement.contains(currentEl) || (ownerModal && !isTooltipOwnerVisible(ownerModal))) hide();
+          if (!currentEl.getClientRects().length || currentEl.matches(':disabled') ||
+              (ownerModal && !isTooltipOwnerVisible(ownerModal))) hide();
         } catch (e0) { hide(); }
       });
       visibilityObserver.observe(document.body || document.documentElement, {
         subtree: true,
         attributes: true,
-        attributeFilter: ['class', 'style', 'hidden', 'open'],
+        attributeFilter: ['class', 'style', 'hidden', 'open', 'disabled'],
       });
     } catch (e0) {}
   }

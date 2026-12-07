@@ -671,6 +671,17 @@
           </div>
 
           <div id="routing-template-status" class="modal-hint" role="status"></div>
+          <details class="routing-template-external">
+            <summary>Внешняя маршрутизация Happ / INCY / Prizrak</summary>
+            <form id="routing-template-external-form">
+              <label for="routing-template-external-source">Ссылка или JSON маршрутизации</label>
+              <textarea id="routing-template-external-source" name="source" class="xkeen-input" required></textarea>
+              <label>Прямой выход <input name="direct" class="xkeen-input" value="direct" required></label>
+              <label>Блокировка <input name="block" class="xkeen-input" value="block" required></label>
+              <label>Прокси <input name="proxy" class="xkeen-input" value="proxy" required></label>
+              <button type="submit" class="btn-secondary">Показать правила Xray</button>
+            </form>
+          </details>
         </div>
         <div class="modal-actions routing-template-actions">
           <button type="button" class="btn-secondary" id="routing-template-refresh-btn" aria-label="Обновить список" title="Обновить список">{{ op_icon('refresh') }}<span class="xk-action-label">Обновить</span></button>

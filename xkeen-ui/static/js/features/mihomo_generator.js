@@ -1,4 +1,6 @@
+import { formatSubscriptionUsage } from 'xk-core/js/features/subscription_usage.js';
 import {
+  bindMihomoSubscriptionAction,
   confirmMihomoAction,
   getMihomoCommandJobApi,
   getMihomoEditorActionsApi,
@@ -213,6 +215,10 @@ let mihomoGeneratorModuleApi = null;
         const previewMonacoHost = document.getElementById("previewMonaco");
         const validationLogEl = document.getElementById("validationLog");
         const clearValidationLogBtn = document.getElementById("clearValidationLogBtn");
+        const validationDisclosure = document.getElementById('generator-validation-log');
+        const actionMenu = document.getElementById('generator-action-menu');
+        const viewSwitch = document.querySelector('.generator-view-switch');
+        const compactView = window.matchMedia('(max-width: 1000px)');
         const corePillEl = document.getElementById("xkeen-core-pill");
         let _managedServerSubscriptions = [];
 
@@ -465,6 +471,7 @@ function syncToolbarForEngine(engine) {
     if (!editor || !editor._xkeenToolbarEl || !editor._xkeenToolbarEl.querySelectorAll) return;
     const bar = editor._xkeenToolbarEl;
     const isMonaco = (String(engine || '').toLowerCase() === 'monaco');
+    bar.classList.toggle('is-monaco', isMonaco);
 
     bar.style.display = '';
     const btns = bar.querySelectorAll('button.xkeen-cm-tool');
@@ -604,7 +611,7 @@ async function ensureMonacoEditor(initialValue) {
       readOnly: !_isEditable,
       tabSize: 2,
       insertSpaces: true,
-      wordWrap: 'on',
+      wordWrap: compactView.matches ? 'off' : 'on',
     });
     if (!_monaco) return null;
     try {
@@ -858,6 +865,7 @@ function initEngineToggle() {
         let previewTimeout = null;
       
         function schedulePreview(delay = 300) {
+          _previewRequestSeq += 1;
           try { syncStateSummaryFromInputs(); } catch (e) {}
           try { scheduleSessionDraftSave(Math.min(Math.max(Number(delay || 0), 80), 400)); } catch (e) {}
           if (!_active) return;
@@ -866,6 +874,7 @@ function initEngineToggle() {
             setStatus(getEditablePreviewDirtyMessage(), "warn");
             return;
           }
+          setPreviewActionsBlocked(true);
           _previewDirtyWhileEditable = false;
           clearTimeout(previewTimeout);
           previewTimeout = setTimeout(() => {
@@ -897,16 +906,14 @@ function initEngineToggle() {
         function updateStateSummary(state) {
           const el = document.getElementById("stateSummary");
           if (!el) return;
-          const profile = state.profile || "router_custom";
           const subs = (state.subscriptions || []).length;
           const proxies = (state.proxies || []).length;
           const enabledRuleGroups = state.enabledRuleGroups || [];
           const rgCount = enabledRuleGroups.length || 0;
           el.textContent =
-            "Профиль: " + profile +
-            " · Rule-групп: " + rgCount +
+            "Пакетов правил: " + rgCount +
             " · Подписок: " + subs +
-            " · Прокси: " + proxies;
+            " · Узлов: " + proxies;
         }
       
                 // Мини-валидация состояния перед предпросмотром / применением
@@ -980,7 +987,7 @@ function initEngineToggle() {
           if (!subs.length && !proxies.length) {
             if (mode === "apply") {
               errors.push("Нет ни одной подписки и ни одного узла-прокси – применять такой конфиг опасно.");
-            } else {
+            } else if (state.profile !== 'router_universal') {
               warnings.push("Нет ни одной подписки и ни одного узла-прокси – конфиг будет без прокси.");
             }
           }
@@ -1168,9 +1175,14 @@ function initEngineToggle() {
           if (type === "warn") statusMessage.classList.add("warn");
           if (type === "err") statusMessage.classList.add("err");
         }
+        function setPreviewActionsBlocked(blocked) {
+          for (const button of [applyBtn, validateBtn, saveBtn]) button.disabled = blocked;
+        }
+
         function setValidationLog(text) {
           if (!validationLogEl) return;
           validationLogRaw = text || "";
+          validationDisclosure.open = !!validationLogRaw;
           validationLogEl.innerHTML = formatLogHtml(validationLogRaw);
           validationLogEl.scrollTop = validationLogEl.scrollHeight;
         }
@@ -1178,11 +1190,9 @@ function initEngineToggle() {
         function appendValidationLog(text) {
           if (!validationLogEl) return;
           const extra = text || "";
-          validationLogRaw = validationLogRaw
+          setValidationLog(validationLogRaw
             ? validationLogRaw + "\n" + extra
-            : extra;
-          validationLogEl.innerHTML = formatLogHtml(validationLogRaw);
-          validationLogEl.scrollTop = validationLogEl.scrollHeight;
+            : extra);
         }
 
         let _restartLogModulePromise = null;
@@ -1385,7 +1395,8 @@ function initEngineToggle() {
             mode: 'yaml',
             theme: getCurrentCmTheme(),
             lineNumbers: true,
-            lineWrapping: true,
+            lineWrapping: !compactView.matches,
+            mobileLineWrapping: false,
             tabSize: 2,
             indentUnit: 2,
             indentWithTabs: false,
@@ -1897,11 +1908,13 @@ function initEngineToggle() {
             const status = isDraftOnly
               ? "черновик: примените конфиг, чтобы включить плановое обновление"
               : sub && sub.last_ok === false
-              ? ("ошибка: " + String(sub.last_error || "refresh_failed"))
+              ? (sub.last_error === 'managed_provider_missing' ? 'Провайдер отсутствует в активной конфигурации' : ("Ошибка: " + String(sub.last_error || "refresh_failed")))
               : (count ? (count + " " + plural(count, ["узел", "узла", "узлов"])) : "ещё не обновлялась");
             meta.textContent =
               status + " · каждые " + String(intervalHours) +
               " ч · след.: " + (isDraftOnly ? "после применения" : formatMihomoSubTime(sub && sub.next_update_ts));
+            const usage = formatSubscriptionUsage(sub?.subscription_usage);
+            if (usage) meta.append(" · " + usage);
             copy.appendChild(title);
             copy.appendChild(meta);
 
@@ -1938,7 +1951,8 @@ function initEngineToggle() {
               "trash",
               isDraftOnly ? "Убрать автообновление из черновика" : "Удалить запись автообновления",
               () => deleteManagedSubscription(sub, { draftOnly: isDraftOnly }),
-              "mihomo-managed-sub-icon-btn--danger"
+              "mihomo-managed-sub-icon-btn--danger",
+              "Удалить запись автообновления. Уже добавленные узлы останутся в YAML."
             );
             actions.appendChild(deleteBtn);
 
@@ -2029,14 +2043,13 @@ function initEngineToggle() {
           } catch (e) {}
         }
 
-        function makeManagedSubIconButton(iconName, label, onClick, extraClass = "") {
+        function makeManagedSubIconButton(iconName, label, onClick, extraClass = "", tooltip = label) {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn btn-ghost btn-xs mihomo-managed-sub-icon-btn" + (extraClass ? " " + extraClass : "");
           btn.innerHTML = iconHtml(iconName);
           btn.setAttribute("aria-label", String(label || ""));
-          btn.setAttribute("data-tooltip-silent", "1");
-          btn.onclick = onClick;
+          bindMihomoSubscriptionAction(btn, onClick, tooltip);
           return btn;
         }
 
@@ -4168,6 +4181,7 @@ function initEngineToggle() {
         function generatePreviewDemo(manual = false) {
           const state = collectState();
           const payload = { state };
+          clearTimeout(previewTimeout);
           if (!_active) {
             const msg = "Editor not initialised.";
             setStatus(msg, "err");
@@ -4189,6 +4203,7 @@ function initEngineToggle() {
             return;
           }
           if (!manual && _isEditable) return;
+          setPreviewActionsBlocked(true);
       
           updateStateSummary(state);
           const validation = validateState(state, "preview");
@@ -4280,6 +4295,11 @@ function initEngineToggle() {
               if (!manual && _isEditable) return;
               setEditorText(cfg);
               _previewDirtyWhileEditable = false;
+              setPreviewActionsBlocked(data.needs_sources === true);
+              if (data.needs_sources === true) {
+                setStatus('Добавьте подписку или узел.', 'warn');
+                return;
+              }
 
               const serverWarnings = uniqueStrings(Array.isArray(data.warnings) ? data.warnings : []);
               const dg = (state && Array.isArray(state.defaultGroups)) ? state.defaultGroups : [];
@@ -4312,7 +4332,7 @@ function initEngineToggle() {
                   try { toast('Предпросмотр обновлён с предупреждениями.', 'info'); } catch (e) {}
                 }
               } else {
-                setStatus("Предпросмотр сгенерирован на сервере без сохранения и перезапуска.", "ok");
+                setStatus("YAML готов к проверке.", "ok");
                 if (manual) try { toast("Предпросмотр обновлён.", 'success'); } catch (e) {}
               }
             })
@@ -5149,7 +5169,7 @@ function initEngineToggle() {
         // ----- init -----
         // NOTE: init() itself is called from pages/mihomo_generator.init.js on DOMContentLoaded.
         // Поэтому здесь нельзя вешать ещё один DOMContentLoaded, иначе колбэк уже не сработает.
-        setStatus("Скелет загружен. Заполните поля слева и нажмите «Применить».", null);
+          setStatus('', null);
 
         try {
           Promise.resolve(ensureEditorRuntime('codemirror', {
@@ -5205,9 +5225,9 @@ function initEngineToggle() {
         };
         if (bulkImportBtn) bulkImportBtn.onclick = () => showBulkImportModal();
         if (normalizeProxiesBtn) normalizeProxiesBtn.onclick = () => applyTemplatesToExistingProxies();
-        if (reloadManagedSubscriptionsBtn) reloadManagedSubscriptionsBtn.onclick = () => loadManagedSubscriptions(false);
-        if (refreshManagedDueBtn) refreshManagedDueBtn.onclick = () => refreshManagedDueSubscriptions();
-        if (alignManagedScheduleBtn) alignManagedScheduleBtn.onclick = () => alignManagedSubscriptionsSchedule();
+        if (reloadManagedSubscriptionsBtn) bindMihomoSubscriptionAction(reloadManagedSubscriptionsBtn, () => loadManagedSubscriptions(false));
+        if (refreshManagedDueBtn) bindMihomoSubscriptionAction(refreshManagedDueBtn, refreshManagedDueSubscriptions);
+        if (alignManagedScheduleBtn) bindMihomoSubscriptionAction(alignManagedScheduleBtn, alignManagedSubscriptionsSchedule);
         if (bulkImportApplyBtn) bulkImportApplyBtn.onclick = () => doBulkImport();
         wireBulkImportSummaryUpdates();
         wireBulkImportScrollSafety();
@@ -5221,6 +5241,75 @@ function initEngineToggle() {
           clearValidationLogBtn.onclick = () => { setValidationLog(""); try { toast("Лог проверки очищен.", 'info'); } catch (e) {} };
         }
         editToggle.addEventListener("change", () => setEditable(editToggle.checked, true));
+
+        if (viewSwitch) {
+          viewSwitch.hidden = false;
+          const layout = document.querySelector('.generator-layout');
+          layout.dataset.mobileView = 'source';
+          const viewButtons = [...viewSwitch.querySelectorAll('button[data-generator-view]')];
+          for (const button of viewButtons) {
+            button.addEventListener('click', () => {
+              layout.dataset.mobileView = button.dataset.generatorView;
+              for (const item of viewButtons) item.setAttribute('aria-pressed', String(item === button));
+              viewSwitch.scrollIntoView({ block: 'nearest' });
+              requestAnimationFrame(refreshLayout);
+            });
+          }
+          compactView.addEventListener('change', () => {
+            editor?.setOption?.('lineWrapping', !compactView.matches);
+            _monaco?.updateOptions?.({ wordWrap: compactView.matches ? 'off' : 'on' });
+            requestAnimationFrame(refreshLayout);
+          });
+        }
+        const headerMenu = document.getElementById('generator-header-menu');
+        const rulesDisclosure = document.getElementById('generator-rules');
+        const mobileTools = actionMenu.querySelector('.generator-editor-menu-tools');
+        const mobileSettings = mobileTools.querySelector('.generator-editor-menu-settings');
+        const mobileLayout = window.matchMedia('(max-width: 720px)');
+        // Keep the existing controls and event handlers when moving them into the phone menus.
+        const headerItems = headerMenu.parentElement.querySelectorAll(
+          ':scope > #theme-toggle-btn, :scope > a:not(.xk-header-btn-back), :scope > #xkeen-core-pill, :scope > .xk-logout-form'
+        );
+        const moveOnMobile = [
+          ...Array.from(headerItems, node => [node, headerMenu.querySelector('.generator-header-menu-content')]),
+          [editToggle.closest('label'), mobileSettings],
+          [document.getElementById('mihomo-preview-engine'), mobileSettings],
+          [document.getElementById('previewToolbarHost'), mobileTools],
+        ].map(([node, target]) => {
+          const home = document.createComment('generator-control-home');
+          node.before(home);
+          return { node, target, home };
+        });
+        function updateMobileControls() {
+          for (const { node, target, home } of moveOnMobile) {
+            if (mobileLayout.matches) target.append(node);
+            else home.after(node);
+          }
+          rulesDisclosure.open = !mobileLayout.matches;
+          actionMenu.open = headerMenu.open = false;
+          document.querySelector('.generator-page-header').classList.toggle('has-compact-menu', mobileLayout.matches);
+        }
+        mobileLayout.addEventListener('change', updateMobileControls);
+        updateMobileControls();
+
+        document.getElementById('generator-fullscreen-btn').onclick = () => toggleEditorFullscreen(editor);
+        for (const menu of [headerMenu, actionMenu]) {
+          menu.addEventListener('click', event => {
+            if (event.target.closest('button, a')) menu.open = false;
+            if (event.target.closest('[data-generator-menu-close]')) menu.querySelector('summary').focus();
+          }, true);
+          menu.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !menu.open) return;
+            event.stopPropagation();
+            menu.open = false;
+            menu.querySelector('summary').focus();
+          });
+        }
+        document.addEventListener('click', event => {
+          for (const menu of [headerMenu, actionMenu]) {
+            if (menu.open && !menu.contains(event.target)) menu.open = false;
+          }
+        });
 
         lifecycleApi.activate = activate;
         lifecycleApi.deactivate = deactivate;

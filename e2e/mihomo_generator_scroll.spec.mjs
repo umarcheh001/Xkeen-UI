@@ -1,16 +1,207 @@
 import { test, expect } from './fixtures.mjs';
 
+test.use({ hasTouch: true });
+
+function readYaml(page) {
+  return page.evaluate(() => window.__xkeenEditors?.find(editor => editor.getValue().includes('proxy-groups:'))?.getValue());
+}
+
 test('Xkeen Router Universal exposes the compact preset and optional ads package', async ({ page }) => {
   await page.goto('/mihomo_generator');
   const profile = page.locator('#profileSelect');
   await profile.selectOption('router_universal');
+  await expect(page.locator('#statusMessage')).toContainText('Добавьте подписку или узел');
+  await expect(page.getByRole('button', { name: 'Применить', exact: true })).toBeDisabled();
+  await expect.poll(() => readYaml(page)).toContain('name: Fastest');
   const packages = page.locator('.rule-group-checkbox');
   await expect(packages.filter({ visible: true })).toHaveCount(15);
   await expect(page.locator('.rule-group-checkbox:checked')).toHaveCount(4);
   await expect(page.locator('.rule-group-checkbox[value="Telegram"]')).toBeChecked();
   await expect(page.locator('.rule-group-checkbox[value="Ad-Filter"]')).not.toBeChecked();
+  await page.getByRole('button', { name: 'Добавить узел' }).click();
+  const card = page.locator('#proxiesList .proxy-card');
+  await card.locator('select').first().selectOption('yaml');
+  await card.locator('textarea').fill('- name: Local test\n  type: direct');
+  await expect(page.getByRole('button', { name: 'Применить', exact: true })).toBeEnabled();
+  await expect.poll(() => readYaml(page)).toContain('Local test');
   await profile.selectOption('router_custom');
   await expect(page.locator('.rule-group-checkbox[value="Ad-Filter"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Проверить', exact: true })).toBeEnabled();
+});
+
+test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'light'));
+  await page.goto('/mihomo_generator');
+  const source = page.locator('#generator-source');
+  const preview = page.locator('#generator-preview');
+  const views = page.getByRole('navigation', { name: 'Рабочая область генератора' });
+  await expect(source).toBeVisible();
+  const heading = page.getByRole('heading', { level: 1, name: 'Mihomo генератор' });
+  await expect(heading).toHaveCSS('font-size', '14px');
+  const header = page.locator('.generator-page-header');
+  expect((await header.boundingBox()).height).toBeLessThanOrEqual(56);
+  const headerMenu = header.getByLabel('Меню страницы', { exact: true });
+  const headerButtons = [header.getByRole('button', { name: 'Уведомления' }), header.getByRole('link', { name: 'Назад' }), headerMenu];
+  for (const button of headerButtons) expect(await button.boundingBox()).toMatchObject({ width: 32, height: 32 });
+  const removeButton = source.getByRole('button', { name: 'Удалить подписку' });
+  const removeSubscription = await removeButton.boundingBox();
+  const removeIcon = await removeButton.locator('svg').boundingBox();
+  const subscriptionUrl = await source.getByRole('textbox', { name: 'URL подписки' }).boundingBox();
+  expect(removeSubscription.width).toBe(removeSubscription.height);
+  expect(removeIcon.x + removeIcon.width / 2).toBeCloseTo(removeSubscription.x + removeSubscription.width / 2, 0);
+  expect(removeSubscription.y + removeSubscription.height).toBeCloseTo(subscriptionUrl.y + subscriptionUrl.height, 0);
+  const nodeActions = source.locator('.generator-node-actions');
+  await expect(nodeActions.locator('.generator-mobile-only').filter({ visible: true })).toHaveText(['Узел', 'Импорт', 'Заполнить']);
+  const nodeButtons = await nodeActions.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+    const rect = button.getBoundingClientRect();
+    return { y: rect.y, width: rect.width, fits: button.scrollWidth <= button.clientWidth };
+  }));
+  expect(nodeButtons).toHaveLength(3);
+  expect(nodeButtons.every(button => button.fits && button.y === nodeButtons[0].y && Math.abs(button.width - nodeButtons[0].width) < 1)).toBe(true);
+  const nodeGaps = await nodeActions.evaluate(row => {
+    const panel = row.closest('.generator-section-panel');
+    const frame = panel.getBoundingClientRect();
+    const [first, second, third] = Array.from(row.children, button => button.getBoundingClientRect());
+    return [first.left - frame.left - panel.clientLeft, second.left - first.right,
+      third.left - second.right, frame.left + panel.clientLeft + panel.clientWidth - third.right];
+  });
+  for (const gap of nodeGaps) expect(gap).toBeCloseTo(8, 0);
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-source-320.png'), animations: 'disabled' });
+  await expect(header.getByRole('link', { name: 'Модули и обновления' })).toBeHidden();
+  await headerMenu.click();
+  await expect(header.getByRole('link', { name: 'Модули и обновления' })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Переключить тему' })).toBeVisible();
+  const modulesRect = await header.getByRole('link', { name: 'Модули и обновления' }).boundingBox();
+  const logoutRect = await header.getByRole('button', { name: 'Выйти' }).boundingBox();
+  expect(logoutRect).toMatchObject({ x: modulesRect.x, width: modulesRect.width, height: modulesRect.height });
+  const closeHeaderMenu = header.getByRole('button', { name: 'Закрыть меню страницы' });
+  expect(await closeHeaderMenu.boundingBox()).toMatchObject({ width: 26, height: 26 });
+  await closeHeaderMenu.click();
+  await expect(header.getByRole('button', { name: 'Выйти' })).toBeHidden();
+  await expect(headerMenu).toBeFocused();
+  const rules = source.locator('#generator-rules');
+  await expect(rules.locator('input').first()).toBeHidden();
+  await rules.getByText('Группы и правила', { exact: true }).click();
+  await expect(rules.locator('input').first()).toBeVisible();
+  await rules.getByText('Группы и правила', { exact: true }).click();
+  await page.locator('#profileSelect').selectOption('router_universal');
+  await expect(preview).toBeHidden();
+  await views.getByRole('button', { name: 'Предпросмотр YAML' }).click();
+  await expect(source).toBeHidden();
+  await expect(preview).toBeVisible();
+  await expect(preview.locator('#statusMessage')).toContainText('Добавьте подписку или узел');
+  await expect.poll(() => readYaml(page)).toContain('name: Fastest');
+  await expect(preview.locator('.cm-content')).toHaveCSS('white-space', 'pre');
+  await expect(preview.locator('#generator-validation-log')).not.toHaveAttribute('open');
+  const actions = preview.getByLabel('Действия с YAML');
+  await expect(preview.locator('#previewToolbarHost')).toBeHidden();
+  const fullscreen = preview.getByRole('button', { name: 'Полный экран' });
+  await fullscreen.click();
+  await expect(page.locator('.CodeMirror-fullscreen')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.CodeMirror-fullscreen')).toHaveCount(0);
+  await actions.click();
+  await expect(preview.locator('#previewToolbarHost')).toBeVisible();
+  await expect(preview.getByLabel('Править YAML')).toBeVisible();
+  await expect(preview.getByRole('button', { name: 'Копировать YAML' })).toBeVisible();
+  const commandRects = await preview.locator('.generator-yaml-menu-actions > button').evaluateAll(buttons => buttons.map(button => {
+    const rect = button.getBoundingClientRect();
+    return { x: rect.x, width: rect.width, height: rect.height };
+  }));
+  expect(commandRects).toHaveLength(4);
+  for (const rect of commandRects) expect(rect).toEqual(commandRects[0]);
+  const editRect = await preview.locator('.edit-toggle').boundingBox();
+  const engineRect = await preview.locator('#mihomo-preview-engine-select').boundingBox();
+  expect(engineRect.height).toBe(30);
+  await expect(preview.locator('#previewToolbarHost button[data-action-id="find"]')).toHaveCSS('height', '30px');
+  expect(Math.abs(editRect.y - engineRect.y)).toBeLessThan(5);
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-menu.png'), animations: 'disabled' });
+  const closeYamlMenu = preview.getByRole('button', { name: 'Закрыть меню YAML' });
+  expect(await closeYamlMenu.boundingBox()).toMatchObject({ width: 26, height: 26 });
+  await closeYamlMenu.click();
+  await expect(actions).toBeFocused();
+  await expect(preview.getByRole('button', { name: 'Копировать YAML' })).toBeHidden();
+  await actions.click();
+  await page.keyboard.press('Escape');
+  await expect(preview.getByRole('button', { name: 'Копировать YAML' })).toBeHidden();
+  await actions.click();
+  await preview.locator('#previewToolbarHost button[data-action-id="find"]').click();
+  await expect(preview.locator('.cm-search')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(preview.locator('.cm-search')).toBeHidden();
+  await expect(preview.getByRole('button', { name: 'Копировать YAML' })).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(await preview.locator('.CodeMirror').evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(210);
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-320.png'), animations: 'disabled' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await headerMenu.click();
+  await header.getByRole('button', { name: 'Переключить тему' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await headerMenu.click();
+  await expect(header.getByRole('button', { name: 'Выйти' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-header-menu.png'), animations: 'disabled' });
+  await header.getByRole('button', { name: 'Закрыть меню страницы' }).click();
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-yaml.png'), animations: 'disabled' });
+  await views.getByRole('button', { name: 'Настройка' }).click();
+  await expect(page.locator('#profileSelect')).toHaveValue('router_universal');
+  await expect(preview).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-source.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(source).toBeVisible();
+  await expect(preview).toBeVisible();
+  await expect(views).toBeHidden();
+  expect(await page.locator('#statusMessage').evaluate(node => {
+    const editor = document.querySelector('#generator-preview .CodeMirror');
+    return node.getBoundingClientRect().bottom <= editor.getBoundingClientRect().top;
+  })).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-desktop.png'), fullPage: true });
+});
+
+test('Mihomo Generator aligns desktop inputs and uses the full width of the log', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 950 });
+  await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'dark'));
+  await page.route('**/api/mihomo/validate_raw', route => route.fulfill({ json: {
+    ok: true, log: 'Start initial configuration\nInitial configuration complete\nconfiguration file config.yaml test is successful',
+  } }));
+  await page.goto('/mihomo_generator');
+  const source = page.locator('#generator-source');
+  const narrowWidth = (await source.boundingBox()).width;
+  expect(narrowWidth).toBeGreaterThanOrEqual(420);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const wideWidth = (await source.boundingBox()).width;
+  expect(wideWidth).toBeGreaterThan(narrowWidth + 50);
+  await source.getByRole('button', { name: 'Добавить узел' }).click();
+  const fields = source.locator('.proxy-advanced-grid > div');
+  await source.getByText('Дополнительно', { exact: true }).click();
+  const rects = await fields.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+  expect(rects).toHaveLength(5);
+  expect(rects[0].top).toBe(rects[1].top);
+  expect(rects[2].top).toBeGreaterThan(rects[0].bottom);
+  expect(rects[2].top).toBe(rects[3].top);
+  expect(rects[3].top).toBe(rects[4].top);
+  await expect(source.locator('#ruleGroupsList')).toHaveCSS('grid-template-columns', /^(?:[\d.]+px ){2,}[\d.]+px$/);
+  const nodeActions = await source.locator('.generator-node-actions > button').evaluateAll(items => items.map(item => item.offsetTop));
+  expect(nodeActions).toHaveLength(3);
+  expect(new Set(nodeActions).size).toBe(1);
+
+  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
+  const result = page.locator('#mihomoResultModal');
+  await expect(result).toBeVisible();
+  await result.getByLabel('Закрыть', { exact: true }).click();
+  const log = page.locator('#validationLog');
+  const clear = page.getByRole('button', { name: 'Очистить', exact: true });
+  await expect(log).toContainText('test is successful');
+  const panelBox = await page.locator('.generator-validation-body').boundingBox();
+  const logBox = await log.boundingBox();
+  const clearBox = await clear.boundingBox();
+  expect(logBox.width).toBeCloseTo(panelBox.width - 18, 0);
+  expect(clearBox.y).toBeGreaterThanOrEqual(logBox.y + logBox.height);
+  expect(clearBox.x + clearBox.width).toBeCloseTo(logBox.x + logBox.width, 0);
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-desktop-layout.png'), animations: 'disabled' });
+  await clear.click();
+  await expect(log).toBeEmpty();
+  await expect(page.locator('#generator-validation-log')).not.toHaveAttribute('open');
 });
 
 test('Mihomo Generator keeps its document-scroll page contract', async ({ page }) => {

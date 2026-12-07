@@ -1794,7 +1794,7 @@
   <div class="container container-wide xk-page-container">
     <header class="generator-page-header xk-page-header">
       <div class="generator-header-title">
-        <h1>Mihomo — генератор конфига</h1>
+        <h1>Mihomo генератор</h1>
       </div>
 
       <div class="generator-header-actions-row">
@@ -1822,6 +1822,7 @@
             class="service-core-text xk-header-btn xk-header-btn-ui xk-header-btn-back"
             data-xk-top-nav="1"
             title="Назад на главную панель"
+            aria-label="Назад"
           >{{ op_icon('back') }}<span class="xk-action-label">Назад</span></a>
           <a href="{{ url_for('modules_page') }}" class="service-core-text xk-header-btn" data-xk-top-nav="1">Модули и обновления<span data-xk-modules-update-badge hidden></span></a>
           {% if ui_endpoint_available('devtools_page') %}
@@ -1839,30 +1840,33 @@
           >Ядро: …</span>
           {% set logout_button_class = 'service-core-text xk-header-btn xk-header-btn-logout' %}
           {% include '_logout_button.html' %}
+          <details id="generator-header-menu" class="generator-action-menu generator-mobile-only">
+            <summary class="btn btn-icon" aria-label="Меню страницы" title="Меню страницы">{{ op_icon('more') }}</summary>
+            <div class="generator-header-menu-panel">
+              <div class="generator-menu-heading">
+                <span>Меню страницы</span>
+                <button type="button" class="modal-close" data-generator-menu-close aria-label="Закрыть меню страницы" title="Закрыть">{{ op_icon('close') }}</button>
+              </div>
+              <div class="generator-header-menu-content"></div>
+            </div>
+          </details>
         </div>
       </div>
     </header>
 
+    <nav class="generator-view-switch" aria-label="Рабочая область генератора" hidden>
+      <button type="button" class="btn" data-generator-view="source" aria-controls="generator-source" aria-pressed="true">Настройка</button>
+      <button type="button" class="btn" data-generator-view="preview" aria-controls="generator-preview" aria-pressed="false" aria-label="Предпросмотр YAML">YAML</button>
+    </nav>
     <div class="generator-layout">
       <!-- LEFT CARD -->
-      <div class="card generator-card generator-card--source">
-        <div class="xk-gen-lead generator-lead">
-          <div class="xk-gen-lead-icon">🧩</div>
-          <div style="min-width:0;flex:1;">
-            <div class="xk-gen-kicker">Mihomo generator</div>
-            <div class="xk-gen-lead-title">Исходные данные</div>
-          </div>
-          <div class="xk-gen-summary generator-head-pill">input / providers / proxies</div>
-        </div>
+      <div id="generator-source" class="card generator-card generator-card--source">
+        <h2 class="generator-source-title">Исходные данные</h2>
 
         <div class="generator-sections">
           <div class="xk-gen-panel generator-section-panel">
             <div class="generator-section-head">
-              <div>
-                <div class="xk-gen-kicker">Источник</div>
-                <div class="generator-section-title">Профиль и подписки</div>
-              </div>
-              <div class="generator-section-badge">proxy-providers</div>
+              <h3 class="generator-section-title">Профиль и подписки</h3>
             </div>
 
             <div class="generator-field-card xk-op-field">
@@ -1875,21 +1879,18 @@
             </div>
 
             <div class="generator-field-card xk-op-field">
-              <div class="xk-op-field-label">Подписки</div>
               <div id="subscriptionsList" class="subscriptions-list"></div>
               <div class="generator-action-row xk-op-action-row">
                 <button type="button" id="addSubscriptionBtn" class="btn btn-ghost btn-xs" data-tooltip="Добавить новую подписку (proxy-provider).">
                   {{ op_icon('add-node') }}<span class="xk-action-label">Добавить подписку</span>
                 </button>
               </div>
-              <div class="hint xk-card-desc xk-op-field-hint">
-                Подписки будут заполнены в proxy-providers как: proxy-sub, proxy-sub-2, proxy-sub-3, ...
-                Если подписок больше 5 — дополнительные proxy-providers будут добавлены автоматически.
-              </div>
             </div>
+          </div>
 
-            <div class="generator-field-card" id="mihomoManagedSubscriptionsBlock" hidden>
-              <label>Автообновление Xray-JSON</label>
+          <details class="xk-gen-panel generator-section-panel generator-disclosure" id="mihomoManagedSubscriptionsBlock" hidden>
+              <summary class="generator-section-head"><span class="generator-section-title">Автообновление подписок</span>{{ op_icon('chevron-down') }}</summary>
+              <div class="generator-field-card">
               <div id="mihomoManagedSubscriptionsList" class="mihomo-managed-sub-list"></div>
               <div class="generator-action-row">
                 <button type="button" id="reloadMihomoManagedSubsBtn" class="btn btn-ghost btn-xs" data-tooltip="Обновить список управляемых Xray-JSON подписок.">
@@ -1902,20 +1903,32 @@
                   {{ op_icon('normalize') }}<span class="xk-action-label">Выровнять расписание</span>
                 </button>
               </div>
-              <div class="hint xk-card-desc">
-                Интервал можно задать сразу после конвертации; плановое обновление включится после применения конфига без ручной правки предпросмотра.
+              </div>
+          </details>
+
+          <div class="xk-gen-panel generator-section-panel">
+            <div class="generator-section-head">
+              <h3 class="generator-section-title">Узлы</h3>
+            </div>
+
+            <div class="generator-action-block">
+              <div id="proxiesList" class="proxies-list"></div>
+              <div class="generator-action-row generator-node-actions">
+                <button type="button" id="addProxyBtn" class="btn btn-ghost btn-xs" aria-label="Добавить узел" data-tooltip="Добавить новый узел вручную.">
+                  {{ op_icon('add-node') }}<span class="xk-action-label generator-wide-label">Добавить узел</span><span class="generator-mobile-only">Узел</span>
+                </button>
+                <button type="button" id="bulkImportBtn" class="btn btn-ghost btn-xs" aria-label="Импорт списка" title="Вставьте список ссылок (vless/trojan/vmess/ss/hysteria2/hy2/tailscale) и/или https подписок">
+                  {{ op_icon('import') }}<span class="xk-action-label generator-wide-label">Импорт списка</span><span class="generator-mobile-only">Импорт</span>
+                </button>
+                <button type="button" id="normalizeProxiesBtn" class="btn btn-ghost btn-xs" aria-label="Нормализовать узлы" title="Заполнить пустые имена и группы по шаблонам импорта">
+                  {{ op_icon('normalize') }}<span class="xk-action-label generator-wide-label">Нормализовать</span><span class="generator-mobile-only">Заполнить</span>
+                </button>
               </div>
             </div>
           </div>
 
-          <div class="xk-gen-panel generator-section-panel">
-            <div class="generator-section-head">
-              <div>
-                <div class="xk-gen-kicker">Шаблон</div>
-                <div class="generator-section-title">Группы и rule-пакеты</div>
-              </div>
-              <div class="generator-section-badge">rules / groups</div>
-            </div>
+          <details id="generator-rules" class="xk-gen-panel generator-section-panel generator-disclosure" open>
+            <summary class="generator-section-head"><span class="generator-section-title">Группы и правила</span>{{ op_icon('chevron-down') }}</summary>
 
             <div class="generator-field-card xk-op-field">
               <label class="xk-op-field-label" for="defaultGroupsInput">Группы по умолчанию для узлов</label>
@@ -1935,45 +1948,18 @@
               </div>
               <div id="ruleGroupsList" class="rule-groups-grid"></div>
             </div>
-          </div>
-
-          <div class="xk-gen-panel generator-section-panel">
-            <div class="generator-section-head">
-              <div>
-                <div class="xk-gen-kicker">Наполнение</div>
-                <div class="generator-section-title">Узлы и быстрые действия</div>
-              </div>
-              <div class="generator-section-badge">proxies</div>
-            </div>
-
-            <div class="generator-action-block" style="padding:12px;">
-              <label>Узлы (proxies)</label>
-              <div id="proxiesList" class="proxies-list"></div>
-              <div class="generator-action-row">
-                <button type="button" id="addProxyBtn" class="btn btn-ghost btn-xs" data-tooltip="Добавить новый узел (proxy) вручную.">
-                  {{ op_icon('add-node') }}<span class="xk-action-label">Добавить узел</span>
-                </button>
-                <button type="button" id="bulkImportBtn" class="btn btn-ghost btn-xs" title="Вставьте список ссылок (vless/trojan/vmess/ss/hysteria2/hy2/tailscale) и/или https подписок">
-                  {{ op_icon('import') }}<span class="xk-action-label">Импорт списка</span>
-                </button>
-                <button type="button" id="normalizeProxiesBtn" class="btn btn-ghost btn-xs" title="Заполнить пустые имена/группы и нормализовать текущие узлы по шаблонам из импорта">
-                  {{ op_icon('normalize') }}<span class="xk-action-label">Нормализовать</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          </details>
         </div>
       </div>
 
       <!-- RIGHT CARD -->
-      <div class="card generator-card generator-card--preview">
+      <div id="generator-preview" class="card generator-card generator-card--preview">
         <div class="xk-gen-panel generator-preview-shell">
           <div class="preview-head-top">
             <div class="preview-head-copy">
-              <div class="xk-gen-kicker">YAML / preview editor</div>
-              <h2>Предпросмотр</h2>
+              <h2>Предпросмотр YAML</h2>
               <div id="stateSummary" class="preview-head-meta">
-                Профиль: router_custom · Rule-групп: 0 · Подписок: 0 · Прокси: 0
+                Пакетов правил: 0 · Подписок: 0 · Узлов: 0
               </div>
             </div>
             <!-- Toolbar (Поиск/Фулскрин/и т.д.) будет подключён к CodeMirror и вставлен сюда -->
@@ -1988,54 +1974,54 @@
             </div>
           </div>
 
-          <textarea id="previewTextarea" style="display:none;"></textarea>
-          <div id="previewMonaco" class="xk-monaco-editor xk-monaco-editor--modal hidden"></div>
-          <div class="hint xk-card-desc generator-preview-hint">
-            Режим <strong>Редактирование</strong> позволяет вручную править YAML перед сохранением и применением на роутере.
-          </div>
-
           <div class="status-bar generator-statusbar">
-            <div id="statusMessage" class="status-message">
-              Скелет загружен. Включите «Редактирование» для ручных правок.
-            </div>
             <div class="status-actions">
               <label class="edit-toggle">
                 <input type="checkbox" id="editToggle">
-                Редактирование
+                Править YAML
               </label>
-              <button type="button" id="generateBtn" class="btn btn-primary btn-icon" title="Сгенерировать/обновить предпросмотр" aria-label="Сгенерировать предпросмотр">
-                {{ op_icon('format') }}
-              </button>
-              <button type="button" id="resetPreviewBtn" class="btn btn-icon" title="Сбросить предпросмотр к состоянию по умолчанию" aria-label="Сбросить предпросмотр" data-tooltip="Сбросить предпросмотр к состоянию по умолчанию">
-                {{ op_icon('restore') }}
-              </button>
-              <button type="button" id="copyBtn" class="btn" title="Копировать в буфер обмена">
-                {{ op_icon('duplicate') }}
-              </button>
-              <button type="button" id="saveBtn" class="btn" title="Скачать config.yaml">
-                {{ op_icon('save') }}
-              </button>
-              <button type="button" id="validateBtn" class="btn" title="Проверить config.yaml через mihomo -t">
-                {{ op_icon('validate') }}
-              </button>
-              <button type="button" id="applyBtn" class="btn" title="Сохранить и применить на роутере">
-                {{ op_icon('apply') }}
-              </button>
+              <div class="generator-main-actions">
+                <button type="button" id="validateBtn" class="btn" title="Проверить config.yaml через mihomo -t" aria-label="Проверить">{{ op_icon('validate') }}<span>Проверить</span></button>
+                <button type="button" id="applyBtn" class="btn btn-primary" title="Сохранить и применить на роутере" aria-label="Применить">{{ op_icon('apply') }}<span>Применить</span></button>
+                <button type="button" id="generator-fullscreen-btn" class="btn btn-icon generator-mobile-only" aria-label="Полный экран" title="Полный экран">{{ op_icon('fullscreen') }}</button>
+                <details class="generator-action-menu" id="generator-action-menu">
+                  <summary class="btn btn-icon" aria-label="Действия с YAML" title="Действия с YAML">{{ op_icon('more') }}</summary>
+                  <div class="generator-yaml-menu-panel">
+                    <div class="generator-menu-heading">
+                      <span>Действия с YAML</span>
+                      <button type="button" class="modal-close" data-generator-menu-close aria-label="Закрыть меню YAML" title="Закрыть">{{ op_icon('close') }}</button>
+                    </div>
+                    <div class="generator-editor-menu-tools generator-mobile-only">
+                      <div class="generator-editor-menu-settings"></div>
+                    </div>
+                    <div class="generator-yaml-menu-actions">
+                      <button type="button" id="generateBtn" class="btn">{{ op_icon('refresh') }}<span>Пересобрать YAML</span></button>
+                      <button type="button" id="copyBtn" class="btn">{{ op_icon('duplicate') }}<span>Копировать YAML</span></button>
+                      <button type="button" id="saveBtn" class="btn">{{ op_icon('download') }}<span>Скачать config.yaml</span></button>
+                      <button type="button" id="resetPreviewBtn" class="btn">{{ op_icon('restore') }}<span>Сбросить предпросмотр</span></button>
+                    </div>
+                  </div>
+                </details>
+              </div>
             </div>
+            <div id="statusMessage" class="status-message" role="status"></div>
           </div>
+          <textarea id="previewTextarea" style="display:none;"></textarea>
+          <div id="previewMonaco" class="xk-monaco-editor xk-monaco-editor--modal hidden"></div>
         </div>
 
-        <div class="validation-log-panel">
-          <div class="validation-log-header">
-            Лог проверки mihomo
-            <button type="button" id="clearValidationLogBtn" class="btn" style="float:right;" data-tooltip="Очистить окно лога проверки.">
+        <details class="validation-log-panel generator-disclosure" id="generator-validation-log">
+          <summary class="validation-log-header"><span>Журнал проверки</span>{{ op_icon('chevron-down') }}</summary>
+          <div class="generator-validation-body">
+            <div id="validationLog" class="validation-log"></div>
+            <button type="button" id="clearValidationLogBtn" class="btn" data-tooltip="Очистить журнал проверки.">
               {{ op_icon('trash') }}<span class="xk-action-label">Очистить</span>
             </button>
           </div>
-          <div id="validationLog" class="validation-log"></div>
-        </div>
-
-	<!-- Modularization scaffold (no behavior changes yet) -->
+        </details>
+      </div>
+    </div>
+  </div>
   <!-- Frontend workspace entrypoint (step 37). -->
   <script type="module" src="{{ frontend_page_entry_url('mihomo_generator') }}"></script>
 <div id="mihomoResultModal" class="modal hidden" data-operator-modal-family="master-detail" data-kind="info" data-modal-dismiss="mihomo-result">

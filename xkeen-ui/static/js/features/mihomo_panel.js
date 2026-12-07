@@ -1,4 +1,6 @@
 import { getMihomoConfigOperations } from './mihomo_config_operations.js';
+import { loadModulePart } from 'xk-core/js/features/module_parts.js';
+import { formatSubscriptionUsage } from 'xk-core/js/features/subscription_usage.js';
 import { initEditorToolbarMenu } from 'xk-core/js/ui/editor_toolbar_menu.js';
 import {
   clearSharedMihomoEditor,
@@ -21,7 +23,6 @@ import {
   getXkeenEditorToolbarIcons,
   getXkeenEditorToolbarMiniItems,
   getXkeenFilePath,
-  getXkeenLazyRuntimeApi,
   getXkeenPageFlagsConfig,
   getXkeenUiApi,
   getXkeenSettingsApi,
@@ -2763,6 +2764,8 @@ let mihomoPanelModuleApi = null;
         const activateLabel = isActive ? 'Активен' : 'Активировать';
         const activateTitle = isActive ? ('Профиль ' + name + ' уже активен') : ('Активировать профиль ' + name);
         const subscription = p.subscription;
+        const usage = formatSubscriptionUsage(subscription?.subscription_usage || p.subscription_usage);
+        const address = p.subscription_address || subscription;
         const managed = !!subscription?.managed;
         tr.toggleAttribute('data-managed', managed);
         tr.dataset.subscriptionEnabled = subscription?.enabled ? '1' : '0';
@@ -2787,10 +2790,16 @@ let mihomoPanelModuleApi = null;
           '<td><div class="xk-mihomo-profile-identity">' + buildMihomoNamePill(name) +
             (isActive ? buildMihomoRowBadge('Активен', 'ok') : '') + '</div>' +
             (managed ? '<div class="xk-op-field-hint">' + escapeHtml(subscriptionStatus) + '</div>' : '') +
+            (usage ? '<div class="xk-op-field-hint">' + escapeHtml(usage) + '</div>' : '') +
+            (subscription?.template_last_error && subscription.template_last_error !== subscriptionStatus
+              ? '<div class="xk-op-field-hint">' + escapeHtml(subscription.template_last_error) + '</div>' : '') +
             (subscription?.own_rules_conflict && subscription.own_rules_conflict !== subscriptionStatus
               ? '<div class="xk-op-field-hint">' + escapeHtml(subscription.own_rules_conflict) + '</div>' : '') +
             (p.routing_notice ? '<div class="xk-op-field-hint">' + escapeHtml(p.routing_notice) + '</div>' : '') +
             '<div class="xk-mihomo-profile-options">' +
+            (address?.migration_host ? '<p>Провайдер предложил новый адрес на ' + escapeHtml(address.migration_host) + '.</p>' +
+              buildMihomoMiniButton('accept-subscription-address', 'Проверить новый адрес', { icon: 'check' }) : '') +
+            (address?.can_restore_url ? buildMihomoMiniButton('restore-subscription-address', 'Вернуть прежний адрес', { icon: 'refresh' }) : '') +
             buildMihomoMiniButton('own-rules', 'Свои правила', {
               icon: 'edit', title: 'Свои правила профиля',
             }) +
@@ -2990,7 +2999,8 @@ let mihomoPanelModuleApi = null;
     const get = (key) => $('mihomo-new-profile-' + key);
     const fields = {
       url: get('url'), text: get('text'), name: get('name'), agent: get('user-agent'), format: get('format'),
-      template: get('template'), profile_name: get('xray-name'), approximate: get('approximate'), interval: get('interval'),
+      template: get('template'), primary_group: get('primary-group'), profile_name: get('xray-name'),
+      approximate: get('approximate'), interval: get('interval'), template_interval: get('template-interval'),
     };
     const client = get('client');
     const file = get('file');
@@ -3010,6 +3020,8 @@ let mihomoPanelModuleApi = null;
     const remote = () => form.elements.profile_source.value === 'subscription';
     const pasted = () => form.elements.profile_source.value === 'paste';
     const nodeList = () => ['share-links', 'mihomo-nodes', 'xray-nodes', 'sing-box'].includes(source?.format);
+    const fullYaml = () => source?.format === 'mihomo' && !source.catalog_type;
+    const mergeTemplate = () => fullYaml() && !!fields.template.value;
     const sourceInput = () => remote() ? fields.url : pasted() ? fields.text : form.querySelector('[value="editor"]');
     const inputValue = () => (remote() ? fields.url.value : pasted() ? fields.text.value : String(getEditorText() || '')).trim();
 
@@ -3076,9 +3088,11 @@ let mihomoPanelModuleApi = null;
     function syncFields() {
       for (const [name, visible] of Object.entries({
         url: remote(), paste: pasted(), request: remote(), 'custom-agent': remote() && client.value === 'custom',
-        template: nodeList(), xray: source?.format === 'xray',
-        'template-dns': nodeList() && fields.template.value !== 'router-universal.yaml',
-        approximate: source?.format === 'xray' || source?.catalog_type === 'routing' || nodeList(),
+        template: nodeList() || fullYaml(), xray: source?.format === 'xray',
+        'primary-group': mergeTemplate(),
+        'template-interval': !!source?.catalog_type || fields.template.value.startsWith('proposal:'),
+        'template-dns': mergeTemplate() || (nodeList() && fields.template.value !== 'router-universal.yaml'),
+        approximate: source?.format === 'xray' || source?.catalog_type === 'routing' || nodeList() || mergeTemplate(),
         schedule: remote() && !source?.catalog_type,
         interval: auto.checked,
       })) dialog.querySelector('[data-profile-' + name + ']').hidden = !visible;
@@ -3096,6 +3110,10 @@ let mihomoPanelModuleApi = null;
     function syncButtons() {
       const busy = !!controller || saving;
       submit.disabled = controls('inspect').disabled = controls('back').disabled = busy;
+      for (const action of ['legacy-node', 'legacy-hwid']) {
+        const button = controls(action);
+        if (button) button.disabled = busy;
+      }
       controls('close').disabled = saving;
       controls('cancel-work').hidden = !controller;
       form.setAttribute('aria-busy', String(busy));
@@ -3115,6 +3133,12 @@ let mihomoPanelModuleApi = null;
         source: 'Продолжить', settings: 'Проверить',
         review: source?.catalog_type === 'template' ? 'Добавить шаблон' : source?.catalog_type ? 'Добавить маршрутизацию' : 'Сохранить профиль',
         done: 'Активировать',
+      }[next];
+      submit.dataset.tooltip = {
+        source: 'Проверяет источник и открывает настройки импорта',
+        settings: 'Собирает профиль и проверяет конфигурацию перед сохранением',
+        review: source?.catalog_type ? 'Добавляет запись в каталог' : 'Сохраняет профиль для отдельной активации',
+        done: 'Переключает активный профиль и перезапускает Mihomo',
       }[next];
       syncFields();
       syncButtons();
@@ -3188,29 +3212,32 @@ let mihomoPanelModuleApi = null;
         const recommendations = Object.entries(found.provider_recommendations || {}).map(([k, v]) => k + '=' + v);
         advice.textContent = [
           found.review_application && 'Ссылка onadd предлагает применение. Проверьте маршрут и DNS перед добавлением.',
-          found.routing_proposals?.length && (nodeList()
+          found.routing_proposals?.length && (nodeList() || fullYaml()
             ? 'Доступны предложения провайдера (' + found.proposal_field + '). Выберите их в списке шаблонов.'
-            : 'Провайдер предлагает внешнюю маршрутизацию. Для полного профиля используется его собственная маршрутизация.'),
+            : ''),
           recommendations.length && 'Рекомендации провайдера: ' + recommendations.join(', ') + '.',
         ].filter(Boolean).join(' ');
         advice.hidden = !advice.textContent;
         const label = {
-          mihomo: 'Маршрутизация провайдера', xray: 'Профиль Xray JSON', 'mihomo-template': 'Шаблон Mihomo',
+          mihomo: 'Полный YAML Mihomo', xray: 'Профиль Xray JSON', 'mihomo-template': 'Шаблон Mihomo',
           'routing-yaml': 'Маршрутизация', 'routing-json': 'Маршрутизация', 'routing-link': 'Ссылка маршрутизации',
           'share-links': 'Список узлов', 'mihomo-nodes': 'Список узлов', 'xray-nodes': 'Список узлов', 'sing-box': 'Узлы sing-box',
         }[found.format] || 'Источник распознан';
-        description.textContent = [label + '.', found.user_agent && 'User-Agent ' + found.user_agent + '.', ...(found.warnings || [])].filter(Boolean).join(' ');
+        const usage = formatSubscriptionUsage(found.subscription_usage);
+        description.textContent = [label + '.', usage && usage + '.', found.user_agent && 'User-Agent ' + found.user_agent + '.', ...(found.warnings || [])].filter(Boolean).join(' ');
         description.hidden = false;
-        $('mihomo-profile-source-summary').textContent = [label, remote() ? found.origin : 'Вставленный конфиг', found.user_agent].filter(Boolean).join(' · ');
+        $('mihomo-profile-source-summary').textContent = [label, remote() ? found.origin : 'Вставленный конфиг', usage, found.user_agent].filter(Boolean).join(' · ');
         fields.profile_name.replaceChildren(new Option('Автовыбор', ''), ...(found.profile_names || []).map((name) => new Option(name, name)));
+        fields.primary_group.replaceChildren(new Option('Выберите группу', ''), ...(found.primary_groups || []).map((name) => new Option(name, name)));
+        fields.primary_group.value = found.suggested_primary_group || '';
         fields.approximate.checked = false;
+        if (nodeList() || fullYaml()) {
+          updateTemplateOptions({ reset: true });
+          loadCatalog().catch(() => {});
+        }
         report();
         syncFields();
         if (advance) showStep('settings');
-        if (nodeList()) {
-          updateTemplateOptions();
-          loadCatalog().catch(() => {});
-        }
       });
     }
 
@@ -3240,15 +3267,25 @@ let mihomoPanelModuleApi = null;
         fieldError('interval', 'Укажите целое число от 1 до 168 часов.');
         return;
       }
+      if (!fields.template_interval.closest('[data-profile-template-interval]').hidden && !fields.template_interval.checkValidity()) {
+        fieldError('template_interval', 'Укажите целое число от 0 до 8760 часов.');
+        return;
+      }
+      if (mergeTemplate() && !fields.primary_group.value) {
+        fieldError('primary_group', 'Выберите основную группу подписки.');
+        return;
+      }
       await runWork(async (signal) => {
         report('Собираем конфигурацию…', 'busy');
-        const template = fields.template.value;
+        const template = nodeList() || fullYaml() ? fields.template.value : '';
         const providerRouting = template.startsWith('proposal:') ? Number(template.slice(9)) : null;
         const prepared = await call('prepare', {
-          name, source_token: source.source_token, template, provider_routing: providerRouting,
-          template_dns: nodeList() && template !== 'router-universal.yaml' && templateDns.checked,
+          name, source_token: source.source_token, template: providerRouting === null ? template : '', provider_routing: providerRouting,
+          primary_group: mergeTemplate() ? fields.primary_group.value : '',
+          template_dns: (mergeTemplate() || (nodeList() && template !== 'router-universal.yaml')) && templateDns.checked,
           profile_name: fields.profile_name.value, allow_approximate: fields.approximate.checked,
           auto_update: auto.checked, interval_hours: fields.interval.value,
+          template_interval: fields.template_interval.value,
         }, signal);
         if (signal.aborted) { discard(prepared.candidate); return; }
         report(source.catalog_type ? 'Проверяем запись каталога…' : 'Проверяем конфигурацию ядром Mihomo…', 'busy');
@@ -3266,6 +3303,9 @@ let mihomoPanelModuleApi = null;
           routing.dns_changed ? 'DNS изменится. Поля: ' + (routing.dns_fields.join(', ') || 'нет') +
             '. Записи hosts: ' + routing.hosts_count + '.' : 'DNS сохраняется.',
           ...(routing.dns_changes || []),
+          routing.graph && 'Основная группа «' + routing.graph.primary + '» → ' + routing.graph.attached.join(', '),
+          routing.graph && 'Сохранено групп и узлов: ' + routing.graph.outbounds + '. Провайдеров узлов: ' +
+            routing.graph.providers + '. DNS: ' + routing.graph.dns_source + '.',
           routing.fallback && 'Резервный источник — ' + routing.fallback,
         ].filter(Boolean) : []);
         report();
@@ -3307,12 +3347,13 @@ let mihomoPanelModuleApi = null;
       renderCatalog();
     }
 
-    function updateTemplateOptions() {
-      const selection = fields.template.value;
+    function updateTemplateOptions({ reset = false } = {}) {
+      const selection = reset ? '' : fields.template.value;
       fields.template.replaceChildren(new Option('Xkeen Router Universal', 'router-universal.yaml'), ...items
         .filter((item) => item.usable && item.name !== 'router-universal.yaml')
         .map((item) => new Option(item.title || item.name, item.id || item.name)), ...(source?.routing_proposals || [])
         .map((proposal, index) => new Option('От провайдера · ' + proposal.name, 'proposal:' + index)));
+      if (fullYaml()) fields.template.prepend(new Option('Маршрутизация провайдера', '', true));
       if ([...fields.template.options].some((option) => option.value === selection)) fields.template.value = selection;
     }
 
@@ -3333,8 +3374,44 @@ let mihomoPanelModuleApi = null;
           info.textContent = [
             item.source, item.origin_format, item.last_success_ts ? new Date(item.last_success_ts * 1000).toLocaleString() : 'Без обновлений',
             item.last_error, item.fallback && 'Резервный источник ' + item.fallback,
+            item.candidate_ready && 'Скачана версия для проверки с профилем',
           ].filter(Boolean).join(' · ');
           row.append(name, info);
+          if (item.refreshable) {
+            const schedule = document.createElement('form');
+            const hours = document.createElement('input');
+            hours.type = 'number';
+            hours.min = '0';
+            hours.max = '8760';
+            hours.required = true;
+            hours.value = item.update_interval || '24';
+            hours.className = 'xkeen-input';
+            hours.setAttribute('aria-label', 'Интервал обновления «' + item.name + '», часы');
+            const apply = document.createElement('button');
+            apply.type = 'submit';
+            apply.className = 'btn-secondary';
+            apply.textContent = 'Сохранить интервал';
+            schedule.append(hours, apply);
+            schedule.addEventListener('submit', async event => {
+              event.preventDefault();
+              apply.disabled = true;
+              const status = $('mihomo-template-catalog-status');
+              try {
+                const response = await fetch('/api/mihomo/subscription/catalog/' + encodeURIComponent(item.name) + '/schedule', {
+                  method: 'POST', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ interval_hours: hours.valueAsNumber }),
+                });
+                if (!response.ok) throw new Error('Не удалось сохранить интервал шаблона.');
+                await loadCatalog(true);
+                status.textContent = hours.valueAsNumber ? 'Интервал шаблона сохранён.' : 'Автообновление шаблона выключено.';
+              } catch (error) {
+                status.textContent = error.message;
+              } finally {
+                apply.disabled = false;
+              }
+            });
+            row.append(schedule);
+          }
           list.append(row);
         }
         if (!matching.length) {
@@ -3354,10 +3431,9 @@ let mihomoPanelModuleApi = null;
 
     $('mihomo-new-profile-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
     $('mihomo-profile-menu-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
-    $('mihomo-import-source-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
-    $('mihomo-hwid-source-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget, preset: 'hwid' }));
     document.addEventListener('xkeen:mihomo-profile-wizard', (event) => openWizard({
-      value: event.detail?.value || event.detail?.url || '', preset: event.detail?.preset || '', trigger: $(event.detail?.opener || 'mihomo-import-source-btn'),
+      value: event.detail?.value || event.detail?.url || '', preset: event.detail?.preset || '',
+      trigger: $(event.detail?.opener || 'mihomo-profile-menu-btn'),
     }));
     catalogButton?.addEventListener('click', openCatalog);
     filter.addEventListener('change', renderCatalog);
@@ -3384,19 +3460,25 @@ let mihomoPanelModuleApi = null;
         if (dialog.open && pasted()) fieldError('text', 'Не удалось прочитать файл.');
       }
     });
-    for (const [name, feature] of [['legacy-node', 'mihomoImport'], ['legacy-hwid', 'mihomoHwidSub']]) {
-      controls(name)?.addEventListener('click', async () => {
+    for (const [name, part, getter] of [
+      ['legacy-node', 'import', 'getMihomoImportApi'],
+      ['legacy-hwid', 'hwid_sub', 'getMihomoHwidSubApi'],
+    ]) {
+      const button = controls(name);
+      button?.addEventListener('click', () => runWork(async (signal) => {
         const value = inputValue();
-        const lazy = getXkeenLazyRuntimeApi();
-        try {
-          await lazy.ensureFeature(feature);
-          const api = lazy.getFeatureApi(feature);
-          if (!dialog.open) return;
-          if (!api?.openWithInput) throw new Error('Расширенный импорт недоступен.');
-          dialog.close();
-          await api.openWithInput(value);
-        } catch (error) { report(error.message, 'error'); }
-      });
+        const module = await loadModulePart('engine.mihomo', part).catch(() => null);
+        if (signal.aborted || !dialog.open) return;
+        const api = module?.[getter]?.();
+        if (typeof api?.openWithInput !== 'function') {
+          throw new Error('Не удалось открыть «' + button.textContent.trim() + '». Повторите попытку.');
+        }
+        // Let the wizard restore focus before the new tool focuses its input.
+        const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+        dialog.close();
+        await closed;
+        await api.openWithInput(value, { mode: 'auto', parse: !!value });
+      }));
     }
     form.addEventListener('input', (event) => {
       const field = Object.keys(fields).find((key) => fields[key] === event.target);
@@ -3762,6 +3844,31 @@ let mihomoPanelModuleApi = null;
 
       if (action === 'own-rules') {
         await editOwnRules(name, btn);
+        return;
+      }
+
+      if (action === 'accept-subscription-address' || action === 'restore-subscription-address') {
+        const accepting = action === 'accept-subscription-address';
+        if (!(await confirmMihomoAction({
+          title: accepting ? 'Проверить новый адрес?' : 'Вернуть прежний адрес?',
+          message: 'Адрес профиля изменится после успешной загрузки и проверки подписки.',
+        }))) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/mihomo/profiles/' + encodeURIComponent(name) + '/subscription/address', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: accepting ? 'accept' : 'restore' }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.last_error || data.error || 'Проверка адреса не прошла.');
+          if (data.changed && name === _activeProfileName && !isEditorDirty()) await loadLiveConfigIntoEditor();
+          setStatus(accepting ? 'Новый адрес сохранён.' : 'Прежний адрес восстановлен.', false);
+          await MP.loadProfiles();
+        } catch (error) {
+          setStatus(error.message, true);
+        } finally {
+          btn.disabled = false;
+        }
         return;
       }
 

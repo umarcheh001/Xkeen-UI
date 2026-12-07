@@ -12474,6 +12474,25 @@ html[data-theme="light"] .xkeen-cm ::selection {
   user-select: none;
 }
 
+.routing-template-external {
+  margin-top: 0.75rem;
+}
+
+.routing-template-external form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.routing-template-external :is(label[for], textarea, button) {
+  grid-column: 1 / -1;
+}
+
+.routing-template-external :is(input, textarea) {
+  width: 100%;
+}
+
 .routing-template-grid {
   display: grid;
   grid-template-columns: 320px 1fr;

@@ -199,7 +199,7 @@ def test_active_refresh_respects_profile_dns_transaction(managed, monkeypatch, d
     assert result["ok"] and result["hot_applied"]
     config = yaml.safe_load(applied)
     assert config["dns"]["listen"] == "0.0.0.0:53"
-    assert config["dns"]["nameserver"] == ["https://8.8.4.4/dns-query"]
+    assert config["dns"]["nameserver"] == ["https://9.9.9.9/dns-query"]
     assert config["rules"] == ["MATCH,DIRECT"]
     assert reloaded == [str(path)]
     restored = mihomo_dns.profile_dns_original(applied, config_file=str(path), ui_state_dir=str(root))

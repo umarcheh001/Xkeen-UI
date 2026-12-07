@@ -25,7 +25,7 @@ export function initEditorToolbarMenu(name) {
   const topbar = toolbar.closest('.xk-routing-topbar');
   const quickActions = (name === 'routing'
     ? [['routing-reset-btn', 'Откатить изменения']]
-    : [['mihomo-import-source-btn', 'Добавить узел'], ['mihomo-hwid-source-btn', 'HWID-подписка'], ['mihomo-validate-btn', 'Проверить конфигурацию']])
+    : [['mihomo-profile-menu-btn', 'Импорт в Mihomo'], ['mihomo-validate-btn', 'Проверить конфигурацию']])
     .map(([id, label]) => {
       const node = document.getElementById(id);
       if (!node) return null;

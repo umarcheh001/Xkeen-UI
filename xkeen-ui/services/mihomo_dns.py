@@ -346,6 +346,7 @@ def _dns_runtime_config(text: str) -> dict[str, Any]:
         "listener_configured": listener_configured,
         "mode": str(config.get("enhanced-mode") or "").lower(),
         "fake_ip_range": str(config.get("fake-ip-range") or ""),
+        "fake_ip_range6": str(config.get("fake-ip-range6") or ""),
         "prefer_h3": config.get("prefer-h3") is True,
     }
 
@@ -499,10 +500,15 @@ def preserve_profile_dns(original: str, updated: str) -> str:
     incoming = _top_level_section(updated, "dns")
     if active is None:
         return updated
-    # Copy the resolved mapping so its anchors cannot refer to the old document.
     import yaml
 
-    active_dns = yaml.safe_dump({"dns": _yaml_section(original, "dns")}, allow_unicode=True, sort_keys=False)
+    router = _yaml_section(original, "dns")
+    provider = _yaml_section(updated, "dns")
+    if not has_config_nameservers(updated):
+        raise MihomoDnsError("В обновлённом профиле отсутствуют DNS-серверы.", code="profile_dns_missing")
+    provider.update({key: router[key] for key in ("listen", "enable", "enhanced-mode", "listen-routing-mark") if key in router})
+    _check_profile_dns_upstreams(provider)
+    active_dns = yaml.safe_dump({"dns": provider}, allow_unicode=True, sort_keys=False)
     if incoming is None:
         return updated.rstrip("\n") + "\n\n" + active_dns
     start, end, _ = incoming
@@ -532,11 +538,40 @@ def update_profile_dns_snapshot(original: str, applied: str, *, config_file: str
 def check_profile_dns_after_reload(content: str) -> None:
     runtime = _dns_runtime_config(content)
     fake_ip = runtime["mode"] == "fake-ip"
+    if fake_ip:
+        _normalize_fake_ip_options({"range": runtime["fake_ip_range"], "range6": runtime.get("fake_ip_range6")})
     if fake_ip and not _fake_ip_route_available(content, runtime["fake_ip_range"] or DEFAULT_FAKE_IP_RANGE):
         raise MihomoDnsError("Маршрут Fake-IP не подтверждён после обновления профиля.",
                              code="fake_ip_route_unverified")
-    if not _dns_probe(timeout=4, qtype=DNS_TYPE_MX if fake_ip else 1).get("ok"):
+    dns = _yaml_section(content, "dns")
+    _check_profile_dns_upstreams(dns)
+    hosts = _router_lan_addresses() or _local_probe_hosts()
+    qtype = DNS_TYPE_MX if fake_ip else 1
+    if not all(_dns_probe(timeout=4, qtype=qtype, hosts=hosts, tcp=tcp).get("ok") for tcp in (False, True)):
         raise MihomoDnsError("DNS профиля не ответил после обновления.", code="dns_probe_failed")
+
+
+def _check_profile_dns_upstreams(dns):
+    upstreams = []
+    for key in ("nameserver", "default-nameserver", "proxy-server-nameserver", "direct-nameserver", "fallback"):
+        values = dns.get(key)
+        if isinstance(values, list):
+            upstreams.extend(values)
+    for key in ("nameserver-policy", "proxy-server-nameserver-policy"):
+        policy = dns.get(key)
+        for values in policy.values() if isinstance(policy, dict) else ():
+            upstreams.extend(values if isinstance(values, list) else [values])
+    if any(_dns_server_loops_into_listener(server) for server in upstreams):
+        raise MihomoDnsError("Один из DNS-серверов профиля указывает на порт 53 этого роутера.",
+                             code="dns_upstream_loop")
+    bootstrap = dns.get("default-nameserver")
+    if bootstrap and any(isinstance(server, str) and (
+        server.strip().lower() in {"system", "system://", "dhcp://system"} or
+        _dns_server_loops_into_listener(server)
+    ) for server in bootstrap):
+        if any(isinstance(upstream, str) and upstream.startswith(("https://", "tls://", "quic://")) for upstream in upstreams):
+            raise MihomoDnsError("Bootstrap DNS не должен обращаться к системному DNS при включённом override.",
+                                 code="dns_bootstrap_loop")
 
 
 def _proxy_groups(text: str) -> list[str]:
@@ -1513,12 +1548,22 @@ def _normalize_fake_ip_options(fake_ip: Any = None, *, config_text: str = "") ->
     # networks.  Deployments can add their own networks through an env var.
     reserved = ["10.0.0.0/8", "127.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]
     reserved.extend(str(item).strip() for item in str(os.environ.get("XKEEN_FAKE_IP_RESERVED_NETWORKS") or "").split(",") if str(item).strip())
+    reserved.extend(_connected_dns_networks(network))
     for item in reserved:
         try:
             if network.overlaps(ipaddress.ip_network(item, strict=False)):
                 raise MihomoDnsError("Диапазон Fake-IP пересекается с локальной сетью.", code="fake_ip_range_overlap", details=item)
         except ValueError:
             continue
+    if value6 := raw.get("range6"):
+        try:
+            network6 = ipaddress.IPv6Network(value6, strict=False)
+        except ValueError as exc:
+            raise MihomoDnsError("Некорректный IPv6-диапазон Fake-IP.", code="fake_ip_range_invalid") from exc
+        for item in ["::1/128", "fe80::/10", "ff00::/8", *_connected_dns_networks(network6)]:
+            if network6.overlaps(ipaddress.ip_network(item)):
+                raise MihomoDnsError("IPv6-диапазон Fake-IP пересекается с локальной сетью.",
+                                     code="fake_ip_range_overlap", details=item)
     filter_mode = str(raw.get("filter_mode") or DEFAULT_FAKE_IP_FILTER_MODE).strip().lower()
     if filter_mode not in FAKE_IP_FILTER_MODES:
         raise MihomoDnsError("Неизвестный режим фильтра Fake-IP.", code="fake_ip_filter_mode_invalid")
@@ -1543,6 +1588,36 @@ def _normalize_fake_ip_options(fake_ip: Any = None, *, config_text: str = "") ->
                 details=invalid[:8],
             )
     return {"range": value, "filter_mode": filter_mode, "filters": clean_filters, "network": network}
+
+
+def _connected_dns_networks(fake_network):
+    for binary in IP_BINARIES:
+        try:
+            result = subprocess.run([binary, "-o", f"-{fake_network.version}", "route", "show", "table", "all"],
+                                    capture_output=True, text=True, timeout=3)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if result.returncode:
+            continue
+        networks = []
+        for line in result.stdout.splitlines():
+            fields = line.split()
+            if not fields or "/" not in fields[0] or "dev" not in fields:
+                continue
+            device_at = fields.index("dev") + 1
+            if device_at == len(fields):
+                continue
+            device = fields[device_at]
+            if device in {"lo", "Mihomo", "utun"} or device.lower().startswith(("mihomo", "xkeen")):
+                continue
+            try:
+                network = ipaddress.ip_network(fields[0], strict=False)
+            except ValueError:
+                continue
+            if network.prefixlen and fake_network.overlaps(network):
+                networks.append(str(network))
+        return networks
+    return []
 
 
 def _normalize_mode(mode: Any = None) -> str:
@@ -3184,7 +3259,7 @@ def _local_probe_hosts() -> list[str]:
     return list(dict.fromkeys(host for host in hosts if host))
 
 
-def _dns_probe(domain: str = PROBE_DOMAIN, timeout: float = 12.0, *, qtype: int = 1) -> dict[str, Any]:
+def _dns_probe(domain: str = PROBE_DOMAIN, timeout: float = 12.0, *, qtype: int = 1, hosts=None, tcp=False) -> dict[str, Any]:
     started = time.monotonic()
     deadline = started + max(1.0, float(timeout or 0))
     labels = [label.encode("ascii") for label in domain.strip(".").split(".") if label]
@@ -3195,12 +3270,21 @@ def _dns_probe(domain: str = PROBE_DOMAIN, timeout: float = 12.0, *, qtype: int 
         attempts += 1
         txid = random.randint(0, 65535)
         packet = struct.pack("!HHHHHH", txid, 0x0100, 1, 0, 0, 0) + qname + struct.pack("!HH", qtype, 1)
-        for host in _local_probe_hosts():
+        for host in hosts or _local_probe_hosts():
+            if time.monotonic() >= deadline:
+                break
             try:
-                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-                    sock.settimeout(min(1.4, max(0.2, deadline - time.monotonic())))
-                    sock.sendto(packet, (host, 53))
-                    data, _peer = sock.recvfrom(4096)
+                remaining = min(1.4, max(0.2, deadline - time.monotonic()))
+                if tcp:
+                    with socket.create_connection((host, 53), timeout=remaining) as sock, sock.makefile("rb") as stream:
+                        sock.sendall(struct.pack("!H", len(packet)) + packet)
+                        prefix = stream.read(2)
+                        data = stream.read(struct.unpack("!H", prefix)[0]) if len(prefix) == 2 else b""
+                else:
+                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                        sock.settimeout(remaining)
+                        sock.sendto(packet, (host, 53))
+                        data, _peer = sock.recvfrom(4096)
                 if len(data) < 12:
                     last_error = "короткий DNS-ответ"
                     continue
@@ -3621,19 +3705,7 @@ def _resume_preserved_dns(
     runtime = _dns_runtime_config(current)
     mode_fallback = False
     if from_config:
-        parsed = _yaml_section(current, "dns")
-        servers = []
-        for key in ("nameserver", "default-nameserver", "proxy-server-nameserver", "direct-nameserver", "fallback"):
-            values = parsed.get(key)
-            if isinstance(values, list):
-                servers.extend(values)
-        for key in ("nameserver-policy", "proxy-server-nameserver-policy"):
-            policy = parsed.get(key)
-            for values in policy.values() if isinstance(policy, dict) else ():
-                servers.extend(values if isinstance(values, list) else [values])
-        if any(_dns_server_loops_into_listener(server) for server in servers):
-            raise MihomoDnsError("Один из DNS-серверов профиля указывает на порт 53 этого роутера.",
-                                 code="dns_upstream_loop")
+        _check_profile_dns_upstreams(_yaml_section(current, "dns"))
         mode = runtime["mode"] if runtime["mode"] in DNS_MODES else "redir-host"
         if mode == "fake-ip":
             ip_range = runtime["fake_ip_range"] or DEFAULT_FAKE_IP_RANGE

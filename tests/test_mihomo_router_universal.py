@@ -98,6 +98,12 @@ def test_generator_preview_apply_and_hot_refresh(tmp_path, monkeypatch):
         restart_xkeen=lambda: None, ui_state_dir=str(tmp_path),
     ))
     client = app.test_client()
+    empty = {"state": {"profile": "router_universal", "subscriptions": [], "proxies": []}}
+    draft = client.post("/api/mihomo/preview", json=empty)
+    assert draft.status_code == 200 and draft.get_json()["needs_sources"]
+    assert {group["name"] for group in yaml.safe_load(draft.get_json()["content"])["proxy-groups"]} >= {"Fallback", "Fastest"}
+    assert client.post("/api/mihomo/generate_apply", json=empty).get_json()["code"] == "empty_proxy_group"
+    assert config_file.read_text(encoding="utf-8") == BASE
     assert client.get(f"/api/mihomo-template?name={UNIVERSAL_TEMPLATE}").status_code == 200
     assert client.get("/api/mihomo/profile_defaults?profile=router_universal").get_json()["enabledRuleGroups"] == [
         "YouTube", "Discord", "Telegram", "AI",

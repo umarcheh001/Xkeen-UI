@@ -1,11 +1,87 @@
 import { devices } from '@playwright/test';
-import { test, expect, selectPanelView, openMihomoConfig, settleAnimations } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, settleAnimations, clickMihomoEditorAction } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
 
+test.describe('desktop import controls', () => {
+  test.use({ isMobile: false, hasTouch: false, viewport: { width: 1440, height: 960 } });
+
+  test('one wizard entry, visible hover and keyboard tooltips', async ({ page }) => {
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await openMihomoConfig(page);
+    const menu = page.locator('.xk-mihomo-menu-panel');
+    await page.locator('.xk-mihomo-menu-trigger').click();
+    await expect(menu.getByRole('button', { name: 'Импорт в Mihomo' })).toHaveCount(1);
+    await expect(menu.getByRole('group', { name: 'Расширенные инструменты' }).getByRole('button')).toHaveCount(2);
+    await menu.getByRole('button', { name: 'Импорт в Mihomo' }).click();
+    const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+    const next = wizard.getByRole('button', { name: 'Продолжить' });
+    const background = await next.evaluate(button => getComputedStyle(button).backgroundColor);
+    await next.hover();
+    const tip = wizard.locator('#xk-tooltip-portal');
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText('открывает настройки импорта');
+    await expect.poll(() => next.evaluate(button => getComputedStyle(button).backgroundColor)).not.toBe(background);
+
+    const inspect = wizard.getByRole('button', { name: 'Проверить источник' });
+    await expect(inspect).toBeHidden();
+    await wizard.getByText('Дополнительные настройки').click();
+    await inspect.hover();
+    await expect(tip).toContainText('без перехода к настройкам');
+    await page.keyboard.press('Tab');
+    await wizard.getByRole('button', { name: 'Диагностика HWID' }).focus();
+    await expect(tip).toContainText('диагностику HWID');
+    await wizard.getByRole('button', { name: 'Закрыть мастер' }).click();
+    await expect(page.locator('#xk-tooltip-portal')).toBeHidden();
+  });
+});
+
+test('keeps native routing by default and asks which group the external template should use', async ({ page }) => {
+  await page.route('**/api/mihomo/subscription/catalog', route => route.fulfill({ json: {
+    ok: true, items: [{ name: 'external.yaml', id: 'external', title: 'Внешний шаблон', usable: true }],
+  } }));
+  await page.route('**/api/mihomo/subscription/wizard/**', route => {
+    const action = route.request().url().split('/').pop();
+    if (action === 'read') return route.fulfill({ json: { ok: true, source: {
+      format: 'mihomo', origin: 'feed.example', source_token: 'native', primary_groups: ['VPN', 'Other'],
+      primary_group_required: true,
+      subscription_usage: { upload: 0, download: 4 * 1024 ** 3, total: 16 * 1024 ** 3, expire: 1893456000 },
+    } } });
+    if (action === 'prepare') {
+      expect(route.request().postDataJSON()).toMatchObject({ template: 'external', primary_group: 'Other' });
+      return route.fulfill({ json: { ok: true, candidate: 'prepared', routing_preview: {
+        final: 'MATCH,VPN', graph: { primary: 'Other', attached: ['VPN'], outbounds: 3, providers: 1, dns_source: 'подписка' },
+      } } });
+    }
+    return route.fulfill({ json: { ok: true, candidate: 'validated' } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
+  const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  await wizard.getByLabel('Ссылка подписки', { exact: true }).fill('https://feed.example/profile');
+  await wizard.getByRole('button', { name: 'Продолжить' }).click();
+  await expect(wizard.locator('#mihomo-profile-source-summary')).toContainText('Осталось 12 ГиБ из 16 ГиБ · Действует до');
+  const template = wizard.getByLabel('Шаблон', { exact: true });
+  const primary = wizard.getByLabel('Основная группа подписки');
+  await expect(template.locator('option:checked')).toHaveText('Маршрутизация провайдера');
+  await expect(primary).toBeHidden();
+  await template.selectOption('external');
+  await expect(primary).toBeVisible();
+  await wizard.getByRole('textbox', { name: 'Имя профиля' }).fill('chain');
+  await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await expect(primary).toHaveAttribute('aria-invalid', 'true');
+  await primary.selectOption('Other');
+  await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await expect(wizard.getByText('Основная группа «Other» → VPN')).toBeVisible();
+  await expect(wizard.getByRole('button', { name: 'Сохранить профиль' })).toBeVisible();
+});
+
 test('repairs a subscription rule conflict on a phone', async ({ page }) => {
-  const profile = { name: 'remote.yaml', is_active: false };
+  const profile = { name: 'remote.yaml', is_active: false, subscription: { subscription_usage: { expire: 1704067200 } } };
   const rule = { id: 'a'.repeat(32), type: 'DOMAIN', value: 'test.example', target: 'VPN', enabled: true,
     placement: 'before-provider', override_local: false };
   let attempts = 0;
@@ -32,6 +108,7 @@ test('repairs a subscription rule conflict on a phone', async ({ page }) => {
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   await page.locator('#mihomo-profiles-link').click();
+  await expect(page.locator('tr[data-name="remote.yaml"]')).toContainText('Срок истёк');
   await page.getByRole('button', { name: 'Свои правила', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Свои правила · remote.yaml' });
   await expect(dialog.getByText('Цель VPN отсутствует.', { exact: false })).toBeVisible();
@@ -270,7 +347,7 @@ test('the common wizard cancels a stale download and adds a template to the cata
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   const menu = page.locator('summary.xk-mihomo-menu-trigger');
-  await page.getByRole('button', { name: 'Добавить узел', exact: true }).click();
+  await page.getByRole('button', { name: 'Импорт в Mihomo', exact: true }).click();
   const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
   await wizard.getByLabel('Ссылка подписки').fill(url);
   await wizard.getByRole('button', { name: 'Продолжить' }).click();
@@ -309,13 +386,10 @@ test('full profiles are discoverable in the editor and Node import forwards a si
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
-  const more = page.locator('summary.xk-mihomo-menu-trigger');
-  await more.click();
-  await page.locator('#mihomo-profile-menu-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
   await expect(wizard).toBeVisible();
   await wizard.getByRole('button', { name: 'Закрыть мастер' }).click();
-  if (!(await page.locator('#mihomo-import-node-btn').isVisible())) await more.click();
-  await page.locator('#mihomo-import-node-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   const url = 'https://provider.example/subscription';
   await page.locator('#mihomo-import-input').fill(url);
   await page.getByRole('button', { name: 'Импортировать полный профиль' }).click();
@@ -338,6 +412,37 @@ test('full profiles are discoverable in the editor and Node import forwards a si
   await expect(wizard.getByText('Профиль Xray JSON · provider.example · Custom Client/1.0')).toBeVisible();
   expect(inspected).toBe(1);
 });
+
+for (const [action, modalId, inputId] of [
+  ['Узлы в текущий конфиг', 'mihomo-import-modal', 'mihomo-import-input'],
+  ['Диагностика HWID', 'mihomo-hwid-modal', 'mihomo-hwid-url'],
+]) {
+  test(`profile wizard opens «${action}» on first use and transfers the subscription URL`, async ({ page }) => {
+    const url = 'https://provider.example/subscription?fmt=best';
+    await page.route('**/api/mihomo/provider/probe', route => route.fulfill({ json: {
+      ok: true, hwid_supported: true, provider_mode: 'direct_headers', provider_payload: { has_nodes: true, node_count: 3 },
+    } }));
+    await page.route('**/api/mihomo/hwid/probe', route => route.fulfill({ json: {
+      ok: true, profile: { suggested_name: 'Test' }, probe: { http_status: 200 },
+    } }));
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await openMihomoConfig(page);
+    await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
+    const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+    await wizard.getByLabel('Ссылка подписки', { exact: true }).fill(url);
+    await wizard.getByText('Дополнительные настройки').click();
+    const modal = page.locator('#' + modalId);
+    const importing = modalId === 'mihomo-import-modal';
+    const request = page.waitForRequest('**/api/mihomo/' + (importing ? 'provider' : 'hwid') + '/probe');
+    await wizard.getByRole('button', { name: action, exact: true }).click();
+    await expect(wizard).toBeHidden();
+    await expect(modal).toBeVisible();
+    await expect(modal.locator('#' + inputId)).toHaveValue(url);
+    if (!importing) await modal.locator('#mihomo-hwid-probe-btn').click();
+    expect((await request).postDataJSON()).toMatchObject({ url });
+  });
+}
 
 test('profile wizard highlights required fields and returns directly to the conversion setting', async ({ page }) => {
   let saveRequests = 0;
@@ -367,8 +472,7 @@ test('profile wizard highlights required fields and returns directly to the conv
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
-  await page.locator('summary.xk-mihomo-menu-trigger').click();
-  await page.locator('#mihomo-profile-menu-btn').click();
+  await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
   const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
   const url = wizard.getByLabel('Ссылка подписки', { exact: true });
   const name = wizard.getByLabel('Имя профиля', { exact: true });

@@ -53,6 +53,21 @@ def register_templates_routes(
     except Exception:
         pass
 
+    @bp.post("/api/routing/templates/external-preview")
+    def api_external_routing_preview() -> Any:
+        from services.subscription_source import MAX_PROFILE_SOURCE_BYTES, SourceError
+        from services.xray_external_routing import preview
+
+        if request.content_length and request.content_length > 2 * MAX_PROFILE_SOURCE_BYTES:
+            return error_response("Источник превышает разрешённый размер.", 413, ok=False)
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not isinstance(data.get("source"), str) or not isinstance(data.get("targets"), dict):
+            return error_response("Укажите источник и теги выходов Xray.", 422, ok=False)
+        try:
+            return jsonify(ok=True, **preview(data["source"], data["targets"]))
+        except SourceError as exc:
+            return error_response(str(exc), exc.status, ok=False, code=exc.code)
+
     @bp.get("/api/routing/templates")
     def api_list_routing_templates() -> Any:
         """List available routing templates (local files)."""
