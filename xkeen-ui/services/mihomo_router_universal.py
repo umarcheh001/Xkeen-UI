@@ -21,6 +21,31 @@ from services.mihomo_profile_subscriptions import ROUTER_SETTINGS, _interval, _p
 from services.subscription_source import MAX_PROFILE_CONFIG_BYTES, SourceError, load_subscription_yaml
 
 
+_GENERATOR_SETTINGS = (
+    "mode", "log-level", "allow-lan", "bind-address", "lan-allowed-ips", "lan-disallowed-ips",
+    "port", "socks-port", "mixed-port", "redir-port", "tproxy-port", "interface-name", "routing-mark",
+    "find-process-mode", "unified-delay", "authentication", "skip-auth-prefixes",
+    "external-controller-unix", "external-controller", "external-controller-pipe", "external-controller-tls",
+    "external-controller-cors", "tls", "secret", "external-ui", "external-ui-name", "external-ui-url",
+    "profile", "hosts", "dns", "listeners", "tun", "sniffer",
+)
+_GENERATOR_ROUTING = ("proxies", "proxy-providers", "proxy-groups", "rule-providers", "rules")
+
+
+class _GeneratorDumper(yaml.SafeDumper):
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, indentless=False)
+
+
+def _dump_generator_yaml(config):
+    ordered = {key: config[key] for key in _GENERATOR_SETTINGS if key in config}
+    ordered.update((key, value) for key, value in config.items() if key not in ordered and key not in _GENERATOR_ROUTING)
+    ordered.update((key, config[key]) for key in _GENERATOR_ROUTING if key in config)
+    content = yaml.dump(ordered, Dumper=_GeneratorDumper, sort_keys=False, allow_unicode=True)
+    return re.sub(r"\n(?=(?:profile|hosts|dns|listeners|tun|sniffer|proxies|proxy-providers|proxy-groups|rule-providers|rules):)",
+                  "\n\n", content)
+
+
 def fetch_nodes(url, validators=None, *, source_options=None):
     source, meta = _read_source({"url": url, **(source_options or {})}, validators=validators)
     return nodes_from_source(source, meta)
@@ -335,7 +360,8 @@ def build_universal(state, base, *, template_text=None, downloaded=None, local_t
         config["sniffer"]["skip-dst-address"] = ["rule-set:telegram@ipcidr"]
     if local_template and not any(set(group.get("use") or []).intersection(sources) for group in groups):
         raise SourceError("template_groups", "Шаблон не подключает узлы подписки к своим группам.", field="template")
-    content = yaml.safe_dump(config, sort_keys=False, allow_unicode=True)
+    content = (yaml.safe_dump(config, sort_keys=False, allow_unicode=True) if local_template
+               else _dump_generator_yaml(config))
     if len(content.encode("utf-8")) > MAX_PROFILE_CONFIG_BYTES:
         raise SourceError("subscription_too_large", "Итоговая конфигурация превышает 4 МиБ.", field="proxies", status=413)
     return content, sources
@@ -345,7 +371,8 @@ def node_blocks(nodes):
     return [yaml.safe_dump([{"name": node["name"], **node}], sort_keys=False, allow_unicode=True).rstrip() for node in nodes]
 
 
-def managed_config(content, sources, config_file, *, profile_path=None, source_options=None, existing_id=None):
+def managed_config(content, sources, config_file, *, profile_path=None, source_options=None, existing_id=None,
+                   generator=False):
     from services import mihomo_subscription_providers as providers
 
     config_path = os.path.realpath(profile_path or config_file)
@@ -382,7 +409,8 @@ def managed_config(content, sources, config_file, *, profile_path=None, source_o
     for group in config["proxy-groups"]:
         if "use" in group:
             group["use"] = [names.get(key, key) for key in group["use"]]
-    return yaml.safe_dump(config, sort_keys=False, allow_unicode=True), updates, entries
+    content = _dump_generator_yaml(config) if generator else yaml.safe_dump(config, sort_keys=False, allow_unicode=True)
+    return content, updates, entries
 
 
 def save_universal(state, config_file, ui_state_dir, *, template_text, save_config, override=""):
@@ -406,7 +434,7 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
             edited.pop(key, None)
             if key in generated:
                 edited[key] = generated[key]
-        content = yaml.safe_dump(edited, sort_keys=False, allow_unicode=True)
+        content = _dump_generator_yaml(edited)
     profiles._validate(profiles.apply_template_rules(ui_state_dir, path, base, content, items))
     with profiles._LOCK, subscriptions._STATE_LOCK, mihomo_runtime.CONFIG_LOCK:
         current = Path(config_file).resolve()
@@ -417,7 +445,7 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
         if save_config is mihomo_runtime.save_config:
             mihomo_runtime.ensure_mihomo_layout()
             path = Path(config_file).resolve()
-        content, updates, entries = managed_config(content, sources, config_file)
+        content, updates, entries = managed_config(content, sources, config_file, generator=True)
         restored = content
         if dns_base is not None:
             config = _profile_yaml(content)
@@ -425,7 +453,7 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
             config.pop("dns", None)
             if "dns" in original_dns:
                 config["dns"] = original_dns["dns"]
-            restored = yaml.safe_dump(config, sort_keys=False, allow_unicode=True)
+            restored = _dump_generator_yaml(config)
         content, restored = rules.apply(content, items), rules.apply(restored, items)
         config_before = path.read_text(encoding="utf-8") if path.is_file() else None
         snapshots = {file: Path(file).read_text(encoding="utf-8") if Path(file).is_file() else None for file in updates}

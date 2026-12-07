@@ -13004,7 +13004,7 @@
       "#outbounds-file-code",
       ".xk-mihomo-topbar .xk-routing-active-inline"
     ],
-    "js_referenced_template_id_count": 1368,
+    "js_referenced_template_id_count": 1367,
     "js_referenced_template_ids": {
       "backups-clear-snapshots-btn": [
         "xkeen-ui/static/js/features/backups.js"
@@ -17044,9 +17044,6 @@
       "top-tab-files": [
         "xkeen-ui/static/js/features/file_manager.js",
         "xkeen-ui/static/js/ui/layout.js"
-      ],
-      "top-tab-mihomo-generator": [
-        "xkeen-ui/static/js/pages/top_level_panel_screen.js"
       ],
       "ui-settings-close-btn": [
         "xkeen-ui/static/js/ui/settings_panel.js"

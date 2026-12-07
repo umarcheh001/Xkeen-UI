@@ -19,6 +19,21 @@ const GENERATOR = {
   ready: '#mihomo-preview-engine-select',
 };
 
+for (const width of [1440, 360]) {
+  test(`Back opens the panel from the Mihomo generator at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(GENERATOR.path);
+
+    const back = page.getByRole('link', { name: 'Назад' });
+    await expect(back).toHaveAttribute('data-xk-top-nav-wired', '1');
+    await back.click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('body')).toHaveClass(/panel-page/);
+    await expect(page.locator('.panel-header-shell')).toBeVisible();
+  });
+}
+
 // XKeen открывается отдельной загрузкой страницы: ссылки «на месте»
 // на него в панели нет.
 const DIRECT = [

@@ -12,8 +12,7 @@ function isPanelLocation() {
   try {
     return !!(
       window.XKeen?.pageConfig?.page === 'panel' ||
-      document.body?.classList.contains('panel-page') ||
-      document.getElementById('top-tab-mihomo-generator')
+      document.querySelector('[data-xk-shell="panel-header"]')
     );
   } catch (error) {
     return false;

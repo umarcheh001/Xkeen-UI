@@ -115,6 +115,14 @@ def test_generator_preview_apply_and_hot_refresh(tmp_path, monkeypatch):
     content = preview.get_json()["content"]
     assert SOURCE not in content and "example.com/subscription" not in content
     config = yaml.safe_load(content)
+    expected_order = [
+        "mode", "log-level", "mixed-port", "tproxy-port", "routing-mark", "find-process-mode", "unified-delay",
+        "external-controller", "secret", "profile", "dns", "sniffer", "proxies", "proxy-providers",
+        "proxy-groups", "rule-providers", "rules",
+    ]
+    assert list(config) == expected_order
+    assert "\n\ndns:\n" in content
+    assert content.endswith("\n  - MATCH,Остальное\n")
     assert config["sniffer"]["skip-dst-address"] == ["rule-set:telegram@ipcidr"]
     assert "adlist@domain" in config["rule-providers"]
     assert config_file.read_text(encoding="utf-8") == BASE
@@ -124,6 +132,8 @@ def test_generator_preview_apply_and_hot_refresh(tmp_path, monkeypatch):
     assert response.status_code == 202, response.get_json()
     original = config_file.read_text(encoding="utf-8")
     saved = yaml.safe_load(original)
+    assert list(saved) == expected_order
+    assert original.endswith("\n  - MATCH,Остальное\n")
     assert len(core_calls) == 1 and core_calls[0] == config
     assert yaml.safe_load(BASE)["dns"] == saved["dns"]
     entries = subscriptions.list_subscriptions(str(tmp_path))
