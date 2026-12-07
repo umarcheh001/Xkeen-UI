@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "base_commit": "61e66299512caa00a8ebff3a01fd15439bc7c47e",
+  "capture_date": "2026-12-07",
+  "scope": "source contracts; endpoint paths include dynamic prefixes; not runtime/API reachability claims",
+  "sources": [
+    {
+      "path": "xkeen-ui/templates/panel/modals/mihomo.html",
+      "sha256": "b88da10fc7b06099609d4c1048072cb6e40dceda8bacce6f8ab1ddf25c4702ea",
+      "lines": 654
+    },
+    {
+      "path": "xkeen-ui/static/js/features/mihomo_import.js",
+      "sha256": "3153e3d12c0e72b67a02e7c37a797cd891a4e1b624bcb0eb548e8b40e1f152e1",
+      "lines": 4443
+    },
+    {
+      "path": "xkeen-ui/static/js/features/mihomo_proxy_tools.js",
+      "sha256": "8ffdb4904d2c97cf0cffbe9618a1a4d65dbc507437d28586b4a584a37e37eeba",
+      "lines": 686
+    },
+    {
+      "path": "xkeen-ui/static/js/features/mihomo_hwid_sub.js",
+      "sha256": "bd7efd9d1287adda49dcd4a2f7fdae76ee5d6327dfb2f8891a15acbbd0593eff",
+      "lines": 1957
+    },
+    {
+      "path": "xkeen-ui/static/js/features/compat/mihomo_import.js",
+      "sha256": "47a32ebc4c016d8202c65585afd69cb529c8d7354aab735b8bd3ae429f67547a",
+      "lines": 12
+    },
+    {
+      "path": "xkeen-ui/static/js/pages/panel.lazy_bindings.runtime.js",
+      "sha256": "c23a6ff7d614e83c62edbde9a39d96bfeb913dcc94e32a6cb7f75fab92ad7537",
+      "lines": 1043
+    },
+    {
+      "path": "xkeen-ui/static/js/ui/modal.js",
+      "sha256": "836d955e855a18f21f970c9e579c684b6775a75a3c99ad5227e69ccc7b76fe07",
+      "lines": 1231
+    },
+    {
+      "path": "xkeen-ui/static/js/ui/country_flags.js",
+      "sha256": "3027821de4d649b7d396cdcc3feabcf25438eb247faa498c2db0a4eca76d7bfa",
+      "lines": 411
+    },
+    {
+      "path": "xkeen-ui/static/js/features/mihomo_panel.js",
+      "sha256": "970aa10a731979f9eafa142e29eb0fb445dea6886149749c7cbb8b834d03b3fd",
+      "lines": 3880
+    },
+    {
+      "path": "xkeen-ui/static/js/features/mihomo_yaml_patch.js",
+      "sha256": "97a154bf1e6cc7a3cb2410b8cb0c8e4e0ea5bbcc21222e8371097684df7912c1",
+      "lines": 162
+    },
+    {
+      "path": "xkeen-ui/routes/mihomo.py",
+      "sha256": "bf23ea9bcb334aea284a184b0de67e7564ccc86e92c12af4a491ba5595079a64",
+      "lines": 4484
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_node_import.py",
+      "sha256": "0863bd905bc262bd13d540b5e143de15682822e22167a5a5f35e67f57a2f9af8",
+      "lines": 451
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_proxy_parsers.py",
+      "sha256": "e59df15f9ca808f5ca96de50399a020b7f8d38b1a9569cdbc1a55f3e3e8aba75",
+      "lines": 1672
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_proxy_config.py",
+      "sha256": "af5c8178c03e8d19f11dd7ea228a0d05b268a7169597fd8067c55c1aeb47cd57",
+      "lines": 626
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_subscriptions.py",
+      "sha256": "25605e96a4dd973500a0e7076dc54ec2441356d95d8b68d49c5f14539ed263f1",
+      "lines": 1650
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_runtime.py",
+      "sha256": "19ee8fb7ef2982ebf3ce14f26c0edc4ea258e2268f0a4e9dc7a9250e077f5603",
+      "lines": 563
+    },
+    {
+      "path": "xkeen-ui/static/styles.css",
+      "sha256": "11c9cf078c76a19ac0c951b4e67acff34f4d3aef0f7d64fdd6933a61234f1bd1",
+      "lines": 31267
+    },
+    {
+      "path": "xkeen-ui/static/panel-operator.css",
+      "sha256": "a13d18ee2901eaa8ab25d4d36a9a59c8356c972a57f686924252b919b9179548",
+      "lines": 21473
+    }
+  ],
+  "dom_ids": [
+    "mihomo-import-modal",
+    "mihomo-import-title",
+    "mihomo-import-close-btn",
+    "mihomo-import-action-status",
+    "mihomo-import-recovery",
+    "mihomo-import-resume",
+    "mihomo-import-retry-apply",
+    "mihomo-import-retry-registration",
+    "mihomo-import-review",
+    "mihomo-import-candidate-summary",
+    "mihomo-import-review-warning",
+    "mihomo-import-flow-result-caption",
+    "mihomo-import-placement-section",
+    "mihomo-import-replace-target",
+    "mihomo-import-fingerprint-trigger",
+    "mihomo-import-fingerprint-menu",
+    "mihomo-import-fingerprint",
+    "mihomo-import-x25519-trigger",
+    "mihomo-import-x25519-menu",
+    "mihomo-import-x25519",
+    "mihomo-import-mode",
+    "mihomo-import-input",
+    "mihomo-import-input-hint",
+    "mihomo-import-full-profile",
+    "mihomo-import-amnezia-premium-hint",
+    "mihomo-import-amnezia-locations-block",
+    "mihomo-import-amnezia-locations-all-btn",
+    "mihomo-import-amnezia-locations-none-btn",
+    "mihomo-import-amnezia-locations",
+    "mihomo-import-amnezia-locations-count",
+    "mihomo-import-status",
+    "mihomo-import-hwid-choice",
+    "mihomo-import-use-hwid-btn",
+    "mihomo-import-parse-static-btn",
+    "mihomo-import-target-hint",
+    "mihomo-import-preview-toggle",
+    "mihomo-import-destination-block",
+    "mihomo-import-destination-title",
+    "mihomo-import-destination-subtitle",
+    "mihomo-import-destination-options",
+    "mihomo-import-destination-static-option",
+    "mihomo-import-destination-provider-option",
+    "mihomo-import-provider-settings",
+    "mihomo-import-provider-name",
+    "mihomo-import-provider-interval",
+    "mihomo-import-provider-note",
+    "mihomo-import-groups-block",
+    "mihomo-import-groups-title",
+    "mihomo-import-groups-subtitle",
+    "mihomo-import-groups-all-btn",
+    "mihomo-import-groups-none-btn",
+    "mihomo-import-groups",
+    "mihomo-import-groups-count",
+    "mihomo-import-groups-remember",
+    "mihomo-import-managed-disclosure",
+    "mihomo-import-xray-refresh-block",
+    "mihomo-import-xray-interval",
+    "mihomo-import-xray-managed",
+    "mihomo-import-xray-refresh-note",
+    "mihomo-import-preview-panel",
+    "mihomo-import-preview-engine",
+    "mihomo-import-engine-select",
+    "mihomo-import-preview-monaco",
+    "mihomo-import-preview",
+    "mihomo-import-review-back",
+    "mihomo-import-review-btn",
+    "mihomo-import-parse-btn",
+    "mihomo-import-insert-btn",
+    "mihomo-import-save-btn",
+    "mihomo-import-apply-btn",
+    "mihomo-import-cancel-btn"
+  ],
+  "modes": [
+    [
+      "auto",
+      "Автоматически"
+    ],
+    [
+      "proxy",
+      "Ссылка узла"
+    ],
+    [
+      "subscription",
+      "Подписка HTTPS / зашифрованная ссылка"
+    ],
+    [
+      "amnezia-premium",
+      "Ключ Amnezia Premium (vpn://)"
+    ],
+    [
+      "wireguard",
+      "WireGuard / AmneziaWG 3.x (.conf)"
+    ],
+    [
+      "openvpn",
+      "OpenVPN (.ovpn)"
+    ],
+    [
+      "tailscale",
+      "Tailscale"
+    ]
+  ],
+  "preferences": [
+    [
+      "GROUPS_PREF_KEY",
+      "xkeen.mihomo.import.groups.v1"
+    ],
+    [
+      "GROUPS_REMEMBER_KEY",
+      "xkeen.mihomo.import.groups.remember_v1"
+    ],
+    [
+      "XRAY_INTERVAL_PREF_KEY",
+      "xkeen.mihomo.import.xray_interval_hours.v1"
+    ],
+    [
+      "MODE_PREF_KEY",
+      "xkeen.mihomo.import.mode.v1"
+    ]
+  ],
+  "api_path_literals": [
+    "/api/mihomo/amnezia-premium/locations",
+    "/api/mihomo/import/apply",
+    "/api/mihomo/parse/",
+    "/api/mihomo/parse/amnezia-premium",
+    "/api/mihomo/parse/xray-json",
+    "/api/mihomo/patch/apply_batch",
+    "/api/mihomo/patch/attach_providers",
+    "/api/mihomo/provider/probe",
+    "/api/mihomo/subscriptions",
+    "/api/mihomo/subscriptions/"
+  ],
+  "facade_methods": [
+    "generateConfigForMihomo",
+    "init",
+    "open",
+    "openWithInput",
+    "proxyYamlRawFromIndented"
+  ],
+  "esm_exports": [
+    "getMihomoImportApi",
+    "initMihomoImport",
+    "openMihomoImport",
+    "openMihomoImportWithInput",
+    "generateMihomoImportConfig",
+    "proxyYamlRawFromIndentedMihomo",
+    "mihomoImportApi"
+  ],
+  "consumers": [
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_hwid_sub.js",
+      "line": 2,
+      "source": "import { getMihomoImportApi } from './mihomo_import.js';"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_hwid_sub.js",
+      "line": 158,
+      "source": "if (api && typeof api.openWithInput === 'function') return api;"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_hwid_sub.js",
+      "line": 163,
+      "source": "const api = getMihomoImportApi();"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_hwid_sub.js",
+      "line": 164,
+      "source": "if (api && typeof api.openWithInput === 'function') return api;"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_hwid_sub.js",
+      "line": 169,
+      "source": "if (api && typeof api.openWithInput === 'function') return api;"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_hwid_sub.js",
+      "line": 181,
+      "source": "if (!api || typeof api.openWithInput !== 'function') return false;"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_hwid_sub.js",
+      "line": 186,
+      "source": "await api.openWithInput(value, { mode: 'auto' });"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_hwid_sub.js",
+      "line": 1927,
+      "source": "HW.openWithInput = function openWithInput(value) {"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_proxy_tools.js",
+      "line": 2,
+      "source": "import { getMihomoImportApi } from './mihomo_import.js';"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_proxy_tools.js",
+      "line": 528,
+      "source": "const mi = getMihomoImportApi();"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_proxy_tools.js",
+      "line": 529,
+      "source": "if (!mi || typeof mi.generateConfigForMihomo !== 'function') {"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_proxy_tools.js",
+      "line": 530,
+      "source": "throw new Error('mihomoImport.generateConfigForMihomo недоступен');"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\features\\mihomo_proxy_tools.js",
+      "line": 532,
+      "source": "const out = mi.generateConfigForMihomo(text, getEditorText());"
+    },
+    {
+      "path": "xkeen-ui\\static\\js\\pages\\panel.lazy_bindings.runtime.js",
+      "line": 99,
+      "source": "getApi: (mod) => (mod && typeof mod.getMihomoImportApi === 'function') ? mod.getMihomoImportApi() : null,"
+    }
+  ]
+}

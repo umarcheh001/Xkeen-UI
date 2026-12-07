@@ -1,0 +1,139 @@
+{
+  "remarks": "Synthetic balanced chain",
+  "outbounds": [
+    {
+      "tag": "main",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "exit.example.com",
+            "port": 443,
+            "users": [
+              {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "encryption": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "exit.example.com"
+        },
+        "sockopt": {
+          "dialerProxy": "entry"
+        }
+      }
+    },
+    {
+      "tag": "entry",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "entry.example.com",
+            "port": 443,
+            "users": [
+              {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "encryption": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "entry.example.com"
+        }
+      }
+    },
+    {
+      "tag": "reserve",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "reserve.example.com",
+            "port": 443,
+            "users": [
+              {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "encryption": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "reserve.example.com"
+        }
+      }
+    },
+    {
+      "tag": "return",
+      "protocol": "loopback",
+      "settings": {
+        "inboundTag": "reserve-in"
+      }
+    },
+    {
+      "tag": "direct",
+      "protocol": "freedom"
+    }
+  ],
+  "routing": {
+    "domainStrategy": "AsIs",
+    "balancers": [
+      {
+        "tag": "auto",
+        "selector": [
+          "main"
+        ],
+        "fallbackTag": "return",
+        "strategy": {
+          "type": "roundRobin"
+        }
+      }
+    ],
+    "rules": [
+      {
+        "type": "field",
+        "inboundTag": [
+          "reserve-in"
+        ],
+        "outboundTag": "reserve"
+      },
+      {
+        "type": "field",
+        "domain": [
+          "domain:lan"
+        ],
+        "outboundTag": "direct"
+      },
+      {
+        "type": "field",
+        "network": "tcp,udp",
+        "balancerTag": "auto"
+      }
+    ]
+  },
+  "observatory": {
+    "subjectSelector": [
+      "main",
+      "reserve"
+    ],
+    "probeURL": "https://probe.example.com/generate_204",
+    "probeInterval": "300s",
+    "enableConcurrency": false
+  }
+}

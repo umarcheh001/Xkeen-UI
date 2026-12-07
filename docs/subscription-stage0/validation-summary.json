@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "date_moscow": "2026-12-07",
+  "base_commit": "61e66299512caa00a8ebff3a01fd15439bc7c47e",
+  "production_changed": false,
+  "python": [
+    {
+      "scope": "new baseline, full profiles, managed providers, request profiles",
+      "passed": 47
+    },
+    {
+      "scope": "managed subscriptions, XHTTP, Xray subscriptions/rollback, module boundaries",
+      "passed": 258
+    },
+    {
+      "scope": "node importer, node draft routes, HWID routes",
+      "passed": 87
+    }
+  ],
+  "browser": [
+    {
+      "scope": "profile wizard/mobile and HWID layout regression",
+      "passed": 8
+    },
+    {
+      "scope": "explicit viewport capture",
+      "passed": 4
+    }
+  ],
+  "core_scope": "configuration validation only; no active-config writes, reload, restart or proxy traffic",
+  "limitations": [
+    "No real provider import/ping",
+    "No transport handshake or LAN DNS test",
+    "No real IME or mobile Safari",
+    "No full release gate"
+  ]
+}

@@ -795,3 +795,29 @@ def test_import_draft_route_rejects_invalid_mode(client):
 
     assert response.status_code == 400
     assert response.get_json()["code"] == "mihomo_node_import_invalid"
+
+
+def test_import_draft_route_preserves_source_error_and_skips_registration(client):
+    http, _config_path = client
+    with (
+        patch(
+            "services.xray_subscriptions.fetch_subscription_body",
+            return_value=("<html><body>Expired</body></html>", {"content-type": "text/html"}),
+        ) as fetch,
+        patch("services.xray_subscriptions._subscription_request_variants") as variants,
+        patch("routes.mihomo._mh_sub_sync_imported_xray_subscription") as register,
+    ):
+        response = http.post("/api/mihomo/node/import-draft", json={
+            "content": "proxies: []\n",
+            "source": "https://provider.example/subscription",
+            "mode": "subscription",
+            "auto_update_subscriptions": True,
+        })
+
+    assert response.status_code == 422
+    assert response.get_json()["code"] == "source_html"
+    assert response.get_json()["field"] == "source"
+    assert response.get_json()["hint"]
+    fetch.assert_called_once_with("https://provider.example/subscription")
+    variants.assert_not_called()
+    register.assert_not_called()

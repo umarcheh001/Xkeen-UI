@@ -25,6 +25,7 @@ Endpoints:
  - POST /api/mihomo/restart_raw
  - POST /api/mihomo/validate_raw
  - GET  /api/mihomo/profiles
+ - POST /api/mihomo/subscription/inspect
  - GET  /api/mihomo/profiles/<name>
  - PUT  /api/mihomo/profiles/<name>
  - DELETE /api/mihomo/profiles/<name>
@@ -54,7 +55,7 @@ from typing import Any, Dict
 def _active_config_identity(path: str) -> str:
     return os.path.normcase(os.path.realpath(str(path)))
 
-from flask import Blueprint, jsonify, request, current_app, redirect
+from flask import Blueprint, jsonify, request, current_app, redirect, session
 
 from routes.common.errors import exception_response
 from mihomo_server_core import (
@@ -106,6 +107,10 @@ from services.mihomo_subscriptions import (
 import xkeen_mihomo_service as mihomo_svc
 
 from services import happ_links
+from services.mihomo_generator_meta import (
+    DEVEL_TEMPLATES_DIR, UNIVERSAL_TEMPLATE, normalise_profile_name, select_template_filename,
+)
+from services.subscription_source import SourceError
 from services.mihomo import (
     parse_state_from_payload as _mihomo_parse_state,
     list_profiles_for_api as _mh_list_profiles_for_api,
@@ -118,7 +123,7 @@ from services.mihomo import (
 def _xray_fetch_subscription_body(url: str) -> tuple[str, Dict[str, str]]:
     from services.xray_subscriptions import fetch_subscription_body_for_xray as _xray_fetch_subscription_body_raw
 
-    result = _xray_fetch_subscription_body_raw(url)
+    result = _xray_fetch_subscription_body_raw(url, max_request_variants=0)
     if not isinstance(result, tuple):
         raise RuntimeError("unexpected_subscription_fetch_result")
     if len(result) == 2:
@@ -836,6 +841,30 @@ def create_mihomo_blueprint(
             # Managed subscription metadata is best-effort; config save/restart
             # must not fail just because the sidecar state could not be updated.
             pass
+
+    def _universal_template(state):
+        filename = select_template_filename(normalise_profile_name(state.get("profile")), state.get("template"))
+        if filename != UNIVERSAL_TEMPLATE:
+            return None
+        path = os.path.join(MIHOMO_TEMPLATES_DIR, UNIVERSAL_TEMPLATE)
+        content = load_text(path, default=None)
+        return content if content is not None else (DEVEL_TEMPLATES_DIR / UNIVERSAL_TEMPLATE).read_text(encoding="utf-8")
+
+    def _universal_config(state, template):
+        from services.mihomo_router_universal import build_universal
+
+        base = load_text(MIHOMO_CONFIG_FILE, default="") or ""
+        state["_xk_collect_warnings"] = True
+        return build_universal(state, base, template_text=template)[0], state.get("_xk_warnings", [])
+
+    def _save_universal(state, template, *, override=""):
+        from services.mihomo_router_universal import save_universal
+
+        return save_universal(state, MIHOMO_CONFIG_FILE, ui_state_dir,
+                              template_text=template, save_config=save_config, override=override)
+
+    def _source_error(exc):
+        return _mihomo_error(str(exc), status=exc.status, code=exc.code, field=exc.field, hint=exc.hint)
 
     @bp.get("/mihomo/provider.yaml")
     def public_mihomo_provider_yaml():
@@ -1957,7 +1986,12 @@ def create_mihomo_blueprint(
         """Generate Mihomo config preview from UI state without saving or restart."""
         data = request.get_json(silent=True) or {}
         try:
-            cfg, warnings = mihomo_svc.generate_preview(data)
+            state = data.get("state", data)
+            template = _universal_template(state)
+            cfg, warnings = (_universal_config(dict(state), template) if template is not None
+                             else mihomo_svc.generate_preview(data))
+        except SourceError as exc:
+            return _source_error(exc)
         except Exception as exc:  # pragma: no cover - defensive
             return _mihomo_exception(
                 "Не удалось сгенерировать предпросмотр.",
@@ -2305,6 +2339,9 @@ def create_mihomo_blueprint(
                 continue
             items.append({"name": fname})
 
+        if not any(item["name"] == UNIVERSAL_TEMPLATE for item in items) and (DEVEL_TEMPLATES_DIR / UNIVERSAL_TEMPLATE).is_file():
+            items.append({"name": UNIVERSAL_TEMPLATE})
+            items.sort(key=lambda item: item["name"])
         return jsonify({"ok": True, "templates": items}), 200
 
     @bp.get("/api/mihomo-template")
@@ -2315,6 +2352,8 @@ def create_mihomo_blueprint(
             return _api_error("invalid template name", 400, ok=False)
 
         content = load_text(path, default=None)
+        if content is None and os.path.basename(path) == UNIVERSAL_TEMPLATE:
+            content = _universal_template({"template": UNIVERSAL_TEMPLATE})
         if content is None:
             return _api_error("template not found", 404, ok=False)
 
@@ -2346,8 +2385,11 @@ def create_mihomo_blueprint(
     def api_mihomo_generate():
         try:
             state = _mihomo_get_state_from_request()
-            cfg = mihomo_svc.generate_config_from_state(state)
+            template = _universal_template(state)
+            cfg = _universal_config(state, template)[0] if template is not None else mihomo_svc.generate_config_from_state(state)
             return current_app.response_class(cfg, mimetype="text/plain; charset=utf-8")
+        except SourceError as exc:
+            return _source_error(exc)
         except Exception as e:
             return _mihomo_exception(
                 "Не удалось сгенерировать конфиг Mihomo.",
@@ -2361,12 +2403,15 @@ def create_mihomo_blueprint(
     def api_mihomo_download():
         try:
             state = _mihomo_get_state_from_request()
-            cfg = mihomo_svc.generate_config_from_state(state)
+            template = _universal_template(state)
+            cfg = _universal_config(state, template)[0] if template is not None else mihomo_svc.generate_config_from_state(state)
             return current_app.response_class(
                 cfg,
                 mimetype="application/x-yaml",
                 headers={"Content-Disposition": "attachment; filename=config.yaml"},
             )
+        except SourceError as exc:
+            return _source_error(exc)
         except Exception as e:
             return _mihomo_exception(
                 "Не удалось подготовить конфиг Mihomo для скачивания.",
@@ -2380,8 +2425,13 @@ def create_mihomo_blueprint(
     def api_mihomo_save():
         try:
             state = _mihomo_get_state_from_request()
-            cfg, active_profile, warnings = mihomo_svc.generate_and_save_config(state)
-            _sync_mihomo_managed_subscriptions(state, cfg)
+            template = _universal_template(state)
+            if template is not None:
+                cfg, warnings = _save_universal(state, template)
+                active_profile = get_active_profile_name()
+            else:
+                cfg, active_profile, warnings = mihomo_svc.generate_and_save_config(state)
+                _sync_mihomo_managed_subscriptions(state, cfg)
             return (
                 jsonify(
                     {
@@ -2393,6 +2443,8 @@ def create_mihomo_blueprint(
                 ),
                 200,
             )
+        except SourceError as exc:
+            return _source_error(exc)
         except Exception as e:
             return _mihomo_exception(
                 "Не удалось сохранить конфиг Mihomo.",
@@ -2410,13 +2462,17 @@ def create_mihomo_blueprint(
         if async_q in ("1", "true", "yes"):
             try:
                 state = _mihomo_get_state_from_request()
-                cfg = mihomo_svc.generate_config_from_state(state)
-                if not cfg.strip():
-                    return _api_error("Empty config", 400, ok=False)
-
-                ensure_mihomo_layout()
-                save_config(cfg.rstrip("\n"))
-                _sync_mihomo_managed_subscriptions(state, cfg)
+                template = _universal_template(state)
+                warnings = []
+                if template is not None:
+                    cfg, warnings = _save_universal(state, template)
+                else:
+                    cfg = mihomo_svc.generate_config_from_state(state)
+                    if not cfg.strip():
+                        return _api_error("Empty config", 400, ok=False)
+                    ensure_mihomo_layout()
+                    save_config(cfg.rstrip("\n"))
+                    _sync_mihomo_managed_subscriptions(state, cfg)
                 active_profile = get_active_profile_name()
                 running_core = resolve_running_core_for_status(core_runtime().running)
 
@@ -2427,7 +2483,7 @@ def create_mihomo_blueprint(
                             "ok": True,
                             "active_profile": active_profile,
                             "config_length": len(cfg),
-                            "warnings": [],
+                            "warnings": warnings,
                             "restart_queued": True,
                             "restart_job_id": job.id,
                             "core": running_core,
@@ -2435,6 +2491,8 @@ def create_mihomo_blueprint(
                     ),
                     202,
                 )
+            except SourceError as exc:
+                return _source_error(exc)
             except Exception as e:
                 return _mihomo_exception(
                     "Не удалось сохранить конфиг Mihomo и поставить перезапуск в очередь.",
@@ -2445,12 +2503,19 @@ def create_mihomo_blueprint(
                 )
         try:
             state = _mihomo_get_state_from_request()
-            cfg, log, warnings = mihomo_svc.generate_save_and_restart(state)
-            _sync_mihomo_managed_subscriptions(state, cfg)
+            template = _universal_template(state)
+            if template is not None:
+                cfg, warnings = _save_universal(state, template)
+                log = restart_mihomo_and_get_log()
+            else:
+                cfg, log, warnings = mihomo_svc.generate_save_and_restart(state)
+                _sync_mihomo_managed_subscriptions(state, cfg)
             return (
                 jsonify({"ok": True, "config_length": len(cfg), "log": log, "warnings": warnings}),
                 200,
             )
+        except SourceError as exc:
+            return _source_error(exc)
         except Exception as e:
             return _mihomo_exception(
                 "Не удалось сохранить и перезапустить конфиг Mihomo.",
@@ -2479,18 +2544,20 @@ def create_mihomo_blueprint(
                 if not ok_yaml:
                     return _mihomo_yaml_invalid()
 
-            # Build generated config (for warnings) but save override if provided.
-            cfg_generated, warnings = mihomo_svc.generate_preview(data)
             state = _mihomo_parse_state(data)
+            template = _universal_template(state)
+            if template is not None:
+                cfg_to_save, warnings = _save_universal(state, template, override=cfg_override)
+            else:
+                cfg_generated, warnings = mihomo_svc.generate_preview(data)
+                cfg_to_save = cfg_override.rstrip("\n") if cfg_override.strip() else (cfg_generated or "")
+                if not cfg_to_save.strip():
+                    return _api_error("Empty config", 400, ok=False)
 
-            cfg_to_save = cfg_override.rstrip("\n") if cfg_override.strip() else (cfg_generated or "")
-            if not cfg_to_save.strip():
-                return _api_error("Empty config", 400, ok=False)
-
-            ensure_mihomo_layout()
-            save_config(cfg_to_save)
-            if _same_config_text(cfg_to_save, cfg_generated):
-                _sync_mihomo_managed_subscriptions(state, cfg_to_save)
+                ensure_mihomo_layout()
+                save_config(cfg_to_save)
+                if _same_config_text(cfg_to_save, cfg_generated):
+                    _sync_mihomo_managed_subscriptions(state, cfg_to_save)
             active_profile = get_active_profile_name()
 
             # Snapshot current running core (best-effort) so UI can warn when it's not mihomo.
@@ -2513,6 +2580,8 @@ def create_mihomo_blueprint(
                 ),
                 202,
             )
+        except SourceError as exc:
+            return _source_error(exc)
         except FileNotFoundError as e:
             return _mihomo_exception(
                 "Не найден требуемый файл Mihomo.",
@@ -3350,6 +3419,7 @@ def create_mihomo_blueprint(
             import_connection_key as _amnezia_import_connection_key,
             is_amnezia_premium_connection_key as _is_amnezia_premium_connection_key,
         )
+        from services.subscription_source import SourceError, describe_source
 
         guard = _patch_guard()
         if guard is not None:
@@ -3392,11 +3462,13 @@ def create_mihomo_blueprint(
                 SubscriptionPlaceholderError as _XraySubscriptionPlaceholderError,
                 convert_subscription_source_text as _xray_convert_subscription_source_text,
             )
-
-            body, _headers = _xray_fetch_subscription_body(url)
+            body, headers = _xray_fetch_subscription_body(url)
+            source_info = describe_source(body, url=url, headers=headers, max_bytes=4 * 1024 * 1024)
+            if source_info.format in {"html", "age", "routing-json", "routing-link"}:
+                raise source_info.error(field="source")
             try:
                 proxies, skipped, _source_format = _xray_convert_subscription_source_text(
-                    body,
+                    source_info.content,
                     existing_names=list(existing_names),
                 )
             except _XraySubscriptionPlaceholderError as exc:
@@ -3492,6 +3564,8 @@ def create_mihomo_blueprint(
                 xray_subscription_parser=parse_xray_subscription,
                 provider_url_factory=provider_target,
             )
+        except SourceError as exc:
+            return _mihomo_error(str(exc), status=exc.status, code=exc.code, hint=exc.hint, field=exc.field or "source")
         except ValueError as exc:
             return _mihomo_error(
                 str(exc) or "Не удалось добавить узел Mihomo.",
@@ -3789,6 +3863,7 @@ def create_mihomo_blueprint(
             SubscriptionPlaceholderError as _XrayFetchPlaceholderError,
             _happ_helper_error_message,
         )
+        from services.subscription_source import SourceError, describe_source
 
         guard = _patch_guard()
         if guard is not None:
@@ -3808,6 +3883,7 @@ def create_mihomo_blueprint(
         if not url and not text:
             return _api_error("url or text is required", 400, ok=False)
 
+        _headers = {}
         if url and not text:
             try:
                 text, _headers = _xray_fetch_subscription_body(url)
@@ -3883,9 +3959,14 @@ def create_mihomo_blueprint(
                 )
 
         try:
+            source = describe_source(text, url=url, headers=_headers, max_bytes=4 * 1024 * 1024)
+            if source.format in {"html", "age", "routing-json", "routing-link"}:
+                raise source.error(field="url" if url else "text")
             proxies, skipped, source_format = _xray_convert_subscription_source_text(
-                text, existing_names=existing_names
+                source.content, existing_names=existing_names
             )
+        except SourceError as e:
+            return _mihomo_error(str(e), status=e.status, code=e.code, hint=e.hint, field=e.field or ("url" if url else "text"))
         except _XraySubscriptionPlaceholderError as e:
             kind = str(getattr(e, "kind", "") or "")
             return _mihomo_error(
@@ -3938,7 +4019,8 @@ def create_mihomo_blueprint(
             "proxies_yaml": _xray_format_proxies_section(proxies),
             "skipped": skipped,
             "source_format": source_format,
-            "warnings": [STRUCTURED_PROFILE_MESSAGE] if structured_profiles else [],
+            "source": source.public(),
+            "warnings": [*source.warnings, *([STRUCTURED_PROFILE_MESSAGE] if structured_profiles else [])],
         }), 200
 
 
@@ -4193,6 +4275,70 @@ def create_mihomo_blueprint(
 
     # ---------- Profiles ----------
 
+    @bp.get("/api/mihomo/subscription/catalog")
+    def api_mihomo_subscription_catalog():
+        from services.mihomo_subscription_wizard import catalog
+
+        return jsonify(ok=True, items=catalog(MIHOMO_TEMPLATES_DIR, DEVEL_TEMPLATES_DIR))
+
+    @bp.post("/api/mihomo/subscription/wizard/<action>")
+    def api_mihomo_subscription_wizard(action):
+        from services import mihomo_subscription_wizard as wizard
+
+        if request.content_length and request.content_length > 12 * 1024 * 1024 + 4096:
+            return _mihomo_error("Источник превышает разрешённый размер.", status=413, field="text")
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return _mihomo_error("Проверьте данные мастера.", code="source_invalid", field="url")
+        owner = session.get("csrf", "")
+        try:
+            if action == "read":
+                return jsonify(ok=True, source=wizard.read(owner, data))
+            if action == "discard":
+                wizard.discard(owner, data.get("token"))
+                return jsonify(ok=True)
+            if action == "prepare":
+                base = load_text(MIHOMO_CONFIG_FILE, default="") or ""
+                return jsonify(ok=True, **wizard.prepare(
+                    owner, data, base, templates_dir=MIHOMO_TEMPLATES_DIR,
+                    universal=_universal_template({"template": UNIVERSAL_TEMPLATE}),
+                ))
+            if action == "validate":
+                return jsonify(ok=True, candidate=wizard.validate(owner, data.get("candidate")))
+            if action == "save":
+                base = load_text(MIHOMO_CONFIG_FILE, default="") or ""
+                return jsonify(ok=True, **wizard.save(
+                    owner, data.get("candidate"), ui_state_dir, MIHOMO_TEMPLATES_DIR, MIHOMO_CONFIG_FILE, base,
+                    universal=_universal_template({"template": UNIVERSAL_TEMPLATE}),
+                ))
+        except SourceError as exc:
+            return _source_error(exc)
+        except FileExistsError:
+            return _mihomo_error("Это имя уже используется.", status=409, code="profile_exists", field="name")
+        except (ValueError, TypeError, KeyError):
+            return _mihomo_error("Проверьте источник и параметры профиля.", status=422, code="source_invalid", field="url")
+        return _api_error("unknown wizard action", 404)
+
+    @bp.post("/api/mihomo/subscription/inspect")
+    def api_mihomo_subscription_inspect():
+        """Describe a source without creating or scheduling a profile."""
+        from services.mihomo_profile_subscriptions import inspect_source
+        from services.subscription_source import SourceError
+
+        guard = _patch_guard()
+        if guard is not None:
+            return guard
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return _mihomo_error("Укажите ссылку или содержимое подписки.", code="source_invalid", field="url")
+        try:
+            source = inspect_source(data)
+        except SourceError as exc:
+            return _mihomo_error(str(exc), status=exc.status, code=exc.code, hint=exc.hint, field=exc.field)
+        except ValueError:
+            return _mihomo_error("Проверьте параметры источника подписки.", code="source_invalid", field="url")
+        return jsonify({"ok": True, "source": source})
+
     @bp.get("/api/mihomo/profiles")
     def api_mihomo_profiles_list():
         """List Mihomo profiles (name + is_active) via service layer."""
@@ -4278,6 +4424,8 @@ def create_mihomo_blueprint(
                 return _api_error("Требуется URL подписки.", 400, ok=False)
             try:
                 content = fetch_mihomo_profile(url.strip(), policy=_mihomo_provider_url_policy())
+            except ProfileImportError as exc:
+                return _mihomo_error(str(exc), status=exc.status, code=exc.code, hint=exc.hint, field=exc.field or "url")
             except Exception as exc:
                 reason = _subscription_fetch_failure_reason(exc)
                 if reason == "not_mihomo_profile":
@@ -4285,6 +4433,8 @@ def create_mihomo_blueprint(
                         "По этой ссылке провайдер не отдаёт полный YAML-профиль Mihomo.",
                         status=422,
                         code=reason,
+                        field="url",
+                        hint="Проверьте формат у провайдера или откройте ссылку в мастере «Новый профиль Mihomo».",
                     )
                 if reason.startswith("url_blocked:"):
                     return _mihomo_error(

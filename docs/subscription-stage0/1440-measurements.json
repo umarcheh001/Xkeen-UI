@@ -1,0 +1,191 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "mocks": true,
+  "calls": [
+    {
+      "method": "PUT",
+      "path": "/api/mihomo/profiles/synthetic"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mihomo/profiles/synthetic"
+    }
+  ],
+  "blocked": [],
+  "measurements": [
+    {
+      "name": "node-source",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 960
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 960,
+      "clientHeight": 960,
+      "focusedId": "mihomo-import-input",
+      "closeSize": null
+    },
+    {
+      "name": "hwid-source",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 960
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 960,
+      "clientHeight": 960,
+      "focusedId": "mihomo-hwid-url",
+      "closeSize": null
+    },
+    {
+      "name": "source",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 400,
+        "y": 253.734375,
+        "width": 640,
+        "height": 452.515625
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 261,
+      "clientHeight": 261,
+      "focusedId": "mihomo-new-profile-url",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "required-error",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 400,
+        "y": 241.734375,
+        "width": 640,
+        "height": 476.515625
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 285,
+      "clientHeight": 285,
+      "focusedId": "mihomo-new-profile-url",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "advanced",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 400,
+        "y": 149.546875,
+        "width": 640,
+        "height": 660.890625
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 470,
+      "clientHeight": 470,
+      "focusedId": "mihomo-new-profile-user-agent",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "save",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 400,
+        "y": 260.109375,
+        "width": 640,
+        "height": 439.765625
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 249,
+      "clientHeight": 249,
+      "focusedId": "mihomo-new-profile-name",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "conversion-error",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 400,
+        "y": 216.65625,
+        "width": 640,
+        "height": 526.671875
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 336,
+      "clientHeight": 336,
+      "focusedId": "",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "done-dns",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 400,
+        "y": 301.15625,
+        "width": 640,
+        "height": 357.6875
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 167,
+      "clientHeight": 167,
+      "focusedId": "mihomo-profile-wizard-result",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "profiles-long-name",
+      "width": 1440,
+      "height": 960,
+      "bounds": {
+        "x": 25,
+        "y": 703.5,
+        "width": 1390,
+        "height": 213.625
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 214,
+      "clientHeight": 214,
+      "focusedId": "mihomo-profiles-link",
+      "closeSize": null
+    }
+  ]
+}

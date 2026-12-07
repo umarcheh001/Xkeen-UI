@@ -1,0 +1,37 @@
+# Synthetic dependency graph: group -> provider override -> dialer group -> entry.
+mixed-port: 17890
+find-process-mode: "off"
+proxies:
+  - name: Synthetic Entry
+    type: socks5
+    server: entry.example.com
+    port: 1080
+proxy-providers:
+  exits:
+    type: inline
+    payload:
+      - name: Synthetic Exit
+        type: socks5
+        server: exit.example.com
+        port: 1080
+    override:
+      dialer-proxy: Entry
+proxy-groups:
+  - name: VPN
+    type: select
+    proxies: [Exit fallback]
+  - name: Exit fallback
+    type: fallback
+    use: [exits]
+    url: https://probe.example.com/generate_204
+    interval: 300
+  - name: Entry
+    type: select
+    hidden: true
+    proxies: [Synthetic Entry]
+dns:
+  enable: false
+  nameserver: [https://dns.example.com/dns-query]
+rules:
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - MATCH,VPN

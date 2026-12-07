@@ -1,0 +1,15 @@
+# Synthetic profile; no real credentials or working proxy service.
+mixed-port: 17890
+find-process-mode: "off"
+proxies:
+  - name: Synthetic SOCKS
+    type: socks5
+    server: edge.example.com
+    port: 1080
+proxy-groups:
+  - name: VPN
+    type: select
+    proxies: [Synthetic SOCKS]
+rules:
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - MATCH,VPN

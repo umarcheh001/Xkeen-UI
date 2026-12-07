@@ -10,28 +10,21 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 
 from services import mihomo_dns, mihomo_runtime as runtime
 from services.io.atomic import _atomic_write_json, _atomic_write_text
-from services.mihomo_hwid_sub import fetch_mihomo_profile_source, happ_user_agent, parse_mihomo_profile
-from services.mihomo_xray_profile import convert_xray_profile, is_xray_profile
+from services.mihomo_hwid_sub import fetch_mihomo_profile_source, get_device_info, happ_user_agent
+from services.mihomo_xray_profile import convert_xray_profile
+from services.subscription_source import MAX_PROFILE_CONFIG_BYTES, MAX_PROFILE_SOURCE_BYTES, SourceError, describe_source
 from services.url_policy import URLPolicy, env_flag
-from services.xray_subscriptions import parse_subscription_links
 
 
 _LOCK = threading.RLock()
 _STATE_FILE = "mihomo_profile_subscriptions.json"
 
 
-class ProfileImportError(ValueError):
-    def __init__(self, code, message, *, field="", hint="", status=422):
-        super().__init__(message)
-        self.code = code
-        self.field = field
-        self.hint = hint
-        self.status = status
-
+ProfileImportError = SourceError
 
 def _state_path(state_dir):
     return Path(state_dir or "/opt/etc/xkeen-ui") / _STATE_FILE
@@ -94,19 +87,21 @@ def list_metadata(state_dir):
     return {name: _public(entry) for name, entry in _read(state_dir).items()}
 
 
-def _local_settings(content, original):
-    import yaml
-
-    candidate = _profile_yaml(content)
-    current = _profile_yaml(original)
-    # Remote rules can change. Local ingress and controller settings belong to this router.
-    keys = {
+ROUTER_SETTINGS = frozenset({
         "port", "socks-port", "redir-port", "tproxy-port", "mixed-port", "allow-lan", "bind-address",
         "lan-allowed-ips", "lan-disallowed-ips", "skip-auth-prefixes", "authentication", "listeners",
         "tun", "external-controller", "external-controller-unix", "external-controller-pipe",
         "external-controller-tls", "external-controller-cors", "tls", "secret", "external-ui",
         "external-ui-name", "external-ui-url", "interface-name", "routing-mark",
-    }
+})
+
+
+def _local_settings(content, original):
+    import yaml
+
+    candidate = _profile_yaml(content)
+    current = _profile_yaml(original)
+    keys = ROUTER_SETTINGS
     if all((key in candidate) == (key in current) and candidate.get(key) == current.get(key) for key in keys):
         return content, False
     for key in keys:
@@ -120,7 +115,7 @@ def _validate(content):
     if not binary:
         raise ProfileImportError("profile_core_unavailable", "Ядро Mihomo недоступно.",
                                  hint="Проверьте установку Mihomo в разделе «Ядра».", status=503)
-    if len(content.encode("utf-8")) > 4 * 1024 * 1024:
+    if len(content.encode("utf-8")) > MAX_PROFILE_CONFIG_BYTES:
         raise ValueError("subscription_too_large")
     with tempfile.TemporaryDirectory(prefix="xkeen-mihomo-profile-") as directory:
         path = Path(directory) / "config.yaml"
@@ -149,47 +144,73 @@ def _validate(content):
         raise ProfileImportError("profile_core_rejected", "Ядро Mihomo отклонило профиль.", hint=hint)
 
 
-def _prepare(entry, *, base, pasted="", validators=None):
-    import yaml
-
-    if entry.get("url"):
+def _read_source(entry, *, pasted="", validators=None):
+    url = entry.get("url") or ""
+    field = "url" if url else ""
+    body, meta = pasted, {}
+    if url:
         try:
-            body, meta = fetch_mihomo_profile_source(
-                entry["url"], policy=policy(), user_agent=entry.get("user_agent", ""), validators=validators,
-            )
+            if url.lower().startswith("happ://crypt"):
+                from services.xray_subscriptions import fetch_subscription_body_for_xray
+
+                body, headers, details = fetch_subscription_body_for_xray(url)
+                meta = {"source_headers": headers, "warnings": details.get("warnings", [])}
+            else:
+                options = {"request_headers": get_device_info()["headers"]} if entry.get("hwid") else {}
+                body, meta = fetch_mihomo_profile_source(
+                    url, policy=policy(), user_agent=entry.get("user_agent", ""), validators=validators, **options,
+                )
         except HTTPError as exc:
             raise ProfileImportError("profile_fetch_http", f"Сервер подписки ответил HTTP {exc.code}.",
-                                     field="url", hint="Проверьте ссылку и срок действия подписки.", status=502) from exc
-        except (TimeoutError, URLError) as exc:
-            raise ProfileImportError("profile_fetch_network", "Роутер не смог скачать профиль.",
-                                     field="url", hint="Проверьте доступ к серверу подписки с роутера.", status=502) from exc
-        except ValueError as exc:
-            if str(exc).startswith("url_blocked:"):
+                                     field=field, hint="Проверьте ссылку и срок действия подписки.", status=502) from exc
+        except (ValueError, OSError) as exc:
+            reason = str(getattr(exc, "reason", exc))
+            if reason.startswith("url_blocked:"):
                 raise ProfileImportError("profile_url_blocked", "Адрес подписки заблокирован настройками роутера.",
-                                         field="url", hint="Укажите доступную HTTP(S)-ссылку.") from exc
-            raise
+                                         field=field, hint="Укажите доступную HTTP(S)-ссылку.") from exc
+            if reason == "subscription_too_large":
+                raise ProfileImportError(reason, "Подписка превышает разрешённый размер.", field=field, status=413) from exc
+            if not isinstance(exc, OSError):
+                raise
+            raise ProfileImportError("profile_fetch_network", "Роутер не смог скачать профиль.",
+                                     field=field, hint="Проверьте доступ к серверу подписки с роутера.", status=502) from exc
         if meta.get("not_modified"):
             return None, meta
-    else:
-        body, meta = pasted, {}
-    source_format = entry.get("format")
+    headers = dict(meta.get("source_headers") or {})
+    if meta.get("profile_update_interval"):
+        headers.setdefault("profile-update-interval", meta["profile_update_interval"])
+    if meta.get("content_type"):
+        headers.setdefault("content-type", meta["content_type"])
     try:
-        content = parse_mihomo_profile(body)
-    except ValueError:
-        if source_format == "mihomo" and is_xray_profile(body):
-            raise ProfileImportError("profile_received_xray", "С этим User-Agent сервер вернул Xray JSON.",
-                                     field="format", hint="Верните стандартный User-Agent для Mihomo или выберите «Авто» для переноса Xray JSON.")
-    else:
-        if source_format != "xray":
-            return content, {**meta, "format": "mihomo", "warnings": []}
+        source = describe_source(body, url=url, headers=headers)
+    except SourceError as exc:
+        exc.field = field or "text"
+        raise
+    if meta.get("warnings"):
+        source.warnings.extend(meta["warnings"])
+    return source, {"validators": meta.get("validators", {}), **source.public(), "user_agent": meta.get("user_agent", "")}
+
+
+def _prepare(entry, *, base, pasted="", validators=None, downloaded=None):
+    import yaml
+
+    source, meta = downloaded if downloaded is not None else _read_source(entry, pasted=pasted, validators=validators)
+    if source is None:
+        return None, meta
+    requested = entry.get("format")
+    if source.format == "mihomo":
+        if requested != "xray":
+            return source.content, meta
         raise ProfileImportError("profile_received_mihomo", "Сервер вернул профиль Mihomo YAML.",
                                  field="format", hint="Выберите «Авто» или «Mihomo YAML».")
-    if source_format == "mihomo" or not is_xray_profile(body):
-        if parse_subscription_links(body):
-            raise ProfileImportError("profile_received_links", "Подписка вернула список узлов.",
-                                     field="format", hint="Добавьте его через «Узел» или выберите User-Agent, для которого провайдер отдаёт полный профиль.")
-        raise ProfileImportError("profile_format_unknown", "Ответ не удалось распознать как полный профиль.",
-                                 field="url" if entry.get("url") else "", hint="Проверьте ссылку, формат и User-Agent.")
+    if source.format in {"share-links", "mihomo-nodes", "xray-nodes", "sing-box"}:
+        raise ProfileImportError("profile_received_links", "Источник поддерживается в импорте узлов.",
+                                 field="format", hint="Откройте «Узел» или запросите полный профиль у провайдера.")
+    if source.format != "xray":
+        raise source.error(field="url" if entry.get("url") else "text")
+    if requested == "mihomo":
+        raise ProfileImportError("profile_received_xray", "С этим User-Agent сервер вернул Xray JSON.",
+                                 field="format", hint="Верните стандартный User-Agent для Mihomo или выберите «Авто» для переноса Xray JSON.")
     try:
         base_config = _profile_yaml(base) or {}
     except yaml.YAMLError as exc:
@@ -198,10 +219,10 @@ def _prepare(entry, *, base, pasted="", validators=None):
     if not isinstance(base_config, dict):
         raise ValueError("Активная конфигурация Mihomo должна быть YAML-объектом.")
     content, profile, warnings = convert_xray_profile(
-        body, base_config, profile_name=entry.get("profile_name", ""),
+        source.content, base_config, profile_name=entry.get("profile_name", ""),
         allow_approximate=entry.get("allow_approximate", False),
     )
-    return content, {**meta, "format": "xray", "profile_name": profile, "warnings": warnings}
+    return content, {**meta, "format": "xray", "profile_name": profile, "warnings": [*meta["warnings"], *warnings]}
 
 
 def _install(config_file, path, original, content, commit, *, verify_dns=False):
@@ -241,23 +262,19 @@ def _install(config_file, path, original, content, commit, *, verify_dns=False):
         return client is not None
 
 
-def create(state_dir, name, data, *, base):
-    try:
-        name = file_name(name)
-    except ValueError as exc:
-        raise ProfileImportError("profile_name_invalid", "Имя профиля содержит недопустимые символы.",
-                                 field="name", hint="Введите имя без слешей и двоеточий.") from exc
+def _source_options(data):
     source_format = data.get("format") or "auto"
-    if source_format not in {"auto", "mihomo", "xray"}:
+    if source_format not in ("auto", "mihomo", "xray"):
         raise ValueError("Неизвестный формат профиля.")
     url, pasted = data.get("url") or "", data.get("text") or ""
     use_happ = data.get("user_agent_preset") == "happ"
-    user_agent = happ_user_agent() if use_happ else data.get("user_agent") or ("INCY" if source_format == "xray" else "")
+    use_hwid = data.get("user_agent_preset") == "hwid"
+    user_agent = happ_user_agent() if use_happ else data.get("user_agent") or ("INCY" if source_format == "xray" and not use_hwid else "")
     selected_profile = data.get("profile_name") or ""
     if not all(isinstance(value, str) for value in (url, pasted, user_agent, selected_profile)):
         raise ValueError("Некорректные параметры источника профиля.")
-    if len(pasted.encode("utf-8")) > 2 * 1024 * 1024:
-        raise ValueError("subscription_too_large")
+    if len(pasted.encode("utf-8")) > MAX_PROFILE_SOURCE_BYTES:
+        raise SourceError("subscription_too_large", "Подписка превышает разрешённый размер.", field="text", status=413)
     invalid_agent = len(user_agent) > 256 or any(not 32 <= ord(char) <= 126 for char in user_agent)
     if use_happ and (not user_agent or invalid_agent):
         raise ProfileImportError("profile_happ_agent_invalid", "На роутере неверно задан выбранный User-Agent.",
@@ -267,17 +284,42 @@ def create(state_dir, name, data, *, base):
                                  field="agent", hint="Используйте печатные ASCII-символы, цифры и пробелы.")
     url = url.strip()
     if bool(url) == bool(pasted.strip()):
-        raise ValueError("Укажите ссылку или вставьте один JSON-профиль.")
+        raise ValueError("Укажите ссылку или вставьте содержимое подписки.")
+    return {
+        "url": url, "user_agent": user_agent, "format": source_format,
+        "profile_name": selected_profile.strip(), "allow_approximate": data.get("allow_approximate") is True,
+        "hwid": use_hwid,
+        "enabled": bool(url and data.get("auto_update") is True),
+    }, pasted
+
+
+def inspect_source(data):
+    entry, pasted = _source_options(data)
+    source, _ = _read_source(entry, pasted=pasted)
+    result = source.public()
+    if source.format in {"html", "age", "routing-json", "routing-link", "unknown"}:
+        error = source.error(field="url" if entry.get("url") else "text")
+        result["issue"] = {"code": error.code, "message": str(error), "field": error.field, "hint": error.hint}
+    return result
+
+
+def create(state_dir, name, data, *, base):
+    try:
+        name = file_name(name)
+    except ValueError as exc:
+        raise ProfileImportError("profile_name_invalid", "Имя профиля содержит недопустимые символы.",
+                                 field="name", hint="Введите имя без слешей и двоеточий.") from exc
+    entry, pasted = _source_options(data)
     path = runtime.PROFILES_DIR / name
     if path.exists():
         raise FileExistsError(name)
-    entry = {
-        "url": url, "user_agent": user_agent, "format": source_format,
-        "profile_name": selected_profile.strip(), "allow_approximate": data.get("allow_approximate") is True,
-        "enabled": bool(url and data.get("auto_update") is True),
-    }
     content, meta = _prepare(entry, base=base, pasted=pasted)
     _validate(content)
+    return save_prepared(state_dir, name, entry, data, content, meta)
+
+
+def save_prepared(state_dir, name, entry, data, content, meta):
+    path = runtime.PROFILES_DIR / name
     now = time.time()
     entry.update({
         "format": meta["format"], "profile_name": meta.get("profile_name", ""),
@@ -355,7 +397,11 @@ def refresh(state_dir, name, *, config_file, due_only=False):
                 entry["warnings"] = meta["warnings"]
                 entry["has_dns"] = entry["format"] == "mihomo" and mihomo_dns.has_config_nameservers(content)
                 entry["revision"] = _hash(content)
-            entry["validator"] = meta.get("validators") or entry.get("validator", {})
+            received = meta.get("validators", {})
+            if content is None:
+                entry["validator"] = {**entry.get("validator", {}), **{key: value for key, value in received.items() if value}}
+            else:
+                entry["validator"] = received
             entry["last_success_ts"] = now
             entry["last_error"] = ""
             entry["next_update_ts"] = now + entry["interval_hours"] * 3600 if entry["enabled"] else None

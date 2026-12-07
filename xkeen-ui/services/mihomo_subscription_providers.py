@@ -7,9 +7,9 @@ import os
 from pathlib import Path
 
 
-def provider_identity(config_path: str, sub_id: str) -> tuple[str, Path]:
+def provider_identity(config_path: str, sub_id: str, *, profile_path: str | None = None) -> tuple[str, Path]:
     root = Path(config_path).absolute().parent
-    digest = hashlib.sha256((os.path.realpath(config_path) + "\0" + sub_id).encode()).hexdigest()[:16]
+    digest = hashlib.sha256((os.path.realpath(profile_path or config_path) + "\0" + sub_id).encode()).hexdigest()[:16]
     name = "xk-managed-" + digest
     directory = root / "proxy_providers" / "xkeen"
     # Do not follow a user-created provider-directory symlink outside Mihomo.

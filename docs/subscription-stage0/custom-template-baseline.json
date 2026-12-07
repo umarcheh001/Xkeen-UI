@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "source": "xkeen-ui/opt/etc/mihomo/templates/custom.yaml",
+  "sha256": "6d13f5efe3a4726b1419e7739ba276479160a947c50b7ad6e302dcb12c1b7087",
+  "groups": [
+    {
+      "name": "Заблок. сервисы",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Fallback",
+        "Fastest"
+      ]
+    },
+    {
+      "name": "Fallback",
+      "type": "fallback",
+      "hidden": true,
+      "proxies": []
+    },
+    {
+      "name": "Fastest",
+      "type": "url-test",
+      "hidden": true,
+      "proxies": []
+    },
+    {
+      "name": "YouTube",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest",
+        "DIRECT"
+      ]
+    },
+    {
+      "name": "Discord",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest",
+        "DIRECT"
+      ]
+    },
+    {
+      "name": "Twitch",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "DIRECT",
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest"
+      ]
+    },
+    {
+      "name": "Reddit",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "DIRECT",
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest"
+      ]
+    },
+    {
+      "name": "Meta",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest",
+        "DIRECT"
+      ]
+    },
+    {
+      "name": "Spotify",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest",
+        "DIRECT"
+      ]
+    },
+    {
+      "name": "Speedtest",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest",
+        "DIRECT"
+      ]
+    },
+    {
+      "name": "Telegram",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest",
+        "DIRECT"
+      ]
+    },
+    {
+      "name": "Steam",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "DIRECT",
+        "Fallback",
+        "Fastest",
+        "Заблок. сервисы"
+      ]
+    },
+    {
+      "name": "CDN",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest",
+        "PASS"
+      ]
+    },
+    {
+      "name": "Google",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "PASS",
+        "Fallback",
+        "Fastest",
+        "Заблок. сервисы"
+      ]
+    },
+    {
+      "name": "GitHub",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "PASS",
+        "Fallback",
+        "Fastest",
+        "Заблок. сервисы"
+      ]
+    },
+    {
+      "name": "AI",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest"
+      ]
+    },
+    {
+      "name": "Twitter",
+      "type": "select",
+      "hidden": false,
+      "proxies": [
+        "Заблок. сервисы",
+        "Fallback",
+        "Fastest",
+        "DIRECT"
+      ]
+    }
+  ],
+  "rule_providers": [
+    "adlist@domain",
+    "akamai@domain",
+    "akamai@ipcidr",
+    "amazon@domain",
+    "amazon@ipcidr",
+    "category-ai@domain",
+    "cdn77@ipcidr",
+    "category-ru@domain",
+    "cloudflare@domain",
+    "cloudflare@ipcidr",
+    "digitalocean@domain",
+    "digitalocean@ipcidr",
+    "discord@classical",
+    "fastly@domain",
+    "fastly@ipcidr",
+    "gcore@ipcidr",
+    "github@domain",
+    "google@domain",
+    "google@ipcidr",
+    "hetzner@domain",
+    "hetzner@ipcidr",
+    "meta@domain",
+    "meta@ipcidr",
+    "oracle@domain",
+    "oracle@ipcidr",
+    "ovh@ipcidr",
+    "reddit@domain",
+    "refilter@domain",
+    "scaleway@ipcidr",
+    "spotify@domain",
+    "steam@domain",
+    "speedtest@domain",
+    "telegram@domain",
+    "telegram@ipcidr",
+    "twitch@domain",
+    "twitter@domain",
+    "vodafone@ipcidr",
+    "vultr@ipcidr",
+    "youtube@domain",
+    "quic@inline",
+    "user@classical"
+  ],
+  "rules": [
+    "RULE-SET,adlist@domain,REJECT",
+    "RULE-SET,quic@inline,REJECT",
+    "OR,((DOMAIN-SUFFIX,gql.twitch.tv),(DOMAIN-SUFFIX,usher.ttvnw.net)),Заблок. сервисы",
+    "RULE-SET,category-ai@domain,AI",
+    "RULE-SET,steam@domain,Steam",
+    "RULE-SET,spotify@domain,Spotify",
+    "RULE-SET,reddit@domain,Reddit",
+    "RULE-SET,youtube@domain,YouTube",
+    "RULE-SET,twitch@domain,Twitch",
+    "RULE-SET,twitter@domain,Twitter",
+    "RULE-SET,discord@classical,Discord",
+    "RULE-SET,speedtest@domain,Speedtest",
+    "OR,((RULE-SET,meta@domain),(RULE-SET,meta@ipcidr,no-resolve)),Meta",
+    "OR,((RULE-SET,telegram@domain),(RULE-SET,telegram@ipcidr,no-resolve)),Telegram",
+    "OR,((RULE-SET,refilter@domain),(RULE-SET,user@classical)),Заблок. сервисы",
+    "RULE-SET,github@domain,GitHub",
+    "OR,((RULE-SET,google@domain),(RULE-SET,google@ipcidr)),Google",
+    "RULE-SET,category-ru@domain,DIRECT",
+    "OR,((RULE-SET,amazon@domain),(RULE-SET,amazon@ipcidr)),CDN",
+    "OR,((RULE-SET,akamai@domain),(RULE-SET,akamai@ipcidr)),CDN",
+    "OR,((RULE-SET,cloudflare@domain),(RULE-SET,cloudflare@ipcidr)),CDN",
+    "OR,((RULE-SET,digitalocean@domain),(RULE-SET,digitalocean@ipcidr)),CDN",
+    "OR,((RULE-SET,fastly@domain),(RULE-SET,fastly@ipcidr)),CDN",
+    "OR,((RULE-SET,oracle@domain),(RULE-SET,oracle@ipcidr)),CDN",
+    "OR,((RULE-SET,hetzner@domain),(RULE-SET,hetzner@ipcidr)),CDN",
+    "RULE-SET,scaleway@ipcidr,CDN",
+    "RULE-SET,ovh@ipcidr,CDN",
+    "RULE-SET,vultr@ipcidr,CDN",
+    "RULE-SET,vodafone@ipcidr,CDN",
+    "RULE-SET,gcore@ipcidr,CDN",
+    "RULE-SET,cdn77@ipcidr,CDN",
+    "MATCH,DIRECT"
+  ],
+  "dns_present": false,
+  "tun_present": false,
+  "external_controller": "0.0.0.0:9090",
+  "ports": {
+    "redir-port": 5000,
+    "tproxy-port": 5001,
+    "routing-mark": 255
+  }
+}

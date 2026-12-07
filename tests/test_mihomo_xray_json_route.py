@@ -102,6 +102,38 @@ def test_profile_from_subscription_rejects_node_list(client):
     save.assert_not_called()
 
 
+def test_inspect_source_reports_age_without_creating_a_profile(client):
+    with (
+        patch("services.mihomo_profile_subscriptions._validate") as validate,
+        patch("services.mihomo_profile_subscriptions._write") as write,
+        patch("services.mihomo_profile_subscriptions.fetch_mihomo_profile_source") as fetch,
+    ):
+        fetch.return_value = (
+            "# profile-update-interval: 12\n-----BEGIN AGE ENCRYPTED FILE-----\n"
+            "-----END AGE ENCRYPTED FILE-----",
+            {"source_headers": {"profile-update-interval": "24", "set-cookie": "secret"}},
+        )
+        response = client.post("/api/mihomo/subscription/inspect", json={
+            "url": "https://example.test/private?token=hidden",
+            "user_agent": "Selected/1.0",
+            "auto_update": True,
+        })
+
+    assert response.status_code == 200
+    source = response.get_json()["source"]
+    assert source["format"] == "age"
+    assert source["origin"] == "example.test"
+    assert source["profile_update_interval"] == "24"
+    assert source["issue"]["code"] == "source_age"
+    assert source["issue"]["field"] == "url"
+    assert "private" not in response.get_data(as_text=True)
+    assert "secret" not in response.get_data(as_text=True)
+    assert fetch.call_count == 1
+    assert fetch.call_args.kwargs["user_agent"] == "Selected/1.0"
+    validate.assert_not_called()
+    write.assert_not_called()
+
+
 def test_parse_xray_json_reports_structured_profile(client):
     profile = json.loads(_SAMPLE_XRAY_SUBSCRIPTION)[0]
     profile["routing"] = {"balancers": [{"tag": "auto", "selector": ["proxy"]}]}
@@ -140,7 +172,7 @@ def test_parse_xray_json_url_fetched_through_fetcher(client):
         )
     assert r.status_code == 200
     assert r.get_json()["ok"] is True
-    mock.assert_called_once_with("https://example.com/sub")
+    mock.assert_called_once_with("https://example.com/sub", max_request_variants=0)
 
 
 def test_parse_xray_json_url_converts_base64_share_link_subscription(client):
@@ -260,11 +292,12 @@ def test_parse_xray_json_follows_happ_redirect_and_keeps_full_profile(client):
     assert payload["skipped"] == []
 
 
-def test_parse_xray_json_returns_422_for_non_xray_body(client):
+def test_parse_xray_json_returns_specific_error_for_html(client):
     r = client.post("/api/mihomo/parse/xray-json", json={"text": "<html>nope</html>"})
     assert r.status_code == 422
     body = r.get_json()
-    assert body["code"] == "not_xray_json"
+    assert body["code"] == "source_html"
+    assert body["field"] == "text"
 
 
 def test_parse_xray_json_surfaces_happ_landing_page_hint(client):

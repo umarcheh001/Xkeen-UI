@@ -1,0 +1,211 @@
+{
+  "viewport": {
+    "width": 360,
+    "height": 800
+  },
+  "mocks": true,
+  "calls": [
+    {
+      "method": "PUT",
+      "path": "/api/mihomo/profiles/synthetic"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mihomo/profiles/synthetic"
+    }
+  ],
+  "blocked": [],
+  "measurements": [
+    {
+      "name": "node-source",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 800
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 800,
+      "clientHeight": 800,
+      "focusedId": "mihomo-import-input",
+      "closeSize": null
+    },
+    {
+      "name": "hwid-source",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 800
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 800,
+      "clientHeight": 800,
+      "focusedId": "mihomo-hwid-sub-btn",
+      "closeSize": null
+    },
+    {
+      "name": "source",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 15.5,
+        "y": 171.609375,
+        "width": 329,
+        "height": 456.78125
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 285,
+      "clientHeight": 285,
+      "focusedId": "mihomo-new-profile-url",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "required-error",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 15.5,
+        "y": 152.921875,
+        "width": 329,
+        "height": 494.15625
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 322,
+      "clientHeight": 322,
+      "focusedId": "mihomo-new-profile-url",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "advanced",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 15.5,
+        "y": 24.921875,
+        "width": 329,
+        "height": 750.15625
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 578,
+      "clientHeight": 578,
+      "focusedId": "mihomo-new-profile-user-agent",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "save",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 15.5,
+        "y": 187.4375,
+        "width": 329,
+        "height": 425.125
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 253,
+      "clientHeight": 253,
+      "focusedId": "mihomo-new-profile-name",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "conversion-error",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 15.5,
+        "y": 133.8125,
+        "width": 329,
+        "height": 532.375
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 360,
+      "clientHeight": 360,
+      "focusedId": "",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "done-dns",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 15.5,
+        "y": 216.875,
+        "width": 329,
+        "height": 366.25
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 194,
+      "clientHeight": 194,
+      "focusedId": "mihomo-profile-wizard-result",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "name": "profiles-long-name",
+      "width": 360,
+      "height": 800,
+      "bounds": {
+        "x": 23,
+        "y": 78.515625,
+        "width": 314,
+        "height": 574.59375
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 575,
+      "clientHeight": 575,
+      "focusedId": "mihomo-profiles-link",
+      "closeSize": null
+    },
+    {
+      "name": "short-viewport-focused",
+      "width": 360,
+      "height": 440,
+      "bounds": {
+        "x": 15.5,
+        "y": 12,
+        "width": 329,
+        "height": 416
+      },
+      "pageOverflow": false,
+      "overflow": false,
+      "scrollHeight": 285,
+      "clientHeight": 285,
+      "focusedId": "mihomo-new-profile-url",
+      "closeSize": {
+        "width": 32,
+        "height": 32
+      }
+    }
+  ]
+}

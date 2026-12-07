@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "base_commit": "61e66299512caa00a8ebff3a01fd15439bc7c47e",
+  "scope": "offline parsers; no source fetching, registration, config writes or core reload",
+  "sources": [
+    {
+      "path": "xkeen-ui/services/mihomo_profile_subscriptions.py",
+      "sha256": "210af2bd8cfda21845efebf2690fadc82153f874b52f260d033dc8668e590cc2"
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_xray_profile.py",
+      "sha256": "5afb6dbf35a3ee180ffc672d894fdc318ac49feed0d42daf52209f3323d28424"
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_xray_json.py",
+      "sha256": "d35d8c8c03db3874945f2d080a6aa573ba6a14d232391ecfaab70bd465c6d7a7"
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_node_import.py",
+      "sha256": "0863bd905bc262bd13d540b5e143de15682822e22167a5a5f35e67f57a2f9af8"
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_hwid_sub.py",
+      "sha256": "1e6af325270ab1f38bb01c2db5a6b29843445e9d8c4e27a7380f245c8299f64f"
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_subscriptions.py",
+      "sha256": "25605e96a4dd973500a0e7076dc54ec2441356d95d8b68d49c5f14539ed263f1"
+    },
+    {
+      "path": "xkeen-ui/services/xray_subscriptions.py",
+      "sha256": "bbd985081d6414f9fad4812ffa9a575c0eb31203429df02d8e8395e9d3bdab84"
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_subscription_providers.py",
+      "sha256": "2f18c9c1fd88c9aaa92bb611f0024a9b2c21753d69c221290839208a6ae210d3"
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_runtime.py",
+      "sha256": "19ee8fb7ef2982ebf3ce14f26c0edc4ea258e2268f0a4e9dc7a9250e077f5603"
+    },
+    {
+      "path": "xkeen-ui/services/mihomo_dns.py",
+      "sha256": "2c71112c8dfb242bed5a5cee19530a76f75508ed0b331ae976bfc8b0941e360f"
+    },
+    {
+      "path": "xkeen-ui/services/subscription_request_profile.py",
+      "sha256": "aadc1bc63ce130a37f055320ac4be09d8e6e036eea316a2096d817b0af5bbdea"
+    },
+    {
+      "path": "xkeen-ui/services/url_policy.py",
+      "sha256": "e4eddeca4bb564dff324455d2a54eb6b8b7b052887792ff0accb29c37df79129"
+    },
+    {
+      "path": "xkeen-ui/routes/mihomo.py",
+      "sha256": "bf23ea9bcb334aea284a184b0de67e7564ccc86e92c12af4a491ba5595079a64"
+    },
+    {
+      "path": "xkeen-ui/routes/xray_subscriptions.py",
+      "sha256": "27acee4ce56d6a1e91db4e4c94a29f6199b34612d70063dc2add0b8e4a55b743"
+    },
+    {
+      "path": "xkeen-ui/static/js/features/mihomo_import.js",
+      "sha256": "3153e3d12c0e72b67a02e7c37a797cd891a4e1b624bcb0eb548e8b40e1f152e1"
+    },
+    {
+      "path": "xkeen-ui/static/js/features/mihomo_panel.js",
+      "sha256": "970aa10a731979f9eafa142e29eb0fb445dea6886149749c7cbb8b834d03b3fd"
+    },
+    {
+      "path": "xkeen-ui/static/js/features/mihomo_hwid_sub.js",
+      "sha256": "bd7efd9d1287adda49dcd4a2f7fdae76ee5d6327dfb2f8891a15acbbd0593eff"
+    },
+    {
+      "path": "xkeen-ui/templates/panel/slots/mihomo_profile_wizard.html",
+      "sha256": "b290f3799a6eae6fb4c4819d5f28e1d76a82495e951d6b445382c286d81c5003"
+    },
+    {
+      "path": "xkeen-ui/opt/etc/mihomo/templates/custom.yaml",
+      "sha256": "6d13f5efe3a4726b1419e7739ba276479160a947c50b7ad6e302dcb12c1b7087"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "age-envelope.txt",
+      "sha256": "303654496f255666f04f7da3f384db8259afd60d03686ebef8b806113ab28779"
+    },
+    {
+      "path": "chain-provider.yaml",
+      "sha256": "f897fa4363c237f3de37709556051cb34a36641a7bab85af450a14f5e7d67a7f"
+    },
+    {
+      "path": "native.yaml",
+      "sha256": "fd6ce8bd94a554c992aa908e999841ed421a6b58e778c50b97b16e83fda985b0"
+    },
+    {
+      "path": "prizrak-xhttp.yaml",
+      "sha256": "f1d00cd45834f39ca50256f2f0ae377d0d1e6b70d9164a329414496214019a9b"
+    },
+    {
+      "path": "provider-error.html",
+      "sha256": "0ed0246e583eb44d9674de07a35aa88f22bf296a4fcae2bbeb8ae5c24a87d977"
+    },
+    {
+      "path": "routing.json",
+      "sha256": "c77e949f49f8da6a51a196c5a75e8a52f8ae2e0a5c686f4aceaa35eb4dad1143"
+    },
+    {
+      "path": "uri-base64.txt",
+      "sha256": "64b7b6da6c29ce6b212d5e6ff5a2b4ec615fc15d541a9827c95195ba31faeb9f"
+    },
+    {
+      "path": "uri.txt",
+      "sha256": "a96d710495ae380969322e108770b9d99acf8e71339ea84091ef3bc958777d00"
+    },
+    {
+      "path": "xray-balancer-loopback.json",
+      "sha256": "af1eef779dbb97330ed92669f8bc926010f0cd63fc040a5fb89090734182926a"
+    },
+    {
+      "path": "xray-leastload.json",
+      "sha256": "00d65fd7cc685dc25a5e26e40b98896643ba52de6206e8454bf8d0e074cd04d6"
+    }
+  ],
+  "cases": [
+    {
+      "id": "age-envelope",
+      "file": "age-envelope.txt",
+      "actual": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_format_unknown"
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "chain-provider",
+      "file": "chain-provider.yaml",
+      "actual": {
+        "profile": {
+          "format": "mihomo",
+          "warnings": 0,
+          "unchanged": true,
+          "rules": [
+            "DOMAIN-SUFFIX,lan,DIRECT",
+            "MATCH,VPN"
+          ]
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "native",
+      "file": "native.yaml",
+      "actual": {
+        "profile": {
+          "format": "mihomo",
+          "warnings": 0,
+          "unchanged": true,
+          "rules": [
+            "DOMAIN-SUFFIX,lan,DIRECT",
+            "MATCH,VPN"
+          ]
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "prizrak-xhttp",
+      "file": "prizrak-xhttp.yaml",
+      "actual": {
+        "profile": {
+          "format": "mihomo",
+          "warnings": 0,
+          "unchanged": true,
+          "rules": [
+            "MATCH,VPN"
+          ]
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "provider-error",
+      "file": "provider-error.html",
+      "actual": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_format_unknown"
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "routing",
+      "file": "routing.json",
+      "actual": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_format_unknown"
+        },
+        "nodes": {
+          "parser": "xray-json",
+          "count": 0,
+          "skipped": []
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "uri-base64",
+      "file": "uri-base64.txt",
+      "actual": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_received_links"
+        },
+        "nodes": {
+          "parser": "share-links",
+          "count": 1,
+          "skipped": []
+        },
+        "share_links": 1
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "uri",
+      "file": "uri.txt",
+      "actual": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_received_links"
+        },
+        "nodes": {
+          "parser": "share-links",
+          "count": 1,
+          "skipped": []
+        },
+        "share_links": 1
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "xray-balancer-loopback",
+      "file": "xray-balancer-loopback.json",
+      "actual": {
+        "profile": {
+          "format": "xray",
+          "warnings": 0,
+          "unchanged": false,
+          "rules": [
+            "DOMAIN-SUFFIX,lan,DIRECT",
+            "MATCH,Xray auto"
+          ]
+        },
+        "nodes": {
+          "parser": "xray-json",
+          "count": 0,
+          "skipped": [
+            "requires_full_profile"
+          ]
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "xray-leastload",
+      "file": "xray-leastload.json",
+      "actual": {
+        "profile": {
+          "error": "ApproximateProfileRequired",
+          "code": ""
+        },
+        "nodes": {
+          "parser": "xray-json",
+          "count": 0,
+          "skipped": [
+            "requires_full_profile"
+          ]
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    },
+    {
+      "id": "xray-leastload-approximate",
+      "file": "xray-leastload.json",
+      "actual": {
+        "profile": {
+          "format": "xray",
+          "warnings": 1,
+          "unchanged": false,
+          "rules": [
+            "MATCH,Xray waterfall"
+          ]
+        },
+        "nodes": {
+          "parser": "xray-json",
+          "count": 0,
+          "skipped": [
+            "requires_full_profile"
+          ]
+        },
+        "share_links": 0
+      },
+      "matches_expected": true
+    }
+  ]
+}

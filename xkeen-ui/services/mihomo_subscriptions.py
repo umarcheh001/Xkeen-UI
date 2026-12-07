@@ -29,6 +29,7 @@ DEFAULT_REFRESH_LOOKAHEAD_SECONDS = 5 * 60
 MAX_REFRESH_LOOKAHEAD_SECONDS = 3600
 REFRESH_PARSER_XRAY_JSON = "xray-json"
 REFRESH_PARSER_MIHOMO_PROVIDER = "mihomo-provider"
+REFRESH_PARSER_UNIVERSAL = "router-universal"
 _CONNECTION_FINGERPRINTS = {"chrome", "firefox", "safari", "iOS", "android", "edge", "360", "qq", "random"}
 _CONNECTION_X25519_MODES = {"inherit", "enable", "disable"}
 
@@ -81,7 +82,7 @@ def _read_json_file(path: str, default: Any) -> Any:
 def _write_state(ui_state_dir: str, state: Dict[str, Any]) -> None:
     path = subscription_state_path(ui_state_dir)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    _atomic_write_json(path, state)
+    _atomic_write_json(path, state, mode=0o600)
 
 
 def _clean_id(value: Any) -> str:
@@ -284,6 +285,8 @@ def _apply_connection_options_to_blocks(blocks: Sequence[Any], options: Any) -> 
 
 def _clean_refresh_parser(value: Any) -> str:
     raw = str(value or "").strip().lower().replace("_", "-")
+    if raw == REFRESH_PARSER_UNIVERSAL:
+        return raw
     if raw in {"mihomo-provider", "provider", "proxy-provider", "hwid-provider"}:
         return REFRESH_PARSER_MIHOMO_PROVIDER
     return REFRESH_PARSER_XRAY_JSON
@@ -465,6 +468,13 @@ def delete_subscription(
             if entry.get("provider_name"):
                 from services.mihomo_subscription_providers import remove_provider
 
+                if entry.get("universal_profile_path"):
+                    import yaml
+
+                    active = yaml.safe_load(active_text)
+                    for group in active.get("proxy-groups") or []:
+                        if group.get("use") == [entry["provider_name"]] and not group.get("proxies"):
+                            raise RuntimeError("Добавьте другой узел или подписку, прежде чем удалять последний источник группы.")
                 patched = remove_provider(active_text, entry["provider_name"])
             else:
                 patched = _remove_group_references(active_text, old_names)
@@ -779,6 +789,28 @@ def _find_subscription(state: Dict[str, Any], sub_id: str) -> Tuple[int, Dict[st
         if isinstance(item, dict) and _clean_id(item.get("id")) == wanted:
             return idx, item
     return -1, None
+
+
+def sync_universal_sources(ui_state_dir, profile_path, entries, content, *, active=True):
+    with _STATE_LOCK:
+        state = load_subscription_state(ui_state_dir)
+        previous = {entry["id"]: entry for entry in state["subscriptions"]}
+        now = _now()
+        for entry in entries:
+            prior = previous.get(entry["id"], {})
+            entry.update(
+                enabled=entry.get("enabled", prior.get("enabled", True)),
+                interval_hours=prior.get("interval_hours", entry["interval_hours"]),
+                created_ts=prior.get("created_ts", now), last_success_ts=now, last_ok=True, last_error="", failure_count=0,
+                last_hash=_hash_text(entry["managed_yaml"]),
+            )
+            _schedule_next(entry, now)
+        state["subscriptions"] = [
+            entry for entry in state["subscriptions"] if entry.get("universal_profile_path") != profile_path
+        ] + entries
+        if active:
+            state.update(last_config_hash=_hash_text(content), last_synced_ts=now)
+        _write_state(ui_state_dir, state)
 
 
 def _find_proxy_index_for_subscription(generator_state: Dict[str, Any], sub: Dict[str, Any]) -> int:
@@ -1202,6 +1234,8 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
     from services import mihomo_subscription_providers as providers
 
     entry = copy.deepcopy(sub)
+    if sub.get("universal_profile_path") and sub["universal_profile_path"] != os.path.realpath(config_file):
+        raise RuntimeError("Подписка относится к другому профилю Mihomo.")
     generator = state.get('generator_state') or {}
     index = _find_proxy_index_for_subscription(generator, sub)
     is_generator = sub.get('source', 'generator') == 'generator'
@@ -1218,7 +1252,16 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
     if validators.get('url') != sub.get('url') or not validators.get('request_key') or not (validators.get('etag') or validators.get('last_modified')):
         validators = {}
     meta, headers = {}, {}
-    if parser == REFRESH_PARSER_MIHOMO_PROVIDER:
+    universal_names = None
+    if parser == REFRESH_PARSER_UNIVERSAL:
+        from services.mihomo_router_universal import fetch_nodes, node_blocks
+
+        options = sub.get("source_options")
+        nodes, meta = fetch_nodes(sub["url"], validators=validators, **({"source_options": options} if options else {}))
+        if nodes:
+            universal_names = [node["name"] for node in nodes]
+        blocks, skipped = node_blocks(nodes), []
+    elif parser == REFRESH_PARSER_MIHOMO_PROVIDER:
         blocks, skipped = _fetch_mihomo_provider_proxy_blocks(sub['url'], validators=validators, metadata=meta)
     else:
         body, headers, meta = _fetch_xray_subscription_body(sub['url'], **({'validators': validators} if validators else {}))
@@ -1244,7 +1287,11 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
         if not old_yaml:
             raise RuntimeError('subscription_cache_missing')
         entry['http_validators'] = {**validators, **{k: v for k, v in meta.get('validators', {}).items() if v}}
-        blocks = _provider_proxy_blocks_from_payload(providers.provider_payload([old_yaml]))
+        blocks = [old_yaml] if parser == REFRESH_PARSER_UNIVERSAL else _provider_proxy_blocks_from_payload(
+            providers.provider_payload([old_yaml])
+        )
+        if parser == REFRESH_PARSER_UNIVERSAL:
+            universal_names = old_names
         skipped = []
     else:
         if not blocks:
@@ -1255,7 +1302,7 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate):
             'request_key': headers.get('x-xkeen-request-key', ''),
         }
         entry['http_validators'] = {**incoming, 'url': sub['url']}
-    names = _extract_proxy_names_from_yaml('\n\n'.join(blocks))
+    names = universal_names if universal_names is not None else _extract_proxy_names_from_yaml('\n\n'.join(blocks))
     name, cache_path = providers.provider_identity(config_file, sub['id'])
     migrated = False
     native = bool(sub.get('provider_name'))
@@ -1385,7 +1432,7 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                 if path.exists() and path.read_text(encoding='utf-8') == item['payload']:
                     continue
                 path.parent.mkdir(parents=True, exist_ok=True)
-                _atomic_write_text(str(path), item['payload'])
+                _atomic_write_text(str(path), item['payload'], mode=0o600)
             if active_apply and (config_changed or any(not item['entry'].get('provider_name') for item in pending)):
                 attempted_reload = True
                 applied = _apply_or_restart(mihomo_config_file, restart_xkeen, source='mihomo-subscriptions-batch' if len(ids) > 1 else 'mihomo-subscription-refresh')
@@ -1413,7 +1460,7 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                 if text is None:
                     path.unlink(missing_ok=True)
                 else:
-                    _atomic_write_text(str(path), text)
+                    _atomic_write_text(str(path), text, mode=0o600)
             if config_changed and wrote_config:
                 _atomic_write_text(os.path.realpath(mihomo_config_file), original)
             recovery_failed = False
@@ -1524,8 +1571,11 @@ def refresh_due_subscriptions(
 
         due_subs: List[Dict[str, Any]] = []
         has_due = False
+        active_path = os.path.realpath(mihomo_config_file)
         for sub in list(state.get("subscriptions") or []):
             if not isinstance(sub, dict) or not bool(sub.get("enabled", True)):
+                continue
+            if sub.get("universal_profile_path") and sub["universal_profile_path"] != active_path:
                 continue
             try:
                 due_ts = float(sub.get("next_update_ts") or 0)

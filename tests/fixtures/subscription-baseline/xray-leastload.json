@@ -1,0 +1,64 @@
+{
+  "remarks": "Synthetic leastLoad",
+  "outbounds": [
+    {
+      "tag": "edge",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "edge.example.com",
+            "port": 443,
+            "users": [
+              {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "encryption": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "edge.example.com"
+        }
+      }
+    }
+  ],
+  "routing": {
+    "balancers": [
+      {
+        "tag": "waterfall",
+        "selector": [
+          "edge"
+        ],
+        "strategy": {
+          "type": "leastLoad",
+          "settings": {
+            "expected": 1
+          }
+        }
+      }
+    ],
+    "rules": [
+      {
+        "type": "field",
+        "network": "tcp,udp",
+        "balancerTag": "waterfall"
+      }
+    ]
+  },
+  "burstObservatory": {
+    "subjectSelector": [
+      "edge"
+    ],
+    "pingConfig": {
+      "destination": "https://probe.example.com/generate_204",
+      "interval": "300s",
+      "sampling": 1,
+      "timeout": "5s"
+    }
+  }
+}

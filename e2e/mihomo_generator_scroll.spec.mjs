@@ -1,5 +1,17 @@
 import { test, expect } from './fixtures.mjs';
 
+test('Xkeen Router Universal exposes the compact preset and optional ads package', async ({ page }) => {
+  await page.goto('/mihomo_generator');
+  const profile = page.locator('#profileSelect');
+  await profile.selectOption('router_universal');
+  const packages = page.locator('.rule-group-checkbox');
+  await expect(packages.filter({ visible: true })).toHaveCount(15);
+  await expect(page.locator('.rule-group-checkbox:checked')).toHaveCount(4);
+  await expect(page.locator('.rule-group-checkbox[value="Telegram"]')).toBeChecked();
+  await expect(page.locator('.rule-group-checkbox[value="Ad-Filter"]')).not.toBeChecked();
+  await profile.selectOption('router_custom');
+  await expect(page.locator('.rule-group-checkbox[value="Ad-Filter"]')).toHaveCount(0);
+});
 
 test('Mihomo Generator keeps its document-scroll page contract', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 400 });

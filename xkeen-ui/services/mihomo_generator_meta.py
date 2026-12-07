@@ -21,7 +21,12 @@ else:
     TEMPLATES_DIR = DEFAULT_TEMPLATES_DIR
 
 
+UNIVERSAL_PROFILE = "router_universal"
+UNIVERSAL_TEMPLATE = "router-universal.yaml"
+UNIVERSAL_DEFAULT_RULES = ("YouTube", "Discord", "Telegram", "AI")
+
 DEFAULT_TEMPLATES: Dict[str, str] = {
+    UNIVERSAL_PROFILE: UNIVERSAL_TEMPLATE,
     "router_zkeen": "zkeen.yaml",
     "router": "custom.yaml",
     "router_custom": "custom.yaml",
@@ -101,6 +106,8 @@ def normalise_profile_name(profile: str | None) -> str:
         return "router_zkeen"
     if profile in {"router_custom", "router-custom", "custom"}:
         return "router_custom"
+    if profile in {UNIVERSAL_PROFILE, "router-universal"}:
+        return UNIVERSAL_PROFILE
     if profile == "app":
         return "app"
     if "router" in profile:
@@ -116,6 +123,8 @@ def select_template_filename(profile: str, explicit_template: Optional[str]) -> 
 
 def load_template_text(filename: str) -> str:
     path = TEMPLATES_DIR / filename
+    if filename == UNIVERSAL_TEMPLATE and not path.is_file():
+        path = DEVEL_TEMPLATES_DIR / filename
     try:
         return path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -135,7 +144,10 @@ def get_profile_rule_presets(profile: str | None) -> Dict[str, Any]:
     else:
         available = [gid for gid in ui_candidate_ids if gid not in ZKEEN_ONLY_RULE_IDS]
 
-    if norm == "router_custom":
+    if norm == UNIVERSAL_PROFILE:
+        available = [*available, "Ad-Filter"]
+        enabled = UNIVERSAL_DEFAULT_RULES
+    elif norm == "router_custom":
         enabled: Sequence[str] = []
     else:
         enabled = available

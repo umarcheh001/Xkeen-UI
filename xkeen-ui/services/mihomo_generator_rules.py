@@ -8,6 +8,7 @@ from typing import List, Optional, Sequence, Set
 from services.mihomo_generator_meta import (
     ALWAYS_ENABLED_RULE_IDS,
     RULE_GROUP_ID_TO_GROUP_NAMES,
+    UNIVERSAL_PROFILE,
     normalise_profile_name as _normalise_profile_name,
 )
 
@@ -254,7 +255,18 @@ def apply_rule_group_filtering(content: str, enabled_ids: Sequence[str], profile
         enabled_ids = []
     enabled_set: Set[str] = {str(x) for x in enabled_ids}
 
-    enabled_set.update({"Blocked", "QUIC"})
+    enabled_set.add("Blocked")
+    packages = RULE_GROUP_ID_TO_GROUP_NAMES
+    if profile == UNIVERSAL_PROFILE:
+        packages = {
+            **packages,
+            "Blocked": ("Заблок. сервисы", "refilter@domain"),
+            "Ad-Filter": ("adlist@domain",),
+            "CDN": (*packages["CDN"], "category-ru@domain"),
+        }
+        enabled_set.discard("QUIC")
+    else:
+        enabled_set.add("QUIC")
     enabled_set.update(ALWAYS_ENABLED_RULE_IDS)
 
     result = content
@@ -262,14 +274,14 @@ def apply_rule_group_filtering(content: str, enabled_ids: Sequence[str], profile
 
     protected_group_names: Set[str] = set()
     for enabled_id in enabled_set:
-        for group_name in RULE_GROUP_ID_TO_GROUP_NAMES.get(enabled_id, ()):
+        for group_name in packages.get(enabled_id, ()):
             if group_name:
                 protected_group_names.add(group_name)
 
     providers_to_remove: Set[str] = set()
     proxy_groups_to_remove: Set[str] = set()
 
-    for group_id, group_names in RULE_GROUP_ID_TO_GROUP_NAMES.items():
+    for group_id, group_names in packages.items():
         if group_id in enabled_set:
             continue
         if not group_names:
@@ -310,7 +322,7 @@ def apply_rule_group_filtering(content: str, enabled_ids: Sequence[str], profile
     if proxy_groups_to_remove:
         result = _remove_proxy_groups_by_name(result, proxy_groups_to_remove)
 
-    for group_id, group_names in RULE_GROUP_ID_TO_GROUP_NAMES.items():
+    for group_id, group_names in packages.items():
         if group_id in enabled_set:
             continue
         for group_name in group_names:
@@ -320,7 +332,7 @@ def apply_rule_group_filtering(content: str, enabled_ids: Sequence[str], profile
     if providers_to_remove:
         protected_providers: Set[str] = set()
         for enabled_id in enabled_set:
-            for group_name in RULE_GROUP_ID_TO_GROUP_NAMES.get(enabled_id, ()):
+            for group_name in packages.get(enabled_id, ()):
                 if group_name and "@" in group_name:
                     protected_providers.add(group_name)
         protected_providers.update(sniffer_rule_set_refs)

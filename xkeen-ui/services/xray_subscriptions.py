@@ -44,6 +44,8 @@ from services.subscription_request_profile import (
     request_headers_for_profile,
     request_headers_key as _subscription_request_key,
 )
+from services.subscription_http import SubscriptionRedirect as _SafeRedirect, read_subscription, without_validators
+from services.subscription_source import SUPPORTED_SCHEMES, describe_source, load_subscription_json
 from services.url_policy import URLPolicy, env_flag, is_url_allowed
 from services.xray_config_files import OUTBOUNDS_FILE, ROUTING_FILE, ensure_xray_jsonc_dir, jsonc_path_for
 from services import xray_transport_groups as transport_groups
@@ -101,17 +103,6 @@ MIN_ERROR_RETRY_SECONDS = 60
 MAX_ERROR_RETRY_SECONDS = 6 * 3600
 DEFAULT_REFRESH_LOOKAHEAD_SECONDS = 5 * 60
 MAX_REFRESH_LOOKAHEAD_SECONDS = 3600
-
-SUPPORTED_SCHEMES = (
-    "vless://",
-    "trojan://",
-    "vmess://",
-    "ss://",
-    "shadowsocks://",
-    "hy2://",
-    "hysteria2://",
-    "hysteria://",
-)
 
 IGNORED_OUTBOUND_PROTOCOLS = {
     "blackhole",
@@ -1296,18 +1287,6 @@ def _subscription_policy() -> URLPolicy:
     )
 
 
-class _SafeRedirect(urllib.request.HTTPRedirectHandler):
-    def __init__(self, policy: URLPolicy):
-        super().__init__()
-        self._policy = policy
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401,N803
-        ok, reason = is_url_allowed(newurl, self._policy)
-        if not ok:
-            raise urllib.error.URLError("url_blocked:" + reason)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
 def _subscription_mihomo_proxy_port() -> int | None:
     """Return the configured loopback-only Mihomo proxy, when available.
 
@@ -1351,51 +1330,24 @@ def _read_subscription_response(
     request_headers: Dict[str, str] | None = None,
     proxy_port: int | None = None,
 ) -> Tuple[str, Dict[str, str]]:
-    handlers: List[Any] = []
-    if proxy_port is not None:
-        proxy_url = f"http://127.0.0.1:{int(proxy_port)}"
-        handlers.append(urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url}))
-    handlers.append(_SafeRedirect(policy))
-    opener = urllib.request.build_opener(*handlers)
     headers = {"User-Agent": "XKeen-UI Subscription Fetcher"}
     headers.update({str(k): str(v) for k, v in (request_headers or {}).items() if str(k or "").strip()})
-    req = urllib.request.Request(str(url or "").strip(), headers=headers)
     try:
-        response = opener.open(req, timeout=timeout)
-    except urllib.error.HTTPError as exc:
-        if exc.code != 304 or not any(key.lower() in {"if-none-match", "if-modified-since"} for key in headers):
-            raise
-        response = exc
-    with response as resp:
-        status = getattr(resp, "status", None)
-        if isinstance(status, int) and status >= 400:
-            raise RuntimeError(f"http_{status}")
-        try:
-            length = resp.headers.get("Content-Length")
-            if length is not None and int(length) > max_bytes:
-                raise RuntimeError("size_limit")
-        except ValueError:
-            pass
-
-        chunks: List[bytes] = []
-        total = 0
-        while True:
-            chunk = resp.read(64 * 1024)
-            if not chunk:
-                break
-            total += len(chunk)
-            if total > max_bytes:
-                raise RuntimeError("size_limit")
-            chunks.append(chunk)
-
-        response_headers = {str(k).lower(): str(v) for k, v in dict(resp.headers.items()).items()}
-        response_headers["x-xkeen-request-key"] = _subscription_request_key(headers)
-        if status == 304:
-            response_headers["x-xkeen-not-modified"] = "1"
-        if proxy_port is not None:
-            response_headers[SUBSCRIPTION_FETCH_VIA_HEADER] = SUBSCRIPTION_FETCH_VIA_MIHOMO
-        body = b"".join(chunks).decode("utf-8", errors="replace")
-        return body, response_headers
+        body, response_headers, status = read_subscription(
+            url, policy=policy, headers=headers, timeout=timeout, max_bytes=max_bytes, proxy_port=proxy_port,
+        )
+    except ValueError as exc:
+        if str(exc) == "subscription_too_large":
+            raise RuntimeError("size_limit") from exc
+        if str(exc).startswith("url_blocked:"):
+            raise RuntimeError(str(exc)) from exc
+        raise
+    response_headers["x-xkeen-request-key"] = _subscription_request_key(headers)
+    if status == 304:
+        response_headers["x-xkeen-not-modified"] = "1"
+    if proxy_port is not None:
+        response_headers[SUBSCRIPTION_FETCH_VIA_HEADER] = SUBSCRIPTION_FETCH_VIA_MIHOMO
+    return body.decode("utf-8", errors="replace"), response_headers
 
 
 def _subscription_host_uses_mihomo_fake_ip(url: str) -> bool:
@@ -1455,6 +1407,13 @@ def _can_retry_subscription_via_mihomo_proxy(exc: BaseException) -> bool:
     return isinstance(exc, (TimeoutError, OSError))
 
 
+def _subscription_body_limit() -> int:
+    try:
+        return max(64 * 1024, int(os.environ.get("XKEEN_SUBSCRIPTION_MAX_BYTES", str(DEFAULT_MAX_BODY_BYTES))))
+    except ValueError:
+        return DEFAULT_MAX_BODY_BYTES
+
+
 def _fetch_subscription_body_once(
     url: str,
     request_headers: Dict[str, str] | None = None,
@@ -1475,11 +1434,7 @@ def _fetch_subscription_body_once(
     if timeout_seconds is not None:
         timeout = max(3, min(timeout, int(timeout_seconds)))
 
-    max_bytes = DEFAULT_MAX_BODY_BYTES
-    try:
-        max_bytes = max(64 * 1024, int(os.environ.get("XKEEN_SUBSCRIPTION_MAX_BYTES", str(max_bytes))))
-    except Exception:
-        max_bytes = DEFAULT_MAX_BODY_BYTES
+    max_bytes = _subscription_body_limit()
 
     # Avoid spending the full subscription timeout on a synthetic fake-IP
     # destination. The loopback proxy has the original hostname in CONNECT and
@@ -1564,6 +1519,7 @@ def _resolve_happ_subscription_source(
     request_headers: Dict[str, str] | None = None,
     profile_headers: bool = False,
     timeout_seconds: int | None = None,
+    depth: int = 0,
 ) -> Dict[str, Any] | None:
     content_type = (headers or {}).get("content-type") if isinstance(headers, dict) else None
     body_text = str(body or "")
@@ -1582,7 +1538,7 @@ def _resolve_happ_subscription_source(
         content_type=content_type,
         # A subscription's own HWID and User-Agent go to the helper too: it
         # downloads the landing page by itself.
-        helper_headers=dict(request_headers or {}) if profile_headers else None,
+        helper_headers=without_validators(request_headers) if profile_headers else None,
     )
     if not resolved:
         return None
@@ -1591,7 +1547,7 @@ def _resolve_happ_subscription_source(
         target = str(resolved.get("value") or "").strip()
         if not target:
             raise RuntimeError("happ_helper_empty")
-        merged_headers = {str(k): str(v) for k, v in (request_headers or {}).items() if str(k or "").strip()}
+        merged_headers = without_validators(request_headers)
         for key, value in (resolved.get("headers") or {}).items():
             if not str(key or "").strip():
                 continue
@@ -1600,9 +1556,9 @@ def _resolve_happ_subscription_source(
             raise RuntimeError("happ_helper_resolution_loop")
         fetched_body, fetched_headers = fetch_subscription_body(
             target,
-            request_headers=merged_headers,
+            request_headers=without_validators(merged_headers),
             profile_headers=profile_headers,
-            _happ_depth=1,
+            _happ_depth=depth + 1,
             timeout_seconds=timeout_seconds,
         )
         return {
@@ -1632,7 +1588,7 @@ def fetch_subscription_body(
     if happ_links.is_happ_deep_link(url_s):
         resolved = _resolve_happ_subscription_source(
             url_s, request_headers=request_headers, profile_headers=profile_headers,
-            timeout_seconds=timeout_seconds,
+            timeout_seconds=timeout_seconds, depth=_happ_depth,
         )
         if resolved:
             return str(resolved.get("body") or ""), dict(resolved.get("headers") or {})
@@ -1663,7 +1619,7 @@ def fetch_subscription_body(
                 location,
                 request_headers=request_headers,
                 profile_headers=profile_headers,
-                timeout_seconds=timeout_seconds,
+                timeout_seconds=timeout_seconds, depth=_happ_depth,
             )
             if resolved:
                 return str(resolved.get("body") or ""), dict(resolved.get("headers") or {})
@@ -1685,7 +1641,7 @@ def fetch_subscription_body(
             headers=headers,
             request_headers=request_headers,
             profile_headers=profile_headers,
-            timeout_seconds=timeout_seconds,
+            timeout_seconds=timeout_seconds, depth=_happ_depth,
         )
     except RuntimeError as exc:
         if happ_links.extract_happ_links(body):
@@ -1759,7 +1715,6 @@ _UNSUPPORTED_CLIENT_PLACEHOLDER_NAMES = frozenset(
         "программа не поддерживается",
     }
 )
-_SUBSCRIPTION_HTML_RE = re.compile(r"(?is)^\s*(?:<!doctype html|<html\b)")
 _SUBSCRIPTION_CLIENT_INSTALL_RE = re.compile(r"(?i)\b(?:happ|incy)://")
 
 
@@ -2037,14 +1992,6 @@ def _subscription_body_source_probe(body: str) -> Dict[str, Any]:
 
 def _subscription_html_landing_message(body: str, headers: Dict[str, str] | None = None) -> str:
     text = str(body or "")
-    stripped = text.lstrip("\ufeff\r\n\t ")
-    content_type = str((headers or {}).get("content-type") or "").strip().lower()
-    looks_html = "text/html" in content_type or bool(_SUBSCRIPTION_HTML_RE.match(stripped))
-    if not looks_html:
-        return ""
-    probe = _subscription_body_source_probe(text)
-    if probe.get("has_source"):
-        return ""
     helper_error = str((headers or {}).get(happ_links.HAPP_ERROR_HEADER) or "").strip()
     helper_hint = ""
     decryptor_message = happ_links.decryptor_failure_message(helper_error)
@@ -2061,6 +2008,15 @@ def _subscription_html_landing_message(body: str, headers: Dict[str, str] | None
             + helper_hint
         )
     return "URL возвращает HTML-страницу, а не прямую подписку Xray/Mihomo." + helper_hint
+
+
+def _describe_xray_source(body, headers, url):
+    source = describe_source(body, url=url, headers=headers, max_bytes=_subscription_body_limit())
+    if source.format == "html":
+        raise ValueError(_subscription_html_landing_message(source.content, headers))
+    if source.format in {"age", "routing-json", "routing-link"}:
+        raise source.error()
+    return source
 
 
 def _happ_helper_error_message(reason: Any) -> str:
@@ -2238,6 +2194,8 @@ def fetch_subscription_body_for_xray(
     variant_kwargs = {"validators": validators} if validators else {}
 
     def request_variants():
+        if max_request_variants == 0:
+            return []
         items = _subscription_request_variants()
         return items[:max_request_variants] if max_request_variants is not None else items
 
@@ -2425,8 +2383,8 @@ def _load_subscription_json(body: str) -> Any | None:
         if not stripped or stripped[0] not in "[{":
             continue
         try:
-            return json.loads(stripped)
-        except Exception:
+            return load_subscription_json(stripped)
+        except ValueError:
             continue
     return None
 
@@ -6959,6 +6917,8 @@ def preview_subscription(payload: Dict[str, Any]) -> Dict[str, Any]:
             url,
             request_profile=request_profile,
         )
+    source = _describe_xray_source(body, headers, url)
+    body = source.content
     links = parse_subscription_links(body)
     hwid_placeholder_links = _subscription_links_are_hwid_placeholders(links)
     unsupported_client_links = _subscription_links_are_unsupported_client_placeholders(links)
@@ -6990,13 +6950,10 @@ def preview_subscription(payload: Dict[str, Any]) -> Dict[str, Any]:
     nodes = _normalize_last_nodes(stats.get("nodes"))
     source_count = int(stats.get("source_count") or 0)
     filtered_out_count = int(stats.get("filtered_out_count") or 0)
-    landing_page_message = _subscription_html_landing_message(body, headers)
-    if landing_page_message and source_count <= 0:
-        raise ValueError(landing_page_message)
-    profile_interval = _parse_profile_interval_hours(headers)
+    profile_interval = _parse_profile_interval_hours({**source.metadata, **headers})
 
     fetch_warnings = [str(item) for item in fetch_meta.get("warnings", []) if str(item or "").strip()]
-    warnings = fetch_warnings + list(stats.get("warnings", [])) + _subscription_result_warnings(nodes)
+    warnings = fetch_warnings + source.warnings + list(stats.get("warnings", [])) + _subscription_result_warnings(nodes)
 
     return {
         "ok": True,
@@ -7127,6 +7084,10 @@ def _refresh_subscription_impl(
             if fetch_cache is not None:
                 fetch_cache[fetch_key] = cached
         body, headers, fetch_meta = copy.deepcopy(cached)
+        source = _describe_xray_source(body, headers, str(sub.get("url") or ""))
+        body = source.content
+        headers = {**source.metadata, **headers}
+        fetch_meta["warnings"] = [*fetch_meta.get("warnings", []), *source.warnings]
         links = parse_subscription_links(body)
         placeholder_links = _subscription_links_are_hwid_placeholders(links)
         unsupported_client_links = _subscription_links_are_unsupported_client_placeholders(links)
@@ -7178,9 +7139,6 @@ def _refresh_subscription_impl(
             source_count = int(stats.get("source_count") or 0)
             filtered_out_count = int(stats.get("filtered_out_count") or 0)
             preview_nodes = _normalize_last_nodes(stats.get("nodes"))
-        landing_page_message = _subscription_html_landing_message(body, headers)
-        if landing_page_message and source_count <= 0:
-            raise RuntimeError(landing_page_message)
         node_latency = _prune_node_latency_map(node_latency, preview_nodes)
         node_tcp_latency = _prune_node_latency_map(node_tcp_latency, preview_nodes)
         if placeholder_links and not outbounds:

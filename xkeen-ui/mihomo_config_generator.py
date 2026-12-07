@@ -47,6 +47,7 @@ from services.mihomo_generator_meta import (
     select_template_filename as _select_template_filename,
     load_template_text as _load_template_text,
     get_profile_rule_presets,
+    UNIVERSAL_TEMPLATE,
 )
 from services.mihomo_generator_providers import (
     adapt_subscription_urls_for_provider as _adapt_subscription_urls_for_provider,
@@ -80,6 +81,15 @@ def build_router_config(state: Dict[str, Any]) -> str:
     profile = _normalise_profile_name(state.get("profile"))
     template_name = _select_template_filename(profile, state.get("template"))
     content = _load_template_text(template_name)
+    if template_name == UNIVERSAL_TEMPLATE:
+        from services.mihomo_router_universal import build_universal
+        from services.mihomo_runtime import CONFIG_PATH
+
+        try:
+            base = CONFIG_PATH.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            base = ""
+        return build_universal(state, base, template_text=content)[0]
 
     # 1) subscriptions -> proxy-providers urls
     subs = state.get("subscriptions") or []

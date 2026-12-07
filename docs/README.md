@@ -15,6 +15,10 @@
 
 ## Активные инициативы
 
+- [План подписок и шаблонов](../README-prizrak-subscriptions-router-plan.md) включает исследование Prizrak-Box. [Xkeen Router Universal](subscription-stage2.md) описывает роутерный шаблон на основе `custom.yaml`.
+- [Единый мастер подписок и каталог Mihomo](subscription-stage3.md).
+- `subscription-stage0-baseline.md` — закрытый этап 0 этого плана: синтетические форматы, карта текущих импортов, совместимость валидаторов, baseline `custom.yaml` и 38 снимков мастера/профилей.
+- [Этап 1 импорта подписок](subscription-stage1.md) описывает получение и распознавание источников, проверку в мастере и совместимость существующих импортов.
 - `../README-mihomo-node-import-redesign-plan.md` — редизайн модала «Узел» Mihomo; этапы 0–8 завершены. Baseline, matrix, contracts и ограничения: `mihomo-node-import-baseline.md`; raw measurements и screenshots: `mihomo-node-import-baseline/`.
 - `mihomo-node-import-ux-contract.md` — закрытый Этап 1 редизайна модала Mihomo: UX states, v1/P2 boundaries, partial-success/save-apply rules, Operator component contract и Pencil-прототипы. Интерактивный безопасный preview: `mihomo-node-import-ux-prototype.html`.
 - `mihomo-node-import-stage2.md` — закрытый Этап 2: state/revision guards и HTTP adapters importer-а без изменения DOM/CSS.

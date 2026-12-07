@@ -6,14 +6,16 @@
     </header>
     <ol class="xk-mihomo-wizard-steps" aria-label="Шаги создания профиля">
       <li aria-current="step">Источник</li>
-      <li>Сохранение</li>
-      <li>Готово</li>
+      <li>Настройка</li>
+      <li>Проверка и сохранение</li>
+      <li>Результат</li>
     </ol>
     <div class="xk-mihomo-wizard-content">
       <section data-profile-step="source">
         <fieldset class="xk-mihomo-wizard-source">
-          <legend>Откуда взять конфигурацию</legend>
-          <label><input type="radio" name="profile_source" value="subscription" checked> Из подписки</label>
+          <legend>Источник</legend>
+          <label><input type="radio" name="profile_source" value="subscription" checked> Ссылка</label>
+          <label><input type="radio" name="profile_source" value="paste"> Вставить текст</label>
           <label><input type="radio" name="profile_source" value="editor"> Из редактора</label>
         </fieldset>
         <div class="xk-mihomo-profile-field" data-profile-url>
@@ -21,11 +23,20 @@
             <label class="xk-op-field-label" for="mihomo-new-profile-url">Ссылка подписки</label><span class="xk-op-required" aria-hidden="true">*</span>
           </div>
           <input id="mihomo-new-profile-url" class="xkeen-input xk-mihomo-profile-input"
-                 type="url" autocomplete="off" spellcheck="false" placeholder="https://…" required
+                 type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" required
                  aria-describedby="mihomo-profile-url-error">
           <span id="mihomo-profile-url-error" class="xk-op-field-error" role="alert" hidden></span>
         </div>
-        <div class="xk-mihomo-profile-field">
+        <div class="xk-mihomo-profile-field" data-profile-paste hidden>
+          <label class="xk-op-field-label" for="mihomo-new-profile-text">Содержимое источника</label>
+          <textarea id="mihomo-new-profile-text" class="xkeen-input xk-mihomo-profile-input" rows="4" spellcheck="false"
+                    aria-describedby="mihomo-profile-text-error"></textarea>
+          <span id="mihomo-profile-text-error" class="xk-op-field-error" role="alert" hidden></span>
+        </div>
+        <details id="mihomo-profile-advanced" class="xk-mihomo-vault-details">
+          <summary>Дополнительные настройки</summary>
+          <div class="xk-mihomo-wizard-fields">
+          <div class="xk-mihomo-profile-field">
           <label class="xk-op-field-label" for="mihomo-new-profile-format">Формат</label>
           <select id="mihomo-new-profile-format" class="xkeen-input xk-mihomo-profile-input"
                   aria-describedby="mihomo-profile-format-hint mihomo-profile-format-error">
@@ -36,9 +47,6 @@
           <span id="mihomo-profile-format-hint" class="xk-op-field-hint">Авто запрашивает полный профиль Mihomo и распознаёт Xray JSON.</span>
           <span id="mihomo-profile-format-error" class="xk-op-field-error" role="alert" hidden></span>
         </div>
-        <details id="mihomo-profile-advanced" class="xk-mihomo-vault-details">
-          <summary>Дополнительные настройки</summary>
-          <div class="xk-mihomo-wizard-fields">
             <div class="xk-mihomo-profile-field" data-profile-request>
               <label class="xk-op-field-label" for="mihomo-new-profile-client">User-Agent</label>
               <select id="mihomo-new-profile-client" class="xkeen-input xk-mihomo-profile-input" aria-describedby="mihomo-profile-client-hint">
@@ -46,13 +54,10 @@
                 <option value="INCY">INCY</option>
                 <option value="Lacc">Lacc</option>
                 <option value="happ">Happ</option>
+                {% if has_happ %}<option value="hwid">HWID роутера</option>{% endif %}
                 <option value="custom">Свой User-Agent</option>
               </select>
               <span id="mihomo-profile-client-hint" class="xk-op-field-hint"></span>
-            </div>
-            <div class="xk-mihomo-profile-field" data-profile-xray>
-              <label class="xk-op-field-label" for="mihomo-new-profile-xray-name">Имя профиля в Xray JSON</label>
-              <input id="mihomo-new-profile-xray-name" class="xkeen-input xk-mihomo-profile-input" type="text" placeholder="Автовыбор">
             </div>
             <div class="xk-mihomo-profile-field" data-profile-custom-agent hidden>
               <div class="xk-mihomo-wizard-label">
@@ -63,19 +68,37 @@
                      aria-describedby="mihomo-profile-agent-error">
               <span id="mihomo-profile-agent-error" class="xk-op-field-error" role="alert" hidden></span>
             </div>
-            <label class="xk-mihomo-wizard-check" data-profile-xray>
-              <input id="mihomo-new-profile-approximate" type="checkbox" aria-describedby="mihomo-profile-approximate-error">
-              Разрешить приближённый перенос правил и балансировки
-            </label>
-            <span id="mihomo-profile-approximate-error" class="xk-op-field-error" role="alert" hidden></span>
           </div>
         </details>
+        <div class="xk-mihomo-wizard-actions">
+          <button type="button" class="btn-secondary" data-profile-wizard="inspect">Проверить источник</button>
+          <button type="button" class="btn-secondary" data-profile-wizard="legacy-node">Импорт узлов</button>
+          {% if has_happ %}<button type="button" class="btn-secondary" data-profile-wizard="legacy-hwid">Настройки HWID</button>{% endif %}
+        </div>
+        <p id="mihomo-profile-source-description" class="xk-op-field-hint" role="status" hidden></p>
       </section>
-      <section data-profile-step="save" hidden>
+      <section data-profile-step="settings" hidden>
         <p id="mihomo-profile-source-summary"></p>
+        <div class="xk-mihomo-profile-field" data-profile-template hidden>
+          <label class="xk-op-field-label" for="mihomo-new-profile-template">Шаблон</label>
+          <select id="mihomo-new-profile-template" class="xkeen-input xk-mihomo-profile-input" aria-describedby="mihomo-profile-template-error">
+            <option value="router-universal.yaml">Xkeen Router Universal</option>
+          </select>
+          <span id="mihomo-profile-template-error" class="xk-op-field-error" role="alert" hidden></span>
+        </div>
+        <div class="xk-mihomo-profile-field" data-profile-xray hidden>
+          <label class="xk-op-field-label" for="mihomo-new-profile-xray-name">Профиль Xray</label>
+          <select id="mihomo-new-profile-xray-name" class="xkeen-input xk-mihomo-profile-input" aria-describedby="mihomo-profile-profile_name-error"></select>
+          <span id="mihomo-profile-profile_name-error" class="xk-op-field-error" role="alert" hidden></span>
+          <label class="xk-mihomo-wizard-check">
+            <input id="mihomo-new-profile-approximate" type="checkbox" aria-describedby="mihomo-profile-approximate-error">
+            Разрешить приближённый перенос правил и балансировки
+          </label>
+          <span id="mihomo-profile-approximate-error" class="xk-op-field-error" role="alert" hidden></span>
+        </div>
         <div class="xk-mihomo-profile-field">
           <div class="xk-mihomo-wizard-label">
-            <label class="xk-op-field-label" for="mihomo-new-profile-name">Имя профиля</label><span class="xk-op-required" aria-hidden="true">*</span>
+            <label id="mihomo-new-profile-name-label" class="xk-op-field-label" for="mihomo-new-profile-name">Имя профиля</label><span class="xk-op-required" aria-hidden="true">*</span>
           </div>
           <input id="mihomo-new-profile-name" class="xkeen-input xk-mihomo-profile-input" type="text" autocomplete="off" required
                  aria-required="true" aria-invalid="false" aria-describedby="mihomo-new-profile-name-hint mihomo-new-profile-name-error" placeholder="Например, home">
@@ -92,6 +115,10 @@
           </div>
         </div>
       </section>
+      <section data-profile-step="review" hidden>
+        <p id="mihomo-profile-review" tabindex="-1"></p>
+        <ul id="mihomo-profile-review-warnings" hidden></ul>
+      </section>
       <section data-profile-step="done" hidden>
         <p id="mihomo-profile-wizard-result" tabindex="-1"></p>
         <ul id="mihomo-profile-wizard-warnings" hidden></ul>
@@ -105,12 +132,31 @@
         </label>
       </section>
       <div class="xk-mihomo-wizard-feedback" id="mihomo-profile-wizard-feedback" role="status" aria-live="polite"></div>
-      <button type="button" class="btn-secondary xk-mihomo-wizard-repair" data-profile-wizard="repair" hidden></button>
     </div>
     <footer>
       <button type="button" class="btn-secondary" data-profile-wizard="back" hidden>Назад</button>
+      <button type="button" class="btn-secondary" data-profile-wizard="cancel-work" hidden>Отменить</button>
       <button type="button" class="btn-secondary" data-profile-wizard="finish" hidden>Готово</button>
       <button type="submit" class="btn-primary" id="mihomo-save-profile-btn">Продолжить</button>
     </footer>
   </form>
+</dialog>
+<dialog id="mihomo-template-catalog" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-template-catalog-title">
+  <header>
+    <h4 id="mihomo-template-catalog-title">Каталог шаблонов</h4>
+    <button id="mihomo-template-catalog-close" class="modal-close" type="button" aria-label="Закрыть каталог" data-tooltip-silent="1">{{ op_icon('close') }}</button>
+  </header>
+  <div class="xk-mihomo-wizard-content xk-mihomo-catalog">
+    <div class="xk-mihomo-wizard-actions">
+      <label for="mihomo-template-catalog-type">Тип</label>
+      <select id="mihomo-template-catalog-type" class="xkeen-input">
+        <option value="">Все</option>
+        <option value="template">Шаблон</option>
+        <option value="routing">Маршрутизация</option>
+      </select>
+      <button id="mihomo-template-catalog-add" type="button" class="btn-primary">Добавить</button>
+    </div>
+    <p id="mihomo-template-catalog-status" role="status"></p>
+    <div id="mihomo-template-catalog-items"></div>
+  </div>
 </dialog>

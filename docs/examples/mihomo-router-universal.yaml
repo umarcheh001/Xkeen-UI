@@ -1,0 +1,159 @@
+# Xkeen Router Universal — кандидат v0.1, не подключён к генератору.
+# Назначение: простые узлы / proxy-providers. Полный профиль с цепочками
+# сначала требует сохранения зависимостей; подстановка только proxies неверна.
+# Перед использованием замените URL proxy-sub. example.com — заглушка.
+# Для действующего роутера порты, mark и controller берутся из его конфига.
+# DNS включается отдельно мастером панели с проверкой и откатом.
+# Эта копия показывает компактный набор сервисов; пакеты описаны в README.
+
+mode: rule
+log-level: warning
+ipv6: false
+allow-lan: true
+redir-port: 5000
+tproxy-port: 5001
+routing-mark: 255
+find-process-mode: "off"
+unified-delay: true
+external-controller-unix: ./mihomo-api.sock
+profile:
+  store-selected: true
+
+sniffer:
+  enable: true
+  sniff:
+    HTTP:
+      ports: [80, 8080]
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-dst-address:
+    - rule-set:telegram@ipcidr
+  skip-domain: [+.vivox.com] # Фикс войс-чата в некоторых играх
+
+proxy-providers:
+  proxy-sub:
+    type: http
+    url: "https://example.com/subscription"
+    path: ./proxy_providers/proxy-sub.yaml
+    interval: 3600
+    # Периодические проверки выполняют группы; третий цикл provider не нужен.
+    health-check:
+      enable: false
+
+proxy-groups:
+  - name: Заблок. сервисы
+    type: select
+    include-all: true
+    proxies: [Fallback, Fastest]
+
+  - name: Fallback
+    type: fallback
+    hidden: true
+    include-all: true
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    lazy: true
+
+  - name: Fastest
+    type: url-test
+    hidden: true
+    include-all: true
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 150
+    lazy: true
+
+  - name: YouTube
+    type: select
+    proxies: [Заблок. сервисы, DIRECT]
+
+  - name: Discord
+    type: select
+    proxies: [Заблок. сервисы, DIRECT]
+
+  - name: Telegram
+    type: select
+    proxies: [Заблок. сервисы, DIRECT]
+
+  - name: AI
+    type: select
+    proxies: [Заблок. сервисы]
+
+  - name: Остальное
+    type: select
+    proxies: [DIRECT, Заблок. сервисы]
+
+rule-providers:
+  private@domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs
+    path: ./rule-sets/private.mrs
+  refilter@domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://github.com/legiz-ru/mihomo-rule-sets/raw/main/re-filter/domain-rule.mrs
+    path: ./rule-sets/refilter.mrs
+  category-ai@domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs
+    path: ./rule-sets/ai.mrs
+  youtube@domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.mrs
+    path: ./rule-sets/youtube.mrs
+  discord@classical:
+    type: http
+    behavior: classical
+    format: text
+    interval: 86400
+    url: https://github.com/zxc-rv/assets/raw/main/rules/discord.list
+    path: ./rule-sets/discord.list
+  telegram@domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs
+    path: ./rule-sets/telegram.mrs
+  telegram@ipcidr:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/telegram@ipcidr.mrs
+    path: ./rule-sets/telegram-ip.mrs
+
+rules:
+  # Локальные имена и сети доступны независимо от доступности подписки.
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - RULE-SET,private@domain,DIRECT
+  # Сервисы раньше общего списка блокировок, как в custom.yaml.
+  - RULE-SET,category-ai@domain,AI
+  - RULE-SET,youtube@domain,YouTube
+  - RULE-SET,discord@classical,Discord
+  - RULE-SET,telegram@domain,Telegram
+  - RULE-SET,telegram@ipcidr,Telegram,no-resolve
+  - RULE-SET,refilter@domain,Заблок. сервисы
+  - MATCH,Остальное

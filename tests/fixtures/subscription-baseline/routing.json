@@ -1,0 +1,8 @@
+{
+  "Name": "Synthetic routing",
+  "GlobalProxy": true,
+  "RouteOrder": "block-direct-proxy",
+  "DirectSites": ["domain:lan"],
+  "ProxySites": ["domain:video.example.com"],
+  "BlockSites": ["full:ads.example.com"]
+}

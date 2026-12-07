@@ -3756,7 +3756,7 @@ body.panel-page .xk-mihomo-profile-wizard {
   box-sizing: border-box;
   width: min(640px, calc(100% - 24px));
   max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(var(--xk-wizard-viewport, 100dvh) - 24px);
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -3784,7 +3784,8 @@ body.panel-page .xk-mihomo-profile-wizard .xk-mihomo-profile-create {
 }
 :where(body.panel-page) .xk-mihomo-profile-wizard header { justify-content: space-between; border-bottom: 1px solid var(--op-border); }
 :where(body.panel-page) .xk-mihomo-profile-wizard header h4 { margin: 0; color: var(--op-text-strong); }
-body.panel-page #mihomo-profile-wizard .modal-close {
+body.panel-page #mihomo-profile-wizard .modal-close,
+body.panel-page #mihomo-template-catalog .modal-close {
   --op-touch-target: 32px;
   flex: none;
   min-height: 32px;
@@ -3802,7 +3803,7 @@ body.panel-page #mihomo-profile-wizard footer .btn-primary:not(:disabled) {
 }
 :where(body.panel-page) .xk-mihomo-wizard-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr 1.45fr 1fr;
   gap: 4px;
   margin: 0;
   padding: 12px 16px 0;
@@ -3820,6 +3821,19 @@ body.panel-page #mihomo-profile-wizard footer .btn-primary:not(:disabled) {
   font-weight: 650;
 }
 :where(body.panel-page) .xk-mihomo-wizard-content { padding: 14px 16px; }
+:where(body.panel-page) .xk-mihomo-wizard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+:where(body.panel-page) .xk-mihomo-catalog { display: grid; gap: 10px; }
+:where(body.panel-page) .xk-mihomo-catalog h5 { margin: 10px 0 4px; }
+:where(body.panel-page) .xk-mihomo-catalog-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--op-border);
+  overflow-wrap: anywhere;
+}
+:where(body.panel-page) .xk-mihomo-catalog-row span { color: var(--op-muted); font-size: 12px; }
 :where(body.panel-page) .xk-mihomo-wizard-content section,
 :where(body.panel-page) .xk-mihomo-wizard-fields,
 :where(body.panel-page) .xk-mihomo-profile-field { display: grid; gap: 8px; min-width: 0; }
@@ -3849,7 +3863,6 @@ body.panel-page .xk-mihomo-profile-input { width: 100%; min-width: 0; margin: 0 
 :where(body.panel-page) .xk-mihomo-wizard-content ul { padding-inline-start: 18px; }
 :where(body.panel-page) .xk-mihomo-wizard-feedback:not(:empty) { display: flex; align-items: center; gap: 8px; margin-top: 10px; overflow-wrap: anywhere; }
 :where(body.panel-page) .xk-mihomo-wizard-feedback[data-kind="error"] { color: var(--op-danger); }
-:where(body.panel-page) .xk-mihomo-wizard-repair { margin-top: 8px; }
 :where(body.panel-page) .xk-mihomo-profile-wizard .xk-mihomo-wizard-check:has([aria-invalid="true"]) { color: var(--op-danger); }
 :where(body.panel-page) .xk-mihomo-wizard-label { display: flex; align-items: baseline; gap: 3px; }
 :where(body.panel-page) .xk-mihomo-wizard-feedback[data-kind="busy"]::before {
@@ -11335,11 +11348,12 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   :where(body.panel-page) #mihomo-profile-wizard .xk-mihomo-wizard-steps li { padding-block: 3px 6px; }
   :where(body.panel-page) #mihomo-profile-wizard .xk-mihomo-wizard-content { padding: 10px 12px; }
   body.panel-page #mihomo-profile-wizard :is(footer button, .xk-mihomo-profile-input) { min-height: 36px !important; }
-  body.panel-page .xk-mihomo-profile-wizard :is(input, select) { font-size: 16px; }
+  body.panel-page .xk-mihomo-profile-wizard :is(input, select, textarea) { font-size: 16px; }
   :where(body.panel-page) .xk-mihomo-profile-wizard summary { min-height: 30px; align-content: center; }
 }
 @media (max-width: 480px) {
   :where(body.panel-page) .xk-mihomo-wizard-fields { grid-template-columns: minmax(0, 1fr); }
+  :where(body.panel-page) .xk-mihomo-catalog-row { grid-template-columns: minmax(0, 1fr); }
 }
 body.panel-page #view-mihomo .xk-mihomo-select-field > .xk-disclosure-chevron { display: none; }
 

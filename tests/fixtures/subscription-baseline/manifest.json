@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "age-envelope",
+      "file": "age-envelope.txt",
+      "expected": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_format_unknown"
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      }
+    },
+    {
+      "id": "chain-provider",
+      "file": "chain-provider.yaml",
+      "expected": {
+        "profile": {
+          "format": "mihomo",
+          "warnings": 0,
+          "unchanged": true,
+          "rules": [
+            "DOMAIN-SUFFIX,lan,DIRECT",
+            "MATCH,VPN"
+          ]
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      }
+    },
+    {
+      "id": "native",
+      "file": "native.yaml",
+      "expected": {
+        "profile": {
+          "format": "mihomo",
+          "warnings": 0,
+          "unchanged": true,
+          "rules": [
+            "DOMAIN-SUFFIX,lan,DIRECT",
+            "MATCH,VPN"
+          ]
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      }
+    },
+    {
+      "id": "prizrak-xhttp",
+      "file": "prizrak-xhttp.yaml",
+      "expected": {
+        "profile": {
+          "format": "mihomo",
+          "warnings": 0,
+          "unchanged": true,
+          "rules": [
+            "MATCH,VPN"
+          ]
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      }
+    },
+    {
+      "id": "provider-error",
+      "file": "provider-error.html",
+      "expected": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_format_unknown"
+        },
+        "nodes": {
+          "error": "not_xray_json"
+        },
+        "share_links": 0
+      }
+    },
+    {
+      "id": "routing",
+      "file": "routing.json",
+      "expected": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_format_unknown"
+        },
+        "nodes": {
+          "parser": "xray-json",
+          "count": 0,
+          "skipped": []
+        },
+        "share_links": 0
+      }
+    },
+    {
+      "id": "uri-base64",
+      "file": "uri-base64.txt",
+      "expected": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_received_links"
+        },
+        "nodes": {
+          "parser": "share-links",
+          "count": 1,
+          "skipped": []
+        },
+        "share_links": 1
+      }
+    },
+    {
+      "id": "uri",
+      "file": "uri.txt",
+      "expected": {
+        "profile": {
+          "error": "ProfileImportError",
+          "code": "profile_received_links"
+        },
+        "nodes": {
+          "parser": "share-links",
+          "count": 1,
+          "skipped": []
+        },
+        "share_links": 1
+      }
+    },
+    {
+      "id": "xray-balancer-loopback",
+      "file": "xray-balancer-loopback.json",
+      "expected": {
+        "profile": {
+          "format": "xray",
+          "warnings": 0,
+          "unchanged": false,
+          "rules": [
+            "DOMAIN-SUFFIX,lan,DIRECT",
+            "MATCH,Xray auto"
+          ]
+        },
+        "nodes": {
+          "parser": "xray-json",
+          "count": 0,
+          "skipped": [
+            "requires_full_profile"
+          ]
+        },
+        "share_links": 0
+      }
+    },
+    {
+      "id": "xray-leastload",
+      "file": "xray-leastload.json",
+      "expected": {
+        "profile": {
+          "error": "ApproximateProfileRequired",
+          "code": ""
+        },
+        "nodes": {
+          "parser": "xray-json",
+          "count": 0,
+          "skipped": [
+            "requires_full_profile"
+          ]
+        },
+        "share_links": 0
+      }
+    },
+    {
+      "id": "xray-leastload-approximate",
+      "file": "xray-leastload.json",
+      "allow_approximate": true,
+      "expected": {
+        "profile": {
+          "format": "xray",
+          "warnings": 1,
+          "unchanged": false,
+          "rules": [
+            "MATCH,Xray waterfall"
+          ]
+        },
+        "nodes": {
+          "parser": "xray-json",
+          "count": 0,
+          "skipped": [
+            "requires_full_profile"
+          ]
+        },
+        "share_links": 0
+      }
+    }
+  ]
+}

@@ -1837,6 +1837,13 @@ let mihomoHwidSubModuleApi = null;
 
     wireButton(IDS.btnProbe, () => doProbe());
     wireButton(IDS.btnOpenNode, () => handoffToImportModal($(IDS.url)?.value));
+    wireButton('mihomo-hwid-wizard-btn', () => {
+      const value = $(IDS.url)?.value || '';
+      showModal(false);
+      document.dispatchEvent(new CustomEvent('xkeen:mihomo-profile-wizard', {
+        detail: { value, preset: 'hwid', opener: IDS.btnOpen },
+      }));
+    });
     wireButton(IDS.btnInsert, () => doInsert());
     wireButton(IDS.btnResetDevice, () => resetDeviceProfile());
 

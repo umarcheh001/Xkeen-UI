@@ -56,6 +56,7 @@
 
   function isTooltipOwnerVisible(el) {
     if (!el || !el.isConnected) return false;
+    if (el.tagName === 'DIALOG' && !el.open) return false;
     try {
       if (el.classList && el.classList.contains('hidden')) return false;
       const style = window.getComputedStyle ? window.getComputedStyle(el) : null;
@@ -302,7 +303,7 @@
           hide();
           return;
         }
-        const ownerModal = el.closest && el.closest('.modal');
+        const ownerModal = el.closest && el.closest('.modal, dialog');
         if (ownerModal && !isTooltipOwnerVisible(ownerModal)) {
           hide();
           return;
@@ -468,14 +469,14 @@
       const visibilityObserver = new MutationObserver(() => {
         if (!currentEl) return;
         try {
-          const ownerModal = currentEl.closest && currentEl.closest('.modal');
+          const ownerModal = currentEl.closest && currentEl.closest('.modal, dialog');
           if (!document.documentElement.contains(currentEl) || (ownerModal && !isTooltipOwnerVisible(ownerModal))) hide();
         } catch (e0) { hide(); }
       });
       visibilityObserver.observe(document.body || document.documentElement, {
         subtree: true,
         attributes: true,
-        attributeFilter: ['class', 'style', 'hidden'],
+        attributeFilter: ['class', 'style', 'hidden', 'open'],
       });
     } catch (e0) {}
   }

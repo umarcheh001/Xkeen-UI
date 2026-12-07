@@ -250,7 +250,10 @@ provision_mihomo_templates() {
     fi
   done
 
-  for _pm_name in custom.yaml zkeen.yaml; do
+  for _pm_name in custom.yaml zkeen.yaml router-universal.yaml; do
+    if [ "$_pm_name" = custom.yaml ] && [ -e "$_pm_dest/$_pm_name" ]; then
+      continue
+    fi
     if [ -f "$_pm_src/$_pm_name" ]; then
       cp -f "$_pm_src/$_pm_name" "$_pm_dest/$_pm_name"
       echo "[*] Установлен шаблон $_pm_name в $_pm_dest"

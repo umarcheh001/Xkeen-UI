@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "local_version": "Mihomo Meta v1.19.24 windows amd64 with go1.26.2 Mon Apr 20 01:49:01 UTC 2026\nUse tags: with_gvisor",
+  "mode": "validator-only; no reload or proxy handshake",
+  "results": [
+    {
+      "fixture": "native.yaml",
+      "exit_code": 0,
+      "output": "time=\"2026-12-07T11:26:12.602737100+03:00\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T11:26:12.608166300+03:00\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T11:26:12.608166300+03:00\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T11:26:12.617199200+03:00\" level=info msg=\"Initial configuration complete, total time: 14ms\"\nconfiguration file <fixture> test is successful\n"
+    },
+    {
+      "fixture": "chain-provider.yaml",
+      "exit_code": 0,
+      "output": "time=\"2026-12-07T11:26:12.680637000+03:00\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T11:26:12.686020300+03:00\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T11:26:12.686020300+03:00\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T11:26:12.694275100+03:00\" level=info msg=\"Initial configuration complete, total time: 13ms\"\nconfiguration file <fixture> test is successful\n"
+    },
+    {
+      "fixture": "prizrak-xhttp.yaml",
+      "exit_code": 0,
+      "output": "time=\"2026-12-07T11:26:12.756892400+03:00\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T11:26:12.769314000+03:00\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T11:26:12.769314000+03:00\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T11:26:12.775954600+03:00\" level=info msg=\"Initial configuration complete, total time: 19ms\"\nconfiguration file <fixture> test is successful\n"
+    }
+  ],
+  "router": {
+    "version": "Mihomo Meta v1.19.34-r4 linux arm64 with go1.26.11 Wed Nov 18 21:19:21 UTC 2026\nUse tags: with_gvisor",
+    "architecture": "aarch64",
+    "mode": "validator only; temporary files removed; no reload",
+    "results": [
+      {
+        "fixture": "chain-provider.yaml",
+        "exit_code": 0,
+        "output": "time=\"2026-12-07T08:27:31.934268248Z\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T08:27:31.935696479Z\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T08:27:31.935771479Z\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T08:27:31.936094940Z\" level=info msg=\"Initial configuration complete, total time: 1ms\"\nconfiguration file <temporary-dir>/chain-provider.yaml test is successful\n"
+      },
+      {
+        "fixture": "native.yaml",
+        "exit_code": 0,
+        "output": "time=\"2026-12-07T08:27:31.956221479Z\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T08:27:31.956713325Z\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T08:27:31.956744940Z\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T08:27:31.957024017Z\" level=info msg=\"Initial configuration complete, total time: 0ms\"\nconfiguration file <temporary-dir>/native.yaml test is successful\n"
+      },
+      {
+        "fixture": "prizrak-xhttp.yaml",
+        "exit_code": 0,
+        "output": "time=\"2026-12-07T08:27:31.979763402Z\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T08:27:31.980523556Z\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T08:27:31.980560940Z\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T08:27:31.980837863Z\" level=info msg=\"Initial configuration complete, total time: 0ms\"\nconfiguration file <temporary-dir>/prizrak-xhttp.yaml test is successful\n"
+      }
+    ]
+  },
+  "official": {
+    "source": "https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.24",
+    "asset": "mihomo-windows-amd64-compatible-v1.19.24.zip",
+    "asset_sha256": "28bf487d34d35d5b798bbd44fddd6cd4e6b5dc43eea692357d12094a56bc06d3",
+    "version": "Mihomo Meta v1.19.24 windows amd64 with go1.26.2 Mon Apr 20 01:49:01 UTC 2026\nUse tags: with_gvisor",
+    "results": [
+      {
+        "fixture": "native.yaml",
+        "exit_code": 0,
+        "output": "time=\"2026-12-07T11:28:44.105285800+03:00\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T11:28:44.105807200+03:00\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T11:28:44.105807200+03:00\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T11:28:44.115279600+03:00\" level=info msg=\"Initial configuration complete, total time: 9ms\"\nconfiguration file <fixture> test is successful\n"
+      },
+      {
+        "fixture": "chain-provider.yaml",
+        "exit_code": 0,
+        "output": "time=\"2026-12-07T11:28:44.190054100+03:00\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T11:28:44.191987100+03:00\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T11:28:44.191987100+03:00\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T11:28:44.201690300+03:00\" level=info msg=\"Initial configuration complete, total time: 11ms\"\nconfiguration file <fixture> test is successful\n"
+      },
+      {
+        "fixture": "prizrak-xhttp.yaml",
+        "exit_code": 0,
+        "output": "time=\"2026-12-07T11:28:44.274265000+03:00\" level=info msg=\"Start initial configuration in progress\"\ntime=\"2026-12-07T11:28:44.275347500+03:00\" level=info msg=\"Geodata Loader mode: memconservative\"\ntime=\"2026-12-07T11:28:44.275347500+03:00\" level=info msg=\"Geosite Matcher implementation: succinct\"\ntime=\"2026-12-07T11:28:44.285236800+03:00\" level=info msg=\"Initial configuration complete, total time: 10ms\"\nconfiguration file <fixture> test is successful\n"
+      }
+    ],
+    "limit": "Configuration acceptance is not proof of transport support or a proxy handshake; unknown fields may be ignored.",
+    "unknown_leaf_negative_control": {
+      "field": "proxies[0].stage0-unknown-leaf",
+      "exit_code": 0,
+      "conclusion": "Unknown proxy leaf is accepted; -t alone cannot establish extension support."
+    }
+  },
+  "local_xray": {
+    "version": "Xray 26.3.27 (Xray, Penetrates Everything.) d2758a0 (go1.26.1 windows/amd64)",
+    "results": [
+      {
+        "fixture": "xray-balancer-loopback.json",
+        "exit_code": 0,
+        "output": "Xray 26.3.27 (Xray, Penetrates Everything.) d2758a0 (go1.26.1 windows/amd64)\nA unified platform for anti-censorship.\nConfiguration OK.\n"
+      },
+      {
+        "fixture": "xray-leastload.json",
+        "exit_code": 0,
+        "output": "Xray 26.3.27 (Xray, Penetrates Everything.) d2758a0 (go1.26.1 windows/amd64)\nA unified platform for anti-censorship.\nConfiguration OK.\n"
+      }
+    ]
+  }
+}

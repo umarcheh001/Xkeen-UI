@@ -421,7 +421,7 @@ def _save_config(new_content: str, provider_updates: dict[str, str] | None) -> B
 
     for path, payload in (provider_updates or {}).items():
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        _atomic_write_text(path, payload)
+        _atomic_write_text(path, payload, mode=0o600)
     _atomic_write_text(str(active_path), new_content)
     try:
         from services.mihomo_clash_cache import invalidate_shared_mihomo_cache

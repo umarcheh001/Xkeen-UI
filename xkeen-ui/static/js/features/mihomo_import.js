@@ -4152,9 +4152,8 @@ let mihomoImportModuleApi = null;
     wireButton(IDS.btnOpen, () => showModal(true));
     wireButton('mihomo-import-full-profile', () => {
       const value = String($(IDS.input)?.value || '').trim();
-      const url = /^https?:\/\/[^\s]+$/i.test(value) ? value : '';
       showModal(false);
-      document.dispatchEvent(new CustomEvent('xkeen:mihomo-profile-wizard', { detail: { url } }));
+      document.dispatchEvent(new CustomEvent('xkeen:mihomo-profile-wizard', { detail: { value, opener: IDS.btnOpen } }));
     });
     wireButton(IDS.btnClose, () => showModal(false));
     wireButton(IDS.btnCancel, () => showModal(false));

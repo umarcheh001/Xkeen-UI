@@ -20,6 +20,7 @@ from services.mihomo_proxy_parsers import (
     parse_tailscale,
     parse_wireguard,
 )
+from services.subscription_source import SourceError
 
 
 SUPPORTED_MODES = {
@@ -212,7 +213,10 @@ def build_mihomo_node_draft(
                 errors.append(exc)
 
         if not inserted_names and errors:
-            raise ValueError(str(errors[0]) or "Не удалось распознать данные.") from errors[0]
+            error = errors[0]
+            if isinstance(error, SourceError):
+                raise error
+            raise ValueError(str(error) or "Не удалось распознать данные.") from error
 
     if not inserted_names:
         raise ValueError("Не удалось добавить узел в config.yaml.")

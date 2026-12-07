@@ -145,11 +145,11 @@ def test_the_retired_io_monitor_is_removed(tmp_path):
 # --- шаблоны --------------------------------------------------------------------------
 
 
-def test_mihomo_templates_are_replaced_and_retired_ones_removed(tmp_path):
+def test_mihomo_templates_are_installed_and_custom_is_preserved(tmp_path):
     source, target = tmp_path / "src", tmp_path / "mihomo-templates"
     source.mkdir()
     target.mkdir()
-    for name in ("custom.yaml", "zkeen.yaml", "template.yaml"):
+    for name in ("custom.yaml", "zkeen.yaml", "template.yaml", "router-universal.yaml"):
         (source / name).write_text(f"new {name}\n", encoding="utf-8")
     (target / "custom.yaml").write_text("old\n", encoding="utf-8")
     for retired in ("config_2.yaml", "umarcheh001.yaml", "hwid_subscription_template.yaml"):
@@ -159,8 +159,11 @@ def test_mihomo_templates_are_replaced_and_retired_ones_removed(tmp_path):
     proc = _run(tmp_path, f'provision_mihomo_templates "{source.as_posix()}" "{target.as_posix()}"')
 
     assert proc.returncode == 0, proc.stderr
-    assert sorted(path.name for path in target.iterdir()) == ["custom.yaml", "mine.yaml", "template.yaml", "zkeen.yaml"]
-    assert (target / "custom.yaml").read_text(encoding="utf-8") == "new custom.yaml\n"
+    assert sorted(path.name for path in target.iterdir()) == [
+        "custom.yaml", "mine.yaml", "router-universal.yaml", "template.yaml", "zkeen.yaml",
+    ]
+    assert (target / "custom.yaml").read_text(encoding="utf-8") == "old\n"
+    assert (target / "router-universal.yaml").read_text(encoding="utf-8") == "new router-universal.yaml\n"
     assert (target / "mine.yaml").read_text(encoding="utf-8") == "user\n"
 
 

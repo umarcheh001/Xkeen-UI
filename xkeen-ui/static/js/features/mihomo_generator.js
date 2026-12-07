@@ -104,14 +104,13 @@ let mihomoGeneratorModuleApi = null;
           { id: "Google",    label: "Google" },
           { id: "GitHub",    label: "GitHub" },
           { id: "AI",        label: "AI сервисы" },
-
-          // QUIC и базовая группа блокировок всегда включены и не управляются из UI
+          { id: "Ad-Filter", label: "Блокировка рекламы" },
         ];
 
 
         // Active list of rule IDs that should be shown for the current profile.
         // Filled from backend (/api/mihomo/profile_defaults).
-        let availableRuleGroupIds = RULE_GROUP_PRESETS.map(p => p.id);
+        let availableRuleGroupIds = RULE_GROUP_PRESETS.filter(p => p.id !== "Ad-Filter").map(p => p.id);
       
         // To avoid duplicating listeners on the "select all" checkbox when
         // re-rendering the list.
@@ -2348,7 +2347,7 @@ function initEngineToggle() {
             } else {
               // Fallback: if backend does not yet expose availableRuleGroups,
               // show all known presets so that the UI still works.
-              availableRuleGroupIds = RULE_GROUP_PRESETS.map(preset => preset.id);
+              availableRuleGroupIds = RULE_GROUP_PRESETS.filter(preset => preset.id !== "Ad-Filter").map(preset => preset.id);
             }
       
             // Re-render the checkbox list for the current profile.
@@ -4237,7 +4236,7 @@ function initEngineToggle() {
               if (requestSeq !== _previewRequestSeq) return;
               if (!manual && _isEditable) return;
               if (!ok || !data || data.ok === false) {
-                const msg = (data && (data.error || data.message)) || "Не удалось сгенерировать предпросмотр.";
+                const msg = [data?.error || data?.message, data?.hint].filter(Boolean).join(" ") || "Не удалось сгенерировать предпросмотр.";
                 setStatus(msg, "err");
                 if (manual) {
                   showMihomoResultModal({
@@ -4919,7 +4918,7 @@ function initEngineToggle() {
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.ok) {
-              const msg = "Ошибка при применении: " + (data.error || res.status);
+              const msg = "Ошибка при применении: " + [data.error || res.status, data.hint].filter(Boolean).join(" ");
               setStatus(msg, "err");
               showMihomoResultModal({
                 kind: 'error',

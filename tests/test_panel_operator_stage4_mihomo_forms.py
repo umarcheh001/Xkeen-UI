@@ -34,8 +34,8 @@ def test_profiles_markup_and_runtime_expose_form_table_validation_contract():
     runtime = MIHOMO_JS.read_text(encoding="utf-8")
     for fragment in ('aria-label="Профили Mihomo"', 'aria-label="Бэкапы Mihomo"', 'id="mihomo-profile-create-form"', 'class="xk-mihomo-profile-field"', 'aria-describedby="mihomo-new-profile-name-hint mihomo-new-profile-name-error"', 'id="mihomo-new-profile-name-error"', 'role="alert" hidden', 'Без расширения <code>.yaml</code>.'):
         assert fragment in panel
-    for fragment in ("profileCreateForm.addEventListener('submit'", "control.setAttribute('aria-invalid'",
-                     "control.addEventListener('input'", "fieldError('name', 'Введите имя профиля.')"):
+    for fragment in ("form.addEventListener('submit'", "control.setAttribute('aria-invalid'",
+                     "form.addEventListener('input'", "fieldError('name', 'Введите имя без слешей"):
         assert fragment in runtime
 
 

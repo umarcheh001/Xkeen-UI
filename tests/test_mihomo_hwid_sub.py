@@ -478,7 +478,8 @@ def test_hwid_fetch_provider_payload_prefers_happ_json_when_it_has_more_nodes(mo
                         },
                     ]
                 ),
-                {"content_type": "application/json", "bytes": 200, "hwid_response_headers": {}},
+                {"content_type": "application/json", "bytes": 200, "hwid_response_headers": {},
+                 "source_headers": {"profile-update-interval": "12"}},
             )
         return (
             "proxies:\n  - name: Only\n    type: vless\n    server: only.example.com\n    port: 443\n",
@@ -500,8 +501,24 @@ def test_hwid_fetch_provider_payload_prefers_happ_json_when_it_has_more_nodes(mo
     assert calls[1]["User-Agent"] == "Happ/3.18.3/Android/17771400994551771562"
     assert meta["happ_fallback_used"] is True
     assert meta["happ_fallback_original_count"] == 1
+    assert meta["source"]["format"] == "xray"
+    assert meta["profile_update_interval"] == "12"
     parsed = yaml.safe_load(payload)
     assert [proxy["type"] for proxy in parsed["proxies"]] == ["hysteria2", "vless"]
+
+
+def test_hwid_fetch_provider_payload_keeps_base64_node_conversion(monkeypatch):
+    link = (
+        "vless://11111111-1111-1111-1111-111111111111@real.example:443"
+        "?encryption=none&security=tls&type=tcp#Real"
+    )
+    encoded = base64.urlsafe_b64encode(link.encode()).decode().rstrip("=")
+    monkeypatch.setattr(hwid, "_fetch_provider_subscription_text", lambda *args, **kwargs: (f"base64:{encoded}", {}))
+
+    payload, meta = hwid.fetch_provider_payload("https://provider.example/sub", headers={})
+
+    assert yaml.safe_load(payload)["proxies"][0]["name"] == "Real"
+    assert meta["source"]["format"] == "share-links"
 
 
 def test_hwid_fetch_provider_payload_rejects_html_install_page(monkeypatch):

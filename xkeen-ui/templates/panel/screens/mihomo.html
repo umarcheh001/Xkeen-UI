@@ -553,6 +553,7 @@
             <div class="xk-header-popover-heading"><strong>Конфигурация</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню конфигурации">{{ op_icon('close') }}</button></div>
             <div class="terminal-menu-section" aria-label="Шаблоны">
               <div class="terminal-menu-title">Шаблоны</div>
+              <button id="mihomo-template-catalog-btn" type="button" class="terminal-tool-btn" aria-haspopup="dialog">Каталог шаблонов</button>
               <select id="mihomo-template-select" class="xray-log-select xk-mihomo-menu-select">
                 <option value="">— выбери шаблон —</option>
               </select>
@@ -572,26 +573,28 @@
                 {{ op_icon('download') }}<span class="xk-action-label">Конфиг</span>
               </button>
 
-              <button id="mihomo-import-node-btn"
+              <button id="mihomo-import-source-btn"
                       type="button"
                       class="terminal-tool-btn"
                       title="Добавить узлы в Mihomo: ссылка, подписка или конфигурация">
                 {{ op_icon('add-node') }}<span class="xk-action-label">Узел</span>
               </button>
+              <button id="mihomo-import-node-btn" type="button" class="terminal-tool-btn">Расширенный импорт узлов</button>
               <button id="mihomo-profile-menu-btn" type="button" class="terminal-tool-btn" aria-haspopup="dialog"
                       title="Импорт полного профиля с группами и правилами">
-                {{ op_icon('file-add') }}<span class="xk-action-label">Полный профиль</span>
+                {{ op_icon('file-add') }}<span class="xk-action-label">Подписка / профиль</span>
               </button>
 
               {# Mixed boundary: the HWID trigger belongs to integration.happ; the
                  screen itself is composed only for engine.mihomo by the manifest. #}
               {% if has_happ %}
-              <button id="mihomo-hwid-sub-btn"
+              <button id="mihomo-hwid-source-btn"
                       type="button"
                       class="terminal-tool-btn"
                       data-tooltip="HWID-подписка Mihomo: probe заголовков, YAML preview и diagnostics/compare view.">
                 {{ op_icon('hwid') }}<span class="xk-action-label">HWID</span>
               </button>
+              <button id="mihomo-hwid-sub-btn" type="button" class="terminal-tool-btn">Диагностика HWID</button>
               {% endif %}
 
               <button id="mihomo-proxy-tools-btn"

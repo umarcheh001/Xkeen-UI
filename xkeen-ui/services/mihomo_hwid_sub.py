@@ -18,7 +18,6 @@ import hashlib
 import json
 import os
 import re
-import ssl
 import subprocess
 import time
 import urllib.error
@@ -874,7 +873,7 @@ def _yaml_extract_top_level_section(text: str, key: str) -> tuple[str | None, in
     return "".join(lines[start:end]).strip() + "\n", top_level_keys
 
 
-def provider_payload_from_subscription_text(text: str) -> tuple[str, Dict[str, Any]]:
+def provider_payload_from_subscription_text(text: str, *, convert_links=False) -> tuple[str, Dict[str, Any]]:
     """Return Mihomo proxy-provider compatible payload.
 
     Some subscription servers return a full Clash/Mihomo config with a top-level
@@ -889,7 +888,7 @@ def provider_payload_from_subscription_text(text: str) -> tuple[str, Dict[str, A
 
     decoded = _decode_base64_subscription_text(raw)
     candidate = decoded or raw
-    if candidate[:1] in ("[", "{") or (decoded and decoded != raw):
+    if candidate[:1] in ("[", "{") or convert_links or (decoded and decoded != raw):
         from services.mihomo_xray_json import (
             STRUCTURED_PROFILE_MESSAGE,
             STRUCTURED_PROFILE_REASON,
@@ -1001,8 +1000,6 @@ def _provider_payload_landing_page_reason(payload: str, meta: Dict[str, Any] | N
     looks_html = "text/html" in content_type or bool(_HTML_LANDING_RE.match(stripped))
     if not looks_html:
         return ""
-    if _provider_payload_node_count(text) > 0:
-        return ""
     if _CLIENT_INSTALL_SCHEME_RE.search(text):
         return "install_page"
     return "html_page"
@@ -1030,43 +1027,23 @@ def _fetch_provider_subscription_text(
     policy: URLPolicy,
     max_bytes: int,
 ) -> tuple[str, Dict[str, Any]]:
-    req = urllib.request.Request(url, headers=dict(headers or {}), method="GET")
-    ctx = ssl._create_unverified_context() if insecure else None
+    from services.subscription_http import read_subscription
+    from services.subscription_request_profile import request_headers_key
 
-    class SafeRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401,N803
-            ok, redirect_reason = is_url_allowed(newurl, policy)
-            if not ok:
-                raise urllib.error.URLError("url_blocked:" + redirect_reason)
-            return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-    handlers: list[Any] = [SafeRedirect]
-    if ctx is not None:
-        handlers.append(urllib.request.HTTPSHandler(context=ctx))
-
-    opener = urllib.request.build_opener(*handlers)
-    try:
-        response = opener.open(req, timeout=float(timeout))
-    except urllib.error.HTTPError as exc:
-        if exc.code != 304 or not any(key.lower() in {"if-none-match", "if-modified-since"} for key in headers):
-            raise
-        response = exc
-    with response as resp:
-        from services.subscription_request_profile import request_headers_key
-
-        validators = {
-            "etag": resp.headers.get("ETag") or "",
-            "last_modified": resp.headers.get("Last-Modified") or "",
-            "request_key": request_headers_key(headers),
-        }
-        if getattr(resp, "status", None) == 304:
-            return "", {"not_modified": True, "validators": validators}
-        raw = resp.read(max(1, int(max_bytes)) + 1)
-        if len(raw) > max_bytes:
-            raise ValueError("subscription_too_large")
-        content_type = resp.headers.get("Content-Type") or ""
-        profile_interval = resp.headers.get("profile-update-interval") or ""
-        hwid_response_headers = _extract_hwid_response_headers(resp.headers)
+    raw, response_headers, status = read_subscription(
+        url, headers=headers, insecure=insecure, timeout=timeout, policy=policy, max_bytes=max_bytes,
+    )
+    validators = {
+        "etag": response_headers.get("etag", ""),
+        "last_modified": response_headers.get("last-modified", ""),
+        "request_key": request_headers_key(headers),
+        "url": url,
+    }
+    if status == 304:
+        return "", {"not_modified": True, "validators": validators}
+    content_type = response_headers.get("content-type", "")
+    profile_interval = response_headers.get("profile-update-interval", "")
+    hwid_response_headers = _extract_hwid_response_headers(response_headers)
 
     charset = "utf-8"
     m = re.search(r"charset=([A-Za-z0-9._-]+)", content_type, flags=re.I)
@@ -1079,6 +1056,7 @@ def _fetch_provider_subscription_text(
 
     return text, {
         "content_type": content_type,
+        "source_headers": response_headers,
         "bytes": len(raw),
         "hwid_response_headers": hwid_response_headers,
         "profile_update_interval": profile_interval,
@@ -1086,45 +1064,43 @@ def _fetch_provider_subscription_text(
     }
 
 
-def parse_mihomo_profile(content: str) -> str:
+def parse_mihomo_profile(content: str, *, url="", headers=None) -> str:
     """Recognize a full Mihomo configuration and retain the original YAML."""
-    import yaml
+    from services.subscription_source import describe_source
 
-    try:
-        config = yaml.safe_load(content)
-    except yaml.YAMLError as exc:
-        raise ValueError("not_mihomo_profile") from exc
-    if not isinstance(config, dict) or not (
-        (isinstance(config.get("proxies"), list) and config["proxies"])
-        or (isinstance(config.get("proxy-providers"), dict) and config["proxy-providers"])
-    ) or not (
-        isinstance(config.get("proxy-groups"), list) or isinstance(config.get("rules"), list)
-    ):
+    source = describe_source(content, url=url, headers=headers)
+    if source.format in {"html", "age", "routing-json", "routing-link", "unknown"}:
+        raise source.error()
+    if source.format != "mihomo":
         raise ValueError("not_mihomo_profile")
-    return content
+    return source.content
 
 
 def fetch_mihomo_profile_source(
     url: str, *, policy: URLPolicy, user_agent: str = "", validators: Dict[str, str] | None = None,
+    request_headers: Dict[str, str] | None = None,
 ) -> tuple[str, Dict[str, Any]]:
     from services.subscription_request_profile import conditional_request_headers
+    from services.subscription_source import MAX_PROFILE_SOURCE_BYTES
 
     allowed, reason = is_url_allowed(url, policy)
     if not allowed:
         raise ValueError("url_blocked:" + reason)
     headers = {
-        "User-Agent": user_agent or _mihomo_hwid_user_agent(_detect_mihomo_version()),
+        **(request_headers or {}),
+        "User-Agent": user_agent or (request_headers or {}).get("User-Agent") or _mihomo_hwid_user_agent(_detect_mihomo_version()),
         "Accept": "application/json, */*" if user_agent else "text/yaml, */*",
     }
-    return _fetch_provider_subscription_text(
-        url, headers=conditional_request_headers(headers, validators),
-        insecure=False, timeout=20.0, policy=policy, max_bytes=2 * 1024 * 1024,
+    body, meta = _fetch_provider_subscription_text(
+        url, headers=conditional_request_headers(headers, validators if (validators or {}).get("url") == url else None),
+        insecure=False, timeout=20.0, policy=policy, max_bytes=MAX_PROFILE_SOURCE_BYTES,
     )
+    return body, {**meta, "user_agent": headers["User-Agent"]}
 
 
 def fetch_mihomo_profile(url: str, *, policy: URLPolicy) -> str:
-    content, _ = fetch_mihomo_profile_source(url, policy=policy)
-    return parse_mihomo_profile(content)
+    content, meta = fetch_mihomo_profile_source(url, policy=policy)
+    return parse_mihomo_profile(content, url=url, headers=meta.get("source_headers"))
 
 
 def happ_user_agent() -> str:
@@ -1154,6 +1130,23 @@ def _happ_fallback_headers(headers: Dict[str, str]) -> Dict[str, str] | None:
     return h
 
 
+def _describe_provider_source(text, url, headers, max_bytes):
+    from services.subscription_source import describe_source
+
+    source = describe_source(text, url=url, headers=headers, max_bytes=max_bytes)
+    if source.format in {"age", "routing-json", "routing-link"}:
+        raise source.error()
+    return source
+
+
+def _provider_payload_from_source(source, original):
+    payload, meta = provider_payload_from_subscription_text(
+        source.content, convert_links=source.format == "share-links" and source.content != original,
+    )
+    meta["source"] = source.public()
+    return payload, meta
+
+
 def _maybe_use_happ_fallback(
     url: str,
     *,
@@ -1168,7 +1161,9 @@ def _maybe_use_happ_fallback(
     if current_meta.get("xray_json"):
         return None
 
-    fallback_headers = _happ_fallback_headers(request_headers)
+    from services.subscription_http import without_validators
+
+    fallback_headers = _happ_fallback_headers(without_validators(request_headers))
     if not fallback_headers:
         return None
 
@@ -1181,8 +1176,12 @@ def _maybe_use_happ_fallback(
             policy=policy,
             max_bytes=max_bytes,
         )
-        payload, meta = provider_payload_from_subscription_text(text)
+        source = _describe_provider_source(text, url, fetch_meta.pop("source_headers", None), max_bytes)
+        if source.format == "html":
+            return None
+        payload, meta = _provider_payload_from_source(source, text)
         meta.update(fetch_meta)
+        meta["profile_update_interval"] = meta["source"]["profile_update_interval"]
     except Exception:
         return None
 
@@ -1209,6 +1208,7 @@ def _fetch_resolved_happ_subscription(
     timeout: float,
     policy: URLPolicy,
     max_bytes: int,
+    depth: int,
 ) -> tuple[str, Dict[str, Any]]:
     """Fetch a decrypted Happ target with the same retry policy as Xray imports."""
 
@@ -1220,12 +1220,16 @@ def _fetch_resolved_happ_subscription(
         )
 
         body, response_headers, fetch_meta = fetch_subscription_body_for_xray(source_url)
-        probe = _subscription_body_source_probe(body)
+        source = _describe_provider_source(body, resolved_url, response_headers, max_bytes)
+        if source.format == "html":
+            raise source.error()
+        probe = _subscription_body_source_probe(source.content)
         if bool(probe.get("placeholder")):
             raise SubscriptionPlaceholderError(str(probe.get("placeholder_kind") or ""))
-        payload, meta = provider_payload_from_subscription_text(body)
+        payload, meta = _provider_payload_from_source(source, body)
         meta.update(dict(fetch_meta or {}))
         meta.setdefault("content_type", str((response_headers or {}).get("content-type") or ""))
+        meta["profile_update_interval"] = meta["source"]["profile_update_interval"]
         return payload, meta
     except SubscriptionPlaceholderError:
         raise
@@ -1237,6 +1241,7 @@ def _fetch_resolved_happ_subscription(
             timeout=timeout,
             policy=policy,
             max_bytes=max_bytes,
+            _depth=depth + 1,
         )
 
 
@@ -1249,9 +1254,14 @@ def fetch_provider_payload(
     policy: URLPolicy | None = None,
     max_bytes: int = 2 * 1024 * 1024,
     validators: Dict[str, str] | None = None,
+    _depth: int = 0,
 ) -> tuple[str, Dict[str, Any]]:
     """Fetch a HWID subscription and return provider-compatible YAML/text."""
 
+    from services.subscription_http import without_validators
+
+    if _depth > 2:
+        raise ValueError("landing_page_html:happ_helper_resolution_loop")
     u = happ_links.normalize_happ_deep_link(url)
     effective_policy = policy or _hwid_subscription_policy()
     if happ_links.is_happ_deep_link(u):
@@ -1277,11 +1287,12 @@ def fetch_provider_payload(
             payload, meta = _fetch_resolved_happ_subscription(
                 (url or "").strip(),
                 resolved_url=u,
-                headers=next_headers,
+                headers=without_validators(next_headers),
                 insecure=insecure,
                 timeout=timeout,
                 policy=effective_policy,
                 max_bytes=max_bytes,
+                depth=_depth,
             )
             return payload, _resolved_happ_provider_payload_meta(resolved, meta)
 
@@ -1294,7 +1305,7 @@ def fetch_provider_payload(
     if validators:
         from services.subscription_request_profile import conditional_request_headers
 
-        req_headers = conditional_request_headers(req_headers, validators)
+        req_headers = conditional_request_headers(req_headers, validators if validators.get("url") == u else None)
     text, fetch_meta = _fetch_provider_subscription_text(
         u,
         headers=req_headers,
@@ -1305,9 +1316,13 @@ def fetch_provider_payload(
     )
     if fetch_meta.get("not_modified"):
         return "", fetch_meta
-    payload, meta = provider_payload_from_subscription_text(text)
+    description = _describe_provider_source(text, u, fetch_meta.pop("source_headers", None), max_bytes)
+    payload, meta = _provider_payload_from_source(description, text)
     meta.update(fetch_meta)
-    landing_reason = _provider_payload_landing_page_reason(payload, meta)
+    meta["profile_update_interval"] = meta["source"]["profile_update_interval"]
+    landing_reason = _provider_payload_landing_page_reason(
+        payload, {**meta, "content_type": "text/html"} if description.format == "html" else meta,
+    )
     if landing_reason:
         try:
             resolved = happ_links.resolve_source(
@@ -1333,11 +1348,12 @@ def fetch_provider_payload(
                         next_headers[str(key)] = str(value)
                 payload, next_meta = fetch_provider_payload(
                     next_url,
-                    headers=next_headers,
+                    headers=without_validators(next_headers),
                     insecure=insecure,
                     timeout=timeout,
-                    policy=policy,
+                    policy=effective_policy,
                     max_bytes=max_bytes,
+                    _depth=_depth + 1,
                 )
                 return payload, _resolved_happ_provider_payload_meta(resolved, next_meta)
         raise ValueError("landing_page_html" + (":" + landing_reason if landing_reason else ""))
@@ -1390,27 +1406,25 @@ def _probe_once(
 ) -> tuple[_ProbeMeta, Dict[str, Any], list[Dict[str, Any]]]:
     """Low-level probe attempt. May raise urllib exceptions."""
 
+    from services.subscription_http import SubscriptionRedirect, check_url, subscription_opener
+
+    try:
+        check_url(url, policy)
+    except ValueError as exc:
+        raise urllib.error.URLError(str(exc)) from exc
     req_headers = dict(headers or {})
     if method.upper() == "GET":
         req_headers.setdefault("Range", "bytes=0-0")
 
     req = urllib.request.Request(url, headers=req_headers, method=method.upper())
-    ctx = ssl._create_unverified_context() if insecure else None
-
-    class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    class SafeRedirect(SubscriptionRedirect):
         def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401,N803
             if str(newurl).lower().startswith("happ://crypt"):
                 raise urllib.error.URLError("happ_redirect")
-            ok, reason = is_url_allowed(newurl, policy)
-            if not ok:
-                raise urllib.error.URLError("url_blocked:" + reason)
             return super().redirect_request(req, fp, code, msg, headers, newurl)
 
     start = time.monotonic()
-    handlers: list[Any] = [SafeRedirect]
-    if ctx is not None:
-        handlers.append(urllib.request.HTTPSHandler(context=ctx))
-    opener = urllib.request.build_opener(*handlers)
+    opener = subscription_opener(policy, insecure=insecure, redirect=SafeRedirect(policy))
     with opener.open(req, timeout=float(timeout)) as resp:
         elapsed_ms = int(max(0.0, (time.monotonic() - start) * 1000.0))
         try:

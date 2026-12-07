@@ -21,6 +21,7 @@ import {
   getXkeenEditorToolbarIcons,
   getXkeenEditorToolbarMiniItems,
   getXkeenFilePath,
+  getXkeenLazyRuntimeApi,
   getXkeenPageFlagsConfig,
   getXkeenUiApi,
   getXkeenSettingsApi,
@@ -2978,272 +2979,453 @@ let mihomoPanelModuleApi = null;
 
   function attachProfileWizard() {
     const dialog = $('mihomo-profile-wizard');
-    const profileCreateForm = $('mihomo-profile-create-form');
-    const trigger = $('mihomo-new-profile-btn');
-    if (!dialog || !profileCreateForm || !trigger) return;
-    const submit = $('mihomo-save-profile-btn');
-    const nameInput = $(IDS.newProfileName);
-    const urlInput = $('mihomo-new-profile-url');
-    const format = $('mihomo-new-profile-format');
-    const client = $('mihomo-new-profile-client');
-    const customAgent = $('mihomo-new-profile-user-agent');
-    const autoUpdate = $('mihomo-new-profile-auto');
-    const interval = $('mihomo-new-profile-interval');
-    const approximate = $('mihomo-new-profile-approximate');
+    const form = $('mihomo-profile-create-form');
+    if (!dialog || !form) return;
+    const get = (key) => $('mihomo-new-profile-' + key);
+    const fields = {
+      url: get('url'), text: get('text'), name: get('name'), agent: get('user-agent'), format: get('format'),
+      template: get('template'), profile_name: get('xray-name'), approximate: get('approximate'), interval: get('interval'),
+    };
+    const client = get('client');
+    const auto = get('auto');
     const advanced = $('mihomo-profile-advanced');
-    const dirtyConfirm = $('mihomo-profile-dirty-confirm');
-    const profileDns = $('mihomo-profile-use-dns');
-    const profileDnsHint = $('mihomo-profile-dns-hint');
-    const result = $('mihomo-profile-wizard-result');
+    const submit = $('mihomo-save-profile-btn');
     const feedback = $('mihomo-profile-wizard-feedback');
-    const controls = (action) => dialog.querySelector('[data-profile-wizard="' + action + '"]');
-    const repair = controls('repair');
-    const fields = { url: urlInput, name: nameInput, format, agent: customAgent, interval, approximate };
-    let step = 'source';
-    let busy = false;
-    let saved = null;
-    let applied = false;
-    let opener = trigger;
-    let repairField = '';
+    const description = $('mihomo-profile-source-description');
+    const result = $('mihomo-profile-wizard-result');
+    const controls = (name) => dialog.querySelector('[data-profile-wizard="' + name + '"]');
+    const catalog = $('mihomo-template-catalog');
+    const catalogButton = $('mihomo-template-catalog-btn');
+    const filter = $('mihomo-template-catalog-type');
+    const steps = ['source', 'settings', 'review', 'done'];
+    let step, opener, source, sourceKey, candidate, controller, saving, saved, applied, items = [];
+    const remote = () => form.elements.profile_source.value === 'subscription';
+    const pasted = () => form.elements.profile_source.value === 'paste';
+    const nodeList = () => ['share-links', 'mihomo-nodes', 'xray-nodes', 'sing-box'].includes(source?.format);
+    const sourceInput = () => remote() ? fields.url : pasted() ? fields.text : form.querySelector('[value="editor"]');
+    const inputValue = () => (remote() ? fields.url.value : pasted() ? fields.text.value : String(getEditorText() || '')).trim();
 
-    const fromUrl = () => profileCreateForm.elements.profile_source.value === 'subscription';
-    const userAgent = () => client.value === 'custom' ? customAgent.value.trim() : client.value;
-
-    function syncFields() {
-      const remote = fromUrl();
-      dialog.querySelector('[data-profile-url]').hidden = !remote;
-      dialog.querySelector('[data-profile-request]').hidden = !remote;
-      dialog.querySelector('[data-profile-custom-agent]').hidden = !remote || client.value !== 'custom';
-      dialog.querySelector('[data-profile-schedule]').hidden = !remote;
-      dialog.querySelector('[data-profile-interval]').hidden = !remote || !autoUpdate.checked;
-      interval.disabled = !remote || !autoUpdate.checked;
-      urlInput.disabled = !remote;
-      customAgent.required = remote && client.value === 'custom';
-      for (const element of dialog.querySelectorAll('[data-profile-xray]')) element.hidden = format.value === 'mihomo';
-      $('mihomo-profile-client-hint').textContent = client.value ? 'Сервер может вернуть другой формат для выбранного клиента.'
-        : format.value === 'xray'
-        ? 'По умолчанию используется INCY. Если провайдер требует другой клиент, выберите его в списке или укажите свой User-Agent.'
-        : 'Панель представится Mihomo. Меняйте User-Agent, если провайдер просит использовать определённый клиент.';
-      $('mihomo-profile-format-hint').textContent = !remote
-        ? 'Используется текущий текст редактора.'
-        : {
-            auto: 'Авто запрашивает профиль Mihomo и распознаёт Xray JSON.',
-            mihomo: 'Сохраняет YAML провайдера с группами и правилами.',
-            xray: 'Переносит группы и совместимые правила Xray в Mihomo.',
-          }[format.value];
-    }
-
-    function showStep(next, focus = true) {
-      step = next;
-      for (const section of dialog.querySelectorAll('[data-profile-step]')) section.hidden = section.dataset.profileStep !== step;
-      const stepIndex = ['source', 'save', 'done'].indexOf(step);
-      dialog.querySelectorAll('.xk-mihomo-wizard-steps li').forEach((item, index) => {
-        if (index === stepIndex) item.setAttribute('aria-current', 'step');
-        else item.removeAttribute('aria-current');
+    async function call(action, body, signal) {
+      const response = await fetch('/api/mihomo/subscription/wizard/' + action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
       });
-      controls('back').hidden = step !== 'save';
-      controls('finish').hidden = step !== 'done';
-      submit.hidden = applied;
-      submit.textContent = step === 'source' ? 'Продолжить' : step === 'save' ? 'Создать профиль' : 'Активировать';
-      if (!focus) return;
-      if (step === 'source') (fromUrl() ? urlInput : format).focus();
-      if (step === 'save') nameInput.focus();
-      if (step === 'done') result.focus();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw Object.assign(new Error(data.error || 'Операция не выполнена. Повторите попытку.'), data);
+      return data;
     }
 
-    function report(message, kind = '') {
+    function discard(token) {
+      if (token) call('discard', { token }).catch(() => {});
+    }
+
+    function resetSource() {
+      discard(source?.source_token);
+      source = sourceKey = null;
+      discard(candidate);
+      candidate = null;
+      description.hidden = true;
+    }
+
+    function report(message = '', kind = '') {
       feedback.textContent = message;
       feedback.dataset.kind = kind;
-      repairField = '';
-      repair.hidden = true;
     }
 
-    function fieldError(field, message = '', focus = true) {
+    function fieldError(field, message = '') {
       const control = fields[field];
       const note = $(field === 'name' ? 'mihomo-new-profile-name-error' : 'mihomo-profile-' + field + '-error');
       control.setAttribute('aria-invalid', String(!!message));
       note.textContent = message;
       note.hidden = !message;
-      if (message && focus) control.focus();
+      if (message) {
+        if (control.closest('details')) control.closest('details').open = true;
+        control.focus();
+      }
     }
 
-    function reportSaveError(error) {
+    function showError(error) {
       const message = [error.message, error.hint].filter(Boolean).join(' ');
-      if (error.field === 'name') {
-        report('');
-        fieldError('name', message);
+      if (error.code === 'preview_expired') resetSource();
+      if (error.code === 'active_config_changed') {
+        discard(candidate);
+        candidate = null;
+        showStep('settings', false);
+        report(message, 'error');
         return;
       }
-      report(message || 'Не удалось сохранить профиль.', 'error');
-      if (!Object.hasOwn(fields, error.field)) return;
-      repairField = error.field;
-      repair.textContent = {
-        url: 'Проверить ссылку',
-        format: 'Изменить формат или User-Agent',
-        agent: 'Изменить User-Agent',
-        approximate: 'Открыть настройки переноса',
-      }[repairField];
-      repair.hidden = !repair.textContent;
-    }
-
-    function setBusy(value) {
-      busy = value;
-      for (const element of [submit, controls('back'), controls('finish'), controls('close')]) element.disabled = busy;
-      profileCreateForm.setAttribute('aria-busy', String(busy));
-    }
-
-    function advance() {
-      if (fromUrl()) {
-        let parsed;
-        try { parsed = new URL(urlInput.value.trim()); } catch {}
-        if (!parsed || !['http:', 'https:'].includes(parsed.protocol)) {
-          fieldError('url', 'Введите ссылку подписки, начинающуюся с https:// или http://.');
-          return;
-        }
-        if (client.value === 'custom' && !/^[ -~]{1,256}$/.test(userAgent())) {
-          advanced.open = true;
-          fieldError('agent', 'Введите User-Agent латиницей. Можно использовать цифры и знаки.');
-          return;
-        }
-        const usedAgent = (client.value === 'happ' ? client.selectedOptions[0].text : userAgent()) ||
-          (format.value === 'xray' ? 'INCY' : 'Mihomo');
-        $('mihomo-profile-source-summary').textContent = parsed.hostname + ' · ' + format.selectedOptions[0].text + ' · ' + usedAgent;
-      } else {
-        if (!String(getEditorText() || '').trim()) {
-          report('Редактор пуст. Загрузите конфигурацию или выберите подписку.', 'error');
-          return;
-        }
-        $('mihomo-profile-source-summary').textContent = 'Из редактора · ' + format.selectedOptions[0].text;
+      const field = error.field === 'text' && !pasted() ? '' : error.field;
+      if (!fields[field]) {
+        report(message, 'error');
+        return;
       }
-      report('');
-      showStep('save');
+      report();
+      showStep(['url', 'text', 'agent', 'format'].includes(field) ? 'source' : 'settings', false);
+      fieldError(field, message);
     }
 
-    function openWizard(url = '', sourceButton = trigger) {
-      if (dialog.open) return;
-      opener = sourceButton;
-      profileCreateForm.reset();
-      urlInput.value = url;
-      advanced.open = false;
-      for (const field of Object.keys(fields)) fieldError(field);
-      applied = false;
-      saved = null;
-      report('');
+    function syncFields() {
+      for (const [name, visible] of Object.entries({
+        url: remote(), paste: pasted(), request: remote(), 'custom-agent': remote() && client.value === 'custom',
+        template: nodeList(), xray: source?.format === 'xray', schedule: remote() && !source?.catalog_type,
+        interval: auto.checked,
+      })) dialog.querySelector('[data-profile-' + name + ']').hidden = !visible;
+      fields.interval.disabled = !remote() || !auto.checked || !!source?.catalog_type;
+      const plannedAgent = client.value === 'custom' ? fields.agent.value.trim() : client.selectedOptions[0]?.text;
+      $('mihomo-profile-client-hint').textContent = source?.user_agent
+        ? 'Использован User-Agent ' + source.user_agent + '.'
+        : client.value && plannedAgent
+          ? 'Запрос от имени ' + plannedAgent + '.'
+          : 'По умолчанию используется ' + (fields.format.value === 'xray' ? 'INCY.' : 'Mihomo.');
+      $('mihomo-new-profile-name-label').textContent = source?.catalog_type ? 'Имя записи' : 'Имя профиля';
+      $('mihomo-new-profile-name-hint').hidden = !!source?.catalog_type;
+    }
+
+    function syncButtons() {
+      const busy = !!controller || saving;
+      submit.disabled = controls('inspect').disabled = controls('back').disabled = busy;
+      controls('close').disabled = saving;
+      controls('cancel-work').hidden = !controller;
+      form.setAttribute('aria-busy', String(busy));
+    }
+
+    function showStep(next, focus = true) {
+      step = next;
+      for (const section of dialog.querySelectorAll('[data-profile-step]')) section.hidden = section.dataset.profileStep !== next;
+      dialog.querySelectorAll('.xk-mihomo-wizard-steps li').forEach((item, index) => {
+        if (index === steps.indexOf(next)) item.setAttribute('aria-current', 'step');
+        else item.removeAttribute('aria-current');
+      });
+      controls('back').hidden = !['settings', 'review'].includes(next);
+      controls('finish').hidden = next !== 'done';
+      submit.hidden = next === 'done' && (applied || !saved?.profile);
+      submit.textContent = {
+        source: 'Продолжить', settings: 'Проверить',
+        review: source?.catalog_type === 'template' ? 'Добавить шаблон' : source?.catalog_type ? 'Добавить маршрутизацию' : 'Сохранить профиль',
+        done: 'Активировать',
+      }[next];
       syncFields();
+      syncButtons();
+      if (focus) ({ source: sourceInput(), settings: fields.name, review: $('mihomo-profile-review'), done: result })[next].focus();
+    }
+
+    const requestData = () => ({
+      [remote() ? 'url' : 'text']: inputValue(), format: fields.format.value,
+      user_agent: remote() && !['happ', 'hwid'].includes(client.value) ? (client.value === 'custom' ? fields.agent.value.trim() : client.value) : '',
+      user_agent_preset: remote() && ['happ', 'hwid'].includes(client.value) ? client.value : '',
+    });
+
+    function validSource() {
+      if (!inputValue() || (remote() && !/^(https?:\/\/|happ:\/\/crypt|(?:prizrak-box|happ|incy):\/\/(?:routing|autorouting|template)\b)/i.test(inputValue()))) {
+        if (remote() || pasted()) fieldError(remote() ? 'url' : 'text', remote() ? 'Введите ссылку на источник.' : 'Вставьте содержимое источника.');
+        else report('Загрузите конфигурацию в редактор.', 'error');
+        return false;
+      }
+      if (remote() && client.value === 'custom' && !/^[ -~]{1,256}$/.test(fields.agent.value.trim())) {
+        fieldError('agent', 'Введите User-Agent латиницей.');
+        return false;
+      }
+      return true;
+    }
+
+    function cancelWork() {
+      controller?.abort();
+      controller = null;
+      report();
+      syncButtons();
+    }
+
+    async function runWork(work) {
+      const workController = new AbortController();
+      controller = workController;
+      syncButtons();
+      try {
+        await work(workController.signal);
+      } catch (error) {
+        if (!workController.signal.aborted && dialog.open) showError(error);
+      } finally {
+        if (controller === workController) {
+          controller = null;
+          syncButtons();
+        }
+      }
+    }
+
+    async function inspectSource(advance) {
+      if (!validSource()) return;
+      const payload = requestData();
+      const key = JSON.stringify(payload);
+      if (source?.source_token && sourceKey === key) {
+        if (advance) showStep('settings');
+        return;
+      }
+      await runWork(async (signal) => {
+        resetSource();
+        report(remote() ? 'Скачиваем и распознаём источник…' : 'Распознаём источник…', 'busy');
+        const { source: found } = await call('read', payload, signal);
+        if (signal.aborted || key !== JSON.stringify(requestData()) || !dialog.open) {
+          discard(found.source_token);
+          return;
+        }
+        if (found.issue) throw Object.assign(new Error(found.issue.message), found.issue);
+        source = found;
+        sourceKey = key;
+        const label = {
+          mihomo: 'Маршрутизация провайдера', xray: 'Профиль Xray JSON', 'mihomo-template': 'Шаблон Mihomo',
+          'routing-yaml': 'Маршрутизация', 'routing-json': 'Маршрутизация', 'routing-link': 'Ссылка маршрутизации',
+          'share-links': 'Список узлов', 'mihomo-nodes': 'Список узлов', 'xray-nodes': 'Список узлов', 'sing-box': 'Узлы sing-box',
+        }[found.format] || 'Источник распознан';
+        description.textContent = [label + '.', found.user_agent && 'User-Agent ' + found.user_agent + '.', ...(found.warnings || [])].filter(Boolean).join(' ');
+        description.hidden = false;
+        $('mihomo-profile-source-summary').textContent = [label, remote() ? found.origin : 'Вставленный конфиг', found.user_agent].filter(Boolean).join(' · ');
+        fields.profile_name.replaceChildren(new Option('Автовыбор', ''), ...(found.profile_names || []).map((name) => new Option(name, name)));
+        fields.approximate.checked = false;
+        report();
+        syncFields();
+        if (advance) showStep('settings');
+        if (nodeList()) loadCatalog().catch(() => {});
+      });
+    }
+
+    function showWarnings(id, warnings) {
+      const list = $(id);
+      list.replaceChildren(...warnings.map((warning) => {
+        const item = document.createElement('li');
+        item.textContent = warning;
+        return item;
+      }));
+      list.hidden = !warnings.length;
+    }
+
+    async function prepare() {
+      if (sourceKey !== JSON.stringify(requestData())) {
+        resetSource();
+        showStep('source');
+        report('Источник изменился. Проверьте его снова.', 'error');
+        return;
+      }
+      const name = fields.name.value.trim();
+      if (!name || /[/\\:\x00-\x1f]/.test(name) || ['.', '..'].includes(name)) {
+        fieldError('name', 'Введите имя без слешей и двоеточий.');
+        return;
+      }
+      if (!fields.interval.disabled && !fields.interval.checkValidity()) {
+        fieldError('interval', 'Укажите целое число от 1 до 168 часов.');
+        return;
+      }
+      await runWork(async (signal) => {
+        report('Собираем конфигурацию…', 'busy');
+        const prepared = await call('prepare', {
+          name, source_token: source.source_token, template: fields.template.value,
+          profile_name: fields.profile_name.value, allow_approximate: fields.approximate.checked,
+          auto_update: auto.checked, interval_hours: fields.interval.value,
+        }, signal);
+        if (signal.aborted) { discard(prepared.candidate); return; }
+        report(source.catalog_type ? 'Проверяем запись каталога…' : 'Проверяем конфигурацию ядром Mihomo…', 'busy');
+        try {
+          candidate = (await call('validate', { candidate: prepared.candidate }, signal)).candidate;
+        } finally {
+          discard(prepared.candidate);
+        }
+        if (signal.aborted) { discard(candidate); candidate = null; return; }
+        $('mihomo-profile-review').textContent = name + ' · ' + (source.catalog_type ? 'Готово к добавлению в каталог' : 'Конфигурация прошла проверку');
+        showWarnings('mihomo-profile-review-warnings', prepared.warnings || []);
+        report();
+        showStep('review');
+      });
+    }
+
+    function openWizard({ value = '', preset = '', trigger = $('mihomo-new-profile-btn') } = {}) {
+      if (dialog.open) return;
+      opener = trigger;
+      form.reset();
+      resetSource();
+      cancelWork();
+      advanced.open = !!preset;
+      client.value = preset;
+      if (value && !/^(?:https?:\/\/|happ:\/\/crypt|(?:prizrak-box|happ|incy):\/\/(?:routing|autorouting|template)\b)/i.test(value.trim())) {
+        form.elements.profile_source.value = 'paste';
+        fields.text.value = value;
+      } else fields.url.value = value;
+      for (const field of Object.keys(fields)) fieldError(field);
+      saved = null;
+      applied = saving = false;
       dialog.showModal();
       showStep('source');
     }
 
-    trigger.addEventListener('click', () => openWizard());
-    const menuButton = $('mihomo-profile-menu-btn');
-    menuButton?.addEventListener('click', () => openWizard('', menuButton));
-    document.addEventListener('xkeen:mihomo-profile-wizard', (event) => {
-      openWizard(event.detail?.url || '', $('mihomo-import-node-btn'));
-    });
-    profileCreateForm.addEventListener('change', syncFields);
-    for (const [field, control] of Object.entries(fields)) {
-      control.addEventListener('input', () => fieldError(field));
+    async function loadCatalog(includeRouting = false) {
+      const routing = includeRouting ? fetch('/api/routing/templates')
+        .then((response) => response.ok ? response.json() : null).catch(() => null) : null;
+      const response = await fetch('/api/mihomo/subscription/catalog');
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error('Не удалось загрузить каталог.');
+      const extra = await routing;
+      items = [...data.items, ...(extra?.items || []).map((item) => ({
+        name: item.title || item.filename, type: 'routing', builtin: item.builtin, source: item.builtin ? 'В поставке Xray' : 'Локальный файл Xray',
+      }))];
+      const selection = fields.template.value;
+      fields.template.replaceChildren(new Option('Xkeen Router Universal', 'router-universal.yaml'), ...items
+        .filter((item) => item.usable && item.name !== 'router-universal.yaml')
+        .map((item) => new Option(item.name, item.name)));
+      if ([...fields.template.options].some((option) => option.value === selection)) fields.template.value = selection;
+      renderCatalog();
     }
-    client.addEventListener('change', () => fieldError('agent'));
-    repair.addEventListener('click', () => {
-      const field = repairField;
-      const message = feedback.textContent;
-      report('');
-      showStep('source', false);
-      if (['format', 'agent', 'approximate'].includes(field)) advanced.open = true;
-      fieldError(field, message, false);
-      requestAnimationFrame(() => {
-        if (dialog.open && step === 'source') fields[field].focus();
-      });
+
+    function renderCatalog() {
+      const list = $('mihomo-template-catalog-items');
+      list.replaceChildren();
+      for (const [title, builtin] of [['Встроенные', true], ['Ваши', false]]) {
+        const heading = document.createElement('h5');
+        heading.textContent = title;
+        list.append(heading);
+        const matching = items.filter((item) => item.builtin === builtin && (!filter.value || item.type === filter.value));
+        for (const item of matching) {
+          const row = document.createElement('div');
+          row.className = 'xk-mihomo-catalog-row';
+          const name = document.createElement('strong');
+          name.textContent = item.name;
+          const info = document.createElement('span');
+          info.textContent = [
+            item.source, item.last_success_ts ? new Date(item.last_success_ts * 1000).toLocaleString() : 'Без обновлений',
+            item.last_error, item.fallback && 'Резервный источник ' + item.fallback,
+          ].filter(Boolean).join(' · ');
+          row.append(name, info);
+          list.append(row);
+        }
+        if (!matching.length) {
+          const empty = document.createElement('p');
+          empty.textContent = 'Нет записей';
+          list.append(empty);
+        }
+      }
+    }
+
+    function openCatalog() {
+      catalog.showModal();
+      const status = $('mihomo-template-catalog-status');
+      status.textContent = 'Загружаем каталог…';
+      loadCatalog(true).then(() => { status.textContent = ''; }).catch((error) => { status.textContent = error.message; });
+    }
+
+    $('mihomo-new-profile-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
+    $('mihomo-profile-menu-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
+    $('mihomo-import-source-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
+    $('mihomo-hwid-source-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget, preset: 'hwid' }));
+    document.addEventListener('xkeen:mihomo-profile-wizard', (event) => openWizard({
+      value: event.detail?.value || event.detail?.url || '', preset: event.detail?.preset || '', trigger: $(event.detail?.opener || 'mihomo-import-source-btn'),
+    }));
+    catalogButton?.addEventListener('click', openCatalog);
+    filter.addEventListener('change', renderCatalog);
+    $('mihomo-template-catalog-close').addEventListener('click', () => catalog.close());
+    $('mihomo-template-catalog-add').addEventListener('click', () => {
+      catalog.close();
+      openWizard({ trigger: catalogButton });
     });
-    controls('back').addEventListener('click', () => { report(''); showStep('source'); });
+    controls('inspect').addEventListener('click', () => inspectSource(false));
+    for (const [name, feature] of [['legacy-node', 'mihomoImport'], ['legacy-hwid', 'mihomoHwidSub']]) {
+      controls(name)?.addEventListener('click', async () => {
+        const value = inputValue();
+        const lazy = getXkeenLazyRuntimeApi();
+        try {
+          await lazy.ensureFeature(feature);
+          const api = lazy.getFeatureApi(feature);
+          if (!dialog.open) return;
+          if (!api?.openWithInput) throw new Error('Расширенный импорт недоступен.');
+          dialog.close();
+          await api.openWithInput(value);
+        } catch (error) { report(error.message, 'error'); }
+      });
+    }
+    form.addEventListener('input', (event) => {
+      const field = Object.keys(fields).find((key) => fields[key] === event.target);
+      if (field) fieldError(field);
+      if (step === 'source') {
+        cancelWork();
+        resetSource();
+      } else if (step === 'settings') {
+        if (controller) cancelWork();
+        discard(candidate);
+        candidate = null;
+      }
+      syncFields();
+    });
+    form.addEventListener('change', syncFields);
+    controls('back').addEventListener('click', () => {
+      report();
+      if (step === 'review') {
+        discard(candidate);
+        candidate = null;
+      }
+      showStep(step === 'review' ? 'settings' : 'source');
+    });
+    controls('cancel-work').addEventListener('click', cancelWork);
     for (const action of ['close', 'finish']) controls(action).addEventListener('click', () => dialog.close());
-    dialog.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
     dialog.addEventListener('close', () => {
-      const target = opener?.getClientRects().length ? opener
-        : opener?.closest('details')?.querySelector('summary') || $(IDS.profilesHeader);
+      cancelWork();
+      resetSource();
+      if (catalog.open) return;
+      const target = opener?.getClientRects().length ? opener : opener?.closest('details')?.querySelector('summary') || $(IDS.profilesHeader);
       target?.focus({ preventScroll: true });
     });
-    profileCreateForm.addEventListener('submit', async (event) => {
+
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (busy || applied) return;
-      if (step === 'source') {
-        advance();
-        return;
-      }
-      if (step === 'save') {
-        if (!nameInput.value.trim()) {
-          fieldError('name', 'Введите имя профиля.');
-          return;
-        }
-        if (/[/\\:\x00-\x1f]/.test(nameInput.value) || ['.', '..'].includes(nameInput.value.trim())) {
-          fieldError('name', 'Имя профиля не должно содержать слеши и двоеточия.');
-          return;
-        }
-        if (!interval.disabled && !interval.checkValidity()) {
-          fieldError('interval', 'Укажите целое число от 1 до 168 часов.');
-          return;
-        }
-        setBusy(true);
-        report(fromUrl() ? 'Скачиваем, проверяем и сохраняем профиль…' : 'Сохраняем профиль…', 'busy');
-        try {
-          const remote = fromUrl();
-          const agentPreset = remote && client.value === 'happ' ? 'happ' : undefined;
-          saved = await saveProfile({ fromUrl: remote, agent: remote && !agentPreset ? userAgent() : '', agentPreset });
-          if (!saved) throw new Error('Проверьте источник и имя профиля.');
-          result.textContent = 'Профиль «' + saved.profile + '» сохранён.';
-          const warnings = $('mihomo-profile-wizard-warnings');
-          warnings.replaceChildren(...saved.warnings.map((warning) => {
-            const item = document.createElement('li');
-            item.textContent = warning;
-            return item;
-          }));
-          warnings.hidden = !saved.warnings.length;
-          $('mihomo-profile-activation-hint').hidden = false;
-          profileDns.hidden = !saved.hasDns;
-          profileDnsHint.hidden = !saved.hasDns;
-          dirtyConfirm.hidden = !isEditorDirty();
-          showStep('done');
-          report('');
-          await MP.loadProfiles();
-        } catch (error) {
-          reportSaveError(error);
-        } finally {
-          setBusy(false);
-        }
-        return;
-      }
-      if (isEditorDirty() && !dirtyConfirm.querySelector('input').checked) {
-        dirtyConfirm.hidden = false;
-        report('Подтвердите замену изменений редактора.', 'error');
-        dirtyConfirm.querySelector('input').focus();
-        return;
-      }
-      setBusy(true);
-      report('Активируем профиль и перезапускаем Mihomo…', 'busy');
+      if (controller || saving) return;
+      if (step === 'source') return inspectSource(true);
+      if (step === 'settings') return prepare();
+      saving = true;
+      syncButtons();
       try {
-        const status = await activateProfile(saved.profile, saved.hasDns && profileDns.querySelector('input').checked);
-        if (status.restarted) {
-          applied = true;
-          result.textContent = 'Профиль «' + saved.profile + '» активирован, Mihomo перезапущен.';
-          $('mihomo-profile-activation-hint').hidden = true;
-          profileDns.hidden = true;
-          profileDnsHint.hidden = true;
-          dirtyConfirm.hidden = true;
+        if (step === 'review') {
+          report(source.catalog_type ? 'Добавляем запись в каталог…' : 'Сохраняем профиль…', 'busy');
+          saved = await call('save', { candidate });
+          candidate = null;
+          result.textContent = saved.profile ? 'Сохранён профиль «' + saved.profile + '».' : 'Добавлено в каталог «' + saved.item + '».';
+          showWarnings('mihomo-profile-wizard-warnings', saved.subscription?.warnings || []);
+          $('mihomo-profile-activation-hint').hidden = !saved.profile;
+          $('mihomo-profile-use-dns').hidden = saved.subscription?.has_dns !== true;
+          $('mihomo-profile-dns-hint').hidden = saved.subscription?.has_dns !== true;
+          $('mihomo-profile-dirty-confirm').hidden = !saved.profile || !isEditorDirty();
+          report();
           showStep('done');
-          const dnsMessage = status.dns?.enabled
-            ? (status.dns.mode_fallback ? 'DNS подписки включён в режиме redir-host. Маршрут Fake-IP не подтверждён.' : 'DNS подписки включён.')
-            : status.dns?.error;
+          if (saved.profile) await MP.loadProfiles();
+          else MP.loadTemplatesList({ silent: true });
+        } else if (step === 'done' && saved?.profile) {
+          const confirmation = $('mihomo-profile-dirty-confirm');
+          if (isEditorDirty() && !confirmation.querySelector('input').checked) {
+            confirmation.hidden = false;
+            confirmation.querySelector('input').focus();
+            report('Подтвердите замену изменений редактора.', 'error');
+            return;
+          }
+          report('Активируем профиль и перезапускаем Mihomo…', 'busy');
+          const status = await activateProfile(saved.profile, !$('mihomo-profile-use-dns').hidden && $('mihomo-profile-use-dns').querySelector('input').checked);
+          if (!status.restarted) throw new Error('Профиль выбран, но запуск Mihomo не подтверждён.');
+          applied = true;
+          result.textContent = 'Активен профиль «' + saved.profile + '».';
+          $('mihomo-profile-activation-hint').hidden = true;
+          $('mihomo-profile-use-dns').hidden = true;
+          $('mihomo-profile-dns-hint').hidden = true;
+          confirmation.hidden = true;
+          const dnsMessage = status.dns?.error || (status.dns?.enabled
+            ? status.dns.mode_fallback ? 'DNS подписки включён в режиме redir-host.' : 'DNS подписки включён.'
+            : '');
           const editorMessage = status.editorSynced ? '' : 'Активный конфиг изменён. Загрузите config.yaml в редактор повторно.';
           report([dnsMessage, editorMessage].filter(Boolean).join(' '), status.dns?.error || editorMessage ? 'error' : '');
-        } else {
-          report('Профиль выбран, но панель не подтвердила перезапуск. Повторите активацию.', 'error');
+          showStep('done');
         }
       } catch (error) {
-        report(error.message || 'Не удалось активировать профиль.', 'error');
+        showError(error);
       } finally {
-        setBusy(false);
+        saving = false;
+        syncButtons();
       }
+    });
+
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', () => {
+      dialog.style.setProperty('--xk-wizard-viewport', viewport.height + 'px');
     });
   }
 
