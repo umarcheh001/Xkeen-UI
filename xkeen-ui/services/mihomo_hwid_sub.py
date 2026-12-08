@@ -1084,22 +1084,53 @@ def fetch_mihomo_profile_source(
     url: str, *, policy: URLPolicy, user_agent: str = "", validators: Dict[str, str] | None = None,
     request_headers: Dict[str, str] | None = None,
 ) -> tuple[str, Dict[str, Any]]:
+    from services import happ_payloads
     from services.subscription_request_profile import conditional_request_headers
-    from services.subscription_source import MAX_PROFILE_SOURCE_BYTES
+    from services.subscription_source import MAX_PROFILE_SOURCE_BYTES, SourceError
 
-    allowed, reason = is_url_allowed(url, policy)
-    if not allowed:
-        raise ValueError("url_blocked:" + reason)
     headers = {
         **(request_headers or {}),
         "User-Agent": user_agent or (request_headers or {}).get("User-Agent") or _mihomo_hwid_user_agent(_detect_mihomo_version()),
         "Accept": "application/json, */*" if user_agent else "text/yaml, */*",
     }
-    body, meta = _fetch_provider_subscription_text(
-        url, headers=conditional_request_headers(headers, validators if (validators or {}).get("url") == url else None),
-        insecure=False, timeout=20.0, policy=policy, max_bytes=MAX_PROFILE_SOURCE_BYTES,
-    )
-    return body, {**meta, "user_agent": headers["User-Agent"]}
+    url = happ_links.normalize_happ_deep_link(url)
+
+    def fetch(target, request_headers, saved=None):
+        allowed, reason = is_url_allowed(target, policy)
+        if not allowed:
+            raise ValueError("url_blocked:" + reason)
+        return _fetch_provider_subscription_text(
+            target, headers=conditional_request_headers(request_headers, saved),
+            insecure=False, timeout=20.0, policy=policy, max_bytes=MAX_PROFILE_SOURCE_BYTES,
+        )
+
+    if not happ_links.is_happ_deep_link(url):
+        try:
+            body, meta = fetch(url, headers, validators if (validators or {}).get("url") == url else None)
+            return body, {**meta, "user_agent": headers["User-Agent"]}
+        except urllib.error.HTTPError as exc:
+            redirect = happ_links.crypt_redirect(exc)
+            if not redirect:
+                raise
+            url = redirect
+
+    resolved = happ_links.resolve_crypt_link(url, request_headers=headers)
+    warnings = ["Ссылка подписки Happ расшифрована."]
+    if resolved["kind"] == "text":
+        return resolved["value"], {
+            "user_agent": headers["User-Agent"], "warnings": warnings,
+            "source_headers": resolved.get("headers") or {},
+        }
+    target = resolved["value"]
+    headers = {**headers, **(resolved.get("headers") or {})}
+    body, meta = fetch(target, headers)
+    try:
+        body = happ_payloads.decrypt_subscription_body(target, body, meta["source_headers"]) or body
+    except happ_payloads.HappPayloadError as exc:
+        raise SourceError("happ_payload_decrypt_failed", "Не удалось расшифровать данные подписки Happ.",
+                          field="url") from exc
+    meta.pop("validators", None)
+    return body, {**meta, "warnings": warnings, "user_agent": headers["User-Agent"]}
 
 
 def fetch_mihomo_profile(url: str, *, policy: URLPolicy) -> str:

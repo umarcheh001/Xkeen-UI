@@ -7627,7 +7627,11 @@ let outboundsModuleApi = null;
       const api = module?.getRoutingTemplatesApi?.();
       if (!api?.openExternal) throw new Error('Не удалось открыть шаблоны роутинга.');
       if (!trigger.isConnected || $(SUB_IDS.modal).classList.contains('hidden')) return;
-      api.openExternal(source, (imported) => {
+      api.openExternal(source, (imported, subscriptionSource) => {
+        if (subscriptionSource) {
+          void subsOpen(subscriptionSource);
+          return;
+        }
         if (imported) {
           if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
             document.querySelector('#view-routing [data-routing-mobile-tab="config"]')?.click();
@@ -7666,7 +7670,7 @@ let outboundsModuleApi = null;
       const importButton = document.createElement('button');
       importButton.type = 'button';
       importButton.className = 'btn-secondary';
-      importButton.textContent = 'Маршрутизация в шаблоны…';
+      importButton.textContent = 'Открыть профиль Xray…';
       importButton.setAttribute('aria-haspopup', 'dialog');
       async function readProfile(action) {
         select.disabled = button.disabled = importButton.disabled = true;
@@ -7699,10 +7703,7 @@ let outboundsModuleApi = null;
       importButton.addEventListener('click', () => readProfile(async (response) => {
         const profile = await response.json();
         if (_subscriptionPreview !== preview) return;
-        if (!profile?.routing || typeof profile.routing !== 'object' || Array.isArray(profile.routing)) {
-          throw new Error('В выбранном профиле Xray нет раздела маршрутизации.');
-        }
-        await subsOpenRoutingTemplates(JSON.stringify({ remarks: profile.remarks, routing: profile.routing }, null, 2), importButton);
+        await subsOpenRoutingTemplates(JSON.stringify(profile, null, 2), importButton);
       }));
       root.append(label, button, importButton);
     }
@@ -9641,7 +9642,7 @@ let outboundsModuleApi = null;
       }
     }
 
-    async function subsOpen() {
+    async function subsOpen(source = '') {
       let modal = null;
       try {
         modal = subsEnsureModal();
@@ -9656,16 +9657,41 @@ let outboundsModuleApi = null;
       if (_subscriptionSuspended) {
         _subscriptionSuspended = false;
         subsShow(true);
+        if (source) {
+          if ($(SUB_IDS.url).value.trim() !== source) {
+            const keepGoing = await subsConfirmDiscardDraft({
+              message: 'Заменить текущий черновик ссылкой из шаблонов?',
+              okText: 'Перенести ссылку',
+              cancelText: 'Оставить черновик',
+              restore: false,
+            });
+            if (!keepGoing) return;
+            subsResetForm();
+          }
+          subsOpenImportedSource(source);
+        }
         return;
       }
       try { wireSubscriptionsModalControls(modal); } catch (e) {}
       try { subsResetForm(); } catch (e) {}
       subsShow(true);
-      subsShowMobileView('list', window.matchMedia(MOBILE_LAYOUT_QUERY).matches);
-      subsSetStatus('', false);
+      if (source) {
+        subsOpenImportedSource(source);
+      } else {
+        subsShowMobileView('list', window.matchMedia(MOBILE_LAYOUT_QUERY).matches);
+        subsSetStatus('', false);
+      }
       await Promise.all([subsLoadDetectedRequestProfile(), subsLoad(), subsLoadHotApply()]);
       try { subsSyncSubscriptionFormState(); } catch (e) {}
       if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) $(SUB_IDS.url).focus();
+    }
+
+    function subsOpenImportedSource(source) {
+      $(SUB_IDS.url).value = source;
+      subsSyncSubscriptionFormState();
+      subsShowMobileView('form');
+      subsSetStatus('Ссылка перенесена из шаблонов. Нажмите «Предпросмотр», чтобы увидеть узлы.', false);
+      $(SUB_IDS.preview).focus();
     }
 
     async function subsClose() {
@@ -10076,6 +10102,7 @@ let outboundsModuleApi = null;
       save,
       backup,
       toggleCard,
+      openSubscriptions: subsOpen,
     };
   })();
 })();

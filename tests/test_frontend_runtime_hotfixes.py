@@ -1758,15 +1758,15 @@ def test_xray_subscription_modal_restarts_with_clean_blank_form_after_mutations(
     assert load_block.index('if (cleanBlankDraft) {') < load_block.index('$(SUB_IDS.routingAutoRule).checked = subsSuggestedAutoRuleDefault();')
     assert load_block.index('try { subsRenderRoutingBalancers(subsSelectedBalancerTags()); } catch') < load_block.index('try { subsCaptureBaseline(); } catch')
 
-    delete_block = text.split('async function subsDelete(id) {', 1)[1].split('async function subsOpen()', 1)[0]
+    delete_block = text.split('async function subsDelete(id) {', 1)[1].split('async function subsOpen(', 1)[0]
     assert "const deletingActiveSubscription = String(_subscriptionEditId || '') === subId;" in delete_block
     assert 'if (deletingActiveSubscription) subsResetForm();' in delete_block
 
-    open_block = text.split('async function subsOpen() {', 1)[1].split('async function subsClose()', 1)[0]
+    open_block = text.split("async function subsOpen(source = '') {", 1)[1].split('async function subsClose()', 1)[0]
     suspended_block, fresh_open = open_block.split('try { wireSubscriptionsModalControls(modal); } catch (e) {}', 1)
     assert 'if (_subscriptionSuspended)' in suspended_block
     assert 'subsShow(true);' in suspended_block
-    assert 'subsResetForm()' not in suspended_block
+    assert "if (source)" in suspended_block and "if (!keepGoing) return;" in suspended_block
     assert fresh_open.index('try { subsResetForm(); } catch (e) {}') < fresh_open.index('subsShow(true);')
 
     close_block = text.split('async function subsClose() {', 1)[1].split('function wireSubscriptionsModalControls', 1)[0]

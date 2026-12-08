@@ -1,5 +1,8 @@
 import { getRoutingApi } from './routing.js';
 import { getRoutingShellApi as getRoutingShellModuleApi } from './routing_shell.js';
+import { loadModulePart } from './module_parts.js';
+import { applySchemaToEditor } from 'xk-core/js/ui/editor_schema.js';
+import { stripJsonComments } from 'xk-core/js/util/strip_json_comments.js';
 import {
   confirmXkeenAction,
   getXkeenEditorEngineApi,
@@ -82,6 +85,9 @@ editEngineSelect: 'routing-template-edit-engine-select',
   let _selectedContent = '';
   let _previewRequest = 0;
   let _listRequest = 0;
+  let _externalRequest = null;
+  let _applyingProviderProfile = false;
+  let _externalProfiles = [];
 
   let _editOriginalFilename = '';
   let _editCm = null;
@@ -99,6 +105,7 @@ editEngineSelect: 'routing-template-edit-engine-select',
   let _editKind = 'codemirror';
 
   let _engineSyncing = false;
+  let _engineSyncPending = false;
   let _previewViewStateStore = null;
   let _editViewStateStore = null;
   let _modalResizeWired = false;
@@ -135,15 +142,13 @@ editEngineSelect: 'routing-template-edit-engine-select',
     const s = el(IDS.status);
     if (s) {
       s.textContent = String(msg || '');
-      s.classList.toggle('error', !!isError);
+      s.toggleAttribute('data-failed', !!isError);
     }
 
   }
 
 
   // -------------------------- engine toggle (CodeMirror / Monaco) --------------------------
-  const PREVIEW_PLACEHOLDER = '// превью появится здесь';
-
   function normalizeEngine(v) {
     const s = String(v || '').toLowerCase();
     return (s === 'monaco' || s === 'codemirror') ? s : 'codemirror';
@@ -542,10 +547,6 @@ editEngineSelect: 'routing-template-edit-engine-select',
   }
 
   function previewTextFallback() {
-    try {
-      const fac = previewActiveFacade();
-      if (fac && typeof fac.get === 'function') return String(fac.get() || '');
-    } catch (e) {}
     const ta = el(IDS.preview);
     return ta ? String(ta.value || '') : '';
   }
@@ -571,7 +572,7 @@ editEngineSelect: 'routing-template-edit-engine-select',
       if (ta) hideNode(ta);
       showNode(host);
 
-      const value = _selectedContent ? normalizePreview(_selectedContent) : (previewTextFallback() || PREVIEW_PLACEHOLDER);
+      const value = previewTextFallback();
 
       if (!_previewMonaco) {
         const ed = await runtime.create(host, {
@@ -590,9 +591,8 @@ editEngineSelect: 'routing-template-edit-engine-select',
         }
         _previewMonaco = ed;
         _previewMonacoFacade = createMonacoFacade(ed);
-      } else if (_previewMonacoFacade && _previewMonacoFacade.set) {
-        _previewMonacoFacade.set(value);
       }
+      _previewMonacoFacade?.set(previewTextFallback());
 
       _previewKind = 'monaco';
       try {
@@ -612,7 +612,7 @@ editEngineSelect: 'routing-template-edit-engine-select',
 
     const cm = ensurePreviewEditor();
     const fac = _previewCmFacade || createCodeMirrorFacade(cm);
-    const value = _selectedContent ? normalizePreview(_selectedContent) : (previewTextFallback() || PREVIEW_PLACEHOLDER);
+    const value = previewTextFallback();
     const ta = el(IDS.preview);
     if (ta) ta.value = value;
     if (cm && cm.setValue) {
@@ -687,10 +687,9 @@ editEngineSelect: 'routing-template-edit-engine-select',
 
     // CodeMirror
     try { await ensureEditorRuntime('codemirror', { mode: 'application/jsonc' }); } catch (e) {}
+    const value = getEditEditorText();
     hideNode(host);
     try { disposeEditMonaco(); } catch (e) {}
-
-    const value = getEditEditorText();
     const cm = ensureEditEditor();
     const fac = _editCmFacade || createCodeMirrorFacade(cm);
     if (cm && cm.setValue) {
@@ -717,17 +716,34 @@ editEngineSelect: 'routing-template-edit-engine-select',
   }
 
   async function syncEngineNow() {
-    if (_engineSyncing) return;
+    if (_engineSyncing) {
+      _engineSyncPending = true;
+      return;
+    }
     _engineSyncing = true;
     try {
       const engine = await resolvePreferredEngine();
       setEngineSelects(engine);
-      if (modalOpen(IDS.modal) && el(IDS.modal).querySelector('.routing-template-preview').getClientRects().length) {
+      if (modalOpen(IDS.modal) && _selectedContent) {
         await activatePreviewEngine(engine);
+        const full = el(IDS.modal).hasAttribute('data-template-full');
+        await applySchemaToEditor(_previewKind === 'monaco' ? _previewMonaco : _previewCm, {
+          target: full ? 'xray' : 'routing', mode: 'jsonc', providerProfile: full,
+        });
       }
-      if (modalOpen(IDS.editModal)) await activateEditEngine(engine);
+      if (modalOpen(IDS.editModal)) {
+        await activateEditEngine(engine);
+        const full = el(IDS.editModal).hasAttribute('data-template-full');
+        await applySchemaToEditor(_editKind === 'monaco' ? _editMonaco : _editCm, {
+          target: full ? 'xray' : 'routing', mode: 'jsonc', providerProfile: full,
+        });
+      }
     } finally {
       _engineSyncing = false;
+      if (_engineSyncPending) {
+        _engineSyncPending = false;
+        scheduleEngineSync();
+      }
     }
   }
 
@@ -748,12 +764,13 @@ editEngineSelect: 'routing-template-edit-engine-select',
     try { syncXkeenBodyScrollLock(true); } catch (e3) {}
   }
 
-  function closeModal(imported = false) {
+  function closeModal(imported = false, subscriptionSource = '') {
     const m = el(IDS.modal);
-    if (!m) return;
+    if (!m || _applyingProviderProfile) return;
     try { savePreviewViewState(); } catch (e) {}
     try { clearPreviewViewStateTracking(); } catch (e2) {}
     m.classList.add('hidden');
+    cancelExternalRequest();
     _previewRequest++;
     _listRequest++;
 
@@ -765,7 +782,7 @@ editEngineSelect: 'routing-template-edit-engine-select',
     try { syncXkeenBodyScrollLock(false); } catch (e) {}
     const onClose = _returnFromExternal;
     _returnFromExternal = null;
-    onClose?.(imported);
+    onClose?.(imported, subscriptionSource);
   }
 
   function openSaveModal() {
@@ -819,7 +836,7 @@ function setEditStatus(msg, isError) {
   const s = el(IDS.editStatus);
   if (s) {
     s.textContent = String(msg || '');
-    s.classList.toggle('error', !!isError);
+    s.toggleAttribute('data-failed', !!isError);
   }
 }
 
@@ -905,15 +922,14 @@ function ensureEditEditor() {
       _previewCm = runtime.create(ta, {
         mode: 'application/jsonc',
         theme: currentCmTheme(),
-        readOnly: 'nocursor',
-        lineNumbers: false,
+        readOnly: true,
+        lineNumbers: true,
         lineWrapping: true,
         styleActiveLine: false,
         matchBrackets: true,
         tabSize: 2,
         indentUnit: 2,
         indentWithTabs: false,
-        viewportMargin: Infinity,
       });
       try {
         if (_previewCm.getWrapperElement) {
@@ -930,10 +946,6 @@ function ensureEditEditor() {
 
       _previewCmFacade = createCodeMirrorFacade(_previewCm);
 
-      try {
-        if (_previewCmFacade && typeof _previewCmFacade.set === 'function') _previewCmFacade.set(PREVIEW_PLACEHOLDER);
-        if (_previewCmFacade && typeof _previewCmFacade.scrollTo === 'function') _previewCmFacade.scrollTo(0, 0);
-      } catch (e4) {}
     } catch (e) {
       console.error(e);
       _previewCm = null;
@@ -943,6 +955,7 @@ function ensureEditEditor() {
 
 function setPreviewText(text) {
   const value = String(text || '');
+  el(IDS.modal).toggleAttribute('data-template-ready', !!value);
 
     // Always keep textarea in sync (fallback + source of truth before editor is inited).
     const ta = el(IDS.preview);
@@ -1001,6 +1014,21 @@ function setEditEditorText(text) {
 }
 
   async function openEditForSelected() {
+    const external = _selected?.external;
+    const modal = el(IDS.editModal);
+    const full = !!(external && el(IDS.modal).hasAttribute('data-template-full'));
+    modal.toggleAttribute('data-template-full', full);
+    modal.toggleAttribute('data-external-draft', !!external);
+    modal.querySelector('.modal-title').textContent = full ? 'Профиль Xray' : external ? 'Правила Xray' : 'Редактировать шаблон';
+    modal.setAttribute('aria-label', modal.querySelector('.modal-title').textContent);
+    el(IDS.editConfirm).textContent = external ? 'В предпросмотр' : 'Сохранить';
+    if (external) {
+      _editOriginalFilename = '';
+      setEditStatus('', false);
+      setEditEditorText(_selectedContent);
+      openEditModal();
+      return;
+    }
     if (!_selected || !_selected.filename) {
       setStatus('Сначала выбери шаблон.', true);
       return;
@@ -1055,6 +1083,35 @@ async function submitEditTemplate() {
   const title = String((el(IDS.editTitle) && el(IDS.editTitle).value) || '').trim();
   const description = String((el(IDS.editDesc) && el(IDS.editDesc).value) || '').trim();
   const content = getEditEditorText();
+
+  if (el(IDS.editModal).hasAttribute('data-external-draft')) {
+    if (!_selected?.external) return false;
+    const full = el(IDS.editModal).hasAttribute('data-template-full');
+    try {
+      const parsed = JSON.parse(stripJsonComments(content));
+      const routing = parsed?.routing ?? parsed;
+      const fields = ['rules', 'balancers'].filter(key => routing && Object.hasOwn(routing, key));
+      if (full && (!Array.isArray(parsed?.outbounds) || !parsed.outbounds.length)) {
+        setEditStatus('Добавьте хотя бы один выход в outbounds.', true);
+        return false;
+      }
+      if (!full && (!fields.length || !fields.every(key => Array.isArray(routing[key]) &&
+          routing[key].every(item => item && typeof item === 'object' && !Array.isArray(item))))) {
+        setEditStatus('Укажите routing с массивом объектов rules или balancers.', true);
+        return false;
+      }
+    } catch (error) {
+      const syntax = getEditorRuntime('codemirror')?.validateText?.(content, { mode: 'application/jsonc' });
+      setEditStatus(syntax?.summary || 'Исправьте синтаксис JSON/JSONC перед переносом.', true);
+      return false;
+    }
+    _selected.external[full ? 'profileDraft' : 'draft'] = content;
+    _selectedContent = content;
+    setPreviewText(content);
+    closeEditModal();
+    el(IDS.btnEdit).focus();
+    return true;
+  }
 
   if (!filename) {
     setEditStatus('Укажи имя файла (например: my_template.jsonc).', true);
@@ -1162,9 +1219,21 @@ async function submitEditTemplate() {
     _selected = null;
     _selectedContent = '';
     _previewRequest++;
+    cancelExternalRequest();
+    _externalProfiles = [];
+    el('routing-template-profile-field').hidden = true;
+    el('routing-template-profile-select').replaceChildren();
+    el('routing-template-view-field').hidden = true;
+    el('routing-template-apply-profile').hidden = true;
     const modal = el(IDS.modal);
     delete modal.dataset.templateSelected;
     delete modal.dataset.templateBuiltin;
+    delete modal.dataset.templateExternal;
+    delete modal.dataset.templateFull;
+    el('routing-template-import-note').textContent = '«В редактор» заменит текст в редакторе. Сохранение выполняется отдельно.';
+    el(IDS.btnEdit).setAttribute('aria-label', 'Редактировать шаблон');
+    el(IDS.btnEdit).title = 'Редактировать шаблон';
+    el(IDS.btnSave).dataset.tooltip = 'Сохранить текущий текст из редактора как пользовательский шаблон';
     el(IDS.list).querySelector('.active')?.classList.remove('active');
 
     const t = el(IDS.title);
@@ -1173,20 +1242,13 @@ async function submitEditTemplate() {
     const del = el(IDS.btnDelete);
     const edit = el(IDS.btnEdit);
 
-    if (t) t.textContent = '—';
-    if (d) d.textContent = 'Выберите шаблон для предпросмотра.';
-    setPreviewText(PREVIEW_PLACEHOLDER);
+    if (t) t.textContent = 'Предпросмотр';
+    if (d) d.textContent = 'Выберите шаблон или откройте «Внешнюю маршрутизацию».';
+    el('routing-template-preview-counts').textContent = '';
+    setPreviewText('');
     if (b) b.disabled = true;
     if (del) del.disabled = true;
     if (edit) edit.disabled = true;
-  }
-
-  function normalizePreview(text) {
-    // Avoid rendering massive templates in preview; still import full content.
-    if (typeof text !== 'string') return '';
-    const max = 20000; // chars
-    if (text.length <= max) return text;
-    return text.slice(0, max) + '\n\n// ... (превью обрезано)';
   }
 
   function renderList() {
@@ -1296,9 +1358,8 @@ async function submitEditTemplate() {
 
   async function selectTemplate(tpl, fromList = false) {
     if (!tpl || !tpl.filename) return;
+    clearPreview();
     const request = ++_previewRequest;
-    const prevFilename = _selected && _selected.filename ? String(_selected.filename) : '';
-    try { if (prevFilename && prevFilename !== tpl.filename) savePreviewViewState({ filename: prevFilename }); } catch (e) {}
     _selected = tpl;
     _selectedContent = '';
     const modal = el(IDS.modal);
@@ -1306,7 +1367,6 @@ async function submitEditTemplate() {
     modal.toggleAttribute('data-template-builtin', !!tpl.builtin);
     const back = el(IDS.btnBack);
     if (fromList && back.getClientRects().length) back.focus({ preventScroll: true });
-    scheduleEngineSync();
 
 
     // highlight
@@ -1326,8 +1386,7 @@ async function submitEditTemplate() {
     const del = el(IDS.btnDelete);
 
     if (t) t.textContent = tpl.title || tpl.filename;
-    if (d) d.textContent = tpl.description || '';
-    setPreviewText('// загрузка...');
+    if (d) d.textContent = 'Загружаем шаблон…';
     if (b) b.disabled = true;
     if (del) del.disabled = !!tpl.builtin;
     if (edit) edit.disabled = true;
@@ -1337,13 +1396,15 @@ async function submitEditTemplate() {
     const content = await fetchTemplateContent(tpl.filename);
     if (request !== _previewRequest) return;
     if (!content) {
-      setPreviewText('// не удалось загрузить шаблон');
+      if (d) d.textContent = 'Не удалось загрузить шаблон. Выберите его снова или обновите список.';
       setStatus('Не удалось загрузить содержимое шаблона.', true);
       return;
     }
 
     _selectedContent = content;
-    setPreviewText(normalizePreview(content));
+    if (d) d.textContent = tpl.description || '';
+    setPreviewText(content);
+    scheduleEngineSync();
     try {
       const savedView = loadPreviewViewState(tpl.filename, _previewKind);
       if (!(savedView && restorePreviewViewState(savedView))) {
@@ -1429,8 +1490,9 @@ async function submitEditTemplate() {
       return;
     }
 
+    const content = _selectedContent;
     const ok = await confirmReplaceIfDirty();
-    if (!ok) return;
+    if (!ok || content !== _selectedContent || !modalOpen(IDS.modal)) return;
 
     let replaced = false;
     try {
@@ -1483,44 +1545,254 @@ async function submitEditTemplate() {
     closeModal(true);
   }
 
+  function setExternalStatus(state = '', title = '', message = '', canOpenSubscriptions = false) {
+    const feedback = el('routing-template-feedback');
+    if (state) feedback.dataset.state = state;
+    else delete feedback.dataset.state;
+    const busy = state === 'loading';
+    feedback.querySelector('.xk-inline-spinner').hidden = !busy;
+    el('routing-template-feedback-title').textContent = title;
+    el('routing-template-feedback-message').textContent = message;
+    el('routing-template-open-subscriptions').hidden = !canOpenSubscriptions;
+    el('routing-template-external-cancel').hidden = !busy;
+    const submit = el('routing-template-external-form').querySelector('[type="submit"]');
+    submit.disabled = busy;
+    submit.setAttribute('aria-busy', String(busy));
+    if (state) feedback.scrollIntoView({ block: 'nearest' });
+  }
+
+  function cancelExternalRequest() {
+    _externalRequest?.abort();
+    _externalRequest = null;
+    setExternalStatus();
+  }
+
+  function isSubscriptionUrl(source) {
+    return /^(?:https?:\/\/|happ\\*:(?:\\?\/){2}crypt[0-9]*\/)/i.test(source);
+  }
+
+  async function openSourceInSubscriptions() {
+    const input = el('routing-template-external-source');
+    const source = input.value.trim();
+    if (!isSubscriptionUrl(source)) return;
+    if (_returnFromExternal) {
+      closeModal(false, source);
+      return;
+    }
+    const button = el('routing-template-open-subscriptions');
+    button.disabled = true;
+    try {
+      const module = await loadModulePart('engine.xray', 'outbounds');
+      const open = module?.getOutboundsApi?.()?.openSubscriptions;
+      if (!open) throw new Error('outbounds module unavailable');
+      if (!modalOpen(IDS.modal) || source !== input.value.trim() || button.hidden) return;
+      closeModal();
+      await open(source);
+    } catch {
+      if (modalOpen(IDS.modal) && source === input.value.trim() && !button.hidden) {
+        setExternalStatus('error', 'Не удалось открыть подписки', 'Повторите переход или откройте «Подписки Xray» в разделе выходов.', true);
+      }
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function showExternalProfile(profile, view = profile.profile ? 'profile' : 'routing') {
+    const full = view === 'profile' && !!profile.profile;
+    _selected = { title: profile.name, filename: 'external-routing.json', external: profile };
+    _selectedContent = (full ? profile.profileDraft : profile.draft) ??
+      (JSON.stringify(full ? profile.profile : { routing: profile.routing }, null, 2) + '\n');
+    const modal = el(IDS.modal);
+    modal.dataset.templateSelected = '';
+    modal.dataset.templateExternal = '';
+    modal.toggleAttribute('data-template-full', full);
+    el('routing-template-view-field').hidden = !profile.profile;
+    const viewSelect = el('routing-template-view-select');
+    viewSelect.value = full ? 'profile' : 'routing';
+    viewSelect.options[1].disabled = !Object.keys(profile.routing).length;
+    el('routing-template-apply-profile').hidden = !full;
+    el('routing-template-import-note').textContent = full
+      ? 'Проверьте профиль и список изменений перед применением. Входы и API берутся с роутера.'
+      : '«В редактор» заменит текст в редакторе. Сохранение выполняется отдельно.';
+    el(IDS.title).textContent = profile.name;
+    el(IDS.desc).textContent = [profile.origin, ...(!full ? profile.warnings || [] : [])].filter(Boolean).join(' · ');
+    const { rules = [], balancers = [] } = profile.routing;
+    el('routing-template-preview-counts').textContent =
+      'Правил — ' + rules.length + ' · Балансировщиков — ' + balancers.length;
+    el(IDS.btnDelete).disabled = true;
+    el(IDS.btnEdit).disabled = false;
+    el(IDS.btnEdit).setAttribute('aria-label', 'Править JSON');
+    el(IDS.btnEdit).title = 'Править JSON';
+    el(IDS.btnSave).dataset.tooltip = 'Сохранить JSON из предпросмотра как шаблон';
+    el(IDS.btnImport).disabled = false;
+    setPreviewText(_selectedContent);
+    setStatus('', false);
+    layoutPreviewEditorsSoon();
+    scheduleEngineSync();
+  }
+
   async function previewExternalRouting(form) {
-    const request = ++_previewRequest;
+    if (_externalRequest) return;
+    clearPreview();
+    setStatus('', false);
     const fields = new FormData(form);
+    const source = String(fields.get('source') || '').trim();
+    if (!source) {
+      setExternalStatus('error', 'Укажите источник', 'Вставьте ссылку или JSON маршрутизации.');
+      el('routing-template-external-source').focus();
+      return;
+    }
+    const request = new AbortController();
+    _externalRequest = request;
     const targets = Object.fromEntries(['direct', 'block', 'proxy'].map(key => [key, String(fields.get(key) || '').trim()]));
-    const submit = form.querySelector('button[type="submit"]');
-    submit.disabled = true;
-    setStatus('Загрузка маршрутизации…', false);
+    const progress = /^https?:\/\//i.test(source)
+      ? 'Загружаем и разбираем подписку…'
+      : isSubscriptionUrl(source) ? 'Расшифровываем и проверяем подписку Happ…' : 'Проверяем маршрутизацию…';
+    setExternalStatus('loading', progress, 'Ищем правила и профили Xray.');
     try {
       const response = await fetch('/api/routing/templates/external-preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: fields.get('source'), targets }),
+        body: JSON.stringify({ source, targets, include_profile: true }),
+        signal: request.signal,
+      });
+      const data = await response.json().catch(() => null);
+      if (request.signal.aborted) return;
+      if (!response.ok || !data?.ok || !data.routing) {
+        if (data?.code === 'xray_routing_nodes_only') {
+          const canOpen = isSubscriptionUrl(source);
+          setExternalStatus('nodes', 'В источнике только узлы', canOpen
+            ? 'Откройте подписку в Xray и нажмите «Предпросмотр». Для правил понадобится профиль с маршрутизацией.'
+            : 'Укажите ссылку на подписку, чтобы добавить узлы в «Подписках Xray». Для правил нужен профиль с маршрутизацией.', canOpen);
+        } else {
+          setExternalStatus('error', 'Не удалось получить правила Xray',
+            [data?.error || 'Панель не получила ответ. Повторите запрос.', data?.hint].filter(Boolean).join(' '));
+        }
+        return;
+      }
+      _externalProfiles = data.profiles?.length ? data.profiles : [data];
+      const select = el('routing-template-profile-select');
+      select.replaceChildren(..._externalProfiles.map((profile, index) => {
+        const { rules = [], balancers = [] } = profile.routing;
+        return new Option(`${index + 1}. ${profile.name} · Правила — ${rules.length}, балансировщики — ${balancers.length}`, index);
+      }));
+      el('routing-template-profile-field').hidden = _externalProfiles.length < 2;
+      showExternalProfile(_externalProfiles[0]);
+      form.closest('details').open = false;
+      el(IDS.modal).querySelector('.modal-body').scrollTop = 0;
+      const back = el(IDS.btnBack);
+      (back.getClientRects().length ? back : el(IDS.title)).focus({ preventScroll: true });
+      setExternalStatus();
+      setStatus(data.notice || '', false);
+    } catch {
+      if (!request.signal.aborted) setExternalStatus('error', 'Связь с панелью потеряна', 'Повторите запрос.');
+    } finally {
+      if (_externalRequest === request) {
+        _externalRequest = null;
+      }
+    }
+  }
+
+  async function formatEditTemplate() {
+    const text = getEditEditorText();
+    setEditStatus('', false);
+    try {
+      const response = await fetch('/api/json/format', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
       });
       const data = await response.json();
-      if (request !== _previewRequest) return;
-      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось загрузить маршрутизацию.');
-      _selected = { filename: 'external-routing.json', title: data.name, builtin: true };
-      _selectedContent = JSON.stringify({ routing: data.routing }, null, 2) + '\n';
-      el(IDS.modal).dataset.templateSelected = '';
-      el(IDS.modal).toggleAttribute('data-template-builtin', true);
-      el(IDS.title).textContent = data.name;
-      el(IDS.desc).textContent = [data.origin, ...(data.warnings || [])].filter(Boolean).join(' · ');
-      el(IDS.btnDelete).disabled = true;
-      el(IDS.btnEdit).disabled = true;
-      el(IDS.btnImport).disabled = false;
-      setPreviewText(_selectedContent);
-      form.closest('details').open = false;
-      const back = el(IDS.btnBack);
-      if (back.getClientRects().length) back.focus({ preventScroll: true });
-      setStatus('', false);
-      scheduleEngineSync();
-    } catch (error) {
-      if (request === _previewRequest) {
-        setStatus(error.message, true);
-        el(IDS.status).scrollIntoView({ block: 'nearest' });
+      if (!modalOpen(IDS.editModal) || text !== getEditEditorText()) return;
+      if (!response.ok || !data.ok) {
+        setEditStatus(data.error || 'Исправьте синтаксис JSON/JSONC.', true);
+        return;
       }
+      setEditEditorText(data.text);
+    } catch {
+      if (modalOpen(IDS.editModal)) setEditStatus('Не удалось отформатировать JSON.', true);
+    }
+  }
+
+  async function applyProviderProfile() {
+    const button = el('routing-template-apply-profile');
+    const text = _selectedContent;
+    if (button.disabled || button.hidden || !text) return;
+    const request = _previewRequest;
+    const currentPreview = () => modalOpen(IDS.modal) && request === _previewRequest && text === _selectedContent;
+    const modal = el(IDS.modal);
+    const body = modal.querySelector('.modal-body');
+    const controls = [IDS.btnCloseX, IDS.btnBack, IDS.btnEdit, IDS.btnRefresh].map(el).filter(control => !control.disabled);
+    const spinner = button.querySelector('.xk-inline-spinner');
+    const label = button.lastElementChild;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    spinner.hidden = false;
+    label.textContent = 'Проверяем конфигурацию…';
+    setStatus('Проверяем профиль вместе с настройками роутера.', false);
+
+    async function send(revision) {
+      const response = await fetch('/api/routing/templates/provider-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, revision }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        throw new Error([data?.error || 'Панель не получила ответ.', data?.hint].filter(Boolean).join('\n'));
+      }
+      return data;
+    }
+
+    try {
+      const review = await send();
+      if (!currentPreview()) return;
+      spinner.hidden = true;
+      label.textContent = 'Ожидаем подтверждение…';
+      setStatus('Проверка ядром пройдена.', false);
+      const confirmed = await confirmXkeenAction({
+        title: 'Применить профиль Xray?',
+        message: 'Панель сохранит резервные копии, заменит проверенные секции и перезапустит Xray.',
+        details: [
+          'Секции профиля — ' + review.sections.join(', '),
+          'Файлы роутера — ' + review.files.join(', '),
+          review.local_sections?.length ? 'Секции из JSON, которые останутся под управлением роутера — ' + review.local_sections.join(', ') : 'Локальные входы и API используются с роутера.',
+          review.warning,
+        ].filter(Boolean),
+        okText: 'Применить и перезапустить',
+        cancelText: 'Вернуться к профилю',
+      });
+      if (!currentPreview()) return;
+      if (!confirmed) {
+        setStatus('Профиль проверен. Можно продолжить редактирование или применить его.', false);
+        return;
+      }
+      _applyingProviderProfile = true;
+      modal.dataset.modalEscClose = '0';
+      modal.dataset.modalBackdropClose = '0';
+      body.inert = true;
+      for (const control of controls) control.disabled = true;
+      spinner.hidden = false;
+      label.textContent = 'Применяем профиль…';
+      setStatus('Сохраняем конфигурацию и перезапускаем Xray.', false);
+      await send(review.revision);
+      setStatus('Профиль применён. Xray использует новую конфигурацию.', false);
+      toastXkeen('Профиль Xray применён.', 'success');
+    } catch (error) {
+      if (currentPreview()) setStatus(error.message, true);
     } finally {
-      submit.disabled = false;
+      if (_applyingProviderProfile) {
+        delete modal.dataset.modalEscClose;
+        delete modal.dataset.modalBackdropClose;
+        body.inert = false;
+        for (const control of controls) control.disabled = false;
+        _applyingProviderProfile = false;
+      }
+      spinner.hidden = true;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      label.textContent = 'Проверить и применить';
+      if (currentPreview() && document.activeElement === document.body) button.focus({ preventScroll: true });
     }
   }
 
@@ -1534,7 +1806,10 @@ async function submitEditTemplate() {
     setSaveStatus('', false);
 
     // If the user selected a non-builtin template, allow quick "save/overwrite" workflow.
-    if (_selected && _selected.filename && !_selected.builtin) {
+    if (_selected?.external) {
+      if (inpName) inpName.value = _selected.filename;
+      if (inpTitle) inpTitle.value = _selected.title || '';
+    } else if (_selected && _selected.filename && !_selected.builtin) {
       if (inpName) inpName.value = _selected.filename;
       if (inpTitle) inpTitle.value = _selected.title || '';
       if (inpDesc) inpDesc.value = _selected.description || '';
@@ -1566,7 +1841,7 @@ async function submitEditTemplate() {
       return false;
     }
 
-    const content = getEditorText();
+    const content = _selected?.external ? _selectedContent : getEditorText();
     if (!content.trim()) {
       setSaveStatus('Редактор пустой — нечего сохранять в шаблон.', true);
       return false;
@@ -1816,6 +2091,26 @@ if (btnEdit && !(btnEdit.dataset && btnEdit.dataset.xkWired === '1')) {
         event.preventDefault();
         previewExternalRouting(external);
       });
+      external.addEventListener('input', () => {
+        if (_selected?.external) clearPreview();
+        else cancelExternalRequest();
+      });
+      el('routing-template-external-cancel').addEventListener('click', () => {
+        cancelExternalRequest();
+        setExternalStatus('cancelled', 'Запрос отменён', 'Ссылка и теги сохранены в форме. Можно повторить проверку.');
+        external.querySelector('[type="submit"]').focus({ preventScroll: true });
+      });
+      el('routing-template-open-subscriptions').addEventListener('click', openSourceInSubscriptions);
+      el('routing-template-profile-select').addEventListener('change', event => {
+        const profile = _externalProfiles[Number(event.target.value)];
+        if (profile) {
+          const view = el('routing-template-view-select').value;
+          showExternalProfile(profile, profile.profile && !Object.keys(profile.routing).length ? 'profile' : view);
+        }
+      });
+      el('routing-template-view-select').addEventListener('change', event => showExternalProfile(_selected.external, event.target.value));
+      el('routing-template-apply-profile').addEventListener('click', applyProviderProfile);
+      el('routing-template-edit-format-btn').addEventListener('click', formatEditTemplate);
     }
 
 
@@ -1953,10 +2248,10 @@ const saveModal = el(IDS.saveModal);
     const details = input.closest('details');
     const previousSource = input.value;
     const wasOpen = details.open;
-    const restore = (imported) => {
+    const restore = (imported, subscriptionSource) => {
       input.value = previousSource;
       details.open = wasOpen;
-      onClose(imported);
+      onClose(imported, subscriptionSource);
     };
     _returnFromExternal = restore;
     input.value = source;

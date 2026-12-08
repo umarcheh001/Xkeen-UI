@@ -15,7 +15,7 @@ from .dat import register_dat_routes
 from .dat_files import register_dat_file_routes
 from .geodat import register_geodat_routes
 from .fragments import register_fragments_routes
-from .config import register_config_routes
+from .config import _validate_routing_outbound_refs, register_config_routes
 from .dns_over_vless import register_dns_over_vless_routes
 from .templates import register_templates_routes
 
@@ -90,6 +90,12 @@ def create_routing_blueprint(
     register_templates_routes(
         bp,
         routing_file=ROUTING_FILE,
+        routing_raw=ROUTING_FILE_RAW,
+        configs_dir=XRAY_CONFIGS_DIR,
+        ui_state_dir=UI_STATE_DIR,
+        restart_xkeen=restart_xkeen,
+        check_refs=_validate_routing_outbound_refs,
+        backup_dir=BACKUP_DIR,
         strip_json_comments_text=strip_json_comments_text,
         template_meta=_TEMPLATE_META,
     )

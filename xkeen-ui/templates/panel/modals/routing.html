@@ -637,7 +637,7 @@
     </div>
 
     <!-- Routing templates: import preset into 05_routing.json (no auto-save) -->
-    <div id="routing-template-modal" class="modal hidden" data-operator-modal-family="master-detail" role="dialog" aria-modal="true" aria-label="Импорт шаблона роутинга">
+    <div id="routing-template-modal" class="modal hidden" data-operator-modal-family="master-detail" data-modal-remember="0" role="dialog" aria-modal="true" aria-label="Импорт шаблона роутинга">
       <div class="modal-content xk-modal-width xk-modal-width-860" data-modal-key="routing-templates">
         <div class="modal-header">
           <button type="button" class="btn-secondary routing-template-back" id="routing-template-back-btn" aria-label="К списку шаблонов">{{ op_icon('back') }}</button>
@@ -652,9 +652,10 @@
               <div class="routing-template-preview-header">
                 <div class="routing-template-preview-meta">
                   <div class="routing-template-preview-copy">
-                    <div class="routing-template-preview-title" id="routing-template-title">—</div>
-                    <div class="routing-template-preview-desc" id="routing-template-desc">Выберите шаблон для предпросмотра.</div>
-                    <div class="routing-template-import-note" id="routing-template-import-note">Импорт заменит текст в редакторе без автосохранения.</div>
+                    <div class="routing-template-preview-title" id="routing-template-title" tabindex="-1">Предпросмотр</div>
+                    <div class="routing-template-preview-desc" id="routing-template-desc">Выберите шаблон или откройте «Внешнюю маршрутизацию».</div>
+                    <div id="routing-template-preview-counts" class="routing-template-preview-counts"></div>
+                    <div class="routing-template-import-note" id="routing-template-import-note">«В редактор» заменит текст в редакторе. Сохранение выполняется отдельно.</div>
                   </div>
                   <div class="xk-editor-engine" id="routing-template-preview-engine">
                     <span class="xk-editor-engine-label">Редактор</span>
@@ -665,30 +666,57 @@
                   </div>
                 </div>
               </div>
+              <label id="routing-template-profile-field" class="routing-template-profile-field" hidden>
+                Профиль подписки
+                <select id="routing-template-profile-select" class="xkeen-input"></select>
+              </label>
+              <label id="routing-template-view-field" class="routing-template-profile-field" hidden>
+                Что показать
+                <select id="routing-template-view-select" class="xkeen-input">
+                  <option value="profile">Полный профиль Xray</option>
+                  <option value="routing">Только маршрутизация</option>
+                </select>
+              </label>
               <div id="routing-template-preview-monaco" class="xk-monaco-editor routing-template-preview-monaco hidden"></div>
               <textarea class="routing-template-preview-code" id="routing-template-preview" aria-label="Код шаблона" readonly></textarea>
             </div>
           </div>
 
-          <div id="routing-template-status" class="modal-hint" role="status"></div>
           <details class="routing-template-external">
             <summary>Внешняя маршрутизация</summary>
             <form id="routing-template-external-form" autocomplete="off" spellcheck="false" autocapitalize="off">
               <label for="routing-template-external-source">Ссылка или JSON маршрутизации</label>
-              <textarea id="routing-template-external-source" name="source" class="xkeen-input" required></textarea>
+              <textarea id="routing-template-external-source" name="source" class="xkeen-input" placeholder="HTTPS, happ://crypt… или JSON/JSONC" required></textarea>
               <label>Прямой выход <input name="direct" class="xkeen-input" value="direct" required></label>
               <label>Блокировка <input name="block" class="xkeen-input" value="block" required></label>
               <label>Прокси <input name="proxy" class="xkeen-input" value="proxy" required></label>
-              <button type="submit" class="btn-secondary">Показать правила Xray</button>
+              <div class="routing-template-external-actions">
+                <button type="submit" class="btn-primary">Показать правила Xray</button>
+                <button type="button" id="routing-template-external-cancel" class="btn-secondary" hidden>Отменить запрос</button>
+              </div>
+              <div class="routing-template-feedback" id="routing-template-feedback">
+                <div class="xk-status-inline" id="routing-template-external-status" role="status" aria-atomic="true">
+                  <span class="xk-inline-spinner" aria-hidden="true" hidden></span>
+                  <div>
+                    <strong id="routing-template-feedback-title"></strong>
+                    <div id="routing-template-feedback-message"></div>
+                  </div>
+                </div>
+                <button type="button" id="routing-template-open-subscriptions" class="btn-secondary" hidden>Открыть в «Подписках Xray»</button>
+              </div>
             </form>
           </details>
         </div>
         <div class="modal-actions routing-template-actions">
+          <div id="routing-template-status" role="status"></div>
           <button type="button" class="btn-secondary" id="routing-template-refresh-btn" aria-label="Обновить список" title="Обновить список">{{ op_icon('refresh') }}<span class="xk-action-label">Обновить</span></button>
           <button type="button" class="btn-secondary" id="routing-template-save-btn" data-tooltip="Сохранить текущий текст из редактора как пользовательский шаблон">{{ op_icon('save') }}<span class="xk-action-label">Сохранить как шаблон</span></button>
           <button type="button" class="btn-secondary" id="routing-template-edit-btn" disabled aria-label="Редактировать шаблон" title="Редактировать шаблон">{{ op_icon('edit') }}<span class="xk-action-label">Редактировать</span></button>
           <button type="button" class="btn-danger" id="routing-template-delete-btn" disabled aria-label="Удалить шаблон" title="Удалить шаблон">{{ op_icon('trash') }}<span class="xk-action-label">Удалить</span></button>
           <button type="button" id="routing-template-import-btn" class="btn-primary" aria-describedby="routing-template-import-note" disabled>В редактор</button>
+          <button type="button" id="routing-template-apply-profile" class="btn-primary" aria-describedby="routing-template-import-note" hidden>
+            <span class="xk-inline-spinner" aria-hidden="true" hidden></span><span>Проверить и применить</span>
+          </button>
         </div>
       </div>
     </div>
@@ -766,9 +794,10 @@
         </label>
       </div>
 
-          <div id="routing-template-edit-status" class="modal-hint xk-modal-mt-10"></div>
+          <div id="routing-template-edit-status" class="modal-hint" role="status"></div>
     </div>
     <div class="modal-actions">
+      <button type="button" class="btn-secondary" id="routing-template-edit-format-btn">Форматировать</button>
       <button type="button" class="btn-secondary" id="routing-template-edit-cancel-btn" data-operator-dismiss-duplicate="true">Отмена</button>
       <button type="button" class="btn-primary" id="routing-template-edit-confirm-btn">Сохранить</button>
     </div>

@@ -18,7 +18,7 @@ from services import mihomo_template_updates as updates
 from services.io.atomic import _atomic_write_json, _atomic_write_text
 from services.mihomo_generator_meta import UNIVERSAL_TEMPLATE
 from services.mihomo_xray_profile import ApproximateProfileRequired
-from services.subscription_source import SourceError, describe_source, load_subscription_yaml
+from services.subscription_source import MAX_PROFILE_CONFIG_BYTES, SourceError, describe_source, load_subscription_yaml
 
 
 _LOCK = threading.RLock()
@@ -37,10 +37,11 @@ def _preview(owner, kind, value=None, token=None):
             if len(_PREVIEWS) >= 8:
                 del _PREVIEWS[next(iter(_PREVIEWS))]
             key = secrets.token_urlsafe(24)
-            _PREVIEWS[key] = (now + 300, owner, kind, value)
+            _PREVIEWS[key] = (now + 900, owner, kind, value)
             return key
         record = _PREVIEWS.get(token) if isinstance(token, str) else None
-        if not record or record[1:3] != (owner, kind):
+        allowed = kind if isinstance(kind, tuple) else (kind,)
+        if not record or record[1] != owner or record[2] not in allowed:
             raise SourceError("preview_expired", "Срок проверки истёк. Проверьте источник снова.", field="url", status=409)
         return record[3]
 
@@ -79,14 +80,18 @@ def read(owner, data):
         result["issue"] = {"code": error.code, "message": str(error), "field": error.field, "hint": error.hint}
         return result
     elif source.format == "xray":
-        from services.mihomo_xray_profile import _profiles
+        from services.mihomo_xray_profile import _profiles, _routing
         from services.subscription_source import load_subscription_json
         from services.subscription_source import _json_name_hint
 
-        result["profile_names"] = list(dict.fromkeys(
-            name[:200] for item in _profiles(load_subscription_json(source.content))
-            if (name := _json_name_hint(item)) and len(name) <= 200
-        ))[:100]
+        available = list(_profiles(load_subscription_json(source.content)))
+        names = [name if len(name) <= 200 else "" for name in map(_json_name_hint, available)]
+        result["profile_names"] = list(dict.fromkeys(filter(None, names)))[:100]
+        result["profile_choices"] = [
+            {"name": name, "outbounds": len(item["outbounds"]), "balancers": len(_routing(item).get("balancers") or [])}
+            for name, item in zip(names, available) if name and name in result["profile_names"]
+        ][:100]
+        result["profile_selection_required"] = sum(bool(_routing(item).get("balancers")) for item in available) > 1
     elif source.format == "mihomo":
         from services.mihomo_profile_graph import group_options
 
@@ -216,6 +221,8 @@ def _review(content, base, *, proposed=False):
                         changes.append(f"{key}.{field} · " + ("изменено" if field in after else "удалено"))
     return {
         "final": final, "dns_changed": any(config.get(key) != previous.get(key) for key in ("dns", "hosts")),
+        "counts": {key: len(config.get(key)) if isinstance(config.get(key), (list, dict)) else 0
+                   for key in ("proxies", "proxy-providers", "proxy-groups", "rules")},
         "dns_fields": sorted((config.get("dns") or {}).keys()) if isinstance(config.get("dns"), dict) else [],
         "hosts_count": len(config["hosts"]) if isinstance(config.get("hosts"), dict) else 0,
         "proposal": proposed, "dns_changes": changes,
@@ -330,11 +337,17 @@ def prepare(owner, data, base, *, templates_dir, universal):
                             nodes_template=entry["nodes_template"])
                 sources = {}
                 value = (name, entry, content, meta, sources, "profile", base, options)
-                return {"candidate": _preview(owner, "prepared", value), "warnings": meta["warnings"],
-                        "routing_preview": meta["routing_preview"]}
+                return _prepared(owner, value)
         value = (name, entry, content, meta, sources, "nodes", base, options)
+    return _prepared(owner, value)
+
+
+def _prepared(owner, value):
+    name, entry, content, meta, sources, kind, base, options = value
     return {"candidate": _preview(owner, "prepared", value), "warnings": meta["warnings"],
-            "routing_preview": meta.get("routing_preview")}
+            "routing_preview": meta.get("routing_preview"),
+            "yaml": meta["template"] if kind in {"template", "routing"} else content,
+            "editable": kind in {"profile", "nodes"}}
 
 
 def _chosen_template(data, meta, templates_dir, universal, options):
@@ -366,12 +379,41 @@ def validate(owner, token):
     return result
 
 
+def validate_draft(owner, token, content):
+    name, entry, original, meta, sources, kind, base, options = _preview(owner, ("prepared", "validated"), token=token)
+    if kind not in {"profile", "nodes"}:
+        raise SourceError("draft_unavailable", "Здесь можно изменять только собранный профиль.", field="draft")
+    if not isinstance(content, str) or len(content.encode("utf-8")) > MAX_PROFILE_CONFIG_BYTES:
+        raise SourceError("subscription_too_large", "Черновик превышает разрешённый размер.", field="draft", status=413)
+    try:
+        parsed = load_subscription_yaml(content)
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        hint = f"Строка {mark.line + 1}, столбец {mark.column + 1}." if mark else ""
+        raise SourceError("draft_yaml_invalid", "Исправьте синтаксис YAML.", field="draft", hint=hint) from exc
+    except SourceError as exc:
+        exc.field = "draft"
+        raise
+    if not isinstance(parsed, dict) or not parsed:
+        raise SourceError("draft_yaml_invalid", "YAML профиля должен содержать настройки Mihomo.", field="draft")
+    try:
+        profiles._validate(content)
+    except SourceError as exc:
+        exc.field = "draft"
+        raise
+    review = _review(content, base)
+    edited = content != original
+    value = (name, entry, content, {**meta, "routing_preview": review},
+             {} if edited else sources, "edited" if edited else kind, base, options)
+    return {"candidate": _preview(owner, "validated", value), "routing_preview": review, "edited": edited}
+
+
 def save(owner, token, state_dir, templates_dir, config_file, base, *, universal):
     from services import mihomo_runtime as runtime, mihomo_subscriptions as subscriptions
     from services.mihomo_router_universal import managed_config
 
     name, entry, content, meta, sources, kind, previous_base, options = _preview(owner, "validated", token=token)
-    if kind in {"profile", "nodes"} and base != previous_base:
+    if kind in {"profile", "nodes", "edited"} and base != previous_base:
         raise SourceError("active_config_changed", "Активная конфигурация изменилась. Повторите сборку.", status=409)
     if kind in {"nodes", "profile"} and "template_revision" in options:
         template, _ = _catalog_template(templates_dir, options["template"], universal)
@@ -416,6 +458,11 @@ def save(owner, token, state_dir, templates_dir, config_file, base, *, universal
         result = {"item": name}
     elif kind == "profile":
         result = {"profile": name, "subscription": profiles.save_prepared(state_dir, name, entry, options, content, meta)}
+    elif kind == "edited":
+        with runtime.CONFIG_LOCK:
+            runtime.create_profile(name, content)
+        result = {"profile": name, "edited": True,
+                  "subscription": {"warnings": meta["warnings"], "has_dns": profiles.mihomo_dns.has_config_nameservers(content)}}
     else:
         path = runtime.PROFILES_DIR / name
         with subscriptions._STATE_LOCK, runtime.CONFIG_LOCK:

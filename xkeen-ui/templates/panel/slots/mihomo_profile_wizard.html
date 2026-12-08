@@ -7,7 +7,7 @@
     <ol class="xk-mihomo-wizard-steps" aria-label="Шаги создания профиля">
       <li aria-current="step">Источник</li>
       <li>Настройка</li>
-      <li>Проверка и сохранение</li>
+      <li>Предпросмотр</li>
       <li>Результат</li>
     </ol>
     <div class="xk-mihomo-wizard-content">
@@ -23,7 +23,7 @@
             <label class="xk-op-field-label" for="mihomo-new-profile-url">Ссылка подписки</label><span class="xk-op-required" aria-hidden="true">*</span>
           </div>
           <input id="mihomo-new-profile-url" class="xkeen-input xk-mihomo-profile-input"
-                 type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…" required
+                 type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… или happ://crypt…" required
                  aria-describedby="mihomo-profile-url-error">
           <span id="mihomo-profile-url-error" class="xk-op-field-error" role="alert" hidden></span>
         </div>
@@ -111,7 +111,8 @@
         </div>
         <div class="xk-mihomo-profile-field" data-profile-xray hidden>
           <label class="xk-op-field-label" for="mihomo-new-profile-xray-name">Профиль Xray</label>
-          <select id="mihomo-new-profile-xray-name" class="xkeen-input xk-mihomo-profile-input" aria-describedby="mihomo-profile-profile_name-error"></select>
+          <select id="mihomo-new-profile-xray-name" class="xkeen-input xk-mihomo-profile-input" aria-describedby="mihomo-profile-xray-choice-hint mihomo-profile-profile_name-error"></select>
+          <span id="mihomo-profile-xray-choice-hint" class="xk-op-field-hint" hidden>В подписке несколько профилей с балансировкой. Выберите профиль для переноса в Mihomo.</span>
           <span id="mihomo-profile-profile_name-error" class="xk-op-field-error" role="alert" hidden></span>
         </div>
         <div class="xk-mihomo-profile-field" data-profile-approximate hidden>
@@ -143,7 +144,19 @@
       <section data-profile-step="review" hidden>
         <p id="mihomo-profile-review" tabindex="-1"></p>
         <ul id="mihomo-profile-review-routing" hidden></ul>
-        <ul id="mihomo-profile-review-warnings" hidden></ul>
+        <details id="mihomo-profile-review-warning-panel" class="xk-mihomo-vault-details" hidden>
+          <summary>Особенности импорта</summary>
+          <ul id="mihomo-profile-review-warnings" hidden></ul>
+        </details>
+        <div id="mihomo-profile-preview" class="xk-mihomo-profile-preview" hidden>
+          <div class="xk-mihomo-profile-preview-tools">
+            <label for="mihomo-profile-preview-yaml">Конфигурация YAML</label>
+            <button type="button" data-profile-wizard="edit-yaml" class="btn-secondary">Править YAML</button>
+            <button type="button" data-profile-wizard="reset-yaml" class="btn-secondary" hidden>Восстановить исходный YAML</button>
+          </div>
+          <p id="mihomo-profile-preview-mode" class="xk-op-field-hint" hidden>Изменённый YAML сохранится как отдельный профиль без автообновления подписки.</p>
+          <textarea id="mihomo-profile-preview-yaml" class="xkeen-input" spellcheck="false" readonly></textarea>
+        </div>
       </section>
       <section data-profile-step="done" hidden>
         <p id="mihomo-profile-wizard-result" tabindex="-1"></p>
@@ -157,9 +170,12 @@
           <input type="checkbox"> Заменить несохранённые изменения редактора
         </label>
       </section>
-      <div class="xk-mihomo-wizard-feedback" id="mihomo-profile-wizard-feedback" role="status" aria-live="polite"></div>
     </div>
     <footer>
+      <div class="xk-mihomo-wizard-feedback" id="mihomo-profile-wizard-feedback" role="status" aria-live="polite"></div>
+      <div id="mihomo-profile-wizard-progress" role="status" class="xk-mihomo-wizard-progress" hidden>
+        <span class="xk-inline-spinner" aria-hidden="true"></span><span></span>
+      </div>
       <button type="button" class="btn-secondary" data-profile-wizard="back" data-tooltip="Вернуться к предыдущему шагу с введёнными данными" hidden>Назад</button>
       <button type="button" class="btn-secondary" data-profile-wizard="cancel-work" data-tooltip="Прервать проверку и остаться в мастере" hidden>Отменить</button>
       <button type="button" class="btn-secondary" data-profile-wizard="finish" data-tooltip="Закрыть мастер" hidden>Готово</button>

@@ -1,4 +1,4 @@
-import { expect } from './fixtures.mjs';
+import { expect, selectPanelView } from './fixtures.mjs';
 
 // Shared by the browser tests of the Xray subscriptions window (subscriptions_modal_*.spec.mjs).
 
@@ -80,15 +80,24 @@ export function buildDemoSubscription(nodes = buildDemoNodes(), overrides = {}) 
 }
 
 export async function openSubscriptionsModal(page) {
+  await openOutboundsPanel(page);
+  await page.locator('#outbounds-subscriptions-btn').click();
+  await expect(page.locator('#outbounds-subscriptions-modal')).toBeVisible();
+}
+
+export async function openOutboundsPanel(page) {
   await page.goto('/');
+  await selectPanelView(page, 'routing');
+  if (await page.evaluate(() => matchMedia('(max-width: 720px), (max-height: 520px) and (pointer: coarse)').matches)) {
+    await page.locator('[data-routing-mobile-tab="outbounds"]').click();
+    return;
+  }
   const body = page.locator('#outbounds-body');
   for (let attempt = 0; attempt < 3 && !(await body.isVisible()); attempt += 1) {
     await page.locator('#outbounds-header').click();
     await page.waitForTimeout(350);
   }
   await expect(body).toBeVisible();
-  await page.locator('#outbounds-subscriptions-btn').click();
-  await expect(page.locator('#outbounds-subscriptions-modal')).toBeVisible();
 }
 
 export async function selectSubscriptionProbeMode(page, mode) {
@@ -101,14 +110,4 @@ export async function selectOutboundsProbeMode(page, mode) {
   const button = page.locator(`#outbounds-nodes-probe-mode [data-probe-mode="${mode}"]`);
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-}
-
-export async function openOutboundsPanel(page) {
-  await page.goto('/');
-  const body = page.locator('#outbounds-body');
-  for (let attempt = 0; attempt < 3 && !(await body.isVisible()); attempt += 1) {
-    await page.locator('#outbounds-header').click();
-    await page.waitForTimeout(350);
-  }
-  await expect(body).toBeVisible();
 }

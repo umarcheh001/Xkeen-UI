@@ -144,7 +144,7 @@ test('external routing keeps all three Xray tags on one phone row', async ({ pag
   const modal = page.locator('#routing-template-modal');
   const body = modal.locator('.modal-body');
   const footer = modal.locator('.modal-actions');
-  const disclosure = modal.getByText('Внешняя маршрутизация Happ / INCY / Prizrak');
+  const disclosure = modal.locator('.routing-template-external > summary');
   const submit = modal.getByRole('button', { name: 'Показать правила Xray' });
   const source = modal.getByLabel('Ссылка или JSON маршрутизации');
   const tags = ['Прямой выход', 'Блокировка', 'Прокси'].map(name => modal.getByLabel(name, { exact: true }));
@@ -170,8 +170,8 @@ test('external routing keeps all three Xray tags on one phone row', async ({ pag
 
   await source.fill('{');
   await submit.click();
-  const status = modal.getByRole('status');
-  await expect(status).toHaveClass(/\berror\b/);
+  const status = modal.locator('#routing-template-external-status');
+  await expect(status).toHaveText(/Некорректный JSON/);
   await expect(status).toBeInViewport();
 
   await source.fill(JSON.stringify({ ProxySites: ['full:video.example'] }));

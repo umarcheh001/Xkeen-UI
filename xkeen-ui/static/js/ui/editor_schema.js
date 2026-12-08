@@ -142,7 +142,17 @@ export async function loadEditorSchema(ctx) {
   const spec = resolveEditorSchemaSpec(ctx || {});
   if (!spec) return { ok: false, skipped: true, reason: 'schema-unmatched', spec: null, schema: null };
   try {
-    const schema = await loadSchema(spec.url);
+    const coreSchema = await loadSchema(spec.url);
+    // Provider annotations belong to the subscription document. The core
+    // configuration schema remains strict in the regular Xray editors.
+    const schema = ctx?.providerProfile && spec.id === 'xray' ? {
+      ...coreSchema,
+      title: 'Профиль подписки Xray',
+      properties: {
+        ...coreSchema.properties,
+        remarks: { type: 'string', description: 'Название профиля, которое панель показывает при импорте подписки.' },
+      },
+    } : coreSchema;
     return { ok: true, skipped: false, spec, schema };
   } catch (error) {
     return { ok: false, skipped: true, reason: 'schema-load-failed', error, spec, schema: null };

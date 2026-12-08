@@ -68,6 +68,7 @@ test('calendar controls fit both themes and narrow screens', async ({ page }, te
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 1000 });
+      if (width === 390) await page.locator('.xk-sub-mobile-nav [data-sub-view="form"]').click();
       for (const kind of ['daily', 'weekly', 'monthly', 'custom']) {
         await page.locator('#outbounds-subscriptions-repeat').selectOption(kind);
         const fits = await page.locator('.xk-sub-schedule').evaluate(el => el.scrollWidth <= el.clientWidth + 1);

@@ -386,6 +386,8 @@ test('the common wizard cancels a stale download and adds a template to the cata
   await wizard.getByRole('button', { name: 'Продолжить' }).click();
   await started;
   await wizard.getByRole('button', { name: 'Отменить', exact: true }).click();
+  await expect(wizard.getByText(/Проверка отменена/)).toBeInViewport();
+  await expect(wizard.getByLabel('Ссылка подписки')).toHaveValue(url);
   release();
   await wizard.getByText('Вставить текст', { exact: true }).click();
   const template = "dns: {enable: true, nameserver: [1.1.1.1]}\n" +
@@ -559,4 +561,130 @@ test('profile wizard highlights required fields and returns directly to the conv
   await expect(wizard.getByText('Сохранён профиль «trial.yaml».')).toBeVisible();
   await expect(wizard.getByText('Маршрутизация перенесена приближённо.')).toBeVisible();
   expect(saveRequests).toBe(2);
+});
+
+test('profile wizard lets a phone recover from a failed core check by editing and rechecking YAML', async ({ page }, testInfo) => {
+  const generated = 'rules:\n  - MATCH,MissingGroup\n';
+  const corrected = 'rules:\n  - MATCH,DIRECT\n';
+  await page.route('**/api/mihomo/subscription/wizard/**', async route => {
+    const action = route.request().url().split('/').pop();
+    const payload = route.request().postDataJSON();
+    if (action === 'read') return route.fulfill({ json: { ok: true, source: {
+      format: 'xray', origin: 'provider.example', source_token: 'source',
+      profile_names: ['First', 'Second'], profile_selection_required: true,
+      profile_choices: [{ name: 'Second', outbounds: 2, balancers: 1 }],
+    } } });
+    if (action === 'prepare') {
+      expect(payload.profile_name).toBe('Second');
+      return route.fulfill({ json: { ok: true, candidate: 'prepared', yaml: generated, editable: true } });
+    }
+    if (action === 'validate') return route.fulfill({ status: 422, json: {
+      ok: false, code: 'profile_core_rejected', error: 'Ядро Mihomo отклонило профиль.',
+    } });
+    if (action === 'validate-draft') {
+      expect(payload.candidate).toBe('prepared');
+      if (payload.yaml !== corrected.trimEnd() && payload.yaml !== corrected) return route.fulfill({ status: 422, json: {
+        ok: false, field: 'draft', error: 'Исправьте синтаксис YAML.', hint: 'Строка 1, столбец 8.',
+      } });
+      return route.fulfill({ json: { ok: true, candidate: 'edited', edited: true, routing_preview: { final: 'MATCH,DIRECT' } } });
+    }
+    if (action === 'save') {
+      expect(payload.candidate).toBe('edited');
+      return route.fulfill({ json: { ok: true, profile: 'fixed.yaml', edited: true } });
+    }
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
+  const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  await wizard.getByLabel('Ссылка подписки', { exact: true }).fill('https://provider.example/full');
+  await wizard.getByRole('button', { name: 'Продолжить' }).click();
+  const profiles = wizard.getByLabel('Профиль Xray', { exact: true });
+  await expect(profiles).toBeFocused();
+  await profiles.selectOption('Second');
+  await wizard.getByLabel('Имя профиля', { exact: true }).fill('fixed');
+  await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await expect(wizard.getByText('Ядро Mihomo отклонило профиль.')).toBeVisible();
+  const editor = wizard.locator('.xk-mihomo-profile-preview .cm-content');
+  await expect(editor).toContainText('MissingGroup');
+  await editor.click();
+  await editor.press('ControlOrMeta+a');
+  await page.keyboard.insertText('rules: [');
+  await expect(wizard.locator('#mihomo-profile-review')).toContainText('Требуется проверка YAML');
+  await wizard.getByRole('button', { name: 'Проверить правки' }).click();
+  await page.setViewportSize({ width: 360, height: 480 });
+  await expect(wizard.getByText('Строка 1, столбец 8.', { exact: false })).toBeInViewport({ ratio: 1 });
+  await expect(wizard.getByRole('button', { name: 'Проверить правки' })).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  const feedback = wizard.locator('#mihomo-profile-wizard-feedback');
+  await expect(feedback).toHaveCSS('text-align', 'start');
+  const footerWidth = await wizard.locator('footer').evaluate((footer) => {
+    const { paddingLeft, paddingRight } = getComputedStyle(footer);
+    return footer.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+  });
+  expect((await feedback.boundingBox()).width).toBeCloseTo(footerWidth, 0);
+  await wizard.screenshot({ path: testInfo.outputPath('mihomo-yaml-error-phone.png'), animations: 'disabled' });
+  await expect(editor).toHaveText('rules: [');
+  await editor.press('ControlOrMeta+a');
+  await page.keyboard.insertText(corrected);
+  await wizard.getByRole('button', { name: 'Проверить правки' }).click();
+  await expect(wizard.getByText('Финальный маршрут — MATCH,DIRECT')).toBeVisible();
+  await expect(wizard.locator('#mihomo-profile-review')).toContainText('Правки прошли проверку Mihomo');
+  await wizard.getByRole('button', { name: 'Сохранить профиль', exact: true }).click();
+  await expect(wizard.getByText('Сохранён профиль «fixed.yaml».', { exact: false })).toBeVisible();
+  await expect(wizard.getByRole('button', { name: 'Активировать', exact: true })).toBeVisible();
+});
+
+test('expired Mihomo checks return to the pasted source and preserve edited YAML for copying', async ({ page }) => {
+  const original = 'rules:\n  - MATCH,Provider\n';
+  const edited = 'rules:\n  - MATCH,DIRECT\n';
+  let reads = 0;
+  await page.route('**/api/mihomo/subscription/wizard/**', route => {
+    const action = route.request().url().split('/').pop();
+    if (action === 'read') {
+      expect(route.request().postDataJSON().text).toBe(original.trim());
+      reads += 1;
+      return route.fulfill({ json: { ok: true, source: { format: 'mihomo', source_token: 'source-' + reads } } });
+    }
+    if (action === 'prepare') return route.fulfill({ json: { ok: true, candidate: 'prepared', yaml: original, editable: true } });
+    if (action === 'validate') return route.fulfill({ json: { ok: true, candidate: 'validated' } });
+    if (action === 'validate-draft' || action === 'save') return route.fulfill({ status: 409, json: {
+      ok: false, code: 'preview_expired', error: 'Срок проверки истёк. Проверьте источник снова.', field: 'url',
+    } });
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
+  const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  await wizard.getByText('Вставить текст', { exact: true }).click();
+  const source = wizard.getByLabel('Содержимое источника');
+  await source.fill(original);
+  const next = wizard.getByRole('button', { name: 'Продолжить' });
+  const name = wizard.getByLabel('Имя профиля', { exact: true });
+  const verify = wizard.getByRole('button', { name: 'Проверить', exact: true });
+  await next.click();
+  await name.fill('provider');
+  await verify.click();
+  await wizard.getByRole('button', { name: 'Сохранить профиль', exact: true }).click();
+  await expect(source).toBeFocused();
+  await expect(source).toHaveValue(original);
+  await expect(wizard.getByText('Срок проверки истёк. Проверьте источник снова.')).toBeInViewport();
+  await next.click();
+  await expect(name).toHaveValue('provider');
+  await verify.click();
+  const editor = wizard.locator('.xk-mihomo-profile-preview .cm-content');
+  await expect(editor).toBeVisible();
+  await wizard.getByRole('button', { name: 'Править YAML' }).click();
+  await editor.press('ControlOrMeta+a');
+  await page.keyboard.insertText(edited);
+  await wizard.getByRole('button', { name: 'Проверить правки' }).click();
+  await expect(editor).toContainText('MATCH,DIRECT');
+  await expect(wizard.getByText(/Скопируйте правки из предпросмотра/)).toBeInViewport();
+  await wizard.getByRole('button', { name: 'К источнику' }).click();
+  await expect(source).toHaveValue(original);
+  expect(reads).toBe(2);
 });

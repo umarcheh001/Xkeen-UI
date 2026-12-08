@@ -37,19 +37,19 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | Module ID | Единиц | Размер | Routes | Background | UI surfaces | Removable |
 |---|---:|---:|---:|---:|---:|---|
 | `core` | 707 | 9.11 МБ | 108 | 4 | 37 | нет |
-| `engine.xray` | 171 | 4.27 МБ | 72 | 3 | 14 | да |
-| `engine.mihomo` | 183 | 4.47 МБ | 108 | 4 | 6 | да |
-| `tool.editor` | 25 | 821.5 КБ | 0 | 0 | 2 | да |
+| `engine.xray` | 173 | 4.32 МБ | 73 | 3 | 14 | да |
+| `engine.mihomo` | 183 | 4.50 МБ | 108 | 4 | 6 | да |
+| `tool.editor` | 25 | 822.0 КБ | 0 | 0 | 2 | да |
 | `tool.terminal` | 47 | 476.7 КБ | 3 | 2 | 2 | да |
 | `tool.files` | 86 | 1.06 МБ | 42 | 1 | 1 | да |
 | `tool.backups` | 8 | 102.8 КБ | 14 | 0 | 0 | да |
-| `integration.happ` | 22 | 337.4 КБ | 5 | 0 | 2 | да |
+| `integration.happ` | 22 | 338.8 КБ | 5 | 0 | 2 | да |
 | `tool.advanced-diagnostics` | 49 | 600.5 КБ | 16 | 0 | 1 | да |
 | `tool.server-diagnostics` | 17 | 365.9 КБ | 10 | 0 | 1 | да |
 
 ## Backend routes и регистрация
 
-- Endpoint declarations: **378**.
+- Endpoint declarations: **379**.
 - Файлов с route decorators/WS dispatch: **52**.
 - Точек регистрации: **31**.
 
@@ -109,15 +109,15 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | `core` | `tool.server-diagnostics` | 2 | `xkeen-ui/routes/__init__.py`<br>`xkeen-ui/static/js/pages/panel.server_diagnostics.bundle.js` |
 | `core` | `tool.terminal` | 8 | `xkeen-ui/run_server.py`<br>`xkeen-ui/routes/__init__.py`<br>`tests/test_module_backend_gates.py` |
 | `engine.mihomo` | `core` | 183 | `xkeen-ui/bootstrap_mihomo_env.py`<br>`xkeen-ui/mihomo_config_generator.py`<br>`xkeen-ui/mihomo_server_core.py` |
-| `engine.mihomo` | `engine.xray` | 9 | `xkeen-ui/routes/mihomo.py`<br>`xkeen-ui/services/mihomo_clash_devices.py`<br>`xkeen-ui/services/mihomo_clash_dto.py` |
+| `engine.mihomo` | `engine.xray` | 8 | `xkeen-ui/routes/mihomo.py`<br>`xkeen-ui/services/mihomo_clash_devices.py`<br>`xkeen-ui/services/mihomo_clash_dto.py` |
 | `engine.mihomo` | `integration.happ` | 5 | `xkeen-ui/routes/mihomo.py`<br>`xkeen-ui/services/mihomo_profile_subscriptions.py`<br>`xkeen-ui/services/mihomo_subscriptions.py` |
 | `engine.mihomo` | `tool.backups` | 1 | `xkeen-ui/routes/mihomo.py` |
 | `engine.mihomo` | `tool.editor` | 183 | `xkeen-ui/bootstrap_mihomo_env.py`<br>`xkeen-ui/mihomo_config_generator.py`<br>`xkeen-ui/mihomo_server_core.py` |
-| `engine.xray` | `core` | 171 | `xkeen-ui/routes/routing/__init__.py`<br>`xkeen-ui/routes/routing/blueprint.py`<br>`xkeen-ui/routes/routing/config.py` |
+| `engine.xray` | `core` | 173 | `xkeen-ui/routes/routing/__init__.py`<br>`xkeen-ui/routes/routing/blueprint.py`<br>`xkeen-ui/routes/routing/config.py` |
 | `engine.xray` | `engine.mihomo` | 1 | `xkeen-ui/services/xray_subscriptions.py` |
 | `engine.xray` | `integration.happ` | 2 | `xkeen-ui/services/xray_subscriptions.py`<br>`xkeen-ui/static/js/features/outbounds.js` |
-| `engine.xray` | `tool.backups` | 3 | `xkeen-ui/routes/routing/config.py`<br>`xkeen-ui/routes/xray_configs.py`<br>`tests/test_dns_over_vless.py` |
-| `engine.xray` | `tool.editor` | 171 | `xkeen-ui/routes/routing/__init__.py`<br>`xkeen-ui/routes/routing/blueprint.py`<br>`xkeen-ui/routes/routing/config.py` |
+| `engine.xray` | `tool.backups` | 4 | `xkeen-ui/routes/routing/config.py`<br>`xkeen-ui/routes/routing/templates.py`<br>`xkeen-ui/routes/xray_configs.py` |
+| `engine.xray` | `tool.editor` | 173 | `xkeen-ui/routes/routing/__init__.py`<br>`xkeen-ui/routes/routing/blueprint.py`<br>`xkeen-ui/routes/routing/config.py` |
 | `engine.xray` | `tool.files` | 3 | `xkeen-ui/routes/routing/dat.py`<br>`xkeen-ui/routes/routing/dat_files.py`<br>`xkeen-ui/services/geodat/runner.py` |
 | `integration.happ` | `core` | 22 | `xkeen-ui/routes/happ_decryptor.py`<br>`xkeen-ui/services/happ_decryptor/__init__.py`<br>`xkeen-ui/services/happ_decryptor/engine.py` |
 | `integration.happ` | `engine.mihomo` | 2 | `xkeen-ui/services/mihomo_hwid_sub.py`<br>`xkeen-ui/static/js/features/mihomo_hwid_sub.js` |

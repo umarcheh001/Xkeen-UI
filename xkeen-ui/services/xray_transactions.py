@@ -58,8 +58,11 @@ def check_confdir(confdir: str, *, xray: Optional[str] = None, timeout: Optional
     if not binary:
         return {"ok": None, "reason": "xray_missing", "details": ""}
     env = os.environ.copy()
-    asset_dir = str(os.environ.get("XRAY_LOCATION_ASSET") or "/opt/etc/xray/dat")
-    if os.path.isdir(asset_dir):
+    asset_dir = next((path for path in (
+        env.get("XKEEN_XRAY_PREFLIGHT_ASSET_DIR"), env.get("XRAY_LOCATION_ASSET"),
+        env.get("xray.location.asset"), env.get("XRAY_DAT_DIR"), "/opt/etc/xray/dat",
+    ) if path and os.path.isdir(path)), "")
+    if asset_dir:
         env["XRAY_LOCATION_ASSET"] = asset_dir
         env["xray.location.asset"] = asset_dir
     try:
@@ -79,7 +82,7 @@ def check_confdir(confdir: str, *, xray: Optional[str] = None, timeout: Optional
         return {
             "ok": False,
             "reason": "rejected",
-            "details": (proc.stderr or proc.stdout or "").strip()[-4000:],
+            "details": "\n".join(part.strip() for part in (proc.stderr, proc.stdout) if part).strip()[-4000:],
         }
     return {"ok": True, "reason": "", "details": "", "stdout": (proc.stdout or "").strip()[-1000:]}
 

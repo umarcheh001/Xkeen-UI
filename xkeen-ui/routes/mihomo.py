@@ -4331,12 +4331,16 @@ def create_mihomo_blueprint(
                 return jsonify(ok=True)
             if action == "prepare":
                 base = load_text(MIHOMO_CONFIG_FILE, default="") or ""
-                return jsonify(ok=True, **wizard.prepare(
+                response = jsonify(ok=True, **wizard.prepare(
                     owner, data, base, templates_dir=MIHOMO_TEMPLATES_DIR,
                     universal=_universal_template({"template": UNIVERSAL_TEMPLATE}),
                 ))
+                response.headers["Cache-Control"] = "no-store"
+                return response
             if action == "validate":
                 return jsonify(ok=True, candidate=wizard.validate(owner, data.get("candidate")))
+            if action == "validate-draft":
+                return jsonify(ok=True, **wizard.validate_draft(owner, data.get("candidate"), data.get("yaml")))
             if action == "save":
                 base = load_text(MIHOMO_CONFIG_FILE, default="") or ""
                 return jsonify(ok=True, **wizard.save(

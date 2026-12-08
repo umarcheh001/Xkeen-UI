@@ -165,16 +165,10 @@ def _read_source(entry, *, pasted="", validators=None):
     body, meta = pasted, {}
     if url:
         try:
-            if url.lower().startswith("happ://crypt"):
-                from services.xray_subscriptions import fetch_subscription_body_for_xray
-
-                body, headers, details = fetch_subscription_body_for_xray(url)
-                meta = {"source_headers": headers, "warnings": details.get("warnings", [])}
-            else:
-                options = {"request_headers": get_device_info()["headers"]} if entry.get("hwid") else {}
-                body, meta = fetch_mihomo_profile_source(
-                    url, policy=policy(), user_agent=entry.get("user_agent", ""), validators=validators, **options,
-                )
+            options = {"request_headers": get_device_info()["headers"]} if entry.get("hwid") else {}
+            body, meta = fetch_mihomo_profile_source(
+                url, policy=policy(), user_agent=entry.get("user_agent", ""), validators=validators, **options,
+            )
         except HTTPError as exc:
             raise ProfileImportError("profile_fetch_http", f"Сервер подписки ответил HTTP {exc.code}.",
                                      field=field, hint="Проверьте ссылку и срок действия подписки.", status=502) from exc
@@ -329,6 +323,8 @@ def _install(config_file, path, original, content, commit, *, verify_dns=False, 
 
 
 def _source_options(data):
+    from services import happ_links
+
     source_format = data.get("format") or "auto"
     if source_format not in ("auto", "mihomo", "xray"):
         raise ValueError("Неизвестный формат профиля.")
@@ -348,7 +344,9 @@ def _source_options(data):
     if invalid_agent:
         raise ProfileImportError("profile_agent_invalid", "Некорректный User-Agent подписки.",
                                  field="agent", hint="Используйте печатные ASCII-символы, цифры и пробелы.")
-    url = url.strip()
+    url = happ_links.normalize_happ_deep_link(url)
+    if not url and len(pasted.strip().splitlines()) == 1 and happ_links.is_happ_deep_link(pasted):
+        url, pasted = happ_links.normalize_happ_deep_link(pasted), ""
     if bool(url) == bool(pasted.strip()):
         raise ValueError("Укажите ссылку или вставьте содержимое подписки.")
     return {

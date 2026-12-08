@@ -18,7 +18,6 @@ async function setup(page, source = LINK) {
   await page.route(/\/api\/mihomo\/clash\/proxy-groups(?:\?.*)?$/, route => route.fulfill({ json: groupsPayload() }));
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
-  await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').click();
   await openMihomoConfig(page);
   await editor(page, CONFIG);
   const menu = page.locator('.xk-mihomo-menu');

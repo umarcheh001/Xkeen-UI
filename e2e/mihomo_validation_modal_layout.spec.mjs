@@ -3,6 +3,8 @@ import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorActio
 const ROUTING_VALIDATION_MODAL = '#mihomo-validation-modal';
 
 async function openRoutingMihomoValidation(page) {
+  const yaml = 'mixed-port: 7890\n';
+  await page.route('**/api/mihomo-config', route => route.fulfill({ json: { ok: true, content: yaml } }));
   await page.route('**/api/mihomo/validate_raw', async (route) => {
     await route.fulfill({
       json: {
@@ -16,14 +18,8 @@ async function openRoutingMihomoValidation(page) {
   await selectPanelView(page, 'mihomo');
   await expect(page.locator('#view-mihomo')).toBeVisible();
   await openMihomoConfig(page);
-  await expect.poll(() => page.evaluate(() => (
-    typeof window.XKeen?.features?.mihomoPanel?.setEditorText === 'function'
-  ))).toBe(true);
-
-  await page.evaluate(() => {
-    window.XKeen.features.mihomoPanel.setEditorText('mixed-port: 7890\n');
-  });
-  await page.locator('details.xk-mihomo-menu > summary').click();
+  await clickMihomoEditorAction(page, 'mihomo-load-btn');
+  await expect.poll(() => page.evaluate(() => window.XKeen?.features?.mihomoPanel?.getEditorText?.())).toBe(yaml);
   await clickMihomoEditorAction(page, 'mihomo-validate-btn');
   await expect(page.locator(ROUTING_VALIDATION_MODAL)).toBeVisible();
   await settleAnimations(page.locator(ROUTING_VALIDATION_MODAL));

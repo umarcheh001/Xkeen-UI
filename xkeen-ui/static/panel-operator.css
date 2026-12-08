@@ -13683,6 +13683,51 @@ body.panel-page .modal[data-operator-modal-family="master-detail"] .modal-body {
   min-height: 0;
 }
 
+body.panel-page #routing-template-modal:not([data-template-selected]) .modal-content {
+  height: auto !important;
+  min-height: 0;
+  max-height: calc(100dvh - 24px) !important;
+  grid-template-rows: auto minmax(0, auto) auto;
+}
+
+body.panel-page #routing-template-modal:not([data-template-selected]) .modal-resizer {
+  display: none;
+}
+
+body.panel-page #routing-template-modal:not([data-template-ready]) :is(#routing-template-import-btn, #routing-template-edit-btn, #routing-template-delete-btn),
+body.panel-page #routing-template-modal:is([data-template-builtin], [data-template-external]) #routing-template-delete-btn,
+body.panel-page #routing-template-modal[data-template-builtin] #routing-template-edit-btn,
+body.panel-page #routing-template-modal[data-template-full] :is(#routing-template-import-btn, #routing-template-save-btn) {
+  display: none !important;
+}
+
+body.panel-page #routing-template-modal .routing-template-actions {
+  justify-content: flex-start;
+}
+
+@media (width > 720px) and ((height > 520px) or (not (pointer: coarse))) {
+  body.panel-page #routing-template-modal:not([data-template-selected]) .modal-body {
+    display: grid;
+    grid-template-columns: minmax(220px, 30%) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+
+  body.panel-page #routing-template-modal:not([data-template-selected]) .routing-template-grid {
+    display: contents;
+  }
+
+  body.panel-page #routing-template-modal:not([data-template-selected]) .routing-template-preview {
+    display: none;
+  }
+
+  body.panel-page #routing-template-modal:not([data-template-selected]) .routing-template-external {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+}
+
 body.panel-page .modal[data-operator-modal-family="drawer-help"] {
   justify-content: flex-end;
   padding-left: max(18px, 28vw);
@@ -20994,6 +21039,7 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #routing-template-modal .routing-template-item-desc { margin-top: 3px; color: var(--op-muted); line-height: 1.4; }
   body.panel-page #routing-template-modal .routing-template-external {
     margin: 0;
+    padding: 0;
     min-width: 0;
     border: 1px solid var(--op-border);
     border-radius: var(--op-radius-sm);
@@ -21050,11 +21096,10 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
     font-size: 16px;
   }
   body.panel-page #routing-template-external-form textarea { min-height: 64px; resize: vertical; }
-  body.panel-page #routing-template-external-form button { min-height: 44px; margin-top: 2px; white-space: normal; }
+  body.panel-page #routing-template-external-form button { min-height: 44px; white-space: normal; }
+  body.panel-page #routing-template-external-form .routing-template-external-actions button { margin-top: 2px; }
   body.panel-page #routing-template-modal:not([data-template-selected]) .routing-template-preview,
-  body.panel-page #routing-template-modal:not([data-template-selected]) :is(#routing-template-import-btn, #routing-template-edit-btn, #routing-template-delete-btn),
-  body.panel-page #routing-template-modal[data-template-selected] :is(.routing-template-list, .routing-template-list-title, .routing-template-external, #routing-template-count, #routing-template-refresh-btn, #routing-template-save-btn),
-  body.panel-page #routing-template-modal[data-template-builtin] :is(#routing-template-edit-btn, #routing-template-delete-btn) { display: none !important; }
+  body.panel-page #routing-template-modal[data-template-selected] :is(.routing-template-list, .routing-template-list-title, .routing-template-external, #routing-template-count, #routing-template-refresh-btn, #routing-template-save-btn) { display: none !important; }
   body.panel-page #routing-template-modal[data-template-selected] .routing-template-mobile-preview-title { display: inline; }
   body.panel-page #routing-template-modal[data-template-selected] .routing-template-back { display: inline-flex; }
   body.panel-page #routing-template-modal[data-template-selected] .modal-body { overflow: hidden; }
@@ -21077,10 +21122,8 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
     padding-inline: 0 !important;
   }
   body.panel-page #routing-template-modal :is(#routing-template-refresh-btn, #routing-template-edit-btn, #routing-template-delete-btn) .xk-action-label { display: none; }
-  body.panel-page #routing-template-modal .routing-template-actions { flex-wrap: nowrap; }
   body.panel-page #routing-template-modal .routing-template-actions button { min-height: 44px; }
-  body.panel-page #routing-template-modal :is(#routing-template-save-btn, #routing-template-import-btn) { flex: 1; min-width: 0; white-space: normal; }
-  body.panel-page #routing-template-modal #routing-template-status { order: 1; margin: 0; overflow-wrap: anywhere; }
+  body.panel-page #routing-template-modal :is(#routing-template-save-btn, #routing-template-import-btn, #routing-template-apply-profile) { flex: 1; min-width: 0; white-space: normal; }
   body.panel-page #routing-template-edit-modal .modal-body { padding: 10px 12px !important; }
   body.panel-page #routing-template-edit-modal .routing-template-edit-form { flex: 1 0 auto; }
   body.panel-page :is(#routing-template-save-modal, #routing-template-edit-modal) :is(input, textarea) { min-width: 0; font-size: 16px; }

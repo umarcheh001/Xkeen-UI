@@ -287,6 +287,14 @@ def is_happ_deep_link(value: Any) -> bool:
     return normalize_happ_deep_link(value).lower().startswith("happ://crypt")
 
 
+def crypt_redirect(error):
+    if error.code in {301, 302, 303, 307, 308}:
+        target = normalize_happ_deep_link((error.headers or {}).get("Location", ""))
+        if is_happ_deep_link(target):
+            return target
+    return ""
+
+
 def normalize_happ_deep_link(value: Any) -> str:
     """Normalize provider-escaped Happ schemes to ``happ://``.
 
@@ -582,6 +590,22 @@ def decryptor_failure_message(reason: Any) -> str | None:
     if "happ_decryptor_missing" in text:
         return f"Движок расшифровки не найден. Установите его: {card}."
     return f"Не удалось расшифровать ссылку. Проверьте движок: {card}."
+
+
+def resolve_crypt_link(link, *, request_headers=None):
+    """Report a safe source error to importers without exposing decrypted data."""
+    from services.subscription_source import SourceError
+
+    try:
+        result = resolve_source(link, helper_headers=request_headers)
+        if result and result.get("kind") in {"text", "url"} and result.get("value"):
+            if result["kind"] == "url" and result["value"].lower().startswith(_SUPPORTED_TEXT_SCHEMES[2:]):
+                return {**result, "kind": "text"}
+            return result
+    except RuntimeError as exc:
+        message = decryptor_failure_message(exc) or "Не удалось расшифровать ссылку Happ."
+        raise SourceError("happ_resolution_failed", message, field="url") from exc
+    raise SourceError("happ_resolution_empty", "Расшифровка Happ не вернула подписку.", field="url")
 
 
 def run_remote_decryptor(link: str) -> Dict[str, Any]:

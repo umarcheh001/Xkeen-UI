@@ -171,7 +171,9 @@ test('Mihomo Generator aligns desktop inputs and uses the full width of the log'
   await page.setViewportSize({ width: 1920, height: 1080 });
   const wideWidth = (await source.boundingBox()).width;
   expect(wideWidth).toBeGreaterThan(narrowWidth + 50);
-  await source.getByRole('button', { name: 'Добавить узел' }).click();
+  const addNode = source.getByRole('button', { name: 'Добавить узел' });
+  await expect.poll(() => addNode.evaluate(button => typeof button.onclick)).toBe('function');
+  await addNode.click();
   const fields = source.locator('.proxy-advanced-grid > div');
   await source.getByText('Дополнительно', { exact: true }).click();
   const rects = await fields.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));

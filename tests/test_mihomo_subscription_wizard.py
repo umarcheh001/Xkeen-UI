@@ -7,6 +7,7 @@ import yaml
 from flask import Flask
 
 from routes.mihomo import create_mihomo_blueprint
+from services import happ_links, mihomo_hwid_sub
 from services import mihomo_profile_subscriptions as profiles, mihomo_runtime as runtime, mihomo_subscriptions as subscriptions
 
 
@@ -85,6 +86,97 @@ def test_node_subscription_uses_one_download_and_saves_an_inactive_profile(wizar
     profile, = client.get("/api/mihomo/profiles").get_json()
     assert profile["subscription_usage"] == source["subscription_usage"]
     assert post("save", candidate=token).status_code == 409
+
+
+def test_wizard_resolves_happ_crypt_with_selected_user_agent(wizard, monkeypatch):
+    post, _, _, _, _, _ = wizard
+    target = "https://provider.example/feed?token=secret"
+
+    def resolve(link, *, helper_headers):
+        assert link == "happ://crypt4/opaque"
+        assert helper_headers["User-Agent"] == "Selected/1"
+        return {"kind": "url", "value": target, "headers": {}}
+
+    def fetch(url, *, headers, **kwargs):
+        assert url == target
+        assert headers["User-Agent"] == "Selected/1"
+        return "proxies: [{name: Test, type: socks5, server: node.example, port: 1080}]", {
+            "source_headers": {}, "validators": {"url": url},
+        }
+
+    monkeypatch.setattr(happ_links, "resolve_source", resolve)
+    monkeypatch.setattr(mihomo_hwid_sub, "_fetch_provider_subscription_text", fetch)
+    response = post("read", url=r"happ:\/\/crypt4/opaque", user_agent="Selected/1")
+    assert response.status_code == 200, response.get_json()
+    source = response.get_json()["source"]
+    assert source["format"] == "mihomo-nodes"
+    assert source["user_agent"] == "Selected/1"
+    assert target not in str(source)
+    assert post("prepare", name="Happ", source_token=source["source_token"]).status_code == 200
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("happ_decryptor_not_configured")
+
+    monkeypatch.setattr(happ_links, "resolve_source", unavailable)
+    response = post("read", url="happ://crypt4/opaque")
+    assert response.status_code == 422
+    assert response.get_json()["field"] == "url"
+    assert "Расшифровка подписок" in response.get_json()["error"]
+
+
+def test_wizard_resolves_happ_redirect_without_registering_the_decrypted_url(wizard, monkeypatch):
+    from urllib.error import HTTPError
+
+    post, _, _, _, _, _ = wizard
+    url = "https://provider.example/happ"
+
+    def fetch(target, **kwargs):
+        assert target == url
+        raise HTTPError(url, 308, "Redirect", {"Location": "happ://crypt4/example"}, None)
+
+    def resolve(link, *, request_headers):
+        assert link == "happ://crypt4/example"
+        assert request_headers["User-Agent"] == "Selected/1"
+        return {"kind": "text", "value": "proxies: [{name: Test, type: socks5, server: node.example, port: 1080}]"}
+
+    monkeypatch.setattr(mihomo_hwid_sub, "_fetch_provider_subscription_text", fetch)
+    monkeypatch.setattr(happ_links, "resolve_crypt_link", resolve)
+    response = post("read", url=url, user_agent="Selected/1")
+    assert response.status_code == 200, response.get_json()
+    source = response.get_json()["source"]
+    assert source["format"] == "mihomo-nodes"
+    assert "happ://crypt" not in str(source)
+    assert "расшифрована" in source["warnings"][0]
+
+
+def test_editing_preview_rechecks_yaml_and_saves_an_independent_profile(wizard, monkeypatch):
+    post, app, _, config, _, validated = wizard
+    monkeypatch.setattr(profiles, "fetch_mihomo_profile_source", lambda *args, **kwargs: (
+        "proxies: [{name: FromFeed, type: direct}]\nrules: ['MATCH,FromFeed']\n", {},
+    ))
+    source = post("read", url="https://provider.example/managed").get_json()["source"]["source_token"]
+    prepared = post("prepare", source_token=source, name="draft", auto_update=True)
+    assert prepared.status_code == 200, prepared.get_json()
+    assert prepared.headers["Cache-Control"] == "no-store"
+    draft = prepared.get_json()
+    assert draft["editable"] and "FromFeed" in draft["yaml"]
+    assert post("save", candidate=draft["candidate"]).status_code == 409
+    invalid = post("validate-draft", candidate=draft["candidate"], yaml="rules: [")
+    assert invalid.status_code == 422
+    assert invalid.get_json()["field"] == "draft"
+    assert "Строка 1" in invalid.get_json()["hint"]
+    changed = draft["yaml"].replace("MATCH,FromFeed", "MATCH,DIRECT")
+    foreign = app.test_client().post("/api/mihomo/subscription/wizard/validate-draft",
+                                     json={"candidate": draft["candidate"], "yaml": changed})
+    assert foreign.status_code == 409
+    check = post("validate-draft", candidate=draft["candidate"], yaml=changed)
+    assert check.status_code == 200, check.get_json()
+    assert check.get_json()["routing_preview"]["final"] == "MATCH,DIRECT"
+    assert validated[-1]["rules"] == ["MATCH,DIRECT"]
+    saved = post("save", candidate=check.get_json()["candidate"])
+    assert saved.status_code == 200 and saved.get_json()["edited"]
+    assert (runtime.PROFILES_DIR / "draft.yaml").read_text(encoding="utf-8") == changed
+    assert "draft.yaml" not in profiles.list_metadata(str(config.parent))
 
 
 def test_native_import_uses_router_listeners_and_preserves_provider_routing(wizard, monkeypatch):

@@ -65,6 +65,7 @@ for (const theme of ['dark', 'light']) {
       await page.setViewportSize({ width, height: 950 });
       await routeSetup(page);
       await openSubscriptionsModal(page);
+      if (width === 390) await page.locator('.xk-sub-mobile-nav [data-sub-view="form"]').click();
       await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
       const geometry = await page.locator('.xk-sub-hot-apply').evaluate((row) => {
         const bounds = row.getBoundingClientRect();

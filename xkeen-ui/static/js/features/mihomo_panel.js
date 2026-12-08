@@ -3010,6 +3010,9 @@ let mihomoPanelModuleApi = null;
     const advanced = $('mihomo-profile-advanced');
     const submit = $('mihomo-save-profile-btn');
     const feedback = $('mihomo-profile-wizard-feedback');
+    const progress = $('mihomo-profile-wizard-progress');
+    const preview = $('mihomo-profile-preview');
+    const yamlInput = $('mihomo-profile-preview-yaml');
     const description = $('mihomo-profile-source-description');
     const result = $('mihomo-profile-wizard-result');
     const controls = (name) => dialog.querySelector('[data-profile-wizard="' + name + '"]');
@@ -3018,6 +3021,7 @@ let mihomoPanelModuleApi = null;
     const filter = $('mihomo-template-catalog-type');
     const steps = ['source', 'settings', 'review', 'done'];
     let step, opener, source, sourceKey, candidate, controller, saving, saved, applied, catalogIntent, items = [];
+    let originalCandidate, originalValid, originalYaml, originalRouting, validatedYaml, previewEditor, previewEditable, reviewName, previewExpired;
     const remote = () => form.elements.profile_source.value === 'subscription';
     const pasted = () => form.elements.profile_source.value === 'paste';
     const nodeList = () => ['share-links', 'mihomo-nodes', 'xray-nodes', 'sing-box'].includes(source?.format);
@@ -3025,6 +3029,7 @@ let mihomoPanelModuleApi = null;
     const mergeTemplate = () => fullYaml() && !!fields.template.value;
     const sourceInput = () => remote() ? fields.url : pasted() ? fields.text : form.querySelector('[value="editor"]');
     const inputValue = () => (remote() ? fields.url.value : pasted() ? fields.text.value : String(getEditorText() || '')).trim();
+    const isSourceLink = (value) => /^(https?:\/\/|happ\\*:(?:\\?\/){2}crypt[0-9]*\/|(?:prizrak-box|happ|incy):\/\/(?:routing|autorouting|template)\b)/i.test(value);
 
     async function call(action, body, signal) {
       const response = await fetch('/api/mihomo/subscription/wizard/' + action, {
@@ -3044,14 +3049,92 @@ let mihomoPanelModuleApi = null;
       if (fields.template.value.startsWith('proposal:')) fields.template.value = 'router-universal.yaml';
       templateDns.checked = false;
       source = sourceKey = null;
-      discard(candidate);
-      candidate = null;
+      resetReview();
       description.hidden = true;
     }
 
     function report(message = '', kind = '') {
-      feedback.textContent = message;
+      progress.hidden = kind !== 'busy';
+      progress.lastElementChild.textContent = progress.hidden ? '' : message;
+      feedback.textContent = kind === 'busy' ? '' : message;
       feedback.dataset.kind = kind;
+    }
+
+    function readYaml() {
+      return previewEditor ? previewEditor.getValue() : yamlInput.value;
+    }
+
+    function setYamlEditing(editing) {
+      yamlInput.readOnly = !editing;
+      previewEditor?.setOption?.('readOnly', !editing);
+      $('mihomo-profile-preview-mode').hidden = !editing;
+      controls('edit-yaml').hidden = !previewEditable || editing || previewExpired;
+      controls('reset-yaml').hidden = !editing;
+    }
+
+    function resetReview() {
+      if (candidate !== originalCandidate) discard(candidate);
+      discard(originalCandidate);
+      candidate = originalCandidate = null;
+      originalValid = false;
+      originalYaml = validatedYaml = '';
+      previewEditable = false;
+      previewExpired = false;
+      if (previewEditor?.dispose) previewEditor.dispose();
+      else previewEditor?.toTextArea?.();
+      previewEditor = null;
+      yamlInput.value = '';
+      preview.hidden = true;
+    }
+
+    async function mountPreviewEditor(token) {
+      const runtime = await ensureEditorRuntime('codemirror', { mode: 'yaml' });
+      if (!dialog.open || step !== 'review' || token !== originalCandidate || !runtime?.create) return;
+      try {
+        previewEditor = runtime.create(yamlInput, {
+          mode: 'yaml', theme: cmThemeFromPage(), readOnly: yamlInput.readOnly,
+          lineNumbers: true, lineWrapping: true, tabSize: 2, indentUnit: 2,
+          yamlAssist: getMihomoYamlAssistOptions(), quickFixProvider: getMihomoQuickFixProvider(),
+        });
+        previewEditor?.getWrapperElement?.()?.classList.add('xkeen-cm');
+        previewEditor?.on?.('change', onDraftInput);
+        if (!isMihomoExpertModeEnabled()) ensureMihomoSchemaDocument().catch(() => {});
+      } catch (_) {
+        // The textarea remains usable if the enhanced editor is unavailable.
+      }
+    }
+
+    function onDraftInput() {
+      if (step !== 'review' || previewExpired) return;
+      if (controller) cancelWork();
+      if (readYaml() === originalYaml && candidate !== originalCandidate) {
+        discard(candidate);
+        candidate = originalValid ? originalCandidate : null;
+        validatedYaml = originalValid ? originalYaml : null;
+        renderReview(originalRouting);
+      }
+      report();
+      syncButtons();
+    }
+
+    async function verifyDraft() {
+      const text = readYaml();
+      await runWork(async (signal) => {
+        report('Проверяем правки ядром Mihomo…', 'busy');
+        const checked = await call('validate-draft', { candidate: originalCandidate, yaml: text }, signal);
+        if (signal.aborted || text !== readYaml()) { discard(checked.candidate); return; }
+        if (candidate !== originalCandidate) discard(candidate);
+        candidate = checked.candidate;
+        if (checked.edited === false) {
+          discard(originalCandidate);
+          originalCandidate = candidate;
+          originalValid = true;
+        }
+        validatedYaml = text;
+        renderReview(checked.routing_preview);
+        report();
+        $('mihomo-profile-review').focus();
+      });
     }
 
     function fieldError(field, message = '') {
@@ -3068,10 +3151,29 @@ let mihomoPanelModuleApi = null;
 
     function showError(error) {
       const message = [error.message, error.hint].filter(Boolean).join(' ');
-      if (error.code === 'preview_expired') resetSource();
+      if (error.code === 'preview_expired') {
+        if (step === 'review' && previewEditable && readYaml() !== originalYaml) {
+          previewExpired = true;
+          setYamlEditing(false);
+          report('Срок проверки истёк. Скопируйте правки из предпросмотра, затем проверьте источник снова.', 'error');
+        } else {
+          resetSource();
+          showStep('source');
+          report(message, 'error');
+        }
+        return;
+      }
+      if (error.field === 'draft') {
+        report(message, 'error');
+        const location = /Строка (\d+), столбец (\d+)/i.exec(error.hint || '');
+        if (location && previewEditor?.setCursor) {
+          previewEditor.setCursor({ line: +location[1] - 1, ch: +location[2] - 1 });
+        }
+        (previewEditor || yamlInput).focus();
+        return;
+      }
       if (error.code === 'active_config_changed') {
-        discard(candidate);
-        candidate = null;
+        resetReview();
         showStep('settings', false);
         report(message, 'error');
         return;
@@ -3117,11 +3219,32 @@ let mihomoPanelModuleApi = null;
       }
       controls('close').disabled = saving;
       controls('cancel-work').hidden = !controller;
+      controls('edit-yaml').disabled = controls('reset-yaml').disabled = busy;
+      if (step === 'review') {
+        const unchecked = previewEditable && (!candidate || readYaml() !== validatedYaml);
+        const routing = $('mihomo-profile-review-routing');
+        routing.hidden = unchecked || previewExpired || !routing.childElementCount;
+        const summary = previewExpired ? 'Срок проверки истёк'
+          : source?.catalog_type ? 'Готово к добавлению в каталог'
+          : unchecked ? 'Требуется проверка YAML'
+          : candidate !== originalCandidate ? 'Правки прошли проверку Mihomo' : 'Конфигурация прошла проверку Mihomo';
+        $('mihomo-profile-review').textContent = reviewName + ' · ' + summary;
+        if (previewExpired) {
+          controls('back').hidden = true;
+          submit.textContent = 'К источнику';
+          submit.dataset.tooltip = 'Вернуться к источнику для повторной проверки';
+        } else if (!source?.catalog_type) {
+          submit.textContent = unchecked ? 'Проверить правки' : 'Сохранить профиль';
+          submit.dataset.tooltip = unchecked ? 'Проверяет отредактированный YAML ядром Mihomo' : 'Сохраняет проверенный профиль для отдельной активации';
+        }
+      }
       form.setAttribute('aria-busy', String(busy));
     }
 
     function showStep(next, focus = true) {
       step = next;
+      dialog.dataset.step = next;
+      dialog.scrollTop = 0;
       for (const section of dialog.querySelectorAll('[data-profile-step]')) section.hidden = section.dataset.profileStep !== next;
       dialog.querySelectorAll('.xk-mihomo-wizard-steps li').forEach((item, index) => {
         if (index === steps.indexOf(next)) item.setAttribute('aria-current', 'step');
@@ -3154,7 +3277,7 @@ let mihomoPanelModuleApi = null;
     });
 
     function validSource() {
-      if (!inputValue() || (remote() && !/^(https?:\/\/|happ:\/\/crypt|(?:prizrak-box|happ|incy):\/\/(?:routing|autorouting|template)\b)/i.test(inputValue()))) {
+      if (!inputValue() || (remote() && !isSourceLink(inputValue()))) {
         if (remote() || pasted()) fieldError(remote() ? 'url' : 'text', remote() ? 'Введите ссылку на источник.' : 'Вставьте содержимое источника.');
         else report('Загрузите конфигурацию в редактор.', 'error');
         return false;
@@ -3228,7 +3351,15 @@ let mihomoPanelModuleApi = null;
         description.textContent = [label + '.', usage && usage + '.', found.user_agent && 'User-Agent ' + found.user_agent + '.', ...(found.warnings || [])].filter(Boolean).join(' ');
         description.hidden = false;
         $('mihomo-profile-source-summary').textContent = [label, remote() ? found.origin : 'Вставленный конфиг', usage, found.user_agent].filter(Boolean).join(' · ');
-        fields.profile_name.replaceChildren(new Option('Автовыбор', ''), ...(found.profile_names || []).map((name) => new Option(name, name)));
+        const choices = new Map((found.profile_choices || []).map(choice => [choice.name, choice]));
+        fields.profile_name.replaceChildren(
+          new Option(found.profile_selection_required ? 'Выберите профиль Xray' : 'Автовыбор', ''),
+          ...(found.profile_names || []).map((name) => {
+            const choice = choices.get(name);
+            return new Option(choice ? name + ' · выходов ' + choice.outbounds + (choice.balancers ? ' · балансировщиков ' + choice.balancers : '') : name, name);
+          }),
+        );
+        $('mihomo-profile-xray-choice-hint').hidden = !found.profile_selection_required;
         fields.primary_group.replaceChildren(new Option('Выберите группу', ''), ...(found.primary_groups || []).map((name) => new Option(name, name)));
         fields.primary_group.value = found.suggested_primary_group || '';
         fields.approximate.checked = false;
@@ -3238,7 +3369,10 @@ let mihomoPanelModuleApi = null;
         }
         report();
         syncFields();
-        if (advance) showStep('settings');
+        if (advance) {
+          showStep('settings', !found.profile_selection_required);
+          if (found.profile_selection_required) fields.profile_name.focus();
+        }
       });
     }
 
@@ -3250,6 +3384,22 @@ let mihomoPanelModuleApi = null;
         return item;
       }));
       list.hidden = !warnings.length;
+    }
+
+    function renderReview(routing) {
+      const counts = routing?.counts;
+      showWarnings('mihomo-profile-review-routing', routing ? [
+        counts && 'Узлов — ' + counts.proxies + ' · Провайдеров — ' + counts['proxy-providers'] +
+          ' · Групп — ' + counts['proxy-groups'] + ' · Правил — ' + counts.rules,
+        'Финальный маршрут — ' + (routing.final || 'правило MATCH отсутствует'),
+        routing.dns_changed ? 'DNS изменится. Поля — ' + (routing.dns_fields.join(', ') || 'нет') +
+          '. Записей hosts — ' + routing.hosts_count + '.' : 'DNS сохраняется.',
+        ...(routing.dns_changes || []),
+        routing.graph && 'Основная группа «' + routing.graph.primary + '» → ' + routing.graph.attached.join(', '),
+        routing.graph && 'Сохранено групп и узлов — ' + routing.graph.outbounds + '. Провайдеров узлов — ' +
+          routing.graph.providers + '. DNS — ' + routing.graph.dns_source + '.',
+        routing.fallback && 'Резервный источник — ' + routing.fallback,
+      ].filter(Boolean) : []);
     }
 
     async function prepare() {
@@ -3276,6 +3426,10 @@ let mihomoPanelModuleApi = null;
         fieldError('primary_group', 'Выберите основную группу подписки.');
         return;
       }
+      if (source.profile_selection_required && !fields.profile_name.value) {
+        fieldError('profile_name', 'Выберите профиль Xray для переноса в Mihomo.');
+        return;
+      }
       await runWork(async (signal) => {
         report('Собираем конфигурацию…', 'busy');
         const template = nodeList() || fullYaml() ? fields.template.value : '';
@@ -3290,27 +3444,40 @@ let mihomoPanelModuleApi = null;
         }, signal);
         if (signal.aborted) { discard(prepared.candidate); return; }
         report(source.catalog_type ? 'Проверяем запись каталога…' : 'Проверяем конфигурацию ядром Mihomo…', 'busy');
+        let validated, validationError;
         try {
-          candidate = (await call('validate', { candidate: prepared.candidate }, signal)).candidate;
+          validated = (await call('validate', { candidate: prepared.candidate }, signal)).candidate;
+        } catch (error) {
+          if (!signal.aborted && prepared.editable && prepared.yaml && /^(profile_core_|draft_)/.test(error.code || '')) {
+            validationError = error;
+          } else {
+            throw error;
+          }
         } finally {
-          discard(prepared.candidate);
+          if (!validationError) discard(prepared.candidate);
         }
-        if (signal.aborted) { discard(candidate); candidate = null; return; }
-        $('mihomo-profile-review').textContent = name + ' · ' + (source.catalog_type ? 'Готово к добавлению в каталог' : 'Конфигурация прошла проверку');
-        showWarnings('mihomo-profile-review-warnings', prepared.warnings || []);
-        const routing = prepared.routing_preview;
-        showWarnings('mihomo-profile-review-routing', routing ? [
-          'Финальный маршрут — ' + (routing.final || 'в конфигурации отсутствует MATCH'),
-          routing.dns_changed ? 'DNS изменится. Поля: ' + (routing.dns_fields.join(', ') || 'нет') +
-            '. Записи hosts: ' + routing.hosts_count + '.' : 'DNS сохраняется.',
-          ...(routing.dns_changes || []),
-          routing.graph && 'Основная группа «' + routing.graph.primary + '» → ' + routing.graph.attached.join(', '),
-          routing.graph && 'Сохранено групп и узлов: ' + routing.graph.outbounds + '. Провайдеров узлов: ' +
-            routing.graph.providers + '. DNS: ' + routing.graph.dns_source + '.',
-          routing.fallback && 'Резервный источник — ' + routing.fallback,
-        ].filter(Boolean) : []);
+        if (signal.aborted) { discard(validated); return; }
+        candidate = validated;
+        originalCandidate = validationError ? prepared.candidate : candidate;
+        originalValid = !validationError;
+        originalYaml = prepared.yaml || '';
+        validatedYaml = originalValid ? originalYaml : null;
+        originalRouting = prepared.routing_preview;
+        reviewName = name;
+        previewEditable = prepared.editable === true;
+        yamlInput.value = originalYaml;
+        preview.hidden = !originalYaml;
+        setYamlEditing(!!validationError);
+        const warnings = prepared.warnings || [];
+        showWarnings('mihomo-profile-review-warnings', warnings);
+        const warningPanel = $('mihomo-profile-review-warning-panel');
+        warningPanel.hidden = !warnings.length;
+        warningPanel.open = !!warnings.length;
+        renderReview(originalRouting);
         report();
         showStep('review');
+        if (validationError) report([validationError.message, validationError.hint].filter(Boolean).join(' '), 'error');
+        if (originalYaml) void mountPreviewEditor(originalCandidate);
       });
     }
 
@@ -3323,7 +3490,7 @@ let mihomoPanelModuleApi = null;
       cancelWork();
       advanced.open = !!preset;
       client.value = preset;
-      if (value && !/^(?:https?:\/\/|happ:\/\/crypt|(?:prizrak-box|happ|incy):\/\/(?:routing|autorouting|template)\b)/i.test(value.trim())) {
+      if (value && !isSourceLink(value.trim())) {
         form.elements.profile_source.value = 'paste';
         fields.text.value = value;
       } else fields.url.value = value;
@@ -3445,6 +3612,18 @@ let mihomoPanelModuleApi = null;
       openWizard({ trigger: catalogButton, catalogOnly: true });
     });
     controls('inspect').addEventListener('click', () => inspectSource(false));
+    controls('edit-yaml').addEventListener('click', () => {
+      setYamlEditing(true);
+      (previewEditor || yamlInput).focus();
+    });
+    controls('reset-yaml').addEventListener('click', () => {
+      if (previewEditor) previewEditor.setValue(originalYaml);
+      else yamlInput.value = originalYaml;
+      onDraftInput();
+      setYamlEditing(false);
+      controls('edit-yaml').focus();
+    });
+    yamlInput.addEventListener('input', onDraftInput);
     file.addEventListener('change', async () => {
       const selected = file.files[0];
       if (!selected) return;
@@ -3490,21 +3669,21 @@ let mihomoPanelModuleApi = null;
         resetSource();
       } else if (step === 'settings') {
         if (controller) cancelWork();
-        discard(candidate);
-        candidate = null;
+        resetReview();
       }
       syncFields();
     });
     form.addEventListener('change', syncFields);
     controls('back').addEventListener('click', () => {
       report();
-      if (step === 'review') {
-        discard(candidate);
-        candidate = null;
-      }
+      if (step === 'review') resetReview();
       showStep(step === 'review' ? 'settings' : 'source');
     });
-    controls('cancel-work').addEventListener('click', cancelWork);
+    controls('cancel-work').addEventListener('click', () => {
+      cancelWork();
+      report('Проверка отменена. Можно продолжить с теми же данными.');
+      submit.focus();
+    });
     for (const action of ['close', 'finish']) controls(action).addEventListener('click', () => dialog.close());
     dialog.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
     dialog.addEventListener('close', () => {
@@ -3520,14 +3699,22 @@ let mihomoPanelModuleApi = null;
       if (controller || saving) return;
       if (step === 'source') return inspectSource(true);
       if (step === 'settings') return prepare();
+      if (previewExpired) {
+        resetSource();
+        showStep('source');
+        report();
+        return;
+      }
+      if (step === 'review' && previewEditable && (!candidate || readYaml() !== validatedYaml)) return verifyDraft();
       saving = true;
       syncButtons();
       try {
         if (step === 'review') {
           report(source.catalog_type ? 'Добавляем запись в каталог…' : 'Сохраняем профиль…', 'busy');
           saved = await call('save', { candidate });
-          candidate = null;
+          resetReview();
           result.textContent = saved.profile ? 'Сохранён профиль «' + saved.profile + '».' : 'Добавлено в каталог «' + saved.item + '».';
+          if (saved.edited) result.textContent += ' YAML сохранён с вашими правками.';
           showWarnings('mihomo-profile-wizard-warnings', saved.subscription?.warnings || []);
           $('mihomo-profile-activation-hint').hidden = !saved.profile;
           $('mihomo-profile-use-dns').hidden = saved.subscription?.has_dns !== true;

@@ -30,6 +30,12 @@ def register_templates_routes(
     bp: Blueprint,
     *,
     routing_file: str,
+    routing_raw: str,
+    configs_dir: str,
+    ui_state_dir: str,
+    restart_xkeen: Callable,
+    check_refs: Callable,
+    backup_dir: str,
     strip_json_comments_text: Callable[[str], str],
     template_meta: Dict[str, Dict[str, str]],
 ) -> None:
@@ -64,9 +70,44 @@ def register_templates_routes(
         if not isinstance(data, dict) or not isinstance(data.get("source"), str) or not isinstance(data.get("targets"), dict):
             return error_response("Укажите источник и теги выходов Xray.", 422, ok=False)
         try:
-            return jsonify(ok=True, **preview(data["source"], data["targets"]))
+            result = preview(data["source"], data["targets"], include_profile=data.get("include_profile") is True)
+            return _no_cache(jsonify(ok=True, **result))
         except SourceError as exc:
-            return error_response(str(exc), exc.status, ok=False, code=exc.code)
+            return error_response(str(exc), exc.status, ok=False, code=exc.code, hint=exc.hint)
+
+    @bp.post("/api/routing/templates/provider-profile")
+    def api_provider_profile() -> Any:
+        from services.request_limits import PayloadTooLargeError, read_request_bytes_limited
+        from services.subscription_source import MAX_PROFILE_SOURCE_BYTES, SourceError
+        from services.xray_backups import snapshot_before_overwrite
+        from services.xray_config_files import OUTBOUNDS_FILE, XRAY_JSONC_DIR_REAL
+        from services.xray_provider_profile import change_profile
+
+        try:
+            payload = json.loads(read_request_bytes_limited(request, max_bytes=4 * MAX_PROFILE_SOURCE_BYTES))
+            text = payload.get("text") if isinstance(payload, dict) else None
+            revision = payload.get("revision") if isinstance(payload, dict) else None
+            if not isinstance(text, str) or (revision is not None and not isinstance(revision, str)):
+                return error_response("Укажите JSON профиля.", 422, ok=False)
+
+            def snapshot_file(path):
+                if os.path.isfile(path):
+                    snapshot_before_overwrite(path, backup_dir=backup_dir,
+                                              xray_configs_dir_real=os.path.realpath(configs_dir),
+                                              backup_dir_real=os.path.realpath(backup_dir),
+                                              xray_jsonc_dir_real=XRAY_JSONC_DIR_REAL)
+
+            return jsonify(ok=True, **change_profile(
+                text, configs_dir=configs_dir, ui_state_dir=ui_state_dir or _ui_state, routing_file=routing_file,
+                routing_raw=routing_raw, outbounds_file=OUTBOUNDS_FILE, restart=restart_xkeen, check_refs=check_refs,
+                snapshot_file=snapshot_file, revision=revision,
+            ))
+        except PayloadTooLargeError:
+            return error_response("Профиль превышает разрешённый размер.", 413, ok=False)
+        except SourceError as exc:
+            return error_response(str(exc), exc.status, ok=False, code=exc.code, hint=exc.hint)
+        except (ValueError, OSError):
+            return error_response("Не удалось прочитать или проверить профиль Xray.", 422, ok=False)
 
     @bp.get("/api/routing/templates")
     def api_list_routing_templates() -> Any:

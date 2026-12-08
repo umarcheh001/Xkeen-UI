@@ -42,6 +42,26 @@ def test_editor_specific_schema_roots_are_preserved():
         assert len(schemas[f"xray-{name}.schema.json"]["anyOf"]) == 2
 
 
+def test_subscription_metadata_is_recognized_only_in_the_profile_editor():
+    script = """
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { loadEditorSchema } from './xkeen-ui/static/js/ui/editor_schema.js';
+
+globalThis.fetch = async (url) => ({
+  ok: true,
+  json: () => JSON.parse(fs.readFileSync('xkeen-ui' + url, 'utf8')),
+});
+const provider = await loadEditorSchema({ target: 'xray', mode: 'jsonc', providerProfile: true });
+const regular = await loadEditorSchema({ target: 'xray', mode: 'jsonc' });
+assert.equal(provider.schema.properties.remarks.type, 'string');
+assert.equal(provider.schema.additionalProperties, false);
+assert.equal(provider.schema.properties.outbounds, regular.schema.properties.outbounds);
+assert.equal(regular.schema.properties.remarks, undefined);
+"""
+    subprocess.run(["node", "--input-type=module"], input=script, cwd=ROOT, text=True, check=True)
+
+
 def test_check_detects_stale_schemas_and_refresh_repairs_them(tmp_path):
     generator = _generator()
     source_path = tmp_path / generator.SOURCE_PATH

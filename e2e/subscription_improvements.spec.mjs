@@ -47,6 +47,7 @@ test('calendar schedule and Python regex share the saved semantics', async ({ pa
     await expect(page.locator('#outbounds-subscriptions-interval')).toBeDisabled();
     await expect(page.locator('#outbounds-subscriptions-cron')).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('.xk-sub-mobile-nav [data-sub-view="form"]').click();
     await expect(page.locator('#outbounds-subscriptions-cron')).toBeVisible();
     await expect(page.locator('#outbounds-subscriptions-interval-field')).toBeHidden();
     await page.setViewportSize({ width: 1600, height: 1100 });
