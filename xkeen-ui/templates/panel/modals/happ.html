@@ -1,4 +1,4 @@
-{% from "panel/macros.html" import op_icon %}
+{% from "panel/macros.html" import op_icon, mobile_editor_expand_button %}
     <!-- Mihomo: HWID subscription wizard modal -->
     <div id="mihomo-hwid-modal" class="modal hidden" data-operator-modal-family="editor-workbench" role="dialog" aria-modal="true" aria-label="HWID‑подписка Mihomo">
       <div class="modal-content xk-hw-modal xk-modal-width xk-modal-width-1160" data-modal-key="mihomo-hwid">
@@ -134,6 +134,7 @@
                     <option value="codemirror">CodeMirror</option>
                     <option value="monaco">Monaco</option>
                   </select>
+                  {{ mobile_editor_expand_button('#mihomo-hwid-preview-body .xk-hw-preview-wrap') }}
                 </div>
                 <div class="xk-hw-preview-wrap">
                   <div id="mihomo-hwid-preview-monaco" class="xk-monaco-editor xk-monaco-editor--modal xk-hw-preview-monaco hidden"></div>

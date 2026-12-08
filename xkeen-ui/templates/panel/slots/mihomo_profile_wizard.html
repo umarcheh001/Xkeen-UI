@@ -1,8 +1,13 @@
+{% from "panel/macros.html" import modal_expand_button, mobile_editor_expand_button %}
 <dialog id="mihomo-profile-wizard" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-profile-wizard-title" data-keyboard-tooltips>
   <form id="mihomo-profile-create-form" class="xk-mihomo-profile-create" novalidate>
     <header>
       <h4 id="mihomo-profile-wizard-title">Новый профиль Mihomo</h4>
-      <button type="button" class="modal-close" data-profile-wizard="close" aria-label="Закрыть мастер" data-tooltip-silent="1" autofocus>{{ op_icon('close') }}</button>
+      <div class="xk-modal-header-actions">
+        {{ modal_expand_button() }}
+        {{ mobile_editor_expand_button('#mihomo-profile-preview') }}
+        <button type="button" class="modal-close" data-profile-wizard="close" aria-label="Закрыть мастер" data-tooltip-silent="1" autofocus>{{ op_icon('close') }}</button>
+      </div>
     </header>
     <ol class="xk-mihomo-wizard-steps" aria-label="Шаги создания профиля">
       <li aria-current="step">Источник</li>
@@ -142,12 +147,16 @@
         </div>
       </section>
       <section data-profile-step="review" hidden>
-        <p id="mihomo-profile-review" tabindex="-1"></p>
-        <ul id="mihomo-profile-review-routing" hidden></ul>
-        <details id="mihomo-profile-review-warning-panel" class="xk-mihomo-vault-details" hidden>
-          <summary>Особенности импорта</summary>
-          <ul id="mihomo-profile-review-warnings" hidden></ul>
-        </details>
+        <div class="xk-mihomo-profile-review-summary">
+          <div>
+            <p id="mihomo-profile-review" tabindex="-1"></p>
+            <details id="mihomo-profile-review-warning-panel" class="xk-mihomo-vault-details" hidden>
+              <summary>Особенности импорта</summary>
+              <ul id="mihomo-profile-review-warnings" hidden></ul>
+            </details>
+          </div>
+          <ul id="mihomo-profile-review-routing" hidden></ul>
+        </div>
         <div id="mihomo-profile-preview" class="xk-mihomo-profile-preview" hidden>
           <div class="xk-mihomo-profile-preview-tools">
             <label for="mihomo-profile-preview-yaml">Конфигурация YAML</label>

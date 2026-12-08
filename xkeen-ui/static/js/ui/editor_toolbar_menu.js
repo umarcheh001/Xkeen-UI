@@ -1,5 +1,66 @@
 import { iconHtml } from './operator_icons.js';
-import { MOBILE_LAYOUT_QUERY } from './responsive.js';
+import { editorSpace, editorViewport, MOBILE_LAYOUT_QUERY } from './responsive.js';
+
+export function openMobileEditor(field, trigger, layout) {
+  if (!field?.getClientRects().length || document.getElementById('xk-mobile-editor-dialog')) return;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'xk-mobile-editor-dialog';
+  dialog.setAttribute('aria-label', 'Редактор на весь экран');
+  dialog.innerHTML = `<header><span>Редактор</span><button type="button" class="btn-secondary btn-icon" aria-label="Выйти из полного экрана">${iconHtml('fullscreen-exit')}</button></header><div class="xk-mobile-editor-canvas"></div>`;
+  const home = document.createComment('editor field');
+  const modal = field.closest('.modal, dialog');
+  const viewport = window.visualViewport;
+  const resize = () => {
+    const { top, height } = editorViewport();
+    dialog.style.setProperty('--xk-editor-viewport-top', `${top}px`);
+    dialog.style.setProperty('--xk-editor-viewport-height', `${height}px`);
+    layout?.();
+  };
+  const media = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  const rotate = () => { if (!media.matches) dialog.close(); };
+  dialog.querySelector('button').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    // Let the browser close the topmost native dialog.
+  });
+  dialog.addEventListener('close', () => {
+    viewport?.removeEventListener('resize', resize);
+    viewport?.removeEventListener('scroll', resize);
+    window.removeEventListener('resize', resize);
+    media.removeEventListener('change', rotate);
+    home.replaceWith(field);
+    dialog.remove();
+    trigger?.focus({ preventScroll: true });
+    requestAnimationFrame(resize);
+  }, { once: true });
+  field.before(home);
+  dialog.querySelector('.xk-mobile-editor-canvas').appendChild(field);
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  viewport?.addEventListener('resize', resize);
+  viewport?.addEventListener('scroll', resize);
+  window.addEventListener('resize', resize);
+  media.addEventListener('change', rotate);
+  resize();
+
+  if (!layout && modal) {
+    const notify = () => document.dispatchEvent(new CustomEvent('xkeen-modal-resize', { detail: { modal: modal.id } }));
+    requestAnimationFrame(notify);
+    dialog.addEventListener('close', () => requestAnimationFrame(notify), { once: true });
+  }
+}
+
+export function wireMobileEditorButtons(root) {
+  root.addEventListener('click', event => {
+    const button = event.target.closest('[data-mobile-editor-expand]');
+    if (!button || !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return;
+    const parent = root.querySelector(button.dataset.mobileEditorExpand);
+    const field = [...parent?.querySelectorAll('.xkeen-cm6-host, .CodeMirror, .xk-monaco-editor, textarea') || []]
+      .find(node => node.getClientRects().length);
+    if (field) openMobileEditor(field, button);
+  });
+}
 
 export function initEditorToolbarMenu(name) {
   const toolbar = document.getElementById(`${name}-editor-toolbar`);
@@ -90,9 +151,7 @@ export function initEditorToolbarMenu(name) {
 
   function syncViewport() {
     if (!media.matches) return;
-    const viewport = window.visualViewport;
-    const top = viewport?.offsetTop || 0;
-    const available = viewport?.height || window.innerHeight;
+    const { top, height: available } = editorViewport();
     const root = document.documentElement;
     root.style.setProperty('--xk-editor-viewport-top', `${top}px`);
     root.style.setProperty('--xk-editor-viewport-height', `${available}px`);
@@ -102,8 +161,7 @@ export function initEditorToolbarMenu(name) {
       const canvas = [...body.querySelectorAll(':scope > .xkeen-cm6-host, :scope > .xk-monaco-editor')].find(node => node.getBoundingClientRect().width);
       if (!canvas) return;
       const feedbackHeight = feedback.reduce((height, { node }) => height + node.getBoundingClientRect().height, 0);
-      const height = Math.max(160, available - Math.max(0, canvas.getBoundingClientRect().top - top) - feedbackHeight - 100);
-      body.style.setProperty('--xk-editor-mobile-height', `${Math.round(height)}px`);
+      body.style.setProperty('--xk-editor-mobile-height', `${editorSpace(canvas, feedbackHeight + 100)}px`);
     }
   }
   // The keyboard resizes the visual viewport without resizing the layout viewport.

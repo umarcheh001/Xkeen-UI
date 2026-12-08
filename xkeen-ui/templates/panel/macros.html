@@ -1,3 +1,14 @@
 {% macro op_icon(name, class_name='') -%}
 <svg class="xk-action-icon{% if class_name %} {{ class_name }}{% endif %}" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons/operator.svg', v='20261130a') }}#xk-{{ name }}"></use></svg>
 {%- endmacro %}
+
+{% macro mobile_editor_expand_button(target) -%}
+  <button type="button" class="btn-secondary btn-icon xk-mobile-editor-expand" data-mobile-editor-expand="{{ target }}" aria-label="Развернуть редактор" data-tooltip="Развернуть редактор">
+    {{ op_icon('fullscreen') }}
+  </button>
+{%- endmacro %}
+{% macro modal_expand_button() -%}
+  <button type="button" class="btn-secondary btn-icon xk-modal-expand" data-modal-expand aria-label="На весь экран" aria-pressed="false" data-tooltip="На весь экран / обычный размер">
+    {{ op_icon('fullscreen') }}{{ op_icon('fullscreen-exit') }}
+  </button>
+{%- endmacro %}

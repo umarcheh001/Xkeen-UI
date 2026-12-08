@@ -545,6 +545,10 @@ test('routing CodeMirror schema hover tooltip scrolls long help content', async 
     const node = document.querySelector('.cm6-json-schema-hover');
     return node ? Number(node.scrollTop || 0) : 0;
   })).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 393, height: 850 });
+  await expect(hover).toBeHidden();
+  await hoverRenderedToken(page, '"rules"');
+  await expect(hover).toHaveCount(0);
 });
 
 const SCALAR_IP_ROUTING = [
@@ -618,4 +622,6 @@ test('routing Monaco shows Xray schema hover in browser', async ({ page }) => {
   await expect.poll(() => tooltipText(page, '.monaco-hover, .monaco-editor-hover')).toContain('IPIfNonMatch');
   await expect.poll(() => tooltipText(page, '.monaco-hover, .monaco-editor-hover')).toContain('По умолчанию');
   await expect.poll(() => tooltipText(page, '.monaco-hover, .monaco-editor-hover')).toContain('AsIs');
+  await page.setViewportSize({ width: 393, height: 850 });
+  await expect(page.locator('.monaco-hover, .monaco-editor-hover').filter({ visible: true })).toHaveCount(0);
 });

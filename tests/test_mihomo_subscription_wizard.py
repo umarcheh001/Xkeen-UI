@@ -349,6 +349,54 @@ def test_http_provider_keeps_dialer_and_isolates_its_cache_and_headers(wizard, m
     assert "private" not in result.get_data(as_text=True)
 
 
+@pytest.mark.parametrize("template", ["custom.yaml", "template.yaml", "zkeen.yaml"])
+def test_bundled_template_replaces_example_provider_with_full_subscription(wizard, monkeypatch, template):
+    post, _, _, config, templates, validated = wizard
+    monkeypatch.setattr(runtime, "MIHOMO_ROOT", config.parent)
+    bundled = Path(__file__).resolve().parents[1] / "xkeen-ui/opt/etc/mihomo/templates"
+    (templates / template).write_bytes((bundled / template).read_bytes())
+    fixture = Path(__file__).parent / "fixtures/subscription-baseline/chain-provider.yaml"
+    source = post("read", text=fixture.read_text(encoding="utf-8")).get_json()["source"]
+    prepared = post("prepare", name="home", source_token=source["source_token"],
+                    template=template, primary_group="VPN", template_dns=True)
+    assert prepared.status_code == 200, prepared.get_json()
+    review = prepared.get_json()
+    assert review["routing_preview"]["graph"]["attached"]
+    result = post("validate", candidate=review["candidate"])
+    assert result.status_code == 200
+    assert post("save", candidate=result.get_json()["candidate"]).status_code == 200
+    imported = validated[-1]
+    assert set(imported["proxy-providers"]) == {"exits"}
+    assert imported["proxy-providers"]["exits"]["override"]["dialer-proxy"] == "Entry"
+    assert any("Exit fallback" in group["proxies"] for group in imported["proxy-groups"])
+    assert (runtime.PROFILES_DIR / "home.yaml").exists()
+
+
+def test_invalid_configured_provider_identifies_its_section_without_exposing_url(wizard, monkeypatch):
+    post, _, _, config, templates, _ = wizard
+    monkeypatch.setattr(runtime, "MIHOMO_ROOT", config.parent)
+    template = {
+        "proxy-providers": {"proxy-sub": {"type": "http", "url": "https://token@feed.example/proxies"}},
+        "proxy-groups": [{"name": "Combined", "type": "select", "include-all": True, "use": ["proxy-sub"]}],
+        "rules": ["MATCH,Combined"],
+    }
+    path = templates / "local.yaml"
+    path.write_text(yaml.safe_dump(template), encoding="utf-8")
+    fixture = Path(__file__).parent / "fixtures/subscription-baseline/chain-provider.yaml"
+    source = post("read", text=fixture.read_text(encoding="utf-8")).get_json()["source"]
+    options = {"name": "home", "source_token": source["source_token"], "template": path.name}
+    rejected = post("prepare", **options)
+    assert rejected.status_code == 422
+    assert "proxy-providers «proxy-sub»" in rejected.get_json()["error"]
+    assert "token@" not in rejected.get_json()["error"]
+    template["proxy-providers"]["proxy-sub"]["url"] = "https://feed.example/proxies"
+    path.write_text(yaml.safe_dump(template), encoding="utf-8")
+    prepared = post("prepare", **options)
+    assert prepared.status_code == 200, prepared.get_json()
+    imported = yaml.safe_load(prepared.get_json()["yaml"])
+    assert set(imported["proxy-providers"]) == {"proxy-sub", "exits"}
+
+
 def test_full_yaml_can_use_a_provider_proposal_without_changing_the_default(wizard, monkeypatch):
     from services import mihomo_external_routing as external
 

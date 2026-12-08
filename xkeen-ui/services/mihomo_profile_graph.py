@@ -11,6 +11,7 @@ from urllib.parse import quote, unquote
 
 import yaml
 
+from services.mihomo_generator_meta import ROUTER_PROVIDER_NAMES
 from services.subscription_http import check_url
 from services.subscription_source import SourceError, load_subscription_yaml
 
@@ -243,7 +244,7 @@ def _aliases(names, occupied, previous):
     return mapping
 
 
-def _secure_provider(spec, identity, *, rules=False):
+def _secure_provider(spec, profile, section, name, *, source_name=None):
     from services.mihomo_profile_subscriptions import policy, runtime
 
     kind = spec.get("type")
@@ -258,14 +259,17 @@ def _secure_provider(spec, identity, *, rules=False):
             raise ValueError
         check_url(url, policy())
     except ValueError as exc:
-        raise _error("Недопустимый URL загрузчика в конфигурации.") from exc
+        origin = "подписке" if source_name is not None else "шаблоне"
+        raise _error(f"В {origin} у {section} «{source_name or name}» отсутствует или недопустим URL. "
+                     "Проверьте адрес в поле url.") from exc
     # Mihomo forwards arbitrary HTTP headers on redirects. Keep transport headers only.
     if not isinstance(headers, dict) or any(
         not isinstance(name, str) or name.lower() not in {"accept", "accept-language", "user-agent"} for name in headers
     ):
         raise _error("HTTP-загрузчик содержит заголовки, которые ядро может передать при редиректе.")
+    identity = [profile, section, source_name is not None, source_name or name]
     digest = hashlib.sha256(json.dumps([identity, url, headers, spec.get("proxy")], sort_keys=True).encode()).hexdigest()
-    relative = f"{CACHE_DIR}/{digest}.{'rules' if rules else 'yaml'}"
+    relative = f"{CACHE_DIR}/{digest}.{'rules' if section == 'rule-providers' else 'yaml'}"
     root = runtime.MIHOMO_ROOT.resolve()
     target = root / relative
     if target.resolve() != target:
@@ -282,13 +286,24 @@ def prepare_cache(root):
         target.chmod(0o700)
 
 
-def _attach(config, primary, root, approximate, *, universal):
-    from services.mihomo_router_universal import _group_matches, _remnawave_provider
+def _template_slots(providers):
+    from services.mihomo_router_universal import _remnawave_provider
+
+    return {
+        name for name, spec in providers.items()
+        if _remnawave_provider(spec) or (
+            name in ROUTER_PROVIDER_NAMES and spec.get("type") == "http"
+            and spec.get("url") in (None, "", "https://example.com/subscription")
+        )
+    }
+
+
+def _attach(config, primary, root, approximate, *, universal, marked):
+    from services.mihomo_router_universal import _group_matches
 
     groups = _objects(config, "proxy-groups")
     providers = _providers(config, "proxy-providers")
     local_nodes = [node for node in _objects(config, "proxies") if node["name"] != "Example VLESS"]
-    marked = {name for name, spec in providers.items() if _remnawave_provider(spec)}
     explicit = "remnawave" in config or any("remnawave" in group for group in groups)
     legacy = any(group.get("use") or any(group.get(key) for key in INCLUDE_ALL) for group in groups)
     warnings = []
@@ -402,7 +417,7 @@ def _preserve_exclusions(group, members, aliases, known):
 
 def compose(source, template, base, selection):
     from services.mihomo_profile_subscriptions import ROUTER_SETTINGS, _profile_yaml
-    from services.mihomo_router_universal import _remnawave_provider, read_local_template
+    from services.mihomo_router_universal import read_local_template
 
     original = _detach(load_subscription_yaml(source.content))
     config = _detach(read_local_template(template, allow_chains=True))
@@ -486,8 +501,10 @@ def compose(source, template, base, selection):
         _references(spec, scoped_ref, kind="provider")
     for node in _objects(config, "proxies"):
         _references(node, scoped_ref, kind=node.get("type"))
-    for spec in _providers(config, "proxy-providers").values():
-        if not _remnawave_provider(spec):
+    template_providers = _providers(config, "proxy-providers")
+    marked = _template_slots(template_providers)
+    for name, spec in template_providers.items():
+        if name not in marked:
             _references(spec, scoped_ref, kind="provider")
             for node in _provider_payload(spec):
                 _references(node, scoped_ref, kind=node.get("type"))
@@ -514,7 +531,6 @@ def compose(source, template, base, selection):
     for name, prior_nodes in selection.get("payloads", {}).items():
         if not prior_nodes.items() <= payloads.get(name, {}).items():
             raise _error(f"В провайдере «{name}» удалён или изменён узел. Сохранена рабочая версия.", code="profile_chain_changed")
-    template_providers = _providers(config, "proxy-providers")
     outbounds = _aliases(outbound_names, template_outbounds | template_providers.keys(), prior_names)
     providers = _aliases(provider_names, template_outbounds | template_providers.keys() | set(outbounds.values()),
                          selection.get("providers", {}))
@@ -532,7 +548,7 @@ def compose(source, template, base, selection):
         return name if name in template_outbounds or name in BUILTINS else source_proxy(name)
 
     attached, warnings = _attach(config, groups[primary], outbounds[primary], selection["approximate"],
-                                 universal=selection.get("universal", False))
+                                 universal=selection.get("universal", False), marked=marked)
     for node in config["proxies"]:
         _references(node, template_proxy, kind=node.get("type"))
     for spec in config["proxy-providers"].values():
@@ -594,8 +610,7 @@ def compose(source, template, base, selection):
         source_mapping = providers if section == "proxy-providers" else rule_aliases
         from_source = {alias: name for name, alias in source_mapping.items()}
         for name, spec in config.get(section, {}).items():
-            identity = [selection["profile"], section, name in from_source, from_source.get(name, name)]
-            _secure_provider(spec, identity, rules=section == "rule-providers")
+            _secure_provider(spec, selection["profile"], section, name, source_name=from_source.get(name))
             uses_http = uses_http or spec["type"] == "http"
     merged_graph, _, _ = _graph(config)
     _closure(merged_graph, merged_graph)

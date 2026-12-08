@@ -3,6 +3,7 @@ import { getRoutingShellApi as getRoutingShellModuleApi } from './routing_shell.
 import { loadModulePart } from 'xk-core/js/features/module_parts.js';
 import { applySchemaToEditor } from 'xk-core/js/ui/editor_schema.js';
 import { stripJsonComments } from 'xk-core/js/util/strip_json_comments.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import {
   confirmXkeenAction,
   getXkeenEditorEngineApi,
@@ -1302,10 +1303,11 @@ async function submitEditTemplate() {
     }
   }
 
-  async function fetchList() {
+  async function fetchList({ showDefault = false } = {}) {
     const request = ++_listRequest;
     setStatus('Загрузка списка шаблонов...', false);
     clearPreview();
+    const preview = _previewRequest;
 
     try {
       const res = await fetch('/api/routing/templates', { method: 'GET' });
@@ -1332,6 +1334,10 @@ async function submitEditTemplate() {
       setCount(_templates.length);
       renderList();
       setStatus('', false);
+      if (showDefault && _templates.length && preview === _previewRequest &&
+          !el('routing-template-external-form').closest('details').open && !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+        await selectTemplate(_templates[0]);
+      }
     } catch (e) {
       if (request !== _listRequest) return;
       console.error(e);
@@ -1722,7 +1728,8 @@ async function submitEditTemplate() {
     const currentPreview = () => modalOpen(IDS.modal) && request === _previewRequest && text === _selectedContent;
     const modal = el(IDS.modal);
     const body = modal.querySelector('.modal-body');
-    const controls = [IDS.btnCloseX, IDS.btnBack, IDS.btnEdit, IDS.btnRefresh].map(el).filter(control => !control.disabled);
+    const controls = [...[IDS.btnCloseX, IDS.btnBack, IDS.btnEdit, IDS.btnRefresh].map(el),
+      modal.querySelector('[data-modal-expand]')].filter(control => !control.disabled);
     const spinner = button.querySelector('.xk-inline-spinner');
     const label = button.lastElementChild;
     button.disabled = true;
@@ -1769,7 +1776,6 @@ async function submitEditTemplate() {
       }
       _applyingProviderProfile = true;
       modal.dataset.modalEscClose = '0';
-      modal.dataset.modalBackdropClose = '0';
       body.inert = true;
       for (const control of controls) control.disabled = true;
       spinner.hidden = false;
@@ -1783,7 +1789,6 @@ async function submitEditTemplate() {
     } finally {
       if (_applyingProviderProfile) {
         delete modal.dataset.modalEscClose;
-        delete modal.dataset.modalBackdropClose;
         body.inert = false;
         for (const control of controls) control.disabled = false;
         _applyingProviderProfile = false;
@@ -1979,7 +1984,7 @@ async function submitEditTemplate() {
       openBtn.addEventListener('click', async (e) => {
         e.preventDefault();
         openModal();
-        await fetchList();
+        await fetchList({ showDefault: true });
       });
       if (openBtn.dataset) openBtn.dataset.xkWired = '1';
     }
@@ -2035,7 +2040,7 @@ async function submitEditTemplate() {
     if (btnRefresh && !(btnRefresh.dataset && btnRefresh.dataset.xkWired === '1')) {
       btnRefresh.addEventListener('click', async (e) => {
         e.preventDefault();
-        await fetchList();
+        await fetchList({ showDefault: true });
       });
       if (btnRefresh.dataset) btnRefresh.dataset.xkWired = '1';
     }
@@ -2186,36 +2191,11 @@ if (editConfirm && !(editConfirm.dataset && editConfirm.dataset.xkWired === '1')
       if (b.dataset) b.dataset.xkWired = '1';
     });
 
-    // Close on backdrop click
-    const modal = el(IDS.modal);
-    if (modal && !(modal.dataset && modal.dataset.xkBackdrop === '1')) {
-      modal.addEventListener('mousedown', (e) => {
-        if (e.target === modal) closeModal();
-      });
-      if (modal.dataset) modal.dataset.xkBackdrop = '1';
-    }
-
-
-const editModal = el(IDS.editModal);
-if (editModal && !(editModal.dataset && editModal.dataset.xkBackdrop === '1')) {
-  editModal.addEventListener('mousedown', (e) => {
-    if (e.target === editModal) closeEditModal();
-  });
-  if (editModal.dataset) editModal.dataset.xkBackdrop = '1';
-}
-
-const saveModal = el(IDS.saveModal);
-    if (saveModal && !(saveModal.dataset && saveModal.dataset.xkBackdrop === '1')) {
-      saveModal.addEventListener('mousedown', (e) => {
-        if (e.target === saveModal) closeSaveModal();
-      });
-      if (saveModal.dataset) saveModal.dataset.xkBackdrop = '1';
-    }
-
     // ESC to close
     if (!(document.body && document.body.dataset && document.body.dataset.xkRoutingTplEsc === '1')) {
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
+        if (CSS.supports('selector(select:open)') && document.querySelector('select:open')) return;
         const em = el(IDS.editModal);
         if (em && !em.classList.contains('hidden')) {
           closeEditModal();
@@ -2270,7 +2250,7 @@ const saveModal = el(IDS.saveModal);
     fetchList,
     open: () => {
       openModal();
-      fetchList();
+      fetchList({ showDefault: true });
     },
     openExternal,
     close: closeModal,

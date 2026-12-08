@@ -1115,6 +1115,7 @@ import {
   }
 
   function _isEditorHoverEnabled(opts, snapshot) {
+    if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return false;
     if (opts && opts.schemaHover === false) return false;
     if (opts && opts.schemaHoverEnabled === false) return false;
     if (_isEditorExpertModeEnabled(opts, snapshot)) return false;
@@ -1157,6 +1158,7 @@ import {
 
   function _resolveEditorHoverOptions(opts, snapshot) {
     const options = (opts && opts.hover && typeof opts.hover === 'object') ? { ...opts.hover } : {};
+    if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return { ...options, enabled: false };
     if (opts && typeof opts.hoverEnabled === 'boolean') options.enabled = opts.hoverEnabled;
     if (typeof options.enabled !== 'boolean') options.enabled = _isEditorHoverEnabled(opts, snapshot);
     return options;
@@ -2592,6 +2594,7 @@ import {
           lineNumbersMinChars: mobile.matches ? 3 : 5,
           lineDecorationsWidth: mobile.matches ? 6 : 10,
           contextmenu: mobile.matches ? false : editorOptions.contextmenu,
+          hover: _resolveEditorHoverOptions(o),
           // Use the browser's textarea input path for the phone keyboard and selection.
           editContext: !mobile.matches,
           ...(typeof o.fontSize !== 'number' ? { fontSize: nextTypo.fontSize } : {}),
@@ -2610,10 +2613,12 @@ import {
       syncMobile();
       mobile.addEventListener('change', syncMobile);
       window.visualViewport?.addEventListener('resize', resizeMobile);
+      window.visualViewport?.addEventListener('scroll', resizeMobile);
       editor.onDidDispose(() => {
         cancelAnimationFrame(mobileFrame);
         mobile.removeEventListener('change', syncMobile);
         window.visualViewport?.removeEventListener('resize', resizeMobile);
+        window.visualViewport?.removeEventListener('scroll', resizeMobile);
       });
 
       model = editor && typeof editor.getModel === 'function' ? editor.getModel() : model;

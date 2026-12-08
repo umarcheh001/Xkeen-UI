@@ -79,12 +79,22 @@ for (const theme of ['dark', 'light']) {
           });
           await checkJsonLayout(modal, { width: size.width, bottom: 410 }, engine);
           await modal.screenshot({ path: testInfo.outputPath(`json-${engine}-${theme}-keyboard.png`) });
+          await modal.getByRole('button', { name: 'Развернуть редактор' }).click();
+          const expanded = page.getByRole('dialog', { name: 'Редактор на весь экран' });
+          await expect(expanded).toHaveCSS('height', '390px');
+          await expect(expanded).toHaveCSS('top', '20px');
+          await expanded.locator(engine === 'codemirror' ? '.cm-content' : '#json-editor-monaco textarea.inputarea').focus();
+          await page.keyboard.press('Control+End');
+          await page.keyboard.insertText('\n// fullscreen draft');
+          await expanded.getByRole('button', { name: 'Выйти из полного экрана' }).click();
+          await expect(expanded).toBeHidden();
         }
         const count = posts.length;
         await page.locator('#json-editor-save-btn').click();
         await expect(modal).toBeHidden();
         expect(posts).toHaveLength(count + 1);
         expect(posts.at(-1).text).toContain('// phone draft');
+        if (size.width === 393) expect(posts.at(-1).text).toContain('// fullscreen draft');
         await page.evaluate(() => {
           delete visualViewport.height;
           delete visualViewport.offsetTop;

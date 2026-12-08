@@ -73,6 +73,104 @@ test('source fields share one row when the subscriptions form is wide enough', a
 test.describe('phone subscriptions', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
 
+  test('shows all downloaded servers by subscription until a subscription is selected', async ({ page }, testInfo) => {
+    const [first, second, unavailable] = buildDemoNodes();
+    const primary = buildDemoSubscription([first, { ...unavailable, tag: '' }], { name: 'Первая подписка' });
+    const secondary = buildDemoSubscription([{ ...second, key: first.key }], { id: 'other', name: 'Вторая подписка', tag: 'second' });
+    const pending = buildDemoSubscription([], { id: 'pending', name: 'Новая без серверов', tag: 'pending' });
+    await page.route('**/api/xray/subscriptions', route => route.fulfill({
+      json: { ok: true, subscriptions: [primary, secondary, pending] },
+    }));
+    await page.route('**/api/xray/subscriptions/other/nodes/ping', route => route.fulfill({
+      json: { ok: true, entry: { status: 'ok', delay_ms: 42, checked_at: Math.floor(Date.now() / 1000) } },
+    }));
+    await openSubscriptionsModal(page);
+    await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+    const modal = page.getByRole('dialog', { name: 'Подписки Xray' });
+    const nav = modal.getByRole('navigation', { name: 'Разделы подписок' });
+    const firstGroup = modal.getByRole('region', { name: primary.name });
+    const secondGroup = modal.getByRole('region', { name: secondary.name });
+    const cards = modal.locator('.xk-sub-node-item');
+    const allServers = modal.getByRole('button', { name: 'Все серверы' });
+
+    await nav.getByRole('button', { name: 'Серверы' }).click();
+    await expect(modal.locator('#outbounds-subscriptions-nodes-pingall')).toBeHidden();
+    await expect(firstGroup.locator('.xk-sub-node-item')).toHaveCount(2);
+    await expect(firstGroup.getByText('не добавлен в файл узлов')).toBeVisible();
+    await expect(secondGroup.locator('.xk-sub-node-item')).toHaveCount(1);
+    await expect(modal.getByRole('region', { name: pending.name })).toContainText('после обновления подписки');
+    const pingRequest = page.waitForRequest('**/api/xray/subscriptions/other/nodes/ping');
+    await secondGroup.getByRole('button', { name: /Проверить задержку/ }).click();
+    expect((await pingRequest).postDataJSON()).toEqual({ node_key: first.key, mode: 'tcp' });
+    await expect(secondGroup.locator('.xk-sub-node-ping')).toHaveText('42 мс');
+    await modal.screenshot({ path: testInfo.outputPath('phone-all-servers.png') });
+
+    const listTab = nav.getByRole('button', { name: 'Подписки', exact: true });
+    await listTab.click();
+    await modal.getByRole('button', { name: `Серверы подписки ${secondary.name}` }).click();
+    await expect(cards).toHaveCount(1);
+    await expect(firstGroup).toHaveCount(0);
+    await expect(modal.locator('#outbounds-subscriptions-nodes-caption')).toContainText(secondary.name);
+    await listTab.click();
+    const selected = modal.locator('tr[data-sub-id="other"]');
+    await expect(selected).toHaveClass(/is-selected/);
+    await expect(selected.locator('td').first()).toHaveCSS('box-shadow', 'none');
+    expect(await selected.evaluate(row => getComputedStyle(row).borderColor))
+      .not.toBe(await modal.locator('tr[data-sub-id="demo-sub"]').evaluate(row => getComputedStyle(row).borderColor));
+    await modal.screenshot({ path: testInfo.outputPath('phone-selected-subscription.png') });
+
+    await nav.getByRole('button', { name: 'Серверы' }).click();
+    await allServers.click();
+    await expect(firstGroup).toBeVisible();
+    await expect(secondGroup).toBeVisible();
+    await expect(allServers).toBeHidden();
+  });
+
+  test('keeps request modes, switches and the suggested interval aligned', async ({ page }, testInfo) => {
+    const subscription = buildDemoSubscription([], { interval_hours: 24 });
+    await page.route('**/api/xray/subscriptions', route => route.fulfill({ json: { ok: true, subscriptions: [subscription] } }));
+    await openSubscriptionsModal(page);
+    await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+    const modal = page.getByRole('dialog', { name: 'Подписки Xray' });
+    await modal.getByRole('button', { name: `Серверы подписки ${subscription.name}` }).click();
+    await modal.getByRole('navigation', { name: 'Разделы подписок' }).getByRole('button', { name: 'Настройки' }).click();
+    const interval = modal.locator('.xk-sub-interval-value');
+    const recommendation = modal.getByRole('button', { name: /Принять рекомендацию провайдера/ });
+    const schedule = modal.locator('#outbounds-subscriptions-schedule-mode');
+    const intervalRow = modal.locator('.xk-sub-interval-inline');
+    await expect(recommendation).toBeVisible();
+    await modal.locator('.xk-sub-advanced > summary').click();
+    await modal.locator('.xk-sub-request-profile > summary').click();
+
+    for (const width of [320, 393, 540]) {
+      await page.setViewportSize({ width, height: 700 });
+      const [value, button, row, mode] = await Promise.all([interval, recommendation, intervalRow, schedule].map(el => el.boundingBox()));
+      expect(value.y).toBeCloseTo(mode.y, 0);
+      expect(button.y).toBeCloseTo(value.y, 0);
+      expect(button.height).toBeCloseTo(value.height, 0);
+      expect(button.x).toBeGreaterThan(value.x + value.width);
+      expect(button.x + button.width).toBeCloseTo(row.x + row.width, 0);
+      const modes = await modal.locator('.xk-sub-request-mode button').evaluateAll(elements =>
+        elements.map(el => el.getBoundingClientRect().y)
+      );
+      expect(new Set(modes).size).toBe(1);
+      const switches = await modal.locator('.xk-sub-controls > .xk-sub-check').evaluateAll(elements =>
+        elements.map(el => el.getBoundingClientRect().y)
+      );
+      expect(switches.filter(top => top === switches[0])).toHaveLength(width === 540 ? 4 : 3);
+      expect(await modal.locator('.modal-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+    await page.setViewportSize({ width: 393, height: 700 });
+    await modal.screenshot({ path: testInfo.outputPath('phone-interval-recommendation.png') });
+    await recommendation.click();
+    await expect(modal.locator('#outbounds-subscriptions-interval')).toHaveValue('1');
+    await expect(recommendation).toBeHidden();
+    const [value, row] = await Promise.all([interval, intervalRow].map(el => el.boundingBox()));
+    expect(value.width).toBeCloseTo(row.width, 0);
+    await modal.locator('.xk-sub-controls').scrollIntoViewIfNeeded();
+    await modal.screenshot({ path: testInfo.outputPath('phone-switch-grid.png') });
+  });
+
   test('saved subscriptions and downloaded previews open visible server cards', async ({ page }, testInfo) => {
     const nodes = buildDemoNodes();
     const now = Math.floor(Date.now() / 1000);

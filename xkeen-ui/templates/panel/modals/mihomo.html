@@ -1,4 +1,4 @@
-{% from "panel/macros.html" import op_icon %}
+{% from "panel/macros.html" import op_icon, mobile_editor_expand_button %}
     <div id="mihomo-dns-modal" class="modal hidden" data-operator-modal-family="confirm-compact-form" data-modal-noresize="1" data-modal-nopos="1" data-modal-remember="0" role="dialog" aria-modal="true" aria-labelledby="mihomo-dns-title">
       <div class="modal-content xk-modal-width xk-modal-width-fluid-1280 routing-dns-over-vless-modal-content mihomo-dns-modal-content">
         <div class="modal-header">
@@ -415,12 +415,15 @@ https://..."></textarea>
                   <div class="xk-mi-section-title">YAML preview</div>
                   <div class="xk-mi-section-subtitle">Показываем итоговый фрагмент до вставки в конфиг.</div>
                 </div>
-                <div class="xk-editor-engine" id="mihomo-import-preview-engine">
-                  <span class="xk-editor-engine-label">Редактор</span>
-                  <select id="mihomo-import-engine-select" class="xk-editor-engine-select" title="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" data-tooltip="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" aria-label="Выбор движка редактора">
-                    <option value="codemirror">CodeMirror</option>
-                    <option value="monaco">Monaco</option>
-                  </select>
+                <div class="xk-modal-header-actions">
+                  <div class="xk-editor-engine" id="mihomo-import-preview-engine">
+                    <span class="xk-editor-engine-label">Редактор</span>
+                    <select id="mihomo-import-engine-select" class="xk-editor-engine-select" title="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" data-tooltip="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" aria-label="Выбор движка редактора">
+                      <option value="codemirror">CodeMirror</option>
+                      <option value="monaco">Monaco</option>
+                    </select>
+                  </div>
+                  {{ mobile_editor_expand_button('#mihomo-import-preview-panel .xk-mi-preview-wrap') }}
                 </div>
               </div>
               <div class="xk-mi-preview-wrap">

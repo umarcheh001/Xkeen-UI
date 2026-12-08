@@ -70,7 +70,7 @@ test('phone import opens with the keyboard dismissed and fits its advanced actio
   await expect(url).toBeFocused();
 });
 
-test('keeps native routing by default and asks which group the external template should use', async ({ page }) => {
+test('keeps native routing by default and asks which group the external template should use', async ({ page }, testInfo) => {
   await page.route('**/api/mihomo/subscription/catalog', route => route.fulfill({ json: {
     ok: true, items: [{ name: 'external.yaml', id: 'external', title: 'Внешний шаблон', usable: true }],
   } }));
@@ -83,7 +83,8 @@ test('keeps native routing by default and asks which group the external template
     } } });
     if (action === 'prepare') {
       expect(route.request().postDataJSON()).toMatchObject({ template: 'external', primary_group: 'Other' });
-      return route.fulfill({ json: { ok: true, candidate: 'prepared', routing_preview: {
+      return route.fulfill({ json: { ok: true, candidate: 'prepared', yaml: 'rules: [MATCH,DIRECT]', editable: true,
+        warnings: ['Проверьте основную группу.'], routing_preview: {
         final: 'MATCH,VPN', graph: { primary: 'Other', attached: ['VPN'], outbounds: 3, providers: 1, dns_source: 'подписка' },
       } } });
     }
@@ -110,6 +111,23 @@ test('keeps native routing by default and asks which group the external template
   await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
   await expect(wizard.getByText('Основная группа «Other» → VPN')).toBeVisible();
   await expect(wizard.getByRole('button', { name: 'Сохранить профиль' })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const summary = wizard.locator('#mihomo-profile-review');
+  const routing = wizard.locator('#mihomo-profile-review-routing');
+  const [summaryBox, routingBox] = await Promise.all([summary.boundingBox(), routing.boundingBox()]);
+  expect(routingBox.x).toBeGreaterThan(summaryBox.x + summaryBox.width);
+  expect(routingBox.y).toBeCloseTo(summaryBox.y, 0);
+  await page.mouse.click(2, 2);
+  await expect(wizard).toBeVisible();
+  await wizard.screenshot({ path: testInfo.outputPath('mihomo-review-desktop.png'), animations: 'disabled' });
+  const expand = wizard.getByRole('button', { name: 'На весь экран' });
+  await expand.click();
+  await expect(wizard).toHaveCSS('width', '1280px');
+  await expect(wizard).toHaveCSS('height', '900px');
+  await expect(wizard.getByRole('button', { name: 'Сохранить профиль' })).toBeInViewport({ ratio: 1 });
+  await wizard.screenshot({ path: testInfo.outputPath('mihomo-review-expanded.png'), animations: 'disabled' });
+  await expand.click();
+  await expect(wizard).toHaveCSS('width', '980px');
 });
 
 test('repairs a subscription rule conflict on a phone', async ({ page }) => {
@@ -640,6 +658,12 @@ test('profile wizard lets a phone recover from a failed core check by editing an
     expect(await wizard.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
     if (size.width === 320) await wizard.screenshot({ path: testInfo.outputPath('mihomo-yaml-error-phone.png'), animations: 'disabled' });
   }
+  await expect(editor).toHaveText('rules: [');
+  await wizard.getByRole('button', { name: 'Развернуть редактор' }).click();
+  const fullEditor = page.getByRole('dialog', { name: 'Редактор на весь экран' });
+  await expect(fullEditor).toHaveCSS('height', '360px');
+  await expect(fullEditor.locator('.cm-content')).toHaveText('rules: [');
+  await fullEditor.getByRole('button', { name: 'Выйти из полного экрана' }).click();
   await expect(editor).toHaveText('rules: [');
   await editor.press('ControlOrMeta+a');
   await page.keyboard.insertText(corrected);

@@ -4560,6 +4560,8 @@ let outboundsModuleApi = null;
       summary: 'outbounds-subscriptions-summary',
       nodesPanel: 'outbounds-subscriptions-nodes-panel',
       nodesCaption: 'outbounds-subscriptions-nodes-caption',
+      nodesTitle: 'outbounds-subscriptions-nodes-title',
+      nodesAll: 'outbounds-subscriptions-nodes-all',
       nodesSummary: 'outbounds-subscriptions-nodes-summary',
       nodesProbeMode: 'outbounds-subscriptions-nodes-probe-mode',
       nodesPingAll: 'outbounds-subscriptions-nodes-pingall',
@@ -6023,7 +6025,7 @@ let outboundsModuleApi = null;
                 <div class="xk-sub-panelhead">
                   <div>
                     <div class="xk-pool-kicker">Узлы<span id="outbounds-subscriptions-nodes-draft" class="xk-sub-draft-badge" hidden>Черновик · нажми «Сохранить»</span></div>
-                    <div class="terminal-menu-title" style="margin:0;">Серверы подписки</div>
+                    <div id="outbounds-subscriptions-nodes-title" class="terminal-menu-title" style="margin:0;">Серверы подписки</div>
                     <div id="outbounds-subscriptions-nodes-caption" class="xk-sub-muted"></div>
                   </div>
                   <div class="xk-sub-nodes-head-actions">
@@ -6040,6 +6042,7 @@ let outboundsModuleApi = null;
                     <div id="outbounds-subscriptions-nodes-summary" class="xk-pool-summary">0</div>
                   </div>
                 </div>
+                <button type="button" id="outbounds-subscriptions-nodes-all" class="btn-secondary btn-compact xk-sub-mobile-all" hidden>Все серверы</button>
                 <div id="outbounds-subscriptions-nodes-list" class="xk-sub-node-list"></div>
                 <div id="outbounds-subscriptions-nodes-empty" class="xk-pool-empty">Список узлов появится после обновления подписки.</div>
               </section>
@@ -6257,6 +6260,7 @@ let outboundsModuleApi = null;
         if (selected && focus) button.focus({ preventScroll: true });
       }
       modal.querySelector('.modal-body').scrollTop = 0;
+      if (view === 'nodes' && !_subscriptionEditId && !_subscriptionPreview) subsRenderNodeList();
     }
 
     function subsShow(show) {
@@ -6923,6 +6927,7 @@ let outboundsModuleApi = null;
       const list = Array.isArray(reasons) ? reasons : [];
       if (!list.length) return 'включён';
       if (list.includes('manual')) return 'исключён вручную';
+      if (list.includes('unavailable')) return 'не добавлен в файл узлов';
       if (list.includes('transport')) return 'скрыт фильтром транспорта';
       if (list.includes('type')) return 'скрыт фильтром протокола';
       if (list.includes('name')) return 'скрыт фильтром имени';
@@ -7708,57 +7713,13 @@ let outboundsModuleApi = null;
       root.append(label, button, importButton);
     }
 
-    function subsRenderNodeList() {
-      subsRenderNativeProfiles();
-      const usage = document.getElementById('outbounds-subscriptions-usage');
-      if (usage) {
-        usage.textContent = formatSubscriptionUsage(_subscriptionPreview?.usage);
-        usage.hidden = !usage.textContent;
-      }
-      xrayHideDelayHistory();
-      const panel = $(SUB_IDS.nodesPanel);
-      const caption = $(SUB_IDS.nodesCaption);
-      const summary = $(SUB_IDS.nodesSummary);
-      const listEl = $(SUB_IDS.nodesList);
-      const empty = $(SUB_IDS.nodesEmpty);
-      const showHiddenBtn = $(SUB_IDS.nodesShowHidden);
-      if (!panel || !caption || !summary || !listEl || !empty) return;
-
-      const subId = String(_subscriptionEditId || '').trim();
-      const savedSub = _subscriptions.find((item) => String(item && item.id || '') === subId) || null;
-      const preview = _subscriptionPreview;
-      const isPreview = !!preview;
-      const sub = savedSub
-        || (isPreview ? { id: '', name: 'Черновик', tag: String(preview.tagPrefix || ''), last_nodes: preview.nodes } : null);
-      if (!sub) {
-        listEl.innerHTML = '';
-        empty.textContent = 'Выберите сохранённую подписку или скачайте узлы в настройках.';
-        empty.style.display = 'block';
-        summary.textContent = '0';
-        caption.textContent = '';
-        if (showHiddenBtn) showHiddenBtn.hidden = true;
-        return;
-      }
-
-      const nodes = isPreview ? preview.nodes : (Array.isArray(sub.last_nodes) ? sub.last_nodes : []);
-      const draft = subsCurrentDraftFor(sub);
-      const compiled = subsBackendFilters(nodes, draft);
-      if (!compiled || compiled.error) {
-        listEl.innerHTML = '';
-        empty.textContent = compiled?.error || 'Проверяем фильтры…';
-        empty.style.display = 'block';
-        summary.textContent = '…';
-        return;
-      }
+    function subsRenderNodeRows(sub, nodes, getReasons, { isPreview = false, showHidden = false, grouped = false } = {}) {
+      const subId = String(sub.id || '').trim();
       const rows = [];
       let enabledCount = 0;
       let hiddenCount = 0;
-      const showHidden = !!_subscriptionShowHidden;
-      const excluded = new Set(Array.isArray(draft.excludedKeys) ? draft.excludedKeys : []);
-
-      compiled.excluded = excluded;
       nodes.forEach((node) => {
-        const reasons = subsNodeReasonCodes(node, draft, compiled);
+        const reasons = getReasons(node);
         const enabled = reasons.length === 0;
         if (enabled) enabledCount += 1;
         else hiddenCount += 1;
@@ -7778,7 +7739,7 @@ let outboundsModuleApi = null;
           .join(' · ') || '—';
         const endpoint = [host, port].filter(Boolean).join(':');
         const reasonLabel = escapeHtml(subsNodeReasonLabel(reasons));
-        const manualExcluded = !!(node && node.key && excluded.has(String(node.key)));
+        const manualExcluded = reasons.includes('manual');
         const nodeTag = String(node && node.tag ? node.tag : '').trim();
         const canPing = enabled && !!nodeTag && !isPreview
           && (_subscriptionProbeMode !== 'tcp' || subsNodeSupportsTcpProbe(node));
@@ -7830,15 +7791,94 @@ let outboundsModuleApi = null;
                 ${probeHtml}
                 <div class="xk-sub-node-state ${enabled ? 'is-enabled' : 'is-disabled'}">${reasonLabel}</div>
               </div>
-              <div class="xk-sub-node-actions">
+              ${grouped ? '' : `<div class="xk-sub-node-actions">
                 <button type="button" class="${toggleClass}" data-node-key="${key}" data-node-action="${manualExcluded ? 'include' : 'exclude'}" title="${escapeHtml(toggleTitle)}" data-tooltip="${escapeHtml(toggleTooltip)}" aria-label="${escapeHtml(toggleTitle)}">
                   ${toggleIcon}
                 </button>
-              </div>
+              </div>`}
             </div>
           </div>
         `);
       });
+      return { rows, enabledCount, hiddenCount };
+    }
+
+    function subsRenderSavedNodeGroups() {
+      let total = 0;
+      const groups = _subscriptions.map((sub) => {
+        const nodes = Array.isArray(sub.last_nodes) ? sub.last_nodes : [];
+        const excluded = new Set(sub.excluded_node_keys || []);
+        const getReasons = (node) => {
+          if (excluded.has(node.key)) return ['manual'];
+          // Only nodes written to the saved subscription's output have a tag.
+          return node.tag ? [] : ['unavailable'];
+        };
+        const { rows } = subsRenderNodeRows(sub, nodes, getReasons, { showHidden: true, grouped: true });
+        total += rows.length;
+        const name = escapeHtml(String(sub.name || sub.tag || sub.id || 'Подписка'));
+        return `<section class="xk-sub-node-group" aria-label="${name}">
+          <h3>${name} <span class="xk-sub-muted">${rows.length}</span></h3>
+          ${rows.length ? `<div class="xk-sub-node-list">${rows.join('')}</div>` :
+            '<div class="xk-sub-muted">Серверы появятся после обновления подписки.</div>'}
+        </section>`;
+      });
+      return { groups, total };
+    }
+
+    function subsRenderNodeList() {
+      subsRenderNativeProfiles();
+      const usage = document.getElementById('outbounds-subscriptions-usage');
+      if (usage) {
+        usage.textContent = formatSubscriptionUsage(_subscriptionPreview?.usage);
+        usage.hidden = !usage.textContent;
+      }
+      xrayHideDelayHistory();
+      const modal = $(SUB_IDS.modal);
+      const listEl = $(SUB_IDS.nodesList);
+      if (!modal || !listEl) return;
+      const caption = $(SUB_IDS.nodesCaption);
+      const summary = $(SUB_IDS.nodesSummary);
+      const empty = $(SUB_IDS.nodesEmpty);
+      const showHiddenBtn = $(SUB_IDS.nodesShowHidden);
+
+      const preview = _subscriptionPreview;
+      const isPreview = !!preview;
+      const sub = subsFindById(_subscriptionEditId)
+        || (isPreview ? { id: '', name: 'Черновик', tag: String(preview.tagPrefix || '') } : null);
+      const grouped = !sub && modal.dataset.subView === 'nodes' && window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
+      listEl.classList.toggle('is-grouped', grouped);
+      $(SUB_IDS.nodesTitle).textContent = grouped ? 'Все серверы' : 'Серверы подписки';
+      $(SUB_IDS.nodesAll).hidden = !sub || !_subscriptions.length;
+      $(SUB_IDS.nodesPingAll).hidden = grouped;
+      if (!sub) {
+        const { groups, total } = grouped ? subsRenderSavedNodeGroups() : { groups: [], total: 0 };
+        listEl.innerHTML = groups.join('');
+        empty.textContent = grouped ? 'Добавьте подписку и скачайте серверы в её настройках.'
+          : 'Выберите сохранённую подписку или скачайте узлы в настройках.';
+        empty.style.display = groups.length ? 'none' : 'block';
+        summary.textContent = String(total);
+        caption.textContent = '';
+        showHiddenBtn.hidden = true;
+        subsUpdatePingAllBtnState();
+        if (total) scheduleXrayDelayFreshnessRender();
+        return;
+      }
+
+      const nodes = isPreview ? preview.nodes : (Array.isArray(sub.last_nodes) ? sub.last_nodes : []);
+      const draft = subsCurrentDraftFor(sub);
+      const compiled = subsBackendFilters(nodes, draft);
+      if (!compiled || compiled.error) {
+        listEl.innerHTML = '';
+        empty.textContent = compiled?.error || 'Проверяем фильтры…';
+        empty.style.display = 'block';
+        summary.textContent = '…';
+        return;
+      }
+      const showHidden = !!_subscriptionShowHidden;
+      compiled.excluded = new Set(Array.isArray(draft.excludedKeys) ? draft.excludedKeys : []);
+      const { rows, enabledCount, hiddenCount } = subsRenderNodeRows(
+        sub, nodes, (node) => subsNodeReasonCodes(node, draft, compiled), { isPreview, showHidden }
+      );
 
       summary.textContent = `${enabledCount}/${nodes.length}`;
       const captionHidden = hiddenCount
@@ -7893,16 +7933,6 @@ let outboundsModuleApi = null;
           subsRenderNodeList();
           try { subsSyncSubscriptionFormState(); } catch (e2) {}
           subsSetStatus('Список узлов обновлён. Сохрани подписку, чтобы применить изменения к файлу узлов.', false, true);
-        });
-      });
-      Array.from(listEl.querySelectorAll('.xk-sub-node-ping')).forEach((btn) => {
-        btn.addEventListener('click', async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (btn.disabled) return;
-          const nodeKey = String(btn.getAttribute('data-node-key') || '').trim();
-          if (!nodeKey) return;
-          await subsProbeNode(subId, nodeKey);
         });
       });
     }
@@ -9723,6 +9753,17 @@ let outboundsModuleApi = null;
         const button = event.target.closest('button[data-sub-view]');
         if (button && modal.dataset.subView !== button.dataset.subView) subsShowMobileView(button.dataset.subView);
       });
+      window.matchMedia(MOBILE_LAYOUT_QUERY).addEventListener('change', () => {
+        if (!modal.classList.contains('hidden') && modal.dataset.subView === 'nodes' && !_subscriptionEditId && !_subscriptionPreview) {
+          subsRenderNodeList();
+        }
+      });
+      $(SUB_IDS.nodesList).addEventListener('click', (event) => {
+        const button = event.target.closest('.xk-sub-node-ping[data-sub-id]');
+        if (!button || button.disabled) return;
+        event.stopPropagation();
+        void subsProbeNode(button.dataset.subId, button.dataset.nodeKey);
+      });
 
       wireButton(SUB_IDS.close, () => { void subsClose(); });
       const resetForm = async (showForm = false) => {
@@ -9739,6 +9780,19 @@ let outboundsModuleApi = null;
       };
       wireButton(SUB_IDS.reset, () => resetForm());
       wireButton('outbounds-subscriptions-new-btn', () => resetForm(true));
+      wireButton(SUB_IDS.nodesAll, async () => {
+        const ok = await subsConfirmDiscardDraft({
+          message: 'Показать все сохранённые серверы и сбросить изменения в черновике?',
+          okText: 'Показать все серверы',
+          cancelText: 'Остаться',
+          restore: false,
+        });
+        if (!ok) return;
+        subsResetForm();
+        subsSetStatus('', false);
+        modal.querySelector('.xk-sub-mobile-nav [data-sub-view="nodes"]').focus({ preventScroll: true });
+        modal.querySelector('.modal-body').scrollTop = 0;
+      });
       wireButton(SUB_IDS.refreshDue, () => { void subsRefreshDue(); });
       wireButton(SUB_IDS.deleteAll, () => { void subsDeleteAll(); });
       try {

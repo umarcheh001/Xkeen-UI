@@ -26,6 +26,7 @@ async function checkMenu(page, menu) {
     header: document.querySelector('.panel-header-shell').getBoundingClientRect().toJSON(),
     overflow: el.scrollWidth > el.clientWidth + 1,
     heading: ['color', 'fontSize', 'fontWeight'].map(key => getComputedStyle(el.querySelector('.xk-header-popover-heading strong'))[key]),
+    headingBackground: getComputedStyle(el.querySelector('.xk-header-popover-heading')).backgroundColor,
     buttons: [...el.querySelectorAll('button, a[href], #last-load')].filter(button => button.getClientRects().length && !button.matches('[data-xk-menu-close]')).map(button => ({ name: button.textContent.trim(), border: getComputedStyle(button).borderTopWidth, radius: getComputedStyle(button).borderRadius })),
   }));
   const viewport = page.viewportSize();
@@ -36,6 +37,7 @@ async function checkMenu(page, menu) {
   expect(layout.box.bottom).toBeLessThanOrEqual(layout.nav.top);
   expect(layout.overflow).toBe(false);
   expect(layout.scrollTop).toBe(0);
+  expect(layout.headingBackground).toMatch(/^rgb\(/);
   for (const button of layout.buttons) {
     expect(button.border, button.name).toBe('1px');
     expect(button.radius, button.name).toBe('8px');

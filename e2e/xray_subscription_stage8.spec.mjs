@@ -61,6 +61,14 @@ test('a full Xray subscription exports its graph and opens its routing in templa
   const editable = draft.locator('.cm-content');
   await expect(editable).toBeVisible();
   await editable.fill(JSON.stringify({ ...original, remarks: 'Проверенный черновик' }));
+  await page.mouse.click(2, 2);
+  await expect(draft).toBeVisible();
+  const expandDraft = draft.getByRole('button', { name: 'На весь экран' });
+  await expandDraft.click();
+  await expect(expandDraft).toHaveAttribute('aria-pressed', 'true');
+  await expect(draft.locator('.modal-content')).toHaveCSS('width', `${page.viewportSize().width}px`);
+  await expandDraft.click();
+  await expect(editable).toContainText('Проверенный черновик');
   await draft.getByRole('button', { name: 'В предпросмотр' }).click();
   await page.setViewportSize({ width: 393, height: 480 });
   const apply = templates.getByRole('button', { name: 'Проверить и применить' });
@@ -151,7 +159,7 @@ test('external Xray rules are previewed and transferred to the routing editor', 
   await expect(page.locator('#routing-editor-dirty-badge')).toHaveClass(/\bis-warn\b/);
 });
 
-test('desktop template picker fits its cards and ignores previously saved oversized geometry', async ({ page }) => {
+test('desktop templates open with a preview and expand the whole dialog', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1181, height: 1286 });
   await page.addInitScript(() => {
     localStorage.setItem('xk.modal.state.v1.routing-template-modal', JSON.stringify({ v: 1, x: 19, y: 3, w: 1140, h: 1260 }));
@@ -161,17 +169,29 @@ test('desktop template picker fits its cards and ignores previously saved oversi
   await page.locator('#routing-import-template-btn').dispatchEvent('click');
   const modal = page.locator('#routing-template-modal');
   const panel = modal.locator('.modal-content');
-  await modal.locator('.routing-template-external > summary').click();
   const items = modal.locator('.routing-template-item');
   await expect(items).toHaveCount(3);
   for (const item of await items.all()) await expect(item).toBeInViewport({ ratio: 0.95 });
-  await expect(modal.getByLabel('Ссылка или JSON маршрутизации')).toBeInViewport();
-  await expect(modal.locator('.routing-template-preview')).toBeHidden();
+  const preview = modal.locator('#routing-template-preview');
+  await expect(preview).toHaveValue(/proxy-telegram-ip/);
+  await expect(modal.getByLabel('Ссылка или JSON маршрутизации')).toBeHidden();
+  await expect(panel).toHaveCSS('width', '1088px');
   const height = (await panel.boundingBox()).height;
-  expect(height).toBeLessThan(650);
-  await items.first().click();
-  await expect(modal.locator('#routing-template-preview')).toHaveValue(/proxy-telegram-ip/);
-  expect((await panel.boundingBox()).height).toBeGreaterThan(height + 100);
+  expect(height).toBeGreaterThan(950);
+  expect(height).toBeLessThan(1050);
+  await page.mouse.click(2, 2);
+  await expect(modal).toBeVisible();
+  const expand = modal.getByRole('button', { name: 'На весь экран' });
+  await expand.click();
+  await expect(expand).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel).toHaveCSS('width', '1181px');
+  await expect(panel).toHaveCSS('height', '1286px');
+  await expect(modal.locator('.modal-header')).toBeInViewport();
+  await expect(modal.locator('.modal-actions')).toBeInViewport();
+  await expand.click();
+  await expect(panel).toHaveCSS('width', '1088px');
+  await expect(preview).toHaveValue(/proxy-telegram-ip/);
+  await panel.screenshot({ path: testInfo.outputPath('routing-templates-default.png'), animations: 'disabled' });
 });
 
 test('external preview shows progress, cancels, and hands off node-only subscriptions', async ({ page }, testInfo) => {
@@ -194,8 +214,6 @@ test('external preview shows progress, cancels, and hands off node-only subscrip
   await selectPanelView(page, 'routing');
   await page.locator('#routing-import-template-btn').dispatchEvent('click');
   const modal = page.locator('#routing-template-modal');
-  await expect(modal.getByLabel('Код шаблона')).toBeHidden();
-  await expect(modal.locator('.cm-editor')).toHaveCount(0);
   await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
   await modal.locator('.routing-template-external > summary').click();
   const source = modal.getByLabel('Ссылка или JSON маршрутизации');
@@ -264,8 +282,21 @@ test('external preview keeps layout on error, selects a profile and edits a JSON
   const preview = modal.getByLabel('Код шаблона');
   await expect(preview).toHaveValue(/primary/);
   const profiles = modal.getByLabel('Профиль подписки');
+  await page.setViewportSize({ width: 393, height: 800 });
+  await profiles.click();
+  const width = await profiles.evaluate(select => getComputedStyle(select, '::picker(select)').width);
+  expect(parseFloat(width)).toBeGreaterThanOrEqual(375);
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeVisible();
   await profiles.selectOption('1');
   await expect(preview).toHaveValue(/secondary/);
+  await modal.getByRole('button', { name: 'Развернуть редактор' }).click();
+  const fullEditor = page.getByRole('dialog', { name: 'Редактор на весь экран' });
+  await expect(fullEditor).toHaveCSS('width', '393px');
+  await expect(fullEditor.locator('.cm-content')).toContainText('secondary');
+  await page.keyboard.press('Escape');
+  await expect(fullEditor).toBeHidden();
+  await expect(modal).toBeVisible();
   await modal.getByRole('button', { name: 'Править JSON' }).click();
 
   const draft = page.getByRole('dialog', { name: 'Правила Xray' });

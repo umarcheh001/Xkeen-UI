@@ -23,6 +23,7 @@ import {
   getXkeenEditorToolbarIcons,
   getXkeenEditorToolbarMiniItems,
   getXkeenFilePath,
+  getXkeenModalApi,
   getXkeenPageFlagsConfig,
   getXkeenUiApi,
   getXkeenSettingsApi,
@@ -3242,6 +3243,8 @@ let mihomoPanelModuleApi = null;
     }
 
     function showStep(next, focus = true) {
+      if (next !== 'review') getXkeenModalApi()?.setExpanded?.(dialog, false);
+      dialog.querySelector('[data-modal-expand]').hidden = next !== 'review' || preview.hidden;
       step = next;
       dialog.dataset.step = next;
       dialog.scrollTop = 0;
@@ -3688,6 +3691,7 @@ let mihomoPanelModuleApi = null;
     for (const action of ['close', 'finish']) controls(action).addEventListener('click', () => dialog.close());
     dialog.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
     dialog.addEventListener('close', () => {
+      getXkeenModalApi()?.setExpanded?.(dialog, false);
       cancelWork();
       resetSource();
       if (catalog.open) return;

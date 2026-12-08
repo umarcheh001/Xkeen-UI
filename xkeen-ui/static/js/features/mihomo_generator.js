@@ -17,6 +17,8 @@ import {
   getXkeenUiApi,
 } from 'xk-core/js/features/xkeen_runtime.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { openMobileEditor } from 'xk-core/js/ui/editor_toolbar_menu.js';
+import { editorSpace, MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 let mihomoGeneratorModuleApi = null;
 
@@ -1396,7 +1398,6 @@ function initEngineToggle() {
             theme: getCurrentCmTheme(),
             lineNumbers: true,
             lineWrapping: !compactView.matches,
-            mobileLineWrapping: false,
             tabSize: 2,
             indentUnit: 2,
             indentWithTabs: false,
@@ -5265,14 +5266,13 @@ function initEngineToggle() {
         const rulesDisclosure = document.getElementById('generator-rules');
         const mobileTools = actionMenu.querySelector('.generator-editor-menu-tools');
         const mobileSettings = mobileTools.querySelector('.generator-editor-menu-settings');
-        const mobileLayout = window.matchMedia('(max-width: 720px)');
+        const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
         // Keep the existing controls and event handlers when moving them into the phone menus.
         const headerItems = headerMenu.parentElement.querySelectorAll(
           ':scope > #theme-toggle-btn, :scope > a:not(.xk-header-btn-back), :scope > #xkeen-core-pill, :scope > .xk-logout-form'
         );
         const moveOnMobile = [
           ...Array.from(headerItems, node => [node, headerMenu.querySelector('.generator-header-menu-content')]),
-          [editToggle.closest('label'), mobileSettings],
           [document.getElementById('mihomo-preview-engine'), mobileSettings],
           [document.getElementById('previewToolbarHost'), mobileTools],
         ].map(([node, target]) => {
@@ -5292,7 +5292,23 @@ function initEngineToggle() {
         mobileLayout.addEventListener('change', updateMobileControls);
         updateMobileControls();
 
-        document.getElementById('generator-fullscreen-btn').onclick = () => toggleEditorFullscreen(editor);
+        const fullscreenToggle = document.getElementById('generator-fullscreen-btn');
+        const previewShell = document.querySelector('.generator-preview-shell');
+        const activeField = () => _engine === 'monaco' ? previewMonacoHost : editor?.getWrapperElement?.();
+        function fitMobilePreview() {
+          const field = activeField();
+          if (!mobileLayout.matches || !field?.getClientRects().length || !previewShell.contains(field)) return;
+          previewShell.style.setProperty('--xk-generator-editor-height', `${editorSpace(field, 12)}px`);
+        }
+        const resizePreview = new ResizeObserver(fitMobilePreview);
+        resizePreview.observe(previewShell);
+        window.visualViewport?.addEventListener('resize', fitMobilePreview);
+        window.visualViewport?.addEventListener('scroll', fitMobilePreview);
+        fullscreenToggle.onclick = () => openMobileEditor(activeField(), fullscreenToggle, () => {
+          if (_engine === 'monaco') _monaco?.layout();
+          else editor?.refresh?.();
+          fitMobilePreview();
+        });
         for (const menu of [headerMenu, actionMenu]) {
           menu.addEventListener('click', event => {
             if (event.target.closest('button, a')) menu.open = false;

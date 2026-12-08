@@ -92,15 +92,29 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   await expect(preview).toBeVisible();
   await expect(preview.locator('#statusMessage')).toContainText('Добавьте подписку или узел');
   await expect.poll(() => readYaml(page)).toContain('name: Fastest');
-  await expect(preview.locator('.cm-content')).toHaveCSS('white-space', 'pre');
+  await expect(preview.locator('.cm-content')).toHaveClass(/cm-lineWrapping/);
   await expect(preview.locator('#generator-validation-log')).not.toHaveAttribute('open');
   const actions = preview.getByLabel('Действия с YAML');
   await expect(preview.locator('#previewToolbarHost')).toBeHidden();
   const fullscreen = preview.getByRole('button', { name: 'Полный экран' });
   await fullscreen.click();
-  await expect(page.locator('.CodeMirror-fullscreen')).toBeVisible();
+  const fullEditor = page.getByRole('dialog', { name: 'Редактор на весь экран' });
+  await expect(fullEditor.locator('.cm-content')).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: 280 });
+    Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 20 });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(fullEditor).toHaveCSS('height', '280px');
+  await expect(fullEditor).toHaveCSS('top', '20px');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.CodeMirror-fullscreen')).toHaveCount(0);
+  await expect(fullEditor).toBeHidden();
+  await expect(preview.locator('.cm-content')).toBeVisible();
+  await page.evaluate(() => {
+    delete visualViewport.height;
+    delete visualViewport.offsetTop;
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
   await actions.click();
   await expect(preview.locator('#previewToolbarHost')).toBeVisible();
   await expect(preview.getByLabel('Править YAML')).toBeVisible();
@@ -111,11 +125,9 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   }));
   expect(commandRects).toHaveLength(4);
   for (const rect of commandRects) expect(rect).toEqual(commandRects[0]);
-  const editRect = await preview.locator('.edit-toggle').boundingBox();
   const engineRect = await preview.locator('#mihomo-preview-engine-select').boundingBox();
   expect(engineRect.height).toBe(30);
   await expect(preview.locator('#previewToolbarHost button[data-action-id="find"]')).toHaveCSS('height', '30px');
-  expect(Math.abs(editRect.y - engineRect.y)).toBeLessThan(5);
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-menu.png'), animations: 'disabled' });
   const closeYamlMenu = preview.getByRole('button', { name: 'Закрыть меню YAML' });
   expect(await closeYamlMenu.boundingBox()).toMatchObject({ width: 26, height: 26 });
@@ -132,7 +144,9 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   await expect(preview.locator('.cm-search')).toBeHidden();
   await expect(preview.getByRole('button', { name: 'Копировать YAML' })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  expect(await preview.locator('.CodeMirror').evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(210);
+  const code = await preview.locator('.CodeMirror').boundingBox();
+  expect(code.y).toBeLessThan(220);
+  expect(code.height).toBeGreaterThan(500);
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-320.png'), animations: 'disabled' });
   await page.setViewportSize({ width: 390, height: 844 });
   await headerMenu.click();

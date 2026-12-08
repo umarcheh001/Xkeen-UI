@@ -1,10 +1,13 @@
-{% from "panel/macros.html" import op_icon %}
+{% from "panel/macros.html" import op_icon, mobile_editor_expand_button %}
     <!-- Модальный JSON-редактор для 03_inbounds.json / 04_outbounds.json -->
     <div id="json-editor-modal" class="modal hidden" data-operator-modal-family="editor-workbench">
       <div class="modal-content">
         <div class="modal-header">
           <span class="modal-title" id="json-editor-title">Редактор JSON</span>
-          <button type="button" class="modal-close" id="json-editor-close-btn" aria-label="Закрыть" title="Закрыть">{{ op_icon('close') }}</button>
+          <div class="xk-modal-header-actions">
+            {{ mobile_editor_expand_button('#json-editor-modal .modal-body') }}
+            <button type="button" class="modal-close" id="json-editor-close-btn" aria-label="Закрыть" title="Закрыть">{{ op_icon('close') }}</button>
+          </div>
         </div>
         <div class="modal-body">
           {#

@@ -1,4 +1,4 @@
-{% from "panel/macros.html" import op_icon %}
+{% from "panel/macros.html" import op_icon, modal_expand_button, mobile_editor_expand_button %}
     <!-- Xray log: context modal -->
     <div id="xray-context-modal" class="modal hidden" data-operator-modal-family="master-detail" role="dialog" aria-modal="true" aria-labelledby="xray-context-title">
       <div class="modal-content xray-context-modal-content" data-modal-key="xray-log-context">
@@ -621,6 +621,7 @@
                 <option value="codemirror">CodeMirror</option>
                 <option value="monaco">Monaco</option>
               </select>
+              {{ mobile_editor_expand_button('#xray-snapshot-modal .modal-body') }}
             </div>
           </div>
           <div id="xray-snapshot-preview-monaco" class="xk-monaco-editor xray-snapshot-preview-monaco hidden"></div>
@@ -637,12 +638,16 @@
     </div>
 
     <!-- Routing templates: import preset into 05_routing.json (no auto-save) -->
-    <div id="routing-template-modal" class="modal hidden" data-operator-modal-family="master-detail" data-modal-remember="0" role="dialog" aria-modal="true" aria-label="Импорт шаблона роутинга">
+    <div id="routing-template-modal" class="modal hidden" data-operator-modal-family="master-detail" data-modal-remember="0" data-modal-backdrop-close="0" role="dialog" aria-modal="true" aria-label="Импорт шаблона роутинга">
       <div class="modal-content xk-modal-width xk-modal-width-860" data-modal-key="routing-templates">
         <div class="modal-header">
           <button type="button" class="btn-secondary routing-template-back" id="routing-template-back-btn" aria-label="К списку шаблонов">{{ op_icon('back') }}</button>
           <span class="modal-title"><span class="routing-template-list-title">Шаблоны роутинга</span><span class="routing-template-mobile-preview-title">Предпросмотр</span> <span id="routing-template-count" class="xk-count-badge">0</span></span>
-          <button type="button" class="modal-close" id="routing-template-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
+          <div class="xk-modal-header-actions">
+            {{ modal_expand_button() }}
+            {{ mobile_editor_expand_button('#routing-template-modal .routing-template-preview') }}
+            <button type="button" class="modal-close" id="routing-template-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
+          </div>
         </div>
         <div class="modal-body">
           <div class="routing-template-grid">
@@ -722,7 +727,7 @@
     </div>
 
     <!-- Routing templates: save current editor content as a user template -->
-    <div id="routing-template-save-modal" class="modal hidden" data-operator-modal-family="confirm-compact-form" role="dialog" aria-modal="true" aria-label="Сохранить шаблон роутинга">
+    <div id="routing-template-save-modal" class="modal hidden" data-operator-modal-family="confirm-compact-form" data-modal-backdrop-close="0" role="dialog" aria-modal="true" aria-label="Сохранить шаблон роутинга">
       <div class="modal-content xk-modal-width xk-modal-width-560" data-modal-key="routing-template-save">
         <div class="modal-header">
           <span class="modal-title">Сохранить как шаблон</span>
@@ -754,7 +759,7 @@
     </div>
 
 <!-- Routing templates: edit existing user template -->
-<div id="routing-template-edit-modal" class="modal hidden" data-operator-modal-family="editor-workbench" role="dialog" aria-modal="true" aria-label="Редактировать шаблон роутинга">
+<div id="routing-template-edit-modal" class="modal hidden" data-operator-modal-family="editor-workbench" data-modal-backdrop-close="0" role="dialog" aria-modal="true" aria-label="Редактировать шаблон роутинга">
       <div class="modal-content xk-modal-width xk-modal-width-860" data-modal-key="routing-template-edit">
     <div class="modal-header">
       <span class="modal-title">Редактировать шаблон</span>
@@ -766,6 +771,8 @@
             <option value="monaco">Monaco</option>
           </select>
         </div>
+        {{ modal_expand_button() }}
+        {{ mobile_editor_expand_button('#routing-template-edit-modal .routing-template-edit-form > label:last-of-type') }}
         <button type="button" class="modal-close" id="routing-template-edit-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
       </div>
     </div>

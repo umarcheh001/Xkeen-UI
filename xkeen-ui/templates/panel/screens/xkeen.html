@@ -1,4 +1,4 @@
-{% from "panel/macros.html" import op_icon %}
+{% from "panel/macros.html" import op_icon, mobile_editor_expand_button %}
 <div id="view-xkeen" class="view-section"{{ ' style="display:none;"'|safe if page_context.initial_view != 'xkeen' else '' }} data-xk-section="xkeen">
   <!-- XKeen: порты и исключения -->
       <section class="card commands-card">
@@ -25,6 +25,7 @@
               <div class="xkeen-mini-footer">
                 <div id="port-proxying-status" class="status" role="status" aria-live="polite"></div>
                 <div class="actions">
+                  {{ mobile_editor_expand_button('.xkeen-mini-editor:has(#port-proxying-editor)') }}
                   <button id="port-proxying-save-btn" class="btn-icon xk-mini-save-btn" aria-label="Сохранить port_proxying.lst" data-tooltip="Сохранить список port_proxying.lst.">{{ op_icon('save') }}<span>Сохранить</span></button>
                 </div>
               </div>
@@ -47,6 +48,7 @@
               <div class="xkeen-mini-footer">
                 <div id="port-exclude-status" class="status" role="status" aria-live="polite"></div>
                 <div class="actions">
+                  {{ mobile_editor_expand_button('.xkeen-mini-editor:has(#port-exclude-editor)') }}
                   <button id="port-exclude-save-btn" class="btn-icon xk-mini-save-btn" aria-label="Сохранить port_exclude.lst" data-tooltip="Сохранить список port_exclude.lst.">{{ op_icon('save') }}<span>Сохранить</span></button>
                 </div>
               </div>
@@ -67,6 +69,7 @@
               <div class="xkeen-mini-footer">
                 <div id="ip-exclude-status" class="status" role="status" aria-live="polite"></div>
                 <div class="actions">
+                  {{ mobile_editor_expand_button('.xkeen-mini-editor:has(#ip-exclude-editor)') }}
                   <button id="ip-exclude-save-btn" class="btn-icon xk-mini-save-btn" aria-label="Сохранить ip_exclude.lst" data-tooltip="Сохранить список ip_exclude.lst.">{{ op_icon('save') }}<span>Сохранить</span></button>
                 </div>
               </div>
@@ -89,6 +92,7 @@
               <div class="xkeen-mini-footer">
                 <div id="xkeen-config-status" class="status" role="status" aria-live="polite"></div>
                 <div class="actions">
+                  {{ mobile_editor_expand_button('.xkeen-mini-editor:has(#xkeen-config-editor)') }}
                   <button id="xkeen-config-save-btn" class="btn-icon xk-mini-save-btn" aria-label="Сохранить xkeen.json" data-tooltip="Сохранить файл xkeen.json.">{{ op_icon('save') }}<span>Сохранить</span></button>
                 </div>
               </div>

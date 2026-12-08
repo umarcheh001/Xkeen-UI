@@ -93,6 +93,7 @@ function ensureSchemaHoverSettingsLoaded() {
 }
 
 function isSchemaHoverEnabled(opts) {
+  if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return false;
   if (opts && opts.schemaHover === false) return false;
   if (opts && opts.schemaHoverEnabled === false) return false;
   if (isEditorExpertModeEnabled(opts)) return false;
@@ -1487,10 +1488,12 @@ function mobileEditingExtension(wrapLines) {
       };
       media.addEventListener('change', change);
       window.visualViewport?.addEventListener('resize', resize);
+      window.visualViewport?.addEventListener('scroll', resize);
       return { destroy() {
         cancelAnimationFrame(frame);
         media.removeEventListener('change', change);
         window.visualViewport?.removeEventListener('resize', resize);
+        window.visualViewport?.removeEventListener('scroll', resize);
       } };
     }),
   ];
@@ -2013,6 +2016,8 @@ function createBridge(target, opts = {}) {
     try { view.requestMeasure(); } catch (e) {}
     try { bridge.refresh(); } catch (e) {}
   };
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  mobile.addEventListener('change', uiSettingsListener);
   try { document.addEventListener('xkeen-theme-change', themeListener); } catch (e) {}
   try { document.addEventListener('xkeen:ui-settings-changed', uiSettingsListener); } catch (e) {}
   try {
@@ -2024,6 +2029,7 @@ function createBridge(target, opts = {}) {
   try { if (ctx.options.extraKeys && Object.keys(ctx.options.extraKeys).length) bridge.setOption('extraKeys', ctx.options.extraKeys); } catch (e) {}
   const baseDispose = bridge.dispose.bind(bridge);
   bridge.dispose = function disposeWithThemeListener() {
+    mobile.removeEventListener('change', uiSettingsListener);
     try { document.removeEventListener('xkeen-theme-change', themeListener); } catch (e) {}
     try { document.removeEventListener('xkeen:ui-settings-changed', uiSettingsListener); } catch (e) {}
     return baseDispose();

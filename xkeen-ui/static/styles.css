@@ -6490,6 +6490,22 @@ html[data-theme="light"] .github-stale-pill{
   color: var(--modal-text, inherit);
 }
 
+.xk-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.xk-modal-expand {
+  flex: none;
+}
+
+.xk-modal-expand[aria-pressed="false"] > svg:last-child,
+.xk-modal-expand[aria-pressed="true"] > svg:first-child {
+  display: none;
+}
+
 .modal-close {
   background: transparent;
   border: none;
@@ -31393,14 +31409,19 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
   }
 }
 
-/* Long option labels stay inside the phone picker. */
+/* Show options in a viewport-wide panel while keeping the native select. */
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   @supports (appearance: base-select) {
     body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size])::picker(select) {
       box-sizing: border-box;
-      width: max(180px, anchor-size(width));
+      position: fixed;
+      position-area: none;
+      inset: auto 8px max(8px, env(safe-area-inset-bottom));
+      width: auto;
       min-width: 0;
-      max-width: calc(100dvw - 24px);
+      max-width: none;
+      max-height: min(60dvh, 480px);
+      margin: 0;
       overflow-x: hidden;
     }
     body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option {

@@ -385,6 +385,11 @@
           "lazy_features": []
         },
         {
+          "path": "static/js/ui/editor_toolbar_menu.js",
+          "globals": [],
+          "lazy_features": []
+        },
+        {
           "path": "static/js/ui/confirm_modal.js",
           "globals": [
             "XKeen.ui",
@@ -896,6 +901,11 @@
             "XKeen.core.uiModal",
             "XKeen.uiModal"
           ],
+          "lazy_features": []
+        },
+        {
+          "path": "static/js/ui/editor_toolbar_menu.js",
+          "globals": [],
           "lazy_features": []
         },
         {
@@ -1439,6 +1449,11 @@
             "XKeen.core.uiModal",
             "XKeen.uiModal"
           ],
+          "lazy_features": []
+        },
+        {
+          "path": "static/js/ui/editor_toolbar_menu.js",
+          "globals": [],
           "lazy_features": []
         },
         {
@@ -2520,6 +2535,11 @@
             "XKeen.core.uiModal",
             "XKeen.uiModal"
           ],
+          "lazy_features": []
+        },
+        {
+          "path": "static/js/ui/editor_toolbar_menu.js",
+          "globals": [],
           "lazy_features": []
         },
         {

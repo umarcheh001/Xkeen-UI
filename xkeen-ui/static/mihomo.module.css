@@ -3790,6 +3790,69 @@ body.panel-page #mihomo-profile-wizard[data-step="review"] footer {
   z-index: 2;
 }
 
+:where(body.panel-page) #mihomo-profile-wizard :is(header, footer) {
+  margin: 0;
+}
+
+:where(body.panel-page) #mihomo-profile-wizard:not([data-step="review"]) [data-modal-expand] {
+  display: none;
+}
+
+:where(body.panel-page) .xk-mihomo-profile-review-summary {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+:where(body.panel-page) .xk-mihomo-profile-review-summary details:not([hidden]) {
+  margin-top: 6px;
+}
+
+@media (min-width: 721px) {
+  :where(body.panel-page) .xk-mihomo-profile-review-summary:has(> ul:not([hidden])) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: 16px;
+  }
+}
+
+body.panel-page #mihomo-profile-wizard[data-modal-expanded][open] {
+  inset: 0;
+  width: 100dvw;
+  max-width: none;
+  height: var(--xk-wizard-viewport, 100dvh);
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+}
+
+body.panel-page #mihomo-profile-wizard[data-modal-expanded] .xk-mihomo-profile-create {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100%;
+  max-height: none;
+}
+
+body.panel-page #mihomo-profile-wizard[data-modal-expanded] .xk-mihomo-wizard-content {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+body.panel-page #mihomo-profile-wizard[data-modal-expanded] :is([data-profile-step="review"], .xk-mihomo-profile-preview) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+body.panel-page #mihomo-profile-wizard[data-modal-expanded] .xk-mihomo-profile-preview > :is(textarea, .CodeMirror, .xkeen-cm6-host) {
+  flex: 1 0 180px;
+  height: auto;
+}
+
 :where(body.panel-page) .xk-mihomo-profile-preview {
   display: grid;
   gap: 8px;
@@ -9990,7 +10053,7 @@ body.panel-page #mihomo-import-modal[data-mi-layout="preview"] .modal-content {
     width: calc(100vw - 16px);
     max-width: calc(100vw - 16px);
     min-height: 0;
-    max-height: calc(100dvh - 16px);
+    max-height: calc(var(--xk-editor-viewport-height, 100dvh) - 16px);
     grid-template-rows: 50px minmax(0, 1fr) auto;
     height: auto;
   }
@@ -11505,6 +11568,11 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #mihomo-profile-wizard[data-step="review"] {
     width: min(640px, calc(100% - 12px));
   }
+  html[data-mobile-editor-keyboard] body.panel-page #mihomo-profile-wizard[data-step="review"]:not([data-modal-expanded]) {
+    inset: calc(var(--xk-editor-viewport-top, 0px) + 6px) 0 auto;
+    margin: 0 auto;
+    max-height: calc(var(--xk-editor-viewport-height, 100dvh) - 12px);
+  }
   body.panel-page #mihomo-profile-wizard .xk-mihomo-profile-create {
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
@@ -12001,11 +12069,28 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     padding: 0 2px;
   }
   body.panel-page.mihomo-generator-page .generator-statusbar {
-    gap: 4px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 4px;
     min-height: 0;
-    padding: 3px !important;
+    padding: 2px !important;
+  }
+  body.panel-page.mihomo-generator-page .generator-statusbar .status-actions {
+    display: contents;
+  }
+  body.panel-page.mihomo-generator-page .generator-statusbar .edit-toggle {
+    grid-area: 2 / 1;
+    min-height: 24px;
+    white-space: nowrap;
+  }
+  body.panel-page.mihomo-generator-page .generator-statusbar .status-message {
+    grid-area: 2 / 2;
+    text-align: start;
+    overflow-wrap: anywhere;
   }
   body.panel-page.mihomo-generator-page .generator-main-actions {
+    grid-area: 1 / 1 / 2 / -1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
     width: 100%;
@@ -12064,12 +12149,10 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
   body.panel-page.mihomo-generator-page .generator-editor-menu-tools button:is([data-action-id="fs"], [data-action-id="fs_any"]) {
     display: none !important;
   }
-  body.panel-page.mihomo-generator-page .generator-editor-menu-tools .edit-toggle {
-    min-height: 30px;
-  }
   body.panel-page.mihomo-generator-page #previewMonaco:not(.is-fullscreen),
   body.panel-page.mihomo-generator-page .generator-card--preview .CodeMirror:not(.CodeMirror-fullscreen) {
-    height: max(220px, calc(100dvh - 190px)) !important;
+    height: var(--xk-generator-editor-height, max(160px, calc(100dvh - 190px))) !important;
+    min-height: 0 !important;
   }
   body.panel-page.mihomo-generator-page .validation-log-panel {
     margin-top: 6px;

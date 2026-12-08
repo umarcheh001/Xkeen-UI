@@ -1,4 +1,5 @@
-import { MOBILE_LAYOUT_QUERY } from './responsive.js';
+import { editorViewport, MOBILE_LAYOUT_QUERY } from './responsive.js';
+import { wireMobileEditorButtons } from './editor_toolbar_menu.js';
 import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
 
 (() => {
@@ -523,6 +524,7 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
   }
 
   function onModalClose(modalEl) {
+    if (modalEl.hasAttribute('data-modal-expanded')) Modal.setExpanded(modalEl, false);
     cancelAnimation(getContent(modalEl));
     // The exit transition stays visible briefly, while the dialog is already closed.
     modalEl.inert = true;
@@ -993,6 +995,7 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
 
       const modalEl = header.closest('.modal');
       if (!isVisibleModal(modalEl)) return;
+      if (modalEl.hasAttribute('data-modal-expanded')) return;
       if (modalEl.classList && modalEl.classList.contains('modal-drawer')) return;
       if (modalEl.dataset && modalEl.dataset.modalNodrag === '1') return;
 
@@ -1028,6 +1031,7 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
       try {
         const open = document.querySelectorAll('.modal:not(.hidden)');
         open.forEach((m) => {
+          if (m.hasAttribute('data-modal-expanded')) return;
           if (mobileLayout.matches) resetContentPosition(getContent(m));
           else ensureContentInViewport(m);
         });
@@ -1039,6 +1043,13 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
     document.addEventListener('click', (e) => {
       const target = e && e.target;
       if (!target) return;
+
+      const expand = target.closest?.('[data-modal-expand]');
+      if (expand) {
+        const modal = expand.closest('.modal, dialog');
+        if (modal) Modal.setExpanded(modal, !modal.hasAttribute('data-modal-expanded'));
+        return;
+      }
 
       try {
         const closeBtn = target.closest ? target.closest('.modal-close, [data-modal-close]') : null;
@@ -1067,6 +1078,7 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
       if (!e || (e.key !== 'Escape' && e.key !== 'Esc')) return;
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.isComposing) return;
+      if (CSS.supports('selector(select:open)') && document.querySelector('select:open')) return;
 
       const modalEl = getTopmostVisibleModal();
       if (!modalEl || !canCloseOnEscape(modalEl)) return;
@@ -1214,6 +1226,12 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
   };
 
   Modal.saveState = function (modalEl) { try { saveState(modalEl, getContent(modalEl)); } catch (e) {} };
+  Modal.setExpanded = function (modal, expanded) {
+    if (!modal || modal.hasAttribute('data-modal-expanded') === expanded) return;
+    modal.toggleAttribute('data-modal-expanded', expanded);
+    modal.querySelector('[data-modal-expand]')?.setAttribute('aria-pressed', String(expanded));
+    requestAnimationFrame(() => refreshEmbeds(modal.matches('dialog') ? modal : getContent(modal)));
+  };
   Modal.forgetState = function (modalElOrId) {
     try {
       const id = (typeof modalElOrId === 'string') ? modalElOrId : (modalElOrId && modalElOrId.id ? modalElOrId.id : '');
@@ -1224,8 +1242,21 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
 
   // Init
   try {
+    const syncViewport = () => {
+      const { top, height } = editorViewport();
+      const root = document.documentElement;
+      root.toggleAttribute('data-mobile-editor-keyboard', mobileLayout.matches && window.innerHeight - height > 80);
+      if (!mobileLayout.matches) return;
+      root.style.setProperty('--xk-editor-viewport-top', `${top}px`);
+      root.style.setProperty('--xk-editor-viewport-height', `${height}px`);
+    };
+    window.visualViewport?.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('scroll', syncViewport);
+    mobileLayout.addEventListener('change', syncViewport);
+    syncViewport();
     bindDelegatedDrag();
     bindDelegatedDismiss();
+    wireMobileEditorButtons(document);
     observeModals();
   } catch (e) {}
 })();

@@ -22,6 +22,11 @@ async function checkSelect(page, select) {
   await expect(select).toHaveCSS('appearance', 'base-select');
   expect(await select.evaluate(el => el.matches(':open'))).toBe(true);
   await settleAnimations(select);
+  const picker = await select.evaluate(el => {
+    const css = getComputedStyle(el, '::picker(select)');
+    return { position: css.position, left: css.left, right: css.right };
+  });
+  expect(picker).toEqual({ position: 'fixed', left: '8px', right: '8px' });
   const options = await select.evaluate(el => [...el.options].filter(option => option.getBoundingClientRect().height).map(option => {
     const range = document.createRange();
     range.selectNodeContents(option);
@@ -29,6 +34,7 @@ async function checkSelect(page, select) {
   }));
   expect(options.length).toBeGreaterThan(0);
   for (const { box, text } of options) {
+    expect(box.width).toBeGreaterThanOrEqual(page.viewportSize().width - 32);
     expect(box.left).toBeGreaterThanOrEqual(0);
     expect(box.right).toBeLessThanOrEqual(page.viewportSize().width);
     for (const rect of text) {
