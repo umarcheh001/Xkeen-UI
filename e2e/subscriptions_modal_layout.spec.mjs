@@ -87,6 +87,9 @@ test.describe('phone subscriptions', () => {
     await openSubscriptionsModal(page);
     await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
     const modal = page.getByRole('dialog', { name: 'Подписки Xray' });
+    const frame = await modal.locator('.modal-content').boundingBox();
+    expect(frame.y).toBeCloseTo(0, 0);
+    expect(frame.y + frame.height).toBeCloseTo(page.viewportSize().height, 0);
     const nav = modal.getByRole('navigation', { name: 'Разделы подписок' });
     const firstGroup = modal.getByRole('region', { name: primary.name });
     const secondGroup = modal.getByRole('region', { name: secondary.name });

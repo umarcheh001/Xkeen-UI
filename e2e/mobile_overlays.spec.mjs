@@ -62,14 +62,13 @@ async function checkDialog(page, selector) {
       const content = el.querySelector('.modal-content'), body = content.querySelector('.modal-body');
       return {
         frame: content.getBoundingClientRect().toJSON(), header: content.querySelector('.modal-header').getBoundingClientRect().toJSON(),
-        panelHeaderBottom: document.querySelector('.panel-header-shell').getBoundingClientRect().bottom,
         body: body.getBoundingClientRect().toJSON(), footer: content.querySelector('.modal-actions')?.getBoundingClientRect().toJSON(),
         overflow: body.scrollWidth > body.clientWidth + 1, frameOverflow: content.scrollHeight > content.clientHeight + 1,
       };
     });
     expect(layout.frame.left, selector).toBeGreaterThanOrEqual(0);
     expect(layout.frame.right, selector).toBeLessThanOrEqual(size.width);
-    expect(layout.frame.top, selector).toBeCloseTo(Math.max(12, Math.round(layout.panelHeaderBottom + 8)), 0);
+    expect(layout.frame.top, selector).toBeCloseTo(0, 0);
     expect(layout.frame.bottom, selector).toBeLessThanOrEqual(size.height);
     expect(layout.header.bottom, selector).toBeLessThanOrEqual(layout.body.top);
     expect(layout.body.height, selector).toBeGreaterThanOrEqual(80);

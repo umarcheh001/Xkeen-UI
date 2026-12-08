@@ -1839,7 +1839,8 @@ test.describe('Router diagnostics on a phone', () => {
         await page.setViewportSize(size);
         await settleAnimations(modal);
         const frame = await rect(modal.locator('.modal-content'));
-        expect(frame.top).toBeGreaterThanOrEqual(0);
+        expect(frame.top).toBeCloseTo(0, 0);
+        expect(frame.width).toBeCloseTo(size.width, 0);
         expect(frame.bottom).toBeLessThanOrEqual(size.height + 1);
         expect(frame.height).toBeCloseTo(size.height, 0);
         const buttons = await modal.locator('.xk-resource-dashboard-actions button.btn-icon, .xk-resource-dashboard-actions .modal-close').evaluateAll(buttons => buttons.map(button => {
@@ -1848,6 +1849,13 @@ test.describe('Router diagnostics on a phone', () => {
           return { width: rect.width, height: rect.height, x: icon.x + icon.width / 2 - rect.x - rect.width / 2, y: icon.y + icon.height / 2 - rect.y - rect.height / 2 };
         }));
         expect(buttons.every(button => button.width === 32 && button.height === 32 && Math.abs(button.x) < 0.5 && Math.abs(button.y) < 0.5)).toBe(true);
+        const more = modal.getByRole('button', { name: 'Ещё' });
+        const menu = modal.getByRole('menu');
+        await more.tap();
+        await expect(menu).toBeInViewport({ ratio: 1 });
+        expect((await rect(menu)).top).toBeGreaterThanOrEqual((await rect(more)).bottom);
+        await more.tap();
+        await expect(menu).toBeHidden();
         await expect(view.locator('.xkc-bar')).toBeHidden();
         const metric = view.locator('[data-chart-metric]');
         const range = view.locator('[data-chart-range]');
@@ -1879,7 +1887,7 @@ test.describe('Router diagnostics on a phone', () => {
             expect(await identity.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).whiteSpace === 'normal')).toBe(true);
           }
           expect(await modal.locator('.modal-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-          expect(await pane(view, id).evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+          expect(await pane(view, id).evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${id} at ${size.width}px`).toBe(true);
         }
         if (size.width === 393) {
           await modal.locator('.modal-body').evaluate(el => { el.scrollTop = 0; });

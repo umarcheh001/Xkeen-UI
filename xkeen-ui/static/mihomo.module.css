@@ -11058,7 +11058,15 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo .xk-mihomo-connection-close { padding: 0; border-radius: 50% !important; }
   body.panel-page #view-mihomo .xk-mihomo-connection-close .xk-action-icon { width: 13px; height: 13px; }
   body.panel-page #view-mihomo .xk-mihomo-closed-mark { font-size: 8px; }
-  body.panel-page #view-mihomo .xk-mihomo-connection-inspector { --op-touch-target: 32px; position: fixed; z-index: 90; inset: var(--xk-mobile-menu-top, 76px) 12px auto; width: auto; max-height: var(--xk-mobile-menu-height); overflow: auto; overscroll-behavior: contain; background: var(--op-surface); box-shadow: 0 8px 40px #0006; }
+  body.panel-page #view-mihomo :is(.xk-mihomo-connection-inspector, .xk-mihomo-provider-inspector) {
+    position: fixed;
+    z-index: 90;
+    inset: var(--xk-mobile-dialog-top) 12px auto;
+    max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-mobile-dialog-top) - var(--xk-mobile-overlay-bottom));
+    background: var(--op-surface);
+    box-shadow: 0 8px 40px #0006;
+  }
+  body.panel-page #view-mihomo .xk-mihomo-connection-inspector { --op-touch-target: 32px; width: auto; overflow: auto; overscroll-behavior: contain; }
   body.panel-page #view-mihomo .xk-mihomo-connection-inspector-head { position: sticky; z-index: 1; top: 0; background: var(--op-surface); }
   body.panel-page #view-mihomo .xk-mihomo-connection-inspector-footer { position: sticky; bottom: 0; background: var(--op-surface); }
   body.panel-page #view-mihomo [data-mihomo-connection-inspector-close] { border: 0 !important; background: transparent !important; }
@@ -11125,7 +11133,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo :is(.xk-mihomo-provider-copy, .xk-mihomo-provider-state) small,
   body.panel-page #view-mihomo .xk-mihomo-provider-subscription { font-size: 11px; }
   body.panel-page #view-mihomo .xk-mihomo-provider-actions { align-self: start; }
-  body.panel-page #view-mihomo .xk-mihomo-provider-inspector { position: fixed; z-index: 90; inset: var(--xk-mobile-menu-top, 76px) 12px auto; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; height: var(--xk-mobile-menu-height); box-sizing: border-box; margin: 0; overflow: hidden; border-radius: 14px; background: var(--op-surface); box-shadow: 0 8px 40px #0006; }
+  body.panel-page #view-mihomo .xk-mihomo-provider-inspector { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; height: var(--xk-mobile-dialog-height); box-sizing: border-box; margin: 0; overflow: hidden; border-radius: 14px; }
   body.panel-page #view-mihomo .xk-mihomo-provider-inspector-head h3 { overflow-wrap: anywhere; font-size: 14px; }
   body.panel-page #view-mihomo .xk-mihomo-provider-inspector-head span { font-size: 11px; }
   body.panel-page #view-mihomo .xk-mihomo-provider-inspector-toolbar { flex-direction: column; align-items: stretch; gap: 4px; }
@@ -11564,18 +11572,13 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     width: min(640px, calc(100% - 12px));
   }
   body.panel-page :is(#mihomo-profile-wizard:not([data-modal-expanded]), #mihomo-template-catalog, #mihomo-own-rules)[open] {
-    inset: var(--xk-mobile-menu-top, 76px) 12px auto;
+    inset: var(--xk-mobile-dialog-top) 12px auto;
     margin: 0 auto;
     max-width: calc(100% - 24px);
     max-height: var(--xk-mobile-dialog-height);
   }
   html[data-mobile-editor-keyboard] body.panel-page #mihomo-profile-wizard[data-step="review"]:not([data-modal-expanded]) {
-    inset: calc(var(--xk-editor-viewport-top, 0px) + 6px) 0 auto;
-    margin: 0 auto;
-    max-height: calc(var(--xk-editor-viewport-height, 100dvh) - 12px);
-  }
-  html[data-mobile-editor-keyboard] body.panel-page #mihomo-profile-wizard[data-step="review"]:not([data-modal-expanded]) .xk-mihomo-profile-create {
-    max-height: inherit;
+    inset-inline: 0;
   }
   body.panel-page #mihomo-profile-wizard .xk-mihomo-profile-create {
     display: grid;
@@ -11981,7 +11984,7 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     inset: var(--xk-mobile-menu-top, 76px) 12px auto;
     width: auto;
     max-width: 420px;
-    max-height: var(--xk-mobile-dialog-height);
+    max-height: var(--xk-mobile-menu-height);
     margin: 0 auto;
     overflow: auto;
     overscroll-behavior: contain;

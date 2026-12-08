@@ -67,6 +67,9 @@ for (const theme of ['dark', 'light']) {
         await page.locator('#json-editor-engine-select').selectOption(engine);
         const input = modal.locator(engine === 'codemirror' ? '.cm-content' : '#json-editor-monaco textarea.inputarea');
         await expect(input).toBeVisible();
+        const expand = modal.getByRole('button', { name: 'Развернуть редактор' });
+        await expect(expand).toBeVisible();
+        await expect(modal.locator('.xkeen-cm-toolbar [data-action-id="fs"]:visible')).toHaveCount(0);
         await checkJsonLayout(modal, { width: size.width, bottom: size.height }, engine);
         await input.focus();
         await page.keyboard.press('Control+End');
@@ -79,7 +82,7 @@ for (const theme of ['dark', 'light']) {
           });
           await checkJsonLayout(modal, { width: size.width, bottom: 410 }, engine);
           await modal.screenshot({ path: testInfo.outputPath(`json-${engine}-${theme}-keyboard.png`) });
-          await modal.getByRole('button', { name: 'Развернуть редактор' }).click();
+          await expand.click();
           const expanded = page.getByRole('dialog', { name: 'Редактор на весь экран' });
           await expect(expanded).toHaveCSS('height', '390px');
           await expect(expanded).toHaveCSS('top', '20px');

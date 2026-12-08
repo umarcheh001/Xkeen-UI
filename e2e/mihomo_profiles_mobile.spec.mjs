@@ -55,6 +55,7 @@ test('phone import opens with the keyboard dismissed and fits its advanced actio
 
   for (const viewport of [{ width: 320, height: 600 }, { width: 850, height: 390 }, { width: 393, height: 850 }]) {
     await page.setViewportSize(viewport);
+    expect((await wizard.boundingBox()).y).toBeCloseTo(0, 0);
     const [area, left, right, bottom] = await Promise.all([actions, inspect, nodes, hwid].map(el => el.boundingBox()));
     expect(left.y).toBeCloseTo(right.y, 0);
     expect(left.height).toBeCloseTo(right.height, 0);

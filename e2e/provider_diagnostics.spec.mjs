@@ -36,6 +36,10 @@ for (const width of [1440, 390]) {
     await page.goto('/');
     await selectPanelView(page, 'routing');
     await page.locator('[data-provider-check-core="xray"]').click();
+    if (width === 390) {
+      await expect.poll(async () => (await page.locator('#provider-check-modal .modal-content').boundingBox()).y).toBeCloseTo(0, 0);
+      await expect(page.locator('#provider-check-run')).toBeInViewport();
+    }
     await page.locator('.xk-provider-check-advanced-settings summary').click();
     await page.locator('#provider-check-ports').fill('22,8443');
     const button = page.getByRole('button', { name: 'Расширенная проверка', exact: true });
@@ -558,6 +562,7 @@ test('resource comparison remains readable on a phone', async ({ page }) => {
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
+  await page.locator('#mihomo-editor-toolbar .xk-mihomo-menu-trigger').click();
   await page.locator('[data-provider-check-core="mihomo"]').click();
   await page.locator('#provider-check-resource-url').fill('https://kino.watch/');
   await expandFirstServer(page);

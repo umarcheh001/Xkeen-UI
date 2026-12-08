@@ -59,7 +59,7 @@ async function checkWorkbench(page, modal, panels) {
   }, panels);
   const viewport = page.viewportSize();
   expect(layout.frame.left).toBeGreaterThanOrEqual(0);
-  expect(layout.frame.top).toBeGreaterThanOrEqual(0);
+  expect(layout.frame.top).toBeCloseTo(0, 0);
   expect(layout.frame.right).toBeLessThanOrEqual(viewport.width + 1);
   expect(layout.frame.bottom).toBeLessThanOrEqual(viewport.height + 1);
   expect(layout.header.bottom).toBeLessThanOrEqual(layout.body.top + 1);
@@ -91,6 +91,7 @@ test('routing templates fit the phone and import the selected code into the edit
   for (const size of sizes) {
     await page.setViewportSize(size);
     await settleAnimations(modal);
+    expect((await modal.locator('.modal-content').boundingBox()).y).toBeCloseTo(0, 0);
     await expect(preview).toBeHidden();
     await expect(apply).toBeHidden();
     const cards = await items.evaluateAll(buttons => buttons.map(button => {

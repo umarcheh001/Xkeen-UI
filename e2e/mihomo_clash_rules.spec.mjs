@@ -507,13 +507,13 @@ test.describe('mobile rules', () => {
         const layout = await inspector.evaluate(el => {
           const box = el.getBoundingClientRect(), close = el.querySelector('[data-mihomo-provider-inspector-close]').getBoundingClientRect(), icon = el.querySelector('[data-mihomo-provider-inspector-close] svg').getBoundingClientRect();
           const list = el.querySelector('.xk-mihomo-provider-rules');
-          return { ...box.toJSON(), headerBottom: document.querySelector('.panel-header-shell').getBoundingClientRect().bottom,
+          return { ...box.toJSON(),
             navTop: document.querySelector('.xk-mihomo-workspace-tabs').getBoundingClientRect().top,
             columns: getComputedStyle(list).gridTemplateColumns.split(' ').length, scrollable: list.scrollHeight > list.clientHeight,
             overflow: el.scrollWidth > el.clientWidth, close: close.toJSON(), border: getComputedStyle(el.querySelector('[data-mihomo-provider-inspector-close]')).borderTopWidth,
             dx: (close.left + close.right - icon.left - icon.right) / 2, dy: (close.top + close.bottom - icon.top - icon.bottom) / 2 };
         });
-        expect(layout.top).toBeCloseTo(Math.max(12, Math.round(layout.headerBottom + 8)), 0);
+        expect(layout.top).toBeCloseTo(0, 0);
         expect(layout.bottom).toBeLessThanOrEqual(layout.navTop);
         expect(layout.columns).toBe(1);
         expect(layout.scrollable).toBe(true);
