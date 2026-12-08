@@ -16,6 +16,7 @@ test('xray rows keep one background and separators after filtering and reversing
   const initial=await colors();
   expect(new Set(initial).size).toBe(1);
   expect(await rows(page).first().evaluate(el=>getComputedStyle(el).borderBottomColor)).not.toBe('rgba(0, 0, 0, 0)');
+  await page.locator('#xray-log-more > summary').click();
   await page.locator('#xray-log-order').click();
   const reversed=await colors();expect(new Set(reversed).size).toBe(1);
   await page.locator('#xray-log-chips [data-xlog-act="kind"][data-value="block"]').click();
@@ -291,6 +292,7 @@ test.describe('Xray logs: order and the edge of new rows', () => {
   test('the order button turns the table and is remembered', async ({ page }) => {
     await openLogs(page, 'dark', { width: 1440, height: 900 }, { accessLines: manyAccessLines(80) });
     const order = page.locator('#xray-log-order');
+    await page.locator('#xray-log-more > summary').click();
     await expect(order).toHaveAttribute('aria-pressed', 'false');
     await expect(order).toHaveAttribute('aria-label', 'Порядок: старые сверху');
     await order.click();
@@ -317,6 +319,7 @@ test.describe('Xray logs: order and the edge of new rows', () => {
     await expect(toNew).toBeHidden();
     await expect.poll(async () => (await seenTimes(page)).at(-1)).toBe('09:01:19');
 
+    await page.locator('#xray-log-more > summary').click();
     await page.locator('#xray-log-order').click();
     await expect(toNew).toBeHidden();
     await page.locator('#xray-log-output').hover();
@@ -343,7 +346,9 @@ test.describe('Xray logs: order and the edge of new rows', () => {
       n += 2;
       await route.fulfill({ json: { mode: 'append', cursor: `p${n}`, lines } });
     });
+    await page.locator('#xray-log-more > summary').click();
     await page.locator('#xray-log-order').click();
+    await expect(page.locator('#xray-log-more')).not.toHaveAttribute('open');
     await page.locator('#xray-log-more > summary').click();
     await page.locator('#xray-log-interval').selectOption('1000');
     await page.keyboard.press('Escape');
@@ -642,7 +647,9 @@ test.describe('Operator Console Stage 4 logs', () => {
     await openLogs(page, 'dark', { width: 1440, height: 900 });
     await page.locator('[data-xlog-file-btn="error"]').click();
     await expect(rows(page)).toHaveCount(3);
-    await expect(page.locator('#xray-log-level')).toBeVisible();
+    await page.locator('#xray-log-more > summary').click();
+    await expect(page.locator('#xray-log-more #xray-log-level')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.locator('#xray-log-summary')).toBeHidden();
     await expect(rows(page).nth(1).locator('.lvl')).toHaveText('error');
     await expect(rows(page).nth(1).locator('.mod')).toHaveText('transport/internet/reality');
@@ -818,6 +825,39 @@ test.describe('Operator Console Stage 4 logs', () => {
     await page.reload();
     await selectPanelView(page, 'xray-logs');
     await expect(page.locator('[data-xlog-summary-body]')).toBeVisible();
+  });
+
+  test('the desktop Xray log toolbar fits above the summary in one row', async ({ page }, testInfo) => {
+    await openLogs(page, 'dark', { width: 1440, height: 900 });
+
+    const logHead = page.locator('#view-xray-logs .xk-xlog-head');
+    await expect(logHead.locator('select:visible')).toHaveCount(0);
+    await expect(logHead.locator(':scope > :is(#xray-log-privacy, #xray-log-order)')).toHaveCount(0);
+    for (const width of [1440, 760]) {
+      await page.setViewportSize({ width, height: 900 });
+      const controls = await logHead.locator(':scope > :is(.xk-xlog-title, .xk-xlog-seg, .xk-xlog-search, details, #xray-log-fullscreen)').evaluateAll(elements => (
+        elements.map(element => {
+          const { y, height } = element.getBoundingClientRect();
+          return Math.round(y + height / 2);
+        })
+      ));
+      expect(new Set(controls).size).toBe(1);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('[data-xlog-summary-toggle]').click();
+    await page.evaluate(() => {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.getElementById('view-xray-logs').scrollTo({ top: 0, behavior: 'instant' });
+    });
+    await expect(logHead).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 440 }, path: testInfo.outputPath('xray-logs-desktop.png') });
+    await page.locator('#xray-log-more > summary').click();
+    await expect(page.locator('#xray-log-more #xray-log-privacy')).toBeVisible();
+    await page.locator('#xray-log-more #xray-log-privacy').click();
+    await expect(page.locator('#xray-log-more')).not.toHaveAttribute('open');
+    await expect(page.locator('#xray-log-privacy')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#xray-log-more > summary').click();
+    await page.locator('#xray-log-privacy').click();
   });
 
   test('Xray logs use the compact operator header in desktop and mobile layouts', async ({ page }) => {

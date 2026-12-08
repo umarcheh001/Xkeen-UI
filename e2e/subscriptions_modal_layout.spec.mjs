@@ -51,6 +51,7 @@ test('source fields share one row when the subscriptions form is wide enough', a
 
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    if (width === 390) await page.getByRole('navigation', { name: 'Разделы подписок' }).getByRole('button', { name: 'Настройки' }).click();
     const geometry = await page.locator('#outbounds-subscriptions-form').evaluate((form) => {
       const panel = form.closest('.xk-sub-form-panel');
       const panelBounds = panel.getBoundingClientRect();
@@ -67,6 +68,116 @@ test('source fields share one row when the subscriptions form is wide enough', a
     expect(geometry.formFits, `form overflows at ${width}px`).toBe(true);
     expect(geometry.fieldsFit, `field overflows at ${width}px`).toBe(true);
   }
+});
+
+test.describe('phone subscriptions', () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
+
+  test('saved subscriptions and downloaded previews open visible server cards', async ({ page }, testInfo) => {
+    const nodes = buildDemoNodes();
+    const now = Math.floor(Date.now() / 1000);
+    const subscription = buildDemoSubscription(nodes, { last_update_ts: now - 900, next_update_ts: now + 2700 });
+    await page.route('**/api/xray/subscriptions', route => route.fulfill({ json: { ok: true, subscriptions: [subscription] } }));
+    await page.route('**/api/xray/subscriptions/preview', route => route.fulfill({ json: {
+      ok: true, nodes: nodes.slice(0, 4), count: 4, source_count: 4,
+    } }));
+    await page.goto('/');
+    await selectPanelView(page, 'routing');
+    await page.locator('[data-routing-mobile-tab="outbounds"]').click();
+    await page.locator('#outbounds-subscriptions-btn').click();
+    const modal = page.getByRole('dialog', { name: 'Подписки Xray' });
+    const nav = modal.getByRole('navigation', { name: 'Разделы подписок' });
+    const list = nav.getByRole('button', { name: 'Подписки', exact: true });
+    const settings = nav.getByRole('button', { name: 'Настройки' });
+    const servers = nav.getByRole('button', { name: 'Серверы' });
+    const url = modal.locator('#outbounds-subscriptions-url');
+    const cards = modal.locator('.xk-sub-node-item');
+    const body = modal.locator('.modal-body');
+    await expect(list).toBeFocused();
+    await expect(url).toBeHidden();
+    await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+    await expect(modal.getByRole('button', { name: 'Серверы подписки cdn.pecan.run' })).toBeVisible();
+    const [navigation, listBody, listPanel] = await Promise.all([nav, body, modal.locator('.xk-sub-list-panel')].map(el => el.boundingBox()));
+    expect(navigation.y + navigation.height).toBeCloseTo(listBody.y, 0);
+    expect(listPanel.y).toBeCloseTo(listBody.y, 0);
+    const row = modal.locator('tr[data-sub-id="demo-sub"]');
+    const cardLayout = await row.evaluate(element => ({
+      row: element.clientWidth,
+      text: element.firstElementChild.clientWidth,
+      actionTops: [...element.querySelectorAll('.xk-sub-row-actions button')].map(button => button.getBoundingClientRect().top),
+    }));
+    expect(cardLayout.text).toBeGreaterThan(cardLayout.row - 24);
+    expect(new Set(cardLayout.actionTops).size).toBe(1);
+    const listControls = modal.locator('.xk-sub-list-head-actions').locator(':scope > :visible');
+    await expect(listControls.first()).toHaveText('1 шт.');
+    for (const width of [320, 393]) {
+      await page.setViewportSize({ width, height: 700 });
+      const controls = await listControls.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
+      expect(controls).toHaveLength(4);
+      for (const button of controls.slice(1)) {
+        expect(button.height).toBeCloseTo(controls[0].height, 0);
+        expect(button.y).toBeCloseTo(controls[0].y, 0);
+      }
+    }
+    await modal.screenshot({ path: testInfo.outputPath('phone-subscriptions.png') });
+    await modal.getByRole('button', { name: 'Серверы подписки cdn.pecan.run' }).click();
+    await expect(servers).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards).toHaveCount(nodes.length);
+    await expect(cards.first()).toBeInViewport();
+    const nodeControls = await Promise.all(['nodes-probe-mode', 'nodes-pingall', 'nodes-summary']
+      .map(key => modal.locator(`#outbounds-subscriptions-${key}`).boundingBox()));
+    for (const control of nodeControls.slice(1)) {
+      expect(control.height).toBeCloseTo(nodeControls[0].height, 0);
+      expect(control.y).toBeCloseTo(nodeControls[0].y, 0);
+    }
+    const [first, second] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()]);
+    expect(first.y).toBeCloseTo(second.y, 0);
+    await modal.screenshot({ path: testInfo.outputPath('phone-servers.png') });
+    for (const size of [{ width: 320, height: 580 }, { width: 850, height: 390 }, { width: 393, height: 700 }]) {
+      await page.setViewportSize(size);
+      expect(await body.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      await cards.last().scrollIntoViewIfNeeded();
+      await expect(cards.last()).toBeInViewport();
+      await expect(nav).toBeInViewport();
+    }
+    await settings.click();
+    await expect(url).toHaveValue(subscription.url);
+    await expect(cards.first()).toBeHidden();
+    const intervalField = modal.locator('.xk-sub-interval-value');
+    const intervalInput = modal.locator('#outbounds-subscriptions-interval');
+    const intervalUnit = modal.locator('#outbounds-subscriptions-interval-unit');
+    const [name, tag, schedule, form, interval] = await Promise.all([
+      ...['name', 'tag', 'schedule-mode', 'form'].map(key => modal.locator(`#outbounds-subscriptions-${key}`).boundingBox()),
+      intervalField.boundingBox(),
+    ]);
+    expect(form.y - listBody.y).toBeLessThan(45);
+    expect(name.y).toBeCloseTo(tag.y, 0);
+    expect(schedule.y).toBeCloseTo(interval.y, 0);
+    expect(schedule.x).toBeCloseTo(name.x, 0);
+    expect(interval.x).toBeCloseTo(tag.x, 0);
+    expect(interval.width).toBeCloseTo(tag.width, 0);
+    expect(interval.height).toBeCloseTo(schedule.height, 0);
+    await modal.screenshot({ path: testInfo.outputPath('phone-settings.png') });
+    await intervalField.click({ position: { x: interval.width - 10, y: interval.height / 2 } });
+    await expect(intervalInput).toBeFocused();
+    for (const value of ['1', '24', '168']) {
+      await intervalInput.fill(value);
+      const [number, unit] = await Promise.all([intervalInput.boundingBox(), intervalUnit.boundingBox()]);
+      expect(unit.x - number.x - number.width).toBeCloseTo(4, 0);
+      expect(unit.x - interval.x).toBeLessThan(55);
+    }
+    await intervalInput.fill('1');
+    await list.click();
+    await modal.getByRole('button', { name: 'Новая подписка' }).click();
+    await expect(url).toHaveValue('');
+    await url.fill('https://provider.example/preview');
+    await modal.getByRole('button', { name: 'Скачать подписку (предпросмотр)', exact: true }).click();
+    await expect(servers).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards).toHaveCount(4);
+    await expect(cards.first()).toBeInViewport();
+    await settings.click();
+    await expect(url).toHaveValue('https://provider.example/preview');
+  });
 });
 
 test('subscription controls expose one tooltip per field', async ({ page }) => {

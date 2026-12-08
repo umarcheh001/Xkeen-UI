@@ -3859,8 +3859,26 @@ body.panel-page .xk-mihomo-profile-wizard summary:hover {
 :where(body.panel-page) #mihomo-own-rules fieldset[data-conflict] { border-color: var(--op-danger); }
 :where(body.panel-page) #mihomo-own-rules fieldset .xk-mihomo-wizard-actions { margin-top: 8px; }
 :where(body.panel-page) #mihomo-own-rules footer { flex-wrap: wrap; }
-:where(body.panel-page) .xk-mihomo-catalog { display: grid; gap: 10px; }
-:where(body.panel-page) .xk-mihomo-catalog h5 { margin: 10px 0 4px; }
+body.panel-page #mihomo-template-catalog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+body.panel-page #mihomo-template-catalog > header { margin: 0; }
+body.panel-page #mihomo-template-catalog .modal-close { position: static; margin: 0; }
+:where(body.panel-page) .xk-mihomo-catalog {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:where(body.panel-page) .xk-mihomo-catalog-tools { display: flex; align-items: end; gap: 8px; }
+:where(body.panel-page) .xk-mihomo-catalog-tools label { display: grid; flex: 1; gap: 4px; min-width: 0; }
+body.panel-page .xk-mihomo-catalog-tools :is(select, button) { --op-touch-target: 40px; min-height: 40px; margin: 0; }
+body.panel-page .xk-mihomo-catalog-tools select { width: 100%; min-width: 0; }
+:where(body.panel-page) .xk-mihomo-catalog h5 { margin: 14px 0 4px; color: var(--op-text-strong); }
+:where(body.panel-page) .xk-mihomo-catalog p { margin: 6px 0 0; color: var(--op-muted); }
+:where(body.panel-page) #mihomo-template-catalog-status { margin-top: 6px; }
+:where(body.panel-page) #mihomo-template-catalog-status:empty { display: none; }
 :where(body.panel-page) .xk-mihomo-catalog-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -3871,6 +3889,8 @@ body.panel-page .xk-mihomo-profile-wizard summary:hover {
   overflow-wrap: anywhere;
 }
 :where(body.panel-page) .xk-mihomo-catalog-row span { color: var(--op-muted); font-size: 12px; }
+:where(body.panel-page) .xk-mihomo-catalog-row form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+body.panel-page .xk-mihomo-catalog-row input { width: 84px; margin: 0; }
 :where(body.panel-page) .xk-mihomo-wizard-content section,
 :where(body.panel-page) .xk-mihomo-wizard-fields,
 :where(body.panel-page) .xk-mihomo-profile-field { display: grid; gap: 8px; min-width: 0; }
@@ -11318,7 +11338,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     overflow: auto;
     background: var(--op-surface-2);
   }
-  body.panel-page #view-mihomo .xk-mihomo-menu-panel { padding: 8px; border-radius: 16px; background: var(--op-surface-2); }
+  body.panel-page #view-mihomo .xk-mihomo-menu-panel { padding: 0 8px 8px; border-radius: 16px; background: var(--op-surface-2); }
   body.panel-page #view-mihomo :is(.xk-xlog-menu-panel, .xk-mihomo-menu-panel) .xk-header-popover-heading { position: sticky; top: 0; }
   body.panel-page #view-mihomo :is(.xk-xlog-menu-panel .xk-xlog-menu-item, .xk-mihomo-menu-panel .terminal-tool-btn) { min-height: 40px; width: 100%; justify-content: flex-start; padding: 8px; font-size: 13px; }
   body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-menu-action,
@@ -11421,11 +11441,22 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #mihomo-own-rules { --op-touch-target: 36px; }
   :where(body.panel-page) #mihomo-own-rules .xk-mihomo-wizard-fields { grid-template-columns: minmax(0, 1fr); }
   :where(body.panel-page) #mihomo-own-rules [data-rules-status]:empty { display: none; }
-  body.panel-page #mihomo-profile-wizard :is(header, footer) { padding: 6px 12px; }
+  body.panel-page :is(#mihomo-profile-wizard, #mihomo-template-catalog) :is(header, footer) { padding: 6px 12px; }
   :where(body.panel-page) #mihomo-profile-wizard .xk-mihomo-wizard-steps { padding: 8px 12px 0; }
   :where(body.panel-page) #mihomo-profile-wizard .xk-mihomo-wizard-steps li { padding-block: 3px 6px; }
-  :where(body.panel-page) #mihomo-profile-wizard .xk-mihomo-wizard-content { padding: 10px 12px; }
+  :where(body.panel-page) :is(#mihomo-profile-wizard, #mihomo-template-catalog) .xk-mihomo-wizard-content { padding: 10px 12px; }
   body.panel-page #mihomo-profile-wizard :is(footer button, .xk-mihomo-profile-input) { min-height: 36px !important; }
+  body.panel-page #mihomo-profile-wizard .xk-mihomo-wizard-special-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  body.panel-page #mihomo-profile-wizard .xk-mihomo-wizard-special-actions > button {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+  }
+  body.panel-page #mihomo-profile-wizard [data-profile-wizard="legacy-hwid"] { grid-column: 1 / -1; }
   body.panel-page .xk-mihomo-profile-wizard :is(input, select, textarea) { font-size: 16px; }
   :where(body.panel-page) .xk-mihomo-profile-wizard summary { min-height: 30px; align-content: center; }
 }

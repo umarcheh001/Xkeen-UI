@@ -145,8 +145,8 @@ for (const theme of ['dark', 'light']) {
       if (size.width === 393) await card.screenshot({ path: testInfo.outputPath(`xray-logs-${theme}.png`) });
     }
     await page.setViewportSize({ width: 1440, height: 960 });
-    await expect(page.locator('#view-xray-logs .xk-xlog-head #xray-log-privacy')).toBeVisible();
     await page.locator('#xray-log-more > summary').click();
+    await expect(page.locator('#xray-log-more #xray-log-privacy')).toBeVisible();
     await expect(page.locator('#xray-log-mobile-tools')).toBeHidden();
     await page.keyboard.press('Escape');
     expect(await rows.first().evaluate(el => el.getBoundingClientRect().height)).toBe(32);

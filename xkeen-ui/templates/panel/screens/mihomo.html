@@ -551,11 +551,14 @@
 
           <div class="dt-log-menu-panel xk-mihomo-menu-panel">
             <div class="xk-header-popover-heading"><strong>Конфигурация</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню конфигурации">{{ op_icon('close') }}</button></div>
+            <button type="button" class="terminal-tool-btn xk-mihomo-mobile-import" aria-haspopup="dialog" data-mihomo-profile-import>
+              {{ op_icon('file-add') }}<span class="xk-action-label">Импорт в Mihomo</span>
+            </button>
             <div class="terminal-menu-section" aria-label="Шаблоны">
               <div class="terminal-menu-title">Шаблоны</div>
               <button id="mihomo-template-catalog-btn" type="button" class="terminal-tool-btn" aria-haspopup="dialog">Каталог шаблонов</button>
-              <select id="mihomo-template-select" class="xray-log-select xk-mihomo-menu-select">
-                <option value="">— выбери шаблон —</option>
+              <select id="mihomo-template-select" class="xray-log-select xk-mihomo-menu-select" aria-label="Выберите шаблон">
+                <option value="">Выберите шаблон</option>
               </select>
             </div>
 
@@ -573,7 +576,7 @@
                 {{ op_icon('download') }}<span class="xk-action-label">Конфиг</span>
               </button>
 
-              <button id="mihomo-profile-menu-btn" type="button" class="terminal-tool-btn" aria-haspopup="dialog"
+              <button id="mihomo-profile-menu-btn" type="button" class="terminal-tool-btn" aria-haspopup="dialog" data-mihomo-profile-import
                       aria-label="Импорт в Mihomo" data-tooltip="Добавить подписку, профиль или узлы по ссылке, из файла или текста">
                 {{ op_icon('file-add') }}<span class="xk-action-label">Импорт в Mihomo</span>
               </button>

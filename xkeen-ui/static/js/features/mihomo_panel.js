@@ -30,6 +30,7 @@ import {
 } from 'xk-core/js/features/xkeen_runtime.js';
 import { loadEditorSchema, resolveEditorSnippetProvider } from 'xk-core/js/ui/editor_schema.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 let mihomoPanelModuleApi = null;
 
@@ -2514,7 +2515,7 @@ let mihomoPanelModuleApi = null;
       const sel = $(IDS.tplSelect);
       if (sel) {
         const current = sel.value;
-        sel.innerHTML = '<option value="">— выбери шаблон —</option>';
+        sel.innerHTML = '<option value="">Выберите шаблон</option>';
         _templates.forEach((t) => {
           const name = String(t && t.name ? t.name : '').trim();
           if (!name) return;
@@ -3330,19 +3331,14 @@ let mihomoPanelModuleApi = null;
       saved = null;
       applied = saving = false;
       dialog.showModal();
-      showStep('source');
+      showStep('source', !window.matchMedia(MOBILE_LAYOUT_QUERY).matches);
     }
 
-    async function loadCatalog(includeRouting = false) {
-      const routing = includeRouting ? fetch('/api/routing/templates')
-        .then((response) => response.ok ? response.json() : null).catch(() => null) : null;
+    async function loadCatalog() {
       const response = await fetch('/api/mihomo/subscription/catalog');
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error('Не удалось загрузить каталог.');
-      const extra = await routing;
-      items = [...data.items, ...(extra?.items || []).map((item) => ({
-        name: item.title || item.filename, type: 'routing', builtin: item.builtin, source: item.builtin ? 'В поставке Xray' : 'Локальный файл Xray',
-      }))];
+      items = data.items;
       updateTemplateOptions();
       renderCatalog();
     }
@@ -3372,7 +3368,8 @@ let mihomoPanelModuleApi = null;
           name.textContent = item.name;
           const info = document.createElement('span');
           info.textContent = [
-            item.source, item.origin_format, item.last_success_ts ? new Date(item.last_success_ts * 1000).toLocaleString() : 'Без обновлений',
+            item.source, item.origin_format,
+            item.last_success_ts ? new Date(item.last_success_ts * 1000).toLocaleString() : item.refreshable && 'Без обновлений',
             item.last_error, item.fallback && 'Резервный источник ' + item.fallback,
             item.candidate_ready && 'Скачана версия для проверки с профилем',
           ].filter(Boolean).join(' · ');
@@ -3402,7 +3399,7 @@ let mihomoPanelModuleApi = null;
                   body: JSON.stringify({ interval_hours: hours.valueAsNumber }),
                 });
                 if (!response.ok) throw new Error('Не удалось сохранить интервал шаблона.');
-                await loadCatalog(true);
+                await loadCatalog();
                 status.textContent = hours.valueAsNumber ? 'Интервал шаблона сохранён.' : 'Автообновление шаблона выключено.';
               } catch (error) {
                 status.textContent = error.message;
@@ -3426,11 +3423,13 @@ let mihomoPanelModuleApi = null;
       catalog.showModal();
       const status = $('mihomo-template-catalog-status');
       status.textContent = 'Загружаем каталог…';
-      loadCatalog(true).then(() => { status.textContent = ''; }).catch((error) => { status.textContent = error.message; });
+      loadCatalog().then(() => { status.textContent = ''; }).catch((error) => { status.textContent = error.message; });
     }
 
     $('mihomo-new-profile-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
-    $('mihomo-profile-menu-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
+    for (const button of document.querySelectorAll('[data-mihomo-profile-import]')) {
+      button.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));
+    }
     document.addEventListener('xkeen:mihomo-profile-wizard', (event) => openWizard({
       value: event.detail?.value || event.detail?.url || '', preset: event.detail?.preset || '',
       trigger: $(event.detail?.opener || 'mihomo-profile-menu-btn'),
@@ -3438,6 +3437,9 @@ let mihomoPanelModuleApi = null;
     catalogButton?.addEventListener('click', openCatalog);
     filter.addEventListener('change', renderCatalog);
     $('mihomo-template-catalog-close').addEventListener('click', () => catalog.close());
+    catalog.addEventListener('close', () => {
+      if (!dialog.open) catalogButton?.closest('details')?.querySelector('summary')?.focus({ preventScroll: true });
+    });
     $('mihomo-template-catalog-add').addEventListener('click', () => {
       catalog.close();
       openWizard({ trigger: catalogButton, catalogOnly: true });

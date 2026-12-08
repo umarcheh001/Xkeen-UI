@@ -38,6 +38,38 @@ test.describe('desktop import controls', () => {
   });
 });
 
+test('phone import opens with the keyboard dismissed and fits its advanced actions', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
+  const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  const url = wizard.getByLabel('Ссылка подписки');
+  await expect(wizard.getByRole('button', { name: 'Закрыть мастер' })).toBeFocused();
+  await expect(url).toHaveAttribute('type', 'url');
+  await wizard.getByText('Дополнительные настройки').tap();
+  const actions = wizard.locator('.xk-mihomo-wizard-special-actions');
+  const inspect = actions.getByRole('button', { name: 'Проверить источник' });
+  const nodes = actions.getByRole('button', { name: 'Узлы в текущий конфиг' });
+  const hwid = actions.getByRole('button', { name: 'Диагностика HWID' });
+
+  for (const viewport of [{ width: 320, height: 600 }, { width: 850, height: 390 }, { width: 393, height: 850 }]) {
+    await page.setViewportSize(viewport);
+    const [area, left, right, bottom] = await Promise.all([actions, inspect, nodes, hwid].map(el => el.boundingBox()));
+    expect(left.y).toBeCloseTo(right.y, 0);
+    expect(left.height).toBeCloseTo(right.height, 0);
+    expect(left.width).toBeCloseTo(right.width, 0);
+    expect(left.x).toBeCloseTo(area.x, 0);
+    expect(right.x + right.width).toBeCloseTo(area.x + area.width, 0);
+    expect(bottom.y).toBeGreaterThan(left.y + left.height);
+    expect(bottom.x).toBeCloseTo(area.x, 0);
+    expect(bottom.width).toBeCloseTo(area.width, 0);
+  }
+  await wizard.screenshot({ path: testInfo.outputPath('mobile-import-actions.png'), animations: 'disabled' });
+  await url.tap();
+  await expect(url).toBeFocused();
+});
+
 test('keeps native routing by default and asks which group the external template should use', async ({ page }) => {
   await page.route('**/api/mihomo/subscription/catalog', route => route.fulfill({ json: {
     ok: true, items: [{ name: 'external.yaml', id: 'external', title: 'Внешний шаблон', usable: true }],
@@ -327,7 +359,7 @@ test('profiles and backups fit phones with long names and keep their actions rea
 
 });
 
-test('the common wizard cancels a stale download and adds a template to the catalog at 360px', async ({ page }) => {
+test('the common wizard cancels a stale download and adds a template to the catalog at 360px', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 360, height: 680 });
   const url = 'https://example.test/delayed';
   let release;
@@ -347,7 +379,8 @@ test('the common wizard cancels a stale download and adds a template to the cata
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
   const menu = page.locator('summary.xk-mihomo-menu-trigger');
-  await page.getByRole('button', { name: 'Импорт в Mihomo', exact: true }).click();
+  await menu.click();
+  await page.locator('.xk-mihomo-menu-panel').getByRole('button', { name: 'Импорт в Mihomo', exact: true }).click();
   const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
   await wizard.getByLabel('Ссылка подписки').fill(url);
   await wizard.getByRole('button', { name: 'Продолжить' }).click();
@@ -371,14 +404,43 @@ test('the common wizard cancels a stale download and adds a template to the cata
   await expect(wizard.getByRole('button', { name: 'Активировать' })).toBeHidden();
   expect(await wizard.evaluate(root => root.scrollWidth <= root.clientWidth + 1)).toBe(true);
   await wizard.getByRole('button', { name: 'Готово' }).click();
+  let xrayRequests = 0;
+  await page.route('**/api/routing/templates', route => {
+    xrayRequests += 1;
+    return route.fulfill({ json: { items: [{ title: 'Шаблон Xray', builtin: true }] } });
+  });
   const catalogTrigger = page.locator('#mihomo-template-catalog-btn');
   if (!(await catalogTrigger.isVisible())) await menu.click();
   await catalogTrigger.click();
   const catalog = page.getByRole('dialog', { name: 'Каталог шаблонов' });
   await expect(catalog.getByText('Local template.yaml')).toBeVisible();
+  expect(xrayRequests).toBe(0);
+  const type = catalog.getByLabel('Тип');
+  const add = catalog.getByRole('button', { name: 'Добавить', exact: true });
+  const close = catalog.getByRole('button', { name: 'Закрыть каталог' });
+  const header = catalog.locator('header');
+  const body = catalog.locator('.xk-mihomo-catalog');
+  const [selectBox, addBox] = await Promise.all([type.boundingBox(), add.boundingBox()]);
+  expect(Math.abs(selectBox.y + selectBox.height - addBox.y - addBox.height)).toBeLessThan(2);
+  const catalogHeader = await header.boundingBox();
+  expect(Math.abs((await body.boundingBox()).y - catalogHeader.y - catalogHeader.height)).toBeLessThan(2);
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  await catalog.screenshot({ path: testInfo.outputPath('template-catalog-mobile.png'), animations: 'disabled' });
+  await page.setViewportSize({ width: 360, height: 280 });
+  const headerBeforeScroll = await header.boundingBox();
+  const closeBox = await close.boundingBox();
+  expect(Math.abs(headerBeforeScroll.y + headerBeforeScroll.height / 2 - closeBox.y - closeBox.height / 2)).toBeLessThan(2);
+  const scrollTop = await body.evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+    return element.scrollTop;
+  });
+  expect(scrollTop).toBeGreaterThan(0);
+  expect(await header.boundingBox()).toEqual(headerBeforeScroll);
   await catalog.getByLabel('Тип').selectOption('routing');
   await expect(catalog.getByText('Local template.yaml')).toHaveCount(0);
   expect(await catalog.evaluate(root => root.scrollWidth <= root.clientWidth + 1)).toBe(true);
+  await close.click();
+  await expect(menu).toBeFocused();
 });
 
 test('full profiles are discoverable in the editor and Node import forwards a single URL', async ({ page }) => {

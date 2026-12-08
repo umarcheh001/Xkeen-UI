@@ -24,6 +24,8 @@ import {
 import { appendHappDecryptorCardLink } from 'xk-core/js/ui/happ_decryptor_link.js';
 import { appendProviderDiagnosticsHint } from 'xk-core/js/features/provider_diagnostics_hint.js';
 import { formatSubscriptionUsage } from 'xk-core/js/features/subscription_usage.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
+import { loadModulePart } from 'xk-core/js/features/module_parts.js';
 
 let outboundsModuleApi = null;
 
@@ -4542,6 +4544,7 @@ let outboundsModuleApi = null;
       save: 'outbounds-subscriptions-save-btn',
       reset: 'outbounds-subscriptions-reset-btn',
       preview: 'outbounds-subscriptions-preview-btn',
+      importRouting: 'outbounds-subscriptions-import-routing',
       refreshDue: 'outbounds-subscriptions-refresh-due-btn',
       refreshDueCount: 'outbounds-subscriptions-refresh-due-count',
       mode: 'outbounds-subscriptions-mode',
@@ -4584,6 +4587,7 @@ let outboundsModuleApi = null;
     let _subscriptionCarriedSettings = false;
     let _subscriptionPreviewBusy = false;
     let _subscriptionSaveBusy = false;
+    let _subscriptionSuspended = false;
     let _subscriptionDetectedProfile = {
       mode: 'auto', hwid: '', user_agent: '', device_os: '', os_version: '', device_model: '',
     };
@@ -5734,21 +5738,21 @@ let outboundsModuleApi = null;
           resetBtn.setAttribute('aria-label', String(resetBtn.getAttribute('title') || 'Очистить форму'));
           // Метла, а не кольцо со стрелкой: кольцо читалось как «обновить» и
           // спорило с кнопкой обновления, стоящей в том же ряду.
-          resetBtn.innerHTML = iconHtml('broom', 'xk-sub-head-chip-glyph xk-sub-form-action-icon');
+          resetBtn.innerHTML = iconHtml('broom', 'xk-sub-head-chip-glyph xk-sub-form-action-icon') + '<span class="xk-sub-mobile-action-label">Очистить</span>';
         }
         const saveBtn = root.querySelector(`#${SUB_IDS.save}`);
         if (saveBtn) {
           saveBtn.classList.add('xk-sub-head-chip', 'is-primary');
           saveBtn.classList.add('xk-sub-form-action');
           saveBtn.setAttribute('aria-label', String(saveBtn.getAttribute('title') || 'Сохранить настройки'));
-          saveBtn.innerHTML = iconHtml('save', 'xk-sub-head-chip-glyph xk-sub-form-action-icon');
+          saveBtn.innerHTML = iconHtml('save', 'xk-sub-head-chip-glyph xk-sub-form-action-icon') + '<span class="xk-sub-mobile-action-label">Сохранить</span>';
         }
         const previewBtn = root.querySelector(`#${SUB_IDS.preview}`);
         if (previewBtn) {
           previewBtn.classList.add('xk-sub-head-chip');
           previewBtn.classList.add('xk-sub-form-action');
           previewBtn.setAttribute('aria-label', String(previewBtn.getAttribute('title') || 'Скачать подписку'));
-          previewBtn.innerHTML = iconHtml('download', 'xk-sub-head-chip-glyph xk-sub-form-action-icon');
+          previewBtn.innerHTML = iconHtml('download', 'xk-sub-head-chip-glyph xk-sub-form-action-icon') + '<span class="xk-sub-mobile-action-label">Скачать</span>';
         }
       } catch (e) {}
     }
@@ -5790,6 +5794,11 @@ let outboundsModuleApi = null;
               </label>
               <button type="button" class="modal-close" id="outbounds-subscriptions-close-btn" title="Закрыть" aria-label="Закрыть" data-tooltip="Закрыть окно подписок.">${iconHtml('close')}</button>
             </div>
+            <nav class="xk-sub-mobile-nav" aria-label="Разделы подписок">
+              <button type="button" class="btn-secondary" data-sub-view="list" aria-pressed="true">Подписки</button>
+              <button type="button" class="btn-secondary" data-sub-view="form" aria-pressed="false">Настройки</button>
+              <button type="button" class="btn-secondary" data-sub-view="nodes" aria-pressed="false">Серверы</button>
+            </nav>
             <div class="modal-body">
               <div id="outbounds-subscriptions-paused-banner" class="xk-sub-paused-banner" role="status" hidden></div>
               <details class="xk-sub-brief">
@@ -5849,8 +5858,10 @@ let outboundsModuleApi = null;
                       <label id="outbounds-subscriptions-interval-field" class="xk-sub-interval-field">
                       <span class="xk-pool-fieldlabel">Интервал обновления</span>
                       <div class="xk-sub-interval-inline">
-                        <input id="outbounds-subscriptions-interval" class="xray-log-filter" type="number" min="1" max="168" step="1" value="${SUB_DEFAULT_INTERVAL_HOURS}" title="Интервал обновления" aria-describedby="outbounds-subscriptions-interval-unit outbounds-subscriptions-interval-note" data-tooltip="Как часто панель обновляет подписку: от 1 до 168 часов (по умолчанию 24). Рекомендация провайдера показывается рядом и не меняет выбранное значение.">
-                        <span id="outbounds-subscriptions-interval-unit" class="xk-op-unit">ч</span>
+                        <span class="xk-sub-interval-value">
+                          <input id="outbounds-subscriptions-interval" class="xray-log-filter" type="number" min="1" max="168" step="1" value="${SUB_DEFAULT_INTERVAL_HOURS}" title="Интервал обновления" aria-describedby="outbounds-subscriptions-interval-unit outbounds-subscriptions-interval-note" data-tooltip="Как часто панель обновляет подписку: от 1 до 168 часов (по умолчанию 24). Рекомендация провайдера показывается рядом и не меняет выбранное значение.">
+                          <span id="outbounds-subscriptions-interval-unit" class="xk-op-unit">ч</span>
+                        </span>
                         <button type="button" id="outbounds-subscriptions-interval-apply-btn" class="btn-secondary btn-compact xk-sub-interval-apply" hidden></button>
                       </div>
                       <div class="xk-sub-interval-meta">
@@ -5869,7 +5880,7 @@ let outboundsModuleApi = null;
                     <div class="xk-sub-wide xk-sub-url-row">
                       <label class="xk-sub-url-field">
                         <span class="xk-pool-fieldlabel">URL подписки <span class="xk-op-required" aria-hidden="true">*</span></span>
-                        <input id="outbounds-subscriptions-url" class="xray-log-filter" type="text" inputmode="url" required aria-required="true" aria-describedby="outbounds-subscriptions-url-note" placeholder="https://... (в том числе коннектор) или happ://crypt..." title="URL подписки" data-tooltip="HTTP(S)-адрес подписки, адрес мобильного коннектора или зашифрованная ссылка (happ://crypt…). Поддерживаются share-ссылки, base64 и JSON-списки outbounds Xray; вложенную зашифрованную ссылку панель расшифрует сама.">
+                        <input id="outbounds-subscriptions-url" class="xray-log-filter" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-required="true" aria-describedby="outbounds-subscriptions-url-note" placeholder="https://… или happ://crypt…" title="URL подписки" data-tooltip="HTTP(S)-адрес подписки, адрес мобильного коннектора или зашифрованная ссылка (happ://crypt…). Поддерживаются share-ссылки, base64 и JSON-списки outbounds Xray; вложенную зашифрованную ссылку панель расшифрует сама.">
                         <span id="outbounds-subscriptions-url-note" class="xk-sub-field-note" hidden></span>
                       </label>
                       <div class="xk-sub-url-action">
@@ -5881,6 +5892,8 @@ let outboundsModuleApi = null;
                         </div>
                       </div>
                     </div>
+                    <button type="button" id="outbounds-subscriptions-import-routing" class="btn-secondary btn-compact xk-sub-import-routing" aria-haspopup="dialog"
+                            data-tooltip="Открыть шаблоны роутинга и проверить ссылку маршрутизации или JSON Xray.">Импорт маршрутизации…</button>
                     <details class="xk-sub-advanced xk-sub-wide">
                       <summary>
                         <span class="xk-sub-advanced-heading"><span class="xk-sub-advanced-caret" aria-hidden="true">${iconHtml('chevron-down')}</span><span>Дополнительные настройки</span></span>
@@ -5973,6 +5986,7 @@ let outboundsModuleApi = null;
                       <div class="xk-pool-kicker">Список</div>
                       <div class="terminal-menu-title" style="margin:0;">Файлы узлов</div>
                     </div>
+                    <button type="button" id="outbounds-subscriptions-new-btn" class="btn-primary btn-compact xk-sub-mobile-new">Новая подписка</button>
                     <div class="xk-sub-list-head-actions">
                       <div id="outbounds-subscriptions-summary" class="xk-pool-summary">0</div>
                       <button type="button" id="outbounds-subscriptions-refresh-due-btn" class="btn-secondary btn-compact" title="Обновить просроченные" data-tooltip-multiline data-tooltip="Обновить одной пачкой&#10;Скачивает подписки, у которых наступил срок, и те, что сохранены без «Сразу» и ещё ни разу не скачивались.&#10;Если нужен перезапуск Xray, он выполняется один раз на всю пачку.">${iconHtml('refresh')}<span class="xk-action-label">Обновить просроченные</span><span id="outbounds-subscriptions-refresh-due-count" class="xk-sub-due-count" hidden></span></button>
@@ -6000,7 +6014,7 @@ let outboundsModuleApi = null;
                     </table>
                     <div id="outbounds-subscriptions-empty" class="xk-pool-empty">Подписок пока нет.</div>
                   </div>
-                  <div id="outbounds-subscriptions-status" class="modal-hint xk-sub-status"></div>
+                  <div id="outbounds-subscriptions-status" class="modal-hint xk-sub-status" role="status"></div>
                   <div id="outbounds-subscriptions-usage" class="xk-sub-field-note" aria-live="polite" hidden></div>
                   <div id="outbounds-subscriptions-native-profiles" class="xk-sub-field-hint" hidden></div>
                 </section>
@@ -6010,7 +6024,7 @@ let outboundsModuleApi = null;
                   <div>
                     <div class="xk-pool-kicker">Узлы<span id="outbounds-subscriptions-nodes-draft" class="xk-sub-draft-badge" hidden>Черновик · нажми «Сохранить»</span></div>
                     <div class="terminal-menu-title" style="margin:0;">Серверы подписки</div>
-                    <div id="outbounds-subscriptions-nodes-caption" class="xk-sub-muted">Нажми ✎ у нужной подписки, чтобы посмотреть её узлы и их транспорт.</div>
+                    <div id="outbounds-subscriptions-nodes-caption" class="xk-sub-muted"></div>
                   </div>
                   <div class="xk-sub-nodes-head-actions">
                     <button type="button" id="outbounds-subscriptions-nodes-show-hidden" class="btn-secondary btn-compact xk-sub-show-hidden-btn" title="Показать скрытые узлы" data-tooltip="Показать узлы, которые сейчас скрыты фильтрами или исключены кнопкой ×. Нажми ещё раз, чтобы снова скрыть их." hidden>${iconHtml('preview')}<span class="xk-action-label">Показать скрытые</span></button>
@@ -6232,6 +6246,17 @@ let outboundsModuleApi = null;
       try {
         if (window.localStorage) localStorage.setItem(SUBS_ADVANCED_KEY, open ? '1' : '0');
       } catch (e) {}
+    }
+
+    function subsShowMobileView(view, focus = false) {
+      const modal = $(SUB_IDS.modal);
+      modal.dataset.subView = view;
+      for (const button of modal.querySelectorAll('.xk-sub-mobile-nav button')) {
+        const selected = button.dataset.subView === view;
+        button.setAttribute('aria-pressed', String(selected));
+        if (selected && focus) button.focus({ preventScroll: true });
+      }
+      modal.querySelector('.modal-body').scrollTop = 0;
     }
 
     function subsShow(show) {
@@ -7361,7 +7386,7 @@ let outboundsModuleApi = null;
         }).join('');
         tr.innerHTML = `
           <td>
-            <div class="xk-sub-main">${tag || id}</div>
+            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title || tag || id}">${tag || id}</button>
             ${badgesHtml ? `<div class="xk-sub-badges">${badgesHtml}</div>` : ''}
             <div class="xk-sub-muted">${metaBits.join(' · ')}</div>
             ${usage ? `<div class="xk-sub-muted">${escapeHtml(usage)}</div>` : ''}
@@ -7485,7 +7510,7 @@ let outboundsModuleApi = null;
       Array.from(tbody.querySelectorAll('tr[data-sub-id]')).forEach((row) => {
         row.addEventListener('click', async (e) => {
           const target = e && e.target ? e.target : null;
-          if (target && target.closest && target.closest('button')) return;
+          if (target?.closest('button:not(.xk-sub-open-nodes)')) return;
           const id = row.getAttribute('data-sub-id') || '';
           const sub = _subscriptions.find((item) => String(item && item.id || '') === id);
           const isCurrent = id === String(_subscriptionEditId || '');
@@ -7515,6 +7540,10 @@ let outboundsModuleApi = null;
     }
 
     function subsScrollNodesIntoView() {
+      if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+        subsShowMobileView('nodes', true);
+        return true;
+      }
       const panel = $(SUB_IDS.nodesPanel);
       const modal = $(SUB_IDS.modal);
       const body = modal && modal.querySelector ? modal.querySelector('.modal-body') : null;
@@ -7585,11 +7614,32 @@ let outboundsModuleApi = null;
         routing_balancer_tags: Array.isArray(sub.routing_balancer_tags) ? sub.routing_balancer_tags.slice() : [],
       };
       subsFillForm(draft, { focus: false, keepRefreshNow: true });
+      if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) subsShowMobileView('form', true);
       try { $(SUB_IDS.refreshNow).checked = true; } catch (e) {}
       try { $(SUB_IDS.nameFilter).focus(); } catch (e2) {}
       subsSetStatus('Черновик копии создан. Измени фильтр или префикс тегов и нажми «Сохранить».', false, true);
       try { toastXkeen('Черновик копии подписки создан.', 'info'); } catch (e3) {}
       return true;
+    }
+
+    async function subsOpenRoutingTemplates(source, trigger) {
+      const module = await loadModulePart('engine.xray', 'routing_templates');
+      const api = module?.getRoutingTemplatesApi?.();
+      if (!api?.openExternal) throw new Error('Не удалось открыть шаблоны роутинга.');
+      if (!trigger.isConnected || $(SUB_IDS.modal).classList.contains('hidden')) return;
+      api.openExternal(source, (imported) => {
+        if (imported) {
+          if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+            document.querySelector('#view-routing [data-routing-mobile-tab="config"]')?.click();
+          }
+          return;
+        }
+        _subscriptionSuspended = false;
+        subsShow(true);
+        requestAnimationFrame(() => (trigger.isConnected ? trigger : $(SUB_IDS.importRouting)).focus({ preventScroll: true }));
+      });
+      _subscriptionSuspended = true;
+      subsShow(false);
     }
 
     function subsRenderNativeProfiles() {
@@ -7613,8 +7663,13 @@ let outboundsModuleApi = null;
       button.type = 'button';
       button.className = 'btn-secondary';
       button.textContent = 'Скачать JSON Xray';
-      button.addEventListener('click', async () => {
-        button.disabled = true;
+      const importButton = document.createElement('button');
+      importButton.type = 'button';
+      importButton.className = 'btn-secondary';
+      importButton.textContent = 'Маршрутизация в шаблоны…';
+      importButton.setAttribute('aria-haspopup', 'dialog');
+      async function readProfile(action) {
+        select.disabled = button.disabled = importButton.disabled = true;
         try {
           const index = Number(select.value);
           const response = await fetch('/api/xray/subscriptions/native-profile', {
@@ -7626,19 +7681,30 @@ let outboundsModuleApi = null;
             const data = await response.json().catch(() => ({}));
             throw new Error(data.error || 'Не удалось скачать профиль.');
           }
-          const blobUrl = URL.createObjectURL(await response.blob());
-          const link = document.createElement('a');
-          link.href = blobUrl;
-          link.download = 'xray-profile-' + (index + 1) + '.json';
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+          await action(response, index);
         } catch (error) {
           subsSetStatus(error.message, true);
         } finally {
-          button.disabled = false;
+          select.disabled = button.disabled = importButton.disabled = false;
         }
-      });
-      root.append(label, button);
+      }
+      button.addEventListener('click', () => readProfile(async (response, index) => {
+        const blobUrl = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = 'xray-profile-' + (index + 1) + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      }));
+      importButton.addEventListener('click', () => readProfile(async (response) => {
+        const profile = await response.json();
+        if (_subscriptionPreview !== preview) return;
+        if (!profile?.routing || typeof profile.routing !== 'object' || Array.isArray(profile.routing)) {
+          throw new Error('В выбранном профиле Xray нет раздела маршрутизации.');
+        }
+        await subsOpenRoutingTemplates(JSON.stringify({ remarks: profile.remarks, routing: profile.routing }, null, 2), importButton);
+      }));
+      root.append(label, button, importButton);
     }
 
     function subsRenderNodeList() {
@@ -7665,10 +7731,10 @@ let outboundsModuleApi = null;
         || (isPreview ? { id: '', name: 'Черновик', tag: String(preview.tagPrefix || ''), last_nodes: preview.nodes } : null);
       if (!sub) {
         listEl.innerHTML = '';
-        empty.textContent = 'Нажми «Скачать подписку» в форме слева, чтобы скачать узлы без сохранения, или выбери существующую подписку справа.';
+        empty.textContent = 'Выберите сохранённую подписку или скачайте узлы в настройках.';
         empty.style.display = 'block';
         summary.textContent = '0';
-        caption.textContent = 'Выбери подписку или нажми «Скачать подписку».';
+        caption.textContent = '';
         if (showHiddenBtn) showHiddenBtn.hidden = true;
         return;
       }
@@ -8350,6 +8416,9 @@ let outboundsModuleApi = null;
           ? ` · скрыто фильтрами ${_subscriptionPreview.filteredOutCount}`
           : '';
         subsSetStatus(`Черновик: ${okCount} из ${nodeCount} узлов${filteredNote}. Подписка не сохранена — нажми «Сохранить», чтобы применить.`, false, true);
+        if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches && $(SUB_IDS.modal).dataset.subView === 'form' && !$(SUB_IDS.modal).classList.contains('hidden')) {
+          subsShowMobileView('nodes', true);
+        }
         if (_subscriptionPreview.warnings.length) {
           const hwidToast = subsHwidDiagnostics({
             last_source_format: _subscriptionPreview.sourceFormat,
@@ -9584,13 +9653,19 @@ let outboundsModuleApi = null;
         return;
       }
       if (!modal) return;
+      if (_subscriptionSuspended) {
+        _subscriptionSuspended = false;
+        subsShow(true);
+        return;
+      }
       try { wireSubscriptionsModalControls(modal); } catch (e) {}
       try { subsResetForm(); } catch (e) {}
       subsShow(true);
+      subsShowMobileView('list', window.matchMedia(MOBILE_LAYOUT_QUERY).matches);
       subsSetStatus('', false);
       await Promise.all([subsLoadDetectedRequestProfile(), subsLoad(), subsLoadHotApply()]);
       try { subsSyncSubscriptionFormState(); } catch (e) {}
-      try { $(SUB_IDS.url).focus(); } catch (e) {}
+      if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) $(SUB_IDS.url).focus();
     }
 
     async function subsClose() {
@@ -9618,8 +9693,13 @@ let outboundsModuleApi = null;
       const modal = modalEl || $(SUB_IDS.modal);
       if (!modal || (modal.dataset && modal.dataset.xkWired === '1')) return;
 
+      modal.querySelector('.xk-sub-mobile-nav').addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-sub-view]');
+        if (button && modal.dataset.subView !== button.dataset.subView) subsShowMobileView(button.dataset.subView);
+      });
+
       wireButton(SUB_IDS.close, () => { void subsClose(); });
-      wireButton(SUB_IDS.reset, async () => {
+      const resetForm = async (showForm = false) => {
         const ok = await subsConfirmDiscardDraft({
           message: 'Очистить форму подписки и потерять текущий черновик?',
           okText: 'Очистить',
@@ -9629,7 +9709,10 @@ let outboundsModuleApi = null;
         if (!ok) return;
         subsResetForm();
         subsSetStatus('', false);
-      });
+        if (showForm) subsShowMobileView('form', true);
+      };
+      wireButton(SUB_IDS.reset, () => resetForm());
+      wireButton('outbounds-subscriptions-new-btn', () => resetForm(true));
       wireButton(SUB_IDS.refreshDue, () => { void subsRefreshDue(); });
       wireButton(SUB_IDS.deleteAll, () => { void subsDeleteAll(); });
       try {
@@ -9645,6 +9728,17 @@ let outboundsModuleApi = null;
       } catch (eMaster) {}
       wireButton(SUB_IDS.align, () => { void subsAlignSchedule(); });
       wireButton(SUB_IDS.preview, () => { void subsPreview(); });
+      wireButton(SUB_IDS.importRouting, async () => {
+        const trigger = $(SUB_IDS.importRouting);
+        trigger.disabled = true;
+        try {
+          await subsOpenRoutingTemplates($(SUB_IDS.url).value.trim(), trigger);
+        } catch (error) {
+          subsSetStatus(error.message, true);
+        } finally {
+          trigger.disabled = false;
+        }
+      });
       wireButton(SUB_IDS.nodesPingAll, () => {
         void subsProbeAllNodes();
       });

@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 707,
-      "size_bytes": 9524557,
+      "size_bytes": 9548080,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 171,
-      "size_bytes": 4459323,
+      "size_bytes": 4473744,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 26,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4682139,
+      "size_bytes": 4687781,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -14211,7 +14211,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/editor_mobile_toolbar.spec.mjs",
-      "size_bytes": 14986,
+      "size_bytes": 16195,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14981,7 +14981,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage4_logs.spec.mjs",
-      "size_bytes": 57784,
+      "size_bytes": 60101,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15405,7 +15405,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/subscriptions_modal_form.spec.mjs",
-      "size_bytes": 44620,
+      "size_bytes": 44841,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15425,7 +15425,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/subscriptions_modal_layout.spec.mjs",
-      "size_bytes": 47175,
+      "size_bytes": 53971,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16408,7 +16408,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 723733,
+      "size_bytes": 736654,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16850,7 +16850,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/routing.html",
-      "size_bytes": 110191,
+      "size_bytes": 110250,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -21027,7 +21027,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_panel.js",
-      "size_bytes": 180190,
+      "size_bytes": 180120,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21735,7 +21735,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_profiles_mobile.spec.mjs",
-      "size_bytes": 31997,
+      "size_bytes": 35622,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21819,7 +21819,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 429089,
+      "size_bytes": 430806,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21903,7 +21903,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/mihomo.html",
-      "size_bytes": 66267,
+      "size_bytes": 66589,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21966,7 +21966,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/slots/mihomo_profile_wizard.html",
-      "size_bytes": 15021,
+      "size_bytes": 15069,
       "depends_on": [
         "core",
         "tool.editor"
@@ -22916,7 +22916,7 @@
       "module_id": "engine.xray",
       "kind": "backend_service",
       "path": "xkeen-ui/services/xray_external_routing.py",
-      "size_bytes": 7370,
+      "size_bytes": 8361,
       "depends_on": [
         "core",
         "tool.editor"
@@ -23794,7 +23794,7 @@
       "module_id": "engine.xray",
       "kind": "backend_test",
       "path": "tests/test_xray_external_routing.py",
-      "size_bytes": 2102,
+      "size_bytes": 2862,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24803,7 +24803,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/outbounds.js",
-      "size_bytes": 485356,
+      "size_bytes": 490785,
       "depends_on": [
         "core",
         "tool.editor",
@@ -25734,7 +25734,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing_templates.js",
-      "size_bytes": 64939,
+      "size_bytes": 66080,
       "depends_on": [
         "core",
         "tool.editor"
@@ -25914,7 +25914,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/xray_logs.js",
-      "size_bytes": 197796,
+      "size_bytes": 197774,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26186,7 +26186,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_logs_mobile.spec.mjs",
-      "size_bytes": 11769,
+      "size_bytes": 11754,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26207,7 +26207,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_mobile_modals.spec.mjs",
-      "size_bytes": 12714,
+      "size_bytes": 15530,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26335,7 +26335,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_subscription_stage8.spec.mjs",
-      "size_bytes": 3489,
+      "size_bytes": 6660,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26409,7 +26409,7 @@
       "module_id": "engine.xray",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/xray_logs.html",
-      "size_bytes": 13712,
+      "size_bytes": 13862,
       "depends_on": [
         "core",
         "tool.editor"

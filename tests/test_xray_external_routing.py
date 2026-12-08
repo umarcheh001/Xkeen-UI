@@ -10,6 +10,19 @@ from services.xray_external_routing import preview
 TARGETS = {"block": "deny", "direct": "wan", "proxy": "exit"}
 
 
+def test_native_xray_keeps_routing_and_its_tags_from_a_full_profile():
+    routing = {"domainStrategy": "AsIs", "rules": [{"type": "field", "network": "tcp", "balancerTag": "pool"}],
+               "balancers": [{"tag": "pool", "selector": ["provider-"]}]}
+    profile = {"remarks": "Мой профиль", "routing": routing, "outbounds": [{"tag": "provider-1"}]}
+    result = preview(json.dumps(profile), TARGETS)
+    assert result["name"] == "Мой профиль"
+    assert result["routing"] == routing
+    assert "outbounds" not in result
+    assert preview(json.dumps(routing), TARGETS)["routing"] == routing
+    with pytest.raises(SourceError, match="списком объектов"):
+        preview('{"routing":{"rules":["example"]}}', TARGETS)
+
+
 @pytest.mark.parametrize("scheme", ["happ", "incy", "prizrak-box"])
 def test_external_xray_routing_uses_native_fields_and_keeps_dns_separate(scheme):
     data = {"DirectIp": ["192.0.2.0/24"], "BlockSites": ["keyword:ads"], "ProxySites": ["full:video.example"],

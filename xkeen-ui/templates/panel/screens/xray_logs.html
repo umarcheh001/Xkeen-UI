@@ -11,17 +11,6 @@
             <option value="access" selected>access.log</option>
             <option value="error">error.log</option>
           </select>
-          <select
-            id="xray-log-level"
-            class="xray-log-select xk-xlog-level"
-            aria-label="Уровень логирования"
-            title="Уровень логирования Xray (loglevel). Это минимальный уровень: debug включает info/warning/error, info включает warning/error и т.д. Если логи уже включены, новый уровень применяется сразу."
-          >
-            <option value="debug">уровень: debug</option>
-            <option value="info">уровень: info</option>
-            <option value="warning" selected>уровень: warning</option>
-            <option value="error">уровень: error</option>
-          </select>
           <div class="xk-xlog-seg xk-xlog-run" role="group" aria-label="Запись логов">
             <button type="button" class="xk-xlog-seg-btn is-play" id="xray-log-enable-btn" title="Пуск: включить запись логов и онлайн-поток" aria-label="Пуск">{{ op_icon('play') }}<span class="xk-action-label" data-xlog-play-label>Пуск</span><span class="xk-xlog-badge" hidden></span></button>
             <button type="button" class="xk-xlog-seg-btn is-pause" id="xray-log-pause" title="Пауза: заморозить вывод (строки продолжают собираться)." aria-label="Пауза" hidden>{{ op_icon('pause') }}<span class="xk-action-label">Пауза</span></button>
@@ -34,14 +23,22 @@
             <button id="xray-log-filter-clear" type="button" class="xk-xlog-search-clear" title="Очистить поиск" aria-label="Очистить поиск" hidden>{{ op_icon('close') }}</button>
             <kbd class="xk-xlog-kbd" aria-hidden="true">/</kbd>
           </div>
-          <button type="button" class="btn-secondary xk-xlog-btn" id="xray-log-privacy" aria-pressed="false">Скрыть устройства и узлы</button>
-          <button type="button" class="btn-secondary xk-xlog-icon-btn" id="xray-log-order" aria-pressed="false" title="Сейчас: старые сверху. Нажмите — новые сверху" aria-label="Порядок: старые сверху">{{ op_icon('sort') }}</button>
           <details class="dt-log-menu xk-xlog-menu" id="xray-log-more">
             <summary class="btn-secondary xk-xlog-icon-btn" title="Ещё" aria-label="Ещё">{{ op_icon('more') }}</summary>
             <div class="dt-log-menu-panel xk-xlog-menu-panel" role="menu" aria-label="Дополнительные действия">
               <div class="xk-header-popover-heading"><strong>Действия с логами</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню логов">{{ op_icon('close') }}</button></div>
               <div class="xk-xlog-menu-title">Вид</div>
               <button type="button" class="xk-xlog-menu-item" id="xray-log-mobile-tools" aria-expanded="false" aria-controls="xray-log-summary xray-log-chips">{{ op_icon('filter') }}<span>Фильтры и сводка</span></button>
+              <button type="button" class="btn-secondary xk-xlog-btn xk-xlog-menu-item" id="xray-log-privacy" aria-pressed="false">Скрыть устройства и узлы</button>
+              <button type="button" class="btn-secondary xk-xlog-menu-item" id="xray-log-order" aria-pressed="false" title="Сейчас: старые сверху. Нажмите — новые сверху" aria-label="Порядок: старые сверху">{{ op_icon('sort') }}<span>Порядок: старые сверху</span></button>
+              <label class="xk-xlog-menu-item" id="xray-log-level-setting"><span>Уровень логирования</span>
+                <select id="xray-log-level" class="xray-log-select xk-xlog-level" aria-label="Уровень логирования" title="Уровень логирования Xray (loglevel). Это минимальный уровень: debug включает info/warning/error, info включает warning/error и т.д. Если логи уже включены, новый уровень применяется сразу." hidden>
+                  <option value="debug">debug</option>
+                  <option value="info">info</option>
+                  <option value="warning" selected>warning</option>
+                  <option value="error">error</option>
+                </select>
+              </label>
               <label class="xk-xlog-menu-item" title="Показывать доменные имена рядом с IP-адресами.">{{ op_icon('dns') }}<span>Домены рядом с IP</span>
                 <span class="dt-switch"><input id="xray-log-toggle-domains" type="checkbox" /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
               <label class="xk-xlog-menu-item" title="Сводка над таблицей access.log.">{{ op_icon('list-details') }}<span>Сводка над таблицей</span>

@@ -2,7 +2,7 @@
   <form id="mihomo-profile-create-form" class="xk-mihomo-profile-create" novalidate>
     <header>
       <h4 id="mihomo-profile-wizard-title">Новый профиль Mihomo</h4>
-      <button type="button" class="modal-close" data-profile-wizard="close" aria-label="Закрыть мастер" data-tooltip-silent="1">{{ op_icon('close') }}</button>
+      <button type="button" class="modal-close" data-profile-wizard="close" aria-label="Закрыть мастер" data-tooltip-silent="1" autofocus>{{ op_icon('close') }}</button>
     </header>
     <ol class="xk-mihomo-wizard-steps" aria-label="Шаги создания профиля">
       <li aria-current="step">Источник</li>
@@ -23,7 +23,7 @@
             <label class="xk-op-field-label" for="mihomo-new-profile-url">Ссылка подписки</label><span class="xk-op-required" aria-hidden="true">*</span>
           </div>
           <input id="mihomo-new-profile-url" class="xkeen-input xk-mihomo-profile-input"
-                 type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" required
+                 type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…" required
                  aria-describedby="mihomo-profile-url-error">
           <span id="mihomo-profile-url-error" class="xk-op-field-error" role="alert" hidden></span>
         </div>
@@ -173,13 +173,14 @@
     <button id="mihomo-template-catalog-close" class="modal-close" type="button" aria-label="Закрыть каталог" data-tooltip-silent="1">{{ op_icon('close') }}</button>
   </header>
   <div class="xk-mihomo-wizard-content xk-mihomo-catalog">
-    <div class="xk-mihomo-wizard-actions">
-      <label for="mihomo-template-catalog-type">Тип</label>
-      <select id="mihomo-template-catalog-type" class="xkeen-input">
-        <option value="">Все</option>
-        <option value="template">Шаблон</option>
-        <option value="routing">Маршрутизация</option>
-      </select>
+    <div class="xk-mihomo-catalog-tools">
+      <label for="mihomo-template-catalog-type">Тип
+        <select id="mihomo-template-catalog-type" class="xkeen-input">
+          <option value="">Все</option>
+          <option value="template">Шаблоны</option>
+          <option value="routing">Маршрутизация</option>
+        </select>
+      </label>
       <button id="mihomo-template-catalog-add" type="button" class="btn-primary">Добавить</button>
     </div>
     <p id="mihomo-template-catalog-status" role="status"></p>

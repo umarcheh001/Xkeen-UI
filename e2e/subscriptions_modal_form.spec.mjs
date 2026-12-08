@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.mjs';
+import { test, expect, selectPanelView } from './fixtures.mjs';
 import {
   buildDemoNodes, buildDemoSubscription, openSubscriptionsModal,
 } from './subscriptions_modal_support.mjs';
@@ -80,7 +80,7 @@ test('subscriptions form uses icon-only actions, visible switches, and themed ad
     return {
       actions: actionIds.map((id) => {
         const node = document.getElementById(id);
-        return { id, label: node?.getAttribute('aria-label'), text: String(node?.textContent || '').trim(), icon: iconName(node) };
+        return { id, label: node?.getAttribute('aria-label'), text: String(node?.innerText || '').trim(), icon: iconName(node) };
       }),
       checks: checkIds.map((id) => {
         const input = document.getElementById(id);
@@ -454,7 +454,11 @@ test('subscriptions modal keeps its workbench frame available on mobile', async 
     });
   });
 
-  await openSubscriptionsModal(page);
+  await page.goto('/');
+  await selectPanelView(page, 'routing');
+  await page.locator('[data-routing-mobile-tab="outbounds"]').click();
+  await page.locator('#outbounds-subscriptions-btn').click();
+  await expect(page.locator('#outbounds-subscriptions-empty')).toBeVisible();
 
   const layout = await page.evaluate(() => {
     const modal = document.querySelector('#outbounds-subscriptions-modal .xk-sub-modal');
@@ -473,8 +477,8 @@ test('subscriptions modal keeps its workbench frame available on mobile', async 
     };
   });
 
-  expect(layout.width).toBeGreaterThanOrEqual(374);
-  expect(layout.height).toBeLessThanOrEqual(828);
+  expect(layout.width).toBe(390);
+  expect(layout.height).toBe(844);
   expect(['auto', 'scroll']).toContain(layout.bodyOverflowY);
   expect(layout.headerInside).toBe(true);
   expect(layout.topClose).toBe(1);

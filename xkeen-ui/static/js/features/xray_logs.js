@@ -848,7 +848,9 @@ let xrayLogsModuleApi = null;
     const newest = order === 'newest';
     btn.setAttribute('aria-pressed', newest ? 'true' : 'false');
     btn.classList.toggle('is-active', newest);
-    btn.setAttribute('aria-label', newest ? 'Порядок: новые сверху' : 'Порядок: старые сверху');
+    const label = newest ? 'Порядок: новые сверху' : 'Порядок: старые сверху';
+    btn.setAttribute('aria-label', label);
+    btn.querySelector('span').textContent = label;
     syncTooltipText(btn, newest ? 'Сейчас: новые сверху. Нажмите — старые сверху' : 'Сейчас: старые сверху. Нажмите — новые сверху');
   }
 
@@ -4600,14 +4602,18 @@ function copyXrayContextModal() {
       window.visualViewport?.addEventListener('scroll', syncMobileViewport);
       window.addEventListener('scroll', syncMobileViewport, { passive: true });
       $('view-xray-logs').addEventListener('scroll', syncMobileViewport, { passive: true });
-      const privacyHome = document.createComment('desktop log privacy');
-      privacyBtn.before(privacyHome);
+      const levelSetting = $('xray-log-level-setting');
       function syncMobileControls() {
-        if (mobile.matches) menu.querySelector('.xk-xlog-menu-panel').insertBefore(privacyBtn, $('xray-log-mobile-tools').nextSibling);
-        else privacyHome.after(privacyBtn);
-        privacyBtn.classList.toggle('xk-xlog-menu-item', mobile.matches);
+        if (mobile.matches) {
+          fileSel.after(lvlSel);
+          menu.before(orderBtn);
+        } else {
+          levelSetting.append(lvlSel);
+          privacyBtn.after(orderBtn);
+        }
+        orderBtn.classList.toggle('xk-xlog-menu-item', !mobile.matches);
+        orderBtn.classList.toggle('xk-xlog-icon-btn', mobile.matches);
         $('xray-log-filter').placeholder = mobile.matches ? 'Поиск по логам' : 'Поиск: домен, IP, узел…';
-        for (const option of lvlSel.options) option.textContent = mobile.matches ? option.value : `уровень: ${option.value}`;
         syncMobileViewport();
       }
       mobile.addEventListener('change', syncMobileControls);

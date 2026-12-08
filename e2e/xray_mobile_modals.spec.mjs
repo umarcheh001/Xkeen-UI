@@ -99,8 +99,9 @@ test('routing templates fit the phone and import the selected code into the edit
     expect(cards.every(card => card.fits && card.height >= 44)).toBe(true);
     expect(cards[0].bottom).toBeLessThan(cards[1].top);
     expect(cards[1].bottom).toBeLessThan(cards[2].top);
-    const listBody = await modal.locator('.modal-body').boundingBox();
-    expect(listBody.y + listBody.height - cards[2].bottom).toBeLessThan(24);
+    const disclosure = await modal.locator('.routing-template-external > summary').boundingBox();
+    expect(disclosure.y - cards[2].bottom).toBeGreaterThanOrEqual(0);
+    expect(disclosure.y - cards[2].bottom).toBeLessThan(16);
     if (size.width === 393) await modal.screenshot({ path: testInfo.outputPath('routing-templates-list.png') });
 
     await items.first().click();
@@ -133,6 +134,57 @@ test('routing templates fit the phone and import the selected code into the edit
   await expect(modal).toBeHidden();
   expect(await imported).toBe(true);
   await expect(page.locator('#view-routing .cm-content')).toContainText('proxy-fallback');
+});
+
+test('external routing keeps all three Xray tags on one phone row', async ({ page }, testInfo) => {
+  await openXray(page, 'dark');
+  await page.locator('[data-routing-mobile-tab="config"]').click();
+  await page.locator('.xk-routing-menu-trigger').click();
+  await page.locator('#routing-import-template-btn').click();
+  const modal = page.locator('#routing-template-modal');
+  const body = modal.locator('.modal-body');
+  const footer = modal.locator('.modal-actions');
+  const disclosure = modal.getByText('Внешняя маршрутизация Happ / INCY / Prizrak');
+  const submit = modal.getByRole('button', { name: 'Показать правила Xray' });
+  const source = modal.getByLabel('Ссылка или JSON маршрутизации');
+  const tags = ['Прямой выход', 'Блокировка', 'Прокси'].map(name => modal.getByLabel(name, { exact: true }));
+  await expect(modal.locator('.routing-template-item')).toHaveCount(3);
+  await disclosure.click();
+
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await submit.scrollIntoViewIfNeeded();
+    const [first, second, third, sourceBox, submitBox] = await Promise.all([...tags, source, submit].map(el => el.boundingBox()));
+    expect(first.y).toBeCloseTo(second.y, 0);
+    expect(first.y).toBeCloseTo(third.y, 0);
+    expect(first.width).toBeCloseTo(second.width, 0);
+    expect(first.width).toBeCloseTo(third.width, 0);
+    expect(first.x).toBeCloseTo(sourceBox.x, 0);
+    expect(third.x + third.width).toBeCloseTo(sourceBox.x + sourceBox.width, 0);
+    expect(submitBox.y).toBeGreaterThan(third.y + third.height);
+    expect(submitBox.width).toBeCloseTo(sourceBox.width, 0);
+    expect(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect((await footer.boundingBox()).y).toBeGreaterThanOrEqual(submitBox.y + submitBox.height - 1);
+    if (size.width === 393) await modal.screenshot({ path: testInfo.outputPath('routing-templates-external-mobile.png') });
+  }
+
+  await source.fill('{');
+  await submit.click();
+  const status = modal.getByRole('status');
+  await expect(status).toHaveClass(/\berror\b/);
+  await expect(status).toBeInViewport();
+
+  await source.fill(JSON.stringify({ ProxySites: ['full:video.example'] }));
+  await tags[2].fill('exit');
+  await submit.click();
+  const back = modal.getByRole('button', { name: 'К списку шаблонов' });
+  await expect(back).toBeFocused();
+  await expect(disclosure).toBeHidden();
+  await expect(modal.locator('#routing-template-preview')).toHaveValue(/"outboundTag": "exit"/);
+  await back.click();
+  await expect(disclosure).toBeFocused();
+  await disclosure.click();
+  await expect(tags[2]).toHaveValue('exit');
 });
 
 test('custom routing templates can be saved, edited and removed from the phone', async ({ page }) => {

@@ -1,4 +1,4 @@
-"""Compile compatible Happ/INCY routing fields to native Xray JSON."""
+"""Preview native Xray routing or compile compatible external routing fields."""
 
 from __future__ import annotations
 
@@ -98,6 +98,20 @@ def preview(value, targets, *, fetch=None):
         raise _error("Некорректный JSON маршрутизации.") from exc
     if not isinstance(raw, dict):
         raise _error("Маршрутизация должна быть объектом JSON.")
+    if "routing" in raw or "rules" in raw or "balancers" in raw:
+        routing = raw.get("routing", raw)
+        if not isinstance(routing, dict) or not {"rules", "balancers"}.intersection(routing):
+            raise _error("В конфигурации Xray нет списка правил или балансировщиков.")
+        for field in ("rules", "balancers"):
+            items = routing.get(field, [])
+            if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+                raise _error(f"Поле Xray {field} должно быть списком объектов.")
+        return {
+            "routing": routing,
+            "name": str(raw.get("remarks") or "Маршрутизация Xray")[:160],
+            "origin": "Xray JSON",
+            "warnings": ["Проверьте, что выходы и балансировщики из правил доступны в конфигурации Xray."],
+        }
     data = {key.casefold(): value for key, value in raw.items()}
     incompatible = sorted(key for key in _EXTENSIONS if data.get(key))
     if incompatible:

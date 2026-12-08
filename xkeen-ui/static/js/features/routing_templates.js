@@ -102,6 +102,7 @@ editEngineSelect: 'routing-template-edit-engine-select',
   let _previewViewStateStore = null;
   let _editViewStateStore = null;
   let _modalResizeWired = false;
+  let _returnFromExternal = null;
 
   function currentCmTheme() {
     try {
@@ -747,7 +748,7 @@ editEngineSelect: 'routing-template-edit-engine-select',
     try { syncXkeenBodyScrollLock(true); } catch (e3) {}
   }
 
-  function closeModal() {
+  function closeModal(imported = false) {
     const m = el(IDS.modal);
     if (!m) return;
     try { savePreviewViewState(); } catch (e) {}
@@ -762,6 +763,9 @@ editEngineSelect: 'routing-template-edit-engine-select',
 
     // Make sure scroll lock is correct
     try { syncXkeenBodyScrollLock(false); } catch (e) {}
+    const onClose = _returnFromExternal;
+    _returnFromExternal = null;
+    onClose?.(imported);
   }
 
   function openSaveModal() {
@@ -1476,7 +1480,7 @@ async function submitEditTemplate() {
       }
     } catch (e) {}
 
-    closeModal();
+    closeModal(true);
   }
 
   async function previewExternalRouting(form) {
@@ -1506,10 +1510,15 @@ async function submitEditTemplate() {
       el(IDS.btnImport).disabled = false;
       setPreviewText(_selectedContent);
       form.closest('details').open = false;
+      const back = el(IDS.btnBack);
+      if (back.getClientRects().length) back.focus({ preventScroll: true });
       setStatus('', false);
       scheduleEngineSync();
     } catch (error) {
-      if (request === _previewRequest) setStatus(error.message, true);
+      if (request === _previewRequest) {
+        setStatus(error.message, true);
+        el(IDS.status).scrollIntoView({ block: 'nearest' });
+      }
     } finally {
       submit.disabled = false;
     }
@@ -1868,7 +1877,7 @@ if (editConfirm && !(editConfirm.dataset && editConfirm.dataset.xkWired === '1')
       const item = el(IDS.list).querySelector('.active');
       clearPreview();
       setStatus('', false);
-      item?.focus();
+      (item || el(IDS.modal).querySelector('.routing-template-external > summary'))?.focus();
     });
 
     const closeButtons = [el(IDS.btnCloseX)];
@@ -1938,6 +1947,29 @@ const saveModal = el(IDS.saveModal);
     wireUI();
   }
 
+  function openExternal(source, onClose) {
+    init();
+    const input = el('routing-template-external-source');
+    const details = input.closest('details');
+    const previousSource = input.value;
+    const wasOpen = details.open;
+    const restore = (imported) => {
+      input.value = previousSource;
+      details.open = wasOpen;
+      onClose(imported);
+    };
+    _returnFromExternal = restore;
+    input.value = source;
+    details.open = true;
+    openModal();
+    fetchList();
+    requestAnimationFrame(() => {
+      if (_returnFromExternal !== restore) return;
+      input.scrollIntoView({ block: 'nearest' });
+      details.querySelector('summary').focus({ preventScroll: true });
+    });
+  }
+
   Object.assign(RoutingTemplates, {
     init,
     fetchList,
@@ -1945,6 +1977,7 @@ const saveModal = el(IDS.saveModal);
       openModal();
       fetchList();
     },
+    openExternal,
     close: closeModal,
   });
 })();

@@ -132,6 +132,15 @@ for (const view of ['routing', 'mihomo']) {
           expect(await menu.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
           await expect(engine).toBeVisible();
           await expect(page.locator(view === 'routing' ? '#routing-reset-btn' : '#mihomo-save-restart-btn')).toBeVisible();
+          if (view === 'mihomo') {
+            const [catalog, picker] = await Promise.all([
+              menu.getByRole('button', { name: 'Каталог шаблонов' }).boundingBox(),
+              menu.getByRole('combobox', { name: 'Выберите шаблон' }).boundingBox(),
+            ]);
+            expect(catalog.y).toBeCloseTo(picker.y, 0);
+            expect(catalog.width).toBeCloseTo(picker.width, 0);
+            expect(catalog.height).toBeCloseTo(picker.height, 0);
+          }
           const compare = menu.locator('[data-action-id="compare"]:visible');
           await expect(compare).toHaveCount(1);
           const label = await compare.evaluate(el => {
@@ -146,6 +155,17 @@ for (const view of ['routing', 'mihomo']) {
           const fieldWidth = (await engine.boundingBox()).width;
           expect(actionWidth).toBeGreaterThan(fieldWidth * 0.4);
           expect(actionWidth).toBeLessThan(fieldWidth * 0.55);
+          if (viewport.height <= 580) {
+            const headerAfterScroll = await menu.evaluate(element => {
+              element.scrollTop = 64;
+              const heading = element.querySelector('.xk-header-popover-heading');
+              const box = heading.getBoundingClientRect();
+              const top = element.getBoundingClientRect().top + element.clientTop;
+              return { scrolled: element.scrollTop > 0, coversTop: Math.abs(box.top - top) <= 1,
+                aboveContent: heading.contains(document.elementFromPoint(box.left + 16, top + 2)) };
+            });
+            expect(headerAfterScroll).toEqual({ scrolled: true, coversTop: true, aboveContent: true });
+          }
           await page.keyboard.press('Escape');
           await expect(toolbar.locator('details')).not.toHaveAttribute('open');
           await expect(more).toBeFocused();
