@@ -1,6 +1,6 @@
 import { getRoutingApi } from './routing.js';
 import { getRoutingShellApi as getRoutingShellModuleApi } from './routing_shell.js';
-import { loadModulePart } from './module_parts.js';
+import { loadModulePart } from 'xk-core/js/features/module_parts.js';
 import { applySchemaToEditor } from 'xk-core/js/ui/editor_schema.js';
 import { stripJsonComments } from 'xk-core/js/util/strip_json_comments.js';
 import {
@@ -1647,7 +1647,7 @@ async function submitEditTemplate() {
     const targets = Object.fromEntries(['direct', 'block', 'proxy'].map(key => [key, String(fields.get(key) || '').trim()]));
     const progress = /^https?:\/\//i.test(source)
       ? 'Загружаем и разбираем подписку…'
-      : isSubscriptionUrl(source) ? 'Расшифровываем и проверяем подписку Happ…' : 'Проверяем маршрутизацию…';
+      : isSubscriptionUrl(source) ? 'Расшифровываем ссылку и проверяем подписку…' : 'Проверяем маршрутизацию…';
     setExternalStatus('loading', progress, 'Ищем правила и профили Xray.');
     try {
       const response = await fetch('/api/routing/templates/external-preview', {

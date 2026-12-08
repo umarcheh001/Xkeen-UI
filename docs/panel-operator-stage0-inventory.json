@@ -8896,7 +8896,7 @@
       "xray-snapshot-status",
       "xray-snapshot-title"
     ],
-    "data_attribute_count": 795,
+    "data_attribute_count": 796,
     "data_attributes": [
       {
         "locator": "header.panel-header.panel-header-shell@L99",
@@ -10402,6 +10402,11 @@
         "locator": "button.btn-secondary@L1982",
         "name": "data-profile-wizard",
         "value": "reset-yaml"
+      },
+      {
+        "locator": "button.btn-secondary@L1982",
+        "name": "data-tooltip",
+        "value": "Восстановить исходный YAML"
       },
       {
         "locator": "section@L1988",

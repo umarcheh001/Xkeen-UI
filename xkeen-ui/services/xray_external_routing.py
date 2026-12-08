@@ -124,7 +124,7 @@ def _fetch_crypt(link, fetch):
         try:
             value = happ_payloads.decrypt_subscription_body(value, text, headers) or text
         except happ_payloads.HappPayloadError as exc:
-            raise _error("Не удалось расшифровать данные подписки Happ.", "happ_payload_decrypt_failed") from exc
+            raise _error("Не удалось расшифровать данные подписки.", "happ_payload_decrypt_failed") from exc
     if len(value.encode("utf-8")) > MAX_PROFILE_SOURCE_BYTES:
         raise _error("Источник превышает разрешённый размер (2 МиБ).")
     return value, headers

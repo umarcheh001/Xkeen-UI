@@ -3245,6 +3245,7 @@ let mihomoPanelModuleApi = null;
       step = next;
       dialog.dataset.step = next;
       dialog.scrollTop = 0;
+      dialog.querySelector('.xk-mihomo-wizard-content').scrollTop = 0;
       for (const section of dialog.querySelectorAll('[data-profile-step]')) section.hidden = section.dataset.profileStep !== next;
       dialog.querySelectorAll('.xk-mihomo-wizard-steps li').forEach((item, index) => {
         if (index === steps.indexOf(next)) item.setAttribute('aria-current', 'step');

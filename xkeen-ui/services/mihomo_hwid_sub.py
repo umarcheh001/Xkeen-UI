@@ -1115,7 +1115,7 @@ def fetch_mihomo_profile_source(
             url = redirect
 
     resolved = happ_links.resolve_crypt_link(url, request_headers=headers)
-    warnings = ["Ссылка подписки Happ расшифрована."]
+    warnings = ["Ссылка подписки расшифрована."]
     if resolved["kind"] == "text":
         return resolved["value"], {
             "user_agent": headers["User-Agent"], "warnings": warnings,
@@ -1127,7 +1127,7 @@ def fetch_mihomo_profile_source(
     try:
         body = happ_payloads.decrypt_subscription_body(target, body, meta["source_headers"]) or body
     except happ_payloads.HappPayloadError as exc:
-        raise SourceError("happ_payload_decrypt_failed", "Не удалось расшифровать данные подписки Happ.",
+        raise SourceError("happ_payload_decrypt_failed", "Не удалось расшифровать данные подписки.",
                           field="url") from exc
     meta.pop("validators", None)
     return body, {**meta, "warnings": warnings, "user_agent": headers["User-Agent"]}

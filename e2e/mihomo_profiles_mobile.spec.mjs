@@ -614,18 +614,32 @@ test('profile wizard lets a phone recover from a failed core check by editing an
   await page.keyboard.insertText('rules: [');
   await expect(wizard.locator('#mihomo-profile-review')).toContainText('Требуется проверка YAML');
   await wizard.getByRole('button', { name: 'Проверить правки' }).click();
-  await page.setViewportSize({ width: 360, height: 480 });
-  await expect(wizard.getByText('Строка 1, столбец 8.', { exact: false })).toBeInViewport({ ratio: 1 });
-  await expect(wizard.getByRole('button', { name: 'Проверить правки' })).toBeInViewport({ ratio: 1 });
   await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
   const feedback = wizard.locator('#mihomo-profile-wizard-feedback');
-  await expect(feedback).toHaveCSS('text-align', 'start');
-  const footerWidth = await wizard.locator('footer').evaluate((footer) => {
-    const { paddingLeft, paddingRight } = getComputedStyle(footer);
-    return footer.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
-  });
-  expect((await feedback.boundingBox()).width).toBeCloseTo(footerWidth, 0);
-  await wizard.screenshot({ path: testInfo.outputPath('mihomo-yaml-error-phone.png'), animations: 'disabled' });
+  const verify = wizard.getByRole('button', { name: 'Проверить правки' });
+  const back = wizard.getByRole('button', { name: 'Назад', exact: true });
+  for (const size of [{ width: 320, height: 480 }, { width: 393, height: 850 }, { width: 740, height: 360 }]) {
+    await page.setViewportSize(size);
+    await expect(feedback).toContainText('Строка 1, столбец 8.');
+    await expect(feedback).toBeInViewport({ ratio: 1 });
+    await expect(feedback).toHaveCSS('text-align', 'start');
+    await expect(verify).toBeInViewport({ ratio: 1 });
+    const [statusBox, backBox, verifyBox, labelBox, resetBox, headerBox, stepsBox, contentBox, footerBox] = await Promise.all([
+      feedback, back, verify, wizard.locator('label[for="mihomo-profile-preview-yaml"]'), wizard.getByRole('button', { name: 'Сбросить правки' }),
+      wizard.locator('header'), wizard.locator('.xk-mihomo-wizard-steps'), wizard.locator('.xk-mihomo-wizard-content'), wizard.locator('footer'),
+    ].map(locator => locator.boundingBox()));
+    expect(backBox.x).toBeCloseTo(statusBox.x, 0);
+    expect(verifyBox.x + verifyBox.width).toBeCloseTo(statusBox.x + statusBox.width, 0);
+    expect(backBox.y).toBeCloseTo(verifyBox.y, 0);
+    expect(backBox.width).toBeCloseTo(verifyBox.width, 0);
+    expect(backBox.height).toBeGreaterThanOrEqual(44);
+    expect(resetBox.x).toBeGreaterThan(labelBox.x + labelBox.width);
+    expect(stepsBox.y).toBeCloseTo(headerBox.y + headerBox.height, 0);
+    expect(footerBox.y).toBeCloseTo(contentBox.y + contentBox.height, 0);
+    expect(await wizard.locator('.xk-mihomo-wizard-steps').evaluate(steps => steps.scrollWidth <= steps.clientWidth)).toBe(true);
+    expect(await wizard.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+    if (size.width === 320) await wizard.screenshot({ path: testInfo.outputPath('mihomo-yaml-error-phone.png'), animations: 'disabled' });
+  }
   await expect(editor).toHaveText('rules: [');
   await editor.press('ControlOrMeta+a');
   await page.keyboard.insertText(corrected);

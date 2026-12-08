@@ -603,9 +603,9 @@ def resolve_crypt_link(link, *, request_headers=None):
                 return {**result, "kind": "text"}
             return result
     except RuntimeError as exc:
-        message = decryptor_failure_message(exc) or "Не удалось расшифровать ссылку Happ."
+        message = decryptor_failure_message(exc) or "Не удалось расшифровать ссылку подписки."
         raise SourceError("happ_resolution_failed", message, field="url") from exc
-    raise SourceError("happ_resolution_empty", "Расшифровка Happ не вернула подписку.", field="url")
+    raise SourceError("happ_resolution_empty", "Утилита расшифровки не вернула подписку.", field="url")
 
 
 def run_remote_decryptor(link: str) -> Dict[str, Any]:
