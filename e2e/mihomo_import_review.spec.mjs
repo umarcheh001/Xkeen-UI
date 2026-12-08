@@ -333,19 +333,27 @@ test('editor restart status is not shown in the import dialog', async ({ page })
 test('successful editor apply log does not appear when opening the import dialog', async ({ page }) => {
   await setup(page);
   await page.locator('#mihomo-import-close-btn').click();
-  await page.route('**/api/mihomo-config?async=1', route => route.fulfill({ status: 202, json: {
-    ok: true, saved: true, revision: 'saved', restart_job_id: 'editor-job',
-  } }));
+  await page.route('**/api/mihomo-config?async=1', route => {
+    expect(route.request().postDataJSON()).toMatchObject({ content: CONFIG, restart: true });
+    return route.fulfill({ status: 202, json: {
+      ok: true, saved: true, revision: 'saved', restart_job_id: 'editor-job',
+    } });
+  });
   await page.route('**/api/restart-job/editor-job', route => route.fulfill({ json: {
     ok: true, status: 'finished', exit_code: 0, output: '\u001b[32mMihomo started\u001b[0m',
   } }));
   await page.route('**/api/mihomo/import/runtime', route => route.fulfill({ json: {
     ok: true, running: true, api_checked: true,
   } }));
-  await page.evaluate(async () => {
-    const getMihomoPanelApi = () => window.XKeen.features.mihomoPanel;
-    await getMihomoPanelApi().saveAndRestart();
-  });
+  const toolbar = page.getByRole('toolbar', { name: 'Действия Mihomo' });
+  const restart = toolbar.locator('#mihomo-save-btn + #mihomo-save-restart-btn');
+  await expect(restart).toHaveAccessibleName('Сохранить и перезапустить Mihomo');
+  const [saveBox, restartBox] = await Promise.all([toolbar.locator('#mihomo-save-btn').boundingBox(), restart.boundingBox()]);
+  expect(restartBox).toMatchObject({ width: saveBox.width, height: saveBox.height, y: saveBox.y });
+  const runtimeCheck = page.waitForResponse('**/api/mihomo/import/runtime');
+  await restart.click();
+  await runtimeCheck;
+  await expect(restart).toBeEnabled();
   const menu = page.locator('.xk-mihomo-menu');
   if (!await menu.evaluate(el => el.open)) await menu.locator('summary').click();
   await clickMihomoEditorAction(page, 'mihomo-import-node-btn');

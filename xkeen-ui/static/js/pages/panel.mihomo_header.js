@@ -1,4 +1,4 @@
-import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
+import { MOBILE_LAYOUT_QUERY, trackMobileOverlayPosition } from '../ui/responsive.js';
 import { animateMenuEnter, cancelAnimation } from './screen_motion.js';
 // Presentation only: move existing controls without cloning IDs or handlers.
 import { iconHtml, setIcon } from '../ui/operator_icons.js';
@@ -30,10 +30,8 @@ export function initPanelOperatorHeader() {
     return el;
   };
   const menus = [];
-  function positionMobileMenu() {
-    const top = Math.max(12, Math.round(header.getBoundingClientRect().bottom + 8));
-    document.body.style.setProperty('--xk-mobile-menu-top', `${top}px`);
-  }
+  const mobileHeader = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  const positionMobileMenu = trackMobileOverlayPosition(header, mobileHeader);
   document.addEventListener('toggle', (event) => {
     if (event.target.open && event.target.matches('details.xk-mihomo-menu, details.xk-xlog-menu')) {
       positionMobileMenu();
@@ -113,7 +111,7 @@ export function initPanelOperatorHeader() {
       closeMenus(true);
     }
   });
-  window.addEventListener('resize', () => { closeMenus(); positionMobileMenu(); });
+  window.addEventListener('resize', () => closeMenus());
 
   const sections = disclosure('Разделы', 'xk-mihomo-sections-menu', 'xk-operator-shell-only xk-mihomo-shell-only');
   const panel = disclosure('Панель', 'xk-mihomo-panel-menu', 'xk-operator-shell-only xk-mihomo-shell-only');
@@ -153,7 +151,6 @@ export function initPanelOperatorHeader() {
   const resources = header.querySelector('.xk-resource-monitor');
   const resourcesAnchor = document.createComment('desktop resource summary');
   resources?.before(resourcesAnchor);
-  const mobileHeader = window.matchMedia(MOBILE_LAYOUT_QUERY);
   function syncHeaderResources() {
     if (!resources) return;
     const focused = document.activeElement === resources;
@@ -397,6 +394,7 @@ export function initPanelOperatorHeader() {
       else if (!active && anchor.nextSibling !== node) anchor.after(node);
     }
     syncHeaderResources();
+    positionMobileMenu();
     if (focused && focused.isConnected && document.activeElement !== focused
       && typeof focused.focus === 'function') {
       try { focused.focus({ preventScroll: true }); } catch (_) {}

@@ -31416,13 +31416,14 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
       box-sizing: border-box;
       position: fixed;
       position-area: none;
-      inset: auto 8px max(8px, env(safe-area-inset-bottom));
+      inset: var(--xk-mobile-menu-top, max(12px, env(safe-area-inset-top))) 12px auto;
       width: auto;
       min-width: 0;
       max-width: none;
-      max-height: min(60dvh, 480px);
+      max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-mobile-menu-top, max(12px, env(safe-area-inset-top))) - var(--xk-mobile-overlay-bottom, max(12px, env(safe-area-inset-bottom))));
       margin: 0;
       overflow-x: hidden;
+      overscroll-behavior: contain;
     }
     body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option {
       min-width: 0;

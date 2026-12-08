@@ -10,3 +10,31 @@ export function editorSpace(field, reserved) {
   const { top, height } = editorViewport();
   return Math.max(160, Math.round(height - Math.max(0, field.getBoundingClientRect().top - top) - reserved));
 }
+
+export function trackMobileOverlayPosition(header, media) {
+  function update() {
+    if (!media.matches) return;
+    const { top: viewportTop, height } = editorViewport();
+    const bottom = Math.floor(viewportTop + height);
+    const headerBottom = Math.round(header.getBoundingClientRect().bottom);
+    const top = Math.max(Math.ceil(viewportTop) + 12, Math.min(headerBottom + 8, bottom - 160));
+    document.body.style.setProperty('--xk-mobile-menu-top', `${top}px`);
+    document.body.style.setProperty('--xk-mobile-viewport-bottom', `${bottom}px`);
+  }
+  let frame = 0;
+  function schedule() {
+    if (!media.matches || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      update();
+    });
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.visualViewport?.addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('scroll', schedule);
+  new ResizeObserver(schedule).observe(header);
+  media.addEventListener('change', update);
+  update();
+  return update;
+}

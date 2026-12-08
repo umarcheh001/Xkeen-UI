@@ -99,7 +99,7 @@ for (const view of ['routing', 'mihomo']) {
             };
           });
           expect(layout.height).toBe(32);
-          expect(layout.controls).toHaveLength(6);
+          expect(layout.controls).toHaveLength(view === 'mihomo' ? 7 : 6);
           expect(new Set(layout.controls.map(control => control.top)).size).toBe(1);
           expect(layout.controls.every(control => control.height === 32 && control.name)).toBe(true);
           expect(layout.overflow).toBe(false);
@@ -110,6 +110,9 @@ for (const view of ['routing', 'mihomo']) {
             await expect(toolbar.locator('#routing-reset-btn')).toBeVisible();
           } else {
             for (const id of ['mihomo-profile-menu-btn', 'mihomo-validate-btn']) await expect(toolbar.locator(`#${id}`)).toBeVisible();
+            const restart = toolbar.locator('#mihomo-save-btn + #mihomo-save-restart-btn');
+            await expect(restart).toHaveAccessibleName('Сохранить и перезапустить Mihomo');
+            expect(await restart.boundingBox()).toMatchObject({ width: 32, height: 32 });
           }
           await more.click();
           await settleAnimations(menu);
@@ -131,8 +134,8 @@ for (const view of ['routing', 'mihomo']) {
           expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
           expect(await menu.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
           await expect(engine).toBeVisible();
-          await expect(page.locator(view === 'routing' ? '#routing-reset-btn' : '#mihomo-save-restart-btn')).toBeVisible();
           if (view === 'mihomo') {
+            await expect(menu.locator('#mihomo-save-restart-btn')).toHaveCount(0);
             const [catalog, picker] = await Promise.all([
               menu.getByRole('button', { name: 'Каталог шаблонов' }).boundingBox(),
               menu.getByRole('combobox', { name: 'Выберите шаблон' }).boundingBox(),

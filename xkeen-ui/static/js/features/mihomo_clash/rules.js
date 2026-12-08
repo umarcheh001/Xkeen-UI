@@ -326,11 +326,6 @@ async function loadProviderInspector({ reset = false } = {}) {
   }
 }
 
-function positionProviderInspector() {
-  const bottom = document.querySelector('.panel-header-shell')?.getBoundingClientRect().bottom || 0;
-  root?.style.setProperty('--xk-provider-inspector-top', `${Math.max(12, Math.round(bottom + 8))}px`);
-}
-
 function openProviderInspector(provider, trigger) {
   if (!provider || provider.kind !== 'rule') return;
   inspectorTrigger = trigger;
@@ -340,7 +335,6 @@ function openProviderInspector(provider, trigger) {
   if (input) input.value = '';
   renderProviderInspector();
   if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
-    positionProviderInspector();
     root.querySelector('[data-mihomo-provider-inspector-close]')?.focus({ preventScroll: true });
   }
   void loadProviderInspector({ reset: true });
@@ -492,7 +486,6 @@ function bind() {
     byId('mihomo-clash-rules-filter')?.focus();
   });
   window.matchMedia(MOBILE_LAYOUT_QUERY).addEventListener('change', () => { syncSearch(); renderProviders(); });
-  window.addEventListener('resize', () => { if (inspectedProvider) positionProviderInspector(); });
   byId('mihomo-clash-provider-kind')?.addEventListener('change', (event) => { providerKind = event.target.value || 'all'; renderProviders(); });
   byId('mihomo-clash-providers-update-http')?.addEventListener('click', () => { void updateHttpProviders(); });
   byId('mihomo-clash-rules-refresh')?.addEventListener('click', () => { if (active) void loadRuntime(generation); });

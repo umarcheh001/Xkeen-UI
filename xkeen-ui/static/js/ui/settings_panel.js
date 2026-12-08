@@ -1495,7 +1495,6 @@ import { MOBILE_LAYOUT_QUERY } from './responsive.js';
     ensureSettingsSubscription();
     modal.dataset.modalFocus = mobileLayout.matches ? '#ui-settings-close-btn' : '#ui-settings-nav-btn-' + _state.activeSection;
     showModal(modal);
-    syncMobileViewport();
     void loadAndRender();
     return true;
   }
@@ -1509,14 +1508,6 @@ import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 
   function reloadPanel() {
     return loadAndRender();
-  }
-
-  function syncMobileViewport() {
-    const modal = $('ui-settings-modal');
-    if (!modal || modal.classList.contains('hidden') || !mobileLayout.matches) return;
-    const viewport = window.visualViewport;
-    modal.style.setProperty('--xk-settings-viewport-top', `${viewport?.offsetTop || 0}px`);
-    modal.style.setProperty('--xk-settings-viewport-height', `${viewport?.height || innerHeight}px`);
   }
 
   function wire() {
@@ -1533,12 +1524,8 @@ import { MOBILE_LAYOUT_QUERY } from './responsive.js';
     if (modal.dataset && modal.dataset.xkSettingsPanelWired === '1') return;
 
     _dom.sectionPicker?.addEventListener('change', () => openSection(_dom.sectionPicker.value));
-    window.addEventListener('resize', syncMobileViewport);
-    window.visualViewport?.addEventListener('resize', syncMobileViewport);
-    window.visualViewport?.addEventListener('scroll', syncMobileViewport);
     mobileLayout.addEventListener('change', () => {
       if (!modal.classList.contains('hidden')) openSection(_state.activeSection);
-      syncMobileViewport();
     });
 
     openBtn.addEventListener('click', (e) => {

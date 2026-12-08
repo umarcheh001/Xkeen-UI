@@ -24,9 +24,11 @@ async function checkSelect(page, select) {
   await settleAnimations(select);
   const picker = await select.evaluate(el => {
     const css = getComputedStyle(el, '::picker(select)');
-    return { position: css.position, left: css.left, right: css.right };
+    const header = document.querySelector('.panel-header-shell').getBoundingClientRect();
+    return { position: css.position, left: css.left, right: css.right, top: parseFloat(css.top),
+      expectedTop: Math.max(12, Math.round(header.bottom + 8)) };
   });
-  expect(picker).toEqual({ position: 'fixed', left: '8px', right: '8px' });
+  expect(picker).toMatchObject({ position: 'fixed', left: '12px', right: '12px', top: picker.expectedTop });
   const options = await select.evaluate(el => [...el.options].filter(option => option.getBoundingClientRect().height).map(option => {
     const range = document.createRange();
     range.selectNodeContents(option);
@@ -34,7 +36,7 @@ async function checkSelect(page, select) {
   }));
   expect(options.length).toBeGreaterThan(0);
   for (const { box, text } of options) {
-    expect(box.width).toBeGreaterThanOrEqual(page.viewportSize().width - 32);
+    expect(box.width).toBeGreaterThanOrEqual(page.viewportSize().width - 40);
     expect(box.left).toBeGreaterThanOrEqual(0);
     expect(box.right).toBeLessThanOrEqual(page.viewportSize().width);
     for (const rect of text) {
@@ -42,6 +44,7 @@ async function checkSelect(page, select) {
       expect(rect.right).toBeLessThanOrEqual(box.right + 1);
     }
   }
+  expect(Math.min(...options.map(({ box }) => box.top))).toBeLessThanOrEqual(picker.top + 8);
   return options;
 }
 
@@ -68,22 +71,18 @@ for (const theme of ['dark', 'light']) {
       await expect(help).toHaveAttribute('open', '');
       await settleAnimations(help);
       const panel = help.locator('.outbounds-help-panel');
-      await panel.scrollIntoViewIfNeeded();
       const layout = await panel.evaluate(el => {
         const box = el.getBoundingClientRect();
-        let clipped = false;
-        for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-          if (!/hidden|clip|auto|scroll/.test(getComputedStyle(parent).overflow)) continue;
-          const frame = parent.getBoundingClientRect();
-          if (box.left < frame.left - 1 || box.right > frame.right + 1 || box.top < frame.top - 1 || box.bottom > frame.bottom + 1) clipped = true;
-        }
-        return { box: box.toJSON(), overflow: el.scrollWidth > el.clientWidth + 1, clipped };
+        const header = document.querySelector('.panel-header-shell').getBoundingClientRect();
+        const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return { box: box.toJSON(), top: Math.max(12, Math.round(header.bottom + 8)),
+          overflow: el.scrollWidth > el.clientWidth + 1, onTop: el.contains(center) };
       });
       expect(layout.overflow).toBe(false);
-      expect(layout.clipped).toBe(false);
+      expect(layout.onTop).toBe(true);
       expect(layout.box.left).toBeGreaterThanOrEqual(0);
       expect(layout.box.right).toBeLessThanOrEqual(size.width);
-      expect(layout.box.top).toBeGreaterThanOrEqual(0);
+      expect(layout.box.top).toBeCloseTo(layout.top, 0);
       expect(layout.box.bottom).toBeLessThanOrEqual(size.height);
       if (size.width === 393) await page.screenshot({ path: testInfo.outputPath(`outbounds-help-${theme}.png`) });
       await page.keyboard.press('Escape');

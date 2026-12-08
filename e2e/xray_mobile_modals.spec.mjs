@@ -78,6 +78,8 @@ test('routing templates fit the phone and import the selected code into the edit
   const items = modal.locator('.routing-template-item');
   const preview = modal.locator('.routing-template-preview');
   const back = modal.getByRole('button', { name: 'К списку шаблонов' });
+  const expand = modal.getByRole('button', { name: 'Развернуть редактор' });
+  const close = modal.getByRole('button', { name: 'Закрыть', exact: true });
   const apply = modal.getByRole('button', { name: 'В редактор' });
 
   const menu = page.locator('.xk-routing-menu');
@@ -108,14 +110,31 @@ test('routing templates fit the phone and import the selected code into the edit
     await expect(back).toBeFocused();
     await expect(items.first()).toBeHidden();
     await expect(modal.locator('#routing-template-preview')).toHaveValue(/proxy-telegram-ip/);
+    await expect(modal.locator('#routing-template-profile-field')).toBeHidden();
+    await expect(modal.locator('#routing-template-view-field')).toBeHidden();
+    for (const button of [back, expand, close]) {
+      await expect(button).toBeVisible();
+      expect(await button.boundingBox()).toMatchObject({ width: 32, height: 32 });
+    }
     await expect(apply).toBeEnabled();
     await expect(modal.getByRole('button', { name: 'Редактировать шаблон' })).toBeHidden();
     const code = await preview.locator('.xkeen-cm6-host, .CodeMirror, textarea:visible').first().boundingBox();
     const footer = await modal.locator('.modal-actions').boundingBox();
-    expect(code.height).toBeGreaterThan(110);
+    expect(code.height).toBeGreaterThan(size.height <= 360 ? 75 : 110);
     expect(code.y + code.height).toBeLessThanOrEqual(footer.y + 1);
     expect(footer.y + footer.height).toBeLessThanOrEqual(size.height + 1);
-    if (size.width === 393) await modal.screenshot({ path: testInfo.outputPath('routing-templates-preview.png') });
+    if (size.width === 393) {
+      await modal.screenshot({ path: testInfo.outputPath('routing-templates-preview.png') });
+      await expand.click();
+      const fullscreen = page.getByRole('dialog', { name: 'Редактор на весь экран' });
+      const exit = fullscreen.getByRole('button', { name: 'Выйти из полного экрана' });
+      await expect(exit).toBeVisible();
+      expect(await exit.boundingBox()).toMatchObject({ width: 32, height: 32 });
+      await page.screenshot({ path: testInfo.outputPath('routing-templates-fullscreen.png') });
+      await exit.click();
+      await expect(fullscreen).toBeHidden();
+      await expect(expand).toBeFocused();
+    }
     await back.click();
     await expect(items.first()).toBeFocused();
   }
@@ -181,6 +200,7 @@ test('external routing keeps all three Xray tags on one phone row', async ({ pag
   await expect(back).toBeFocused();
   await expect(disclosure).toBeHidden();
   await expect(modal.locator('#routing-template-preview')).toHaveValue(/"outboundTag": "exit"/);
+  await expect(modal.locator('#routing-template-profile-field')).toBeHidden();
   await back.click();
   await expect(disclosure).toBeFocused();
   await disclosure.click();

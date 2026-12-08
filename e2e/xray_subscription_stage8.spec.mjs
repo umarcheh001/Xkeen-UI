@@ -285,7 +285,7 @@ test('external preview keeps layout on error, selects a profile and edits a JSON
   await page.setViewportSize({ width: 393, height: 800 });
   await profiles.click();
   const width = await profiles.evaluate(select => getComputedStyle(select, '::picker(select)').width);
-  expect(parseFloat(width)).toBeGreaterThanOrEqual(375);
+  expect(parseFloat(width)).toBe(393 - 24);
   await page.keyboard.press('Escape');
   await expect(modal).toBeVisible();
   await profiles.selectOption('1');
@@ -314,4 +314,9 @@ test('external preview keeps layout on error, selects a profile and edits a JSON
   await expect(preview).toHaveValue(/primary/);
   await profiles.selectOption('1');
   await expect(preview).toHaveValue(/modified/);
+  await modal.getByRole('button', { name: 'К списку шаблонов' }).click();
+  await modal.locator('.routing-template-item').first().click();
+  await expect(preview).toHaveValue(/proxy-telegram-ip/);
+  await expect(profiles).toBeHidden();
+  await expect(modal.locator('#routing-template-view-field')).toBeHidden();
 });

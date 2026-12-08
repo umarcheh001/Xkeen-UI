@@ -18,7 +18,7 @@ import {
 } from 'xk-core/js/features/xkeen_runtime.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import { openMobileEditor } from 'xk-core/js/ui/editor_toolbar_menu.js';
-import { editorSpace, MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
+import { editorSpace, MOBILE_LAYOUT_QUERY, trackMobileOverlayPosition } from 'xk-core/js/ui/responsive.js';
 
 let mihomoGeneratorModuleApi = null;
 
@@ -5267,6 +5267,8 @@ function initEngineToggle() {
         const mobileTools = actionMenu.querySelector('.generator-editor-menu-tools');
         const mobileSettings = mobileTools.querySelector('.generator-editor-menu-settings');
         const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
+        const header = document.querySelector('.generator-page-header');
+        const positionMobileMenu = trackMobileOverlayPosition(header, mobileLayout);
         // Keep the existing controls and event handlers when moving them into the phone menus.
         const headerItems = headerMenu.parentElement.querySelectorAll(
           ':scope > #theme-toggle-btn, :scope > a:not(.xk-header-btn-back), :scope > #xkeen-core-pill, :scope > .xk-logout-form'
@@ -5287,7 +5289,8 @@ function initEngineToggle() {
           }
           rulesDisclosure.open = !mobileLayout.matches;
           actionMenu.open = headerMenu.open = false;
-          document.querySelector('.generator-page-header').classList.toggle('has-compact-menu', mobileLayout.matches);
+          header.classList.toggle('has-compact-menu', mobileLayout.matches);
+          positionMobileMenu();
         }
         mobileLayout.addEventListener('change', updateMobileControls);
         updateMobileControls();

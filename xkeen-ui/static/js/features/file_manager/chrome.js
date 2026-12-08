@@ -399,8 +399,8 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
       const style = document.documentElement.style;
       style.setProperty('--xk-fm-viewport-top', `${top}px`);
       style.setProperty('--xk-fm-viewport-height', `${height}px`);
-      const headerBottom = isFs ? top : (qs('.panel-header-shell')?.getBoundingClientRect().bottom || top);
-      style.setProperty('--xk-fm-menu-top', `${Math.max(top + 8, Math.min(headerBottom + 8, top + height - 160))}px`);
+      if (isFs) style.setProperty('--xk-fm-menu-top', `${Math.ceil(top) + 12}px`);
+      else style.removeProperty('--xk-fm-menu-top');
       if (!isFs) style.setProperty('--xk-fm-card-height', `${Math.max(220, height - Math.max(0, card.getBoundingClientRect().top - top) - 12)}px`);
     }
 

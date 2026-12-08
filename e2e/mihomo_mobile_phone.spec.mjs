@@ -107,16 +107,15 @@ test('phone selector keeps metadata and ping inside large tiles when the list is
       const layout = await sheet.evaluate(el => ({
         top: el.getBoundingClientRect().top,
         bottom: el.getBoundingClientRect().bottom,
+        headerBottom: document.querySelector('.panel-header-shell').getBoundingClientRect().bottom,
         scrollable: el.querySelector('.xk-mihomo-picker-options').scrollHeight > el.querySelector('.xk-mihomo-picker-options').clientHeight,
         tiles: [...el.querySelectorAll('.xk-mihomo-picker-option')].map(tile => {
           const box = tile.getBoundingClientRect(), meta = tile.querySelector('.xk-mihomo-picker-node-copy small').getBoundingClientRect(), ping = tile.querySelector('.xk-mihomo-node-probe').getBoundingClientRect();
           return { height: box.height, top: box.top, bottom: box.bottom, metaTop: meta.top, metaBottom: meta.bottom, pingBottom: ping.bottom, metaRight: meta.right, pingLeft: ping.left };
         }),
       }));
-      expect(layout.top).toBeGreaterThanOrEqual(8);
-      expect(layout.top).toBeLessThanOrEqual(16);
-      expect(layout.bottom).toBeGreaterThanOrEqual(height - 16);
-      expect(layout.bottom).toBeLessThanOrEqual(height - 8);
+      expect(layout.top).toBeCloseTo(Math.max(12, Math.round(layout.headerBottom + 8)), 0);
+      expect(layout.bottom).toBeCloseTo(height - 84, 0);
       expect(layout.scrollable).toBe(true);
       for (const tile of layout.tiles) {
         expect(tile.height).toBeGreaterThanOrEqual(80);
@@ -141,14 +140,14 @@ test('short Smart selector opens near the top with centered outlined header butt
       await settleAnimations(sheet);
       const layout = await sheet.evaluate(el => ({
         ...el.getBoundingClientRect().toJSON(),
+        headerBottom: document.querySelector('.panel-header-shell').getBoundingClientRect().bottom,
         buttons: [...el.querySelectorAll('.xk-mihomo-picker-heading > button')].map(button => {
           const box = button.getBoundingClientRect(), icon = button.querySelector('svg').getBoundingClientRect();
           return { width: box.width, height: box.height, border: getComputedStyle(button).borderTopWidth,
             dx: (box.left + box.right - icon.left - icon.right) / 2, dy: (box.top + box.bottom - icon.top - icon.bottom) / 2 };
         }),
       }));
-      expect(layout.top).toBeGreaterThanOrEqual(8);
-      expect(layout.top).toBeLessThanOrEqual(16);
+      expect(layout.top).toBeCloseTo(Math.max(12, Math.round(layout.headerBottom + 8)), 0);
       expect(layout.bottom).toBeLessThanOrEqual(viewport.height - 8);
       expect(layout.height).toBeLessThan(400);
       for (const button of layout.buttons) {

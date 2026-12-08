@@ -1036,14 +1036,6 @@ let mihomoHwidSubModuleApi = null;
     } catch (e) {}
   }
 
-  function syncMobileViewport() {
-    const modal = $(IDS.modal);
-    if (!modalOpen() || !mobileLayout.matches) return;
-    const viewport = window.visualViewport;
-    modal.style.setProperty('--xk-hw-viewport-top', `${viewport?.offsetTop || 0}px`);
-    modal.style.setProperty('--xk-hw-viewport-height', `${viewport?.height || innerHeight}px`);
-  }
-
   function bindPreviewLayoutHooks() {
     const modal = $(IDS.modal);
     if (!modal || (modal.dataset && modal.dataset.xkHwPreviewLayoutBound === '1')) return;
@@ -1058,11 +1050,8 @@ let mihomoHwidSubModuleApi = null;
     } catch (e) {}
     try {
       window.addEventListener('resize', () => {
-        syncMobileViewport();
         if (modalOpen()) layoutPreviewEditor();
       });
-      window.visualViewport?.addEventListener('resize', syncMobileViewport);
-      window.visualViewport?.addEventListener('scroll', syncMobileViewport);
     } catch (e2) {}
     try {
       document.addEventListener('xkeen-modal-resize', (event) => {
@@ -1281,7 +1270,6 @@ let mihomoHwidSubModuleApi = null;
 
       try {
         bindPreviewLayoutHooks();
-        syncMobileViewport();
         schedulePreviewEditor();
       } catch (e5) {}
     }

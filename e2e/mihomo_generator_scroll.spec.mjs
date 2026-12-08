@@ -119,6 +119,10 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   await expect(preview.locator('#previewToolbarHost')).toBeVisible();
   await expect(preview.getByLabel('Править YAML')).toBeVisible();
   await expect(preview.getByRole('button', { name: 'Копировать YAML' })).toBeVisible();
+  await expect.poll(() => preview.locator('.generator-yaml-menu-panel').evaluate(panel => {
+    const header = document.querySelector('.generator-page-header').getBoundingClientRect();
+    return Math.abs(panel.getBoundingClientRect().top - Math.max(12, Math.round(header.bottom + 8)));
+  })).toBeLessThanOrEqual(1);
   const commandRects = await preview.locator('.generator-yaml-menu-actions > button').evaluateAll(buttons => buttons.map(button => {
     const rect = button.getBoundingClientRect();
     return { x: rect.x, width: rect.width, height: rect.height };
