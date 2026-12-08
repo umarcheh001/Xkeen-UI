@@ -875,9 +875,9 @@ def create_mihomo_blueprint(
 
         return save_generated(ui_state_dir, MIHOMO_CONFIG_FILE, content, save_config)
 
-    def _source_error(exc):
+    def _source_error(exc, default_field=""):
         extra = {"details": exc.details} if hasattr(exc, "details") else {}
-        return _mihomo_error(str(exc), status=exc.status, code=exc.code, field=exc.field, hint=exc.hint, **extra)
+        return _mihomo_error(str(exc), status=exc.status, code=exc.code, field=exc.field or default_field, hint=exc.hint, **extra)
 
     @bp.get("/mihomo/provider.yaml")
     def public_mihomo_provider_yaml():
@@ -3984,8 +3984,8 @@ def create_mihomo_blueprint(
             proxies, skipped, source_format = _xray_convert_subscription_source_text(
                 source.content, existing_names=existing_names
             )
-        except SourceError as e:
-            return _mihomo_error(str(e), status=e.status, code=e.code, hint=e.hint, field=e.field or ("url" if url else "text"))
+        except SourceError as exc:
+            return _source_error(exc, default_field="url" if url else "text")
         except _XraySubscriptionPlaceholderError as e:
             kind = str(getattr(e, "kind", "") or "")
             return _mihomo_error(

@@ -41,6 +41,8 @@ def test_base_rules_and_sniffer_with_selected_packages():
     assert not sources
     assert result["dns"] == yaml.safe_load(BASE)["dns"]
     assert {"redir-port", "external-controller-unix"}.isdisjoint(result)
+    assert result["external-controller"] == "127.0.0.1:9191"
+    assert result["secret"] == "test-only"
     assert result["mixed-port"] == 7897 and result["routing-mark"] == 18
     assert groups["Fallback"]["proxies"] == groups["Fastest"]["proxies"] == ["Router test"]
     assert groups["GitHub"]["proxies"][0] == groups["Google"]["proxies"][0] == "PASS"

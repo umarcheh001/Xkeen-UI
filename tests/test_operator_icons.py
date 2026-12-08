@@ -268,8 +268,8 @@ def test_mihomo_routing_and_related_forms_use_operator_sprite_contract():
         assert f"op_icon('{name}')" in panel_mihomo or f"op_icon('{name}')" in related_forms
 
     for name in (
-        "back", "add-node", "refresh", "import", "normalize", "format", "restore",
-        "duplicate", "save", "validate", "apply", "trash", "preview", "close",
+        "back", "add-node", "refresh", "import", "normalize", "restore",
+        "duplicate", "download", "validate", "apply", "trash", "preview", "close",
     ):
         assert f"op_icon('{name}')" in generator
 

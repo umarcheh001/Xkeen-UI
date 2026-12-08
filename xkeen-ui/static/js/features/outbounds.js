@@ -5880,7 +5880,7 @@ let outboundsModuleApi = null;
                     <div class="xk-sub-wide xk-sub-url-row">
                       <label class="xk-sub-url-field">
                         <span class="xk-pool-fieldlabel">URL подписки <span class="xk-op-required" aria-hidden="true">*</span></span>
-                        <input id="outbounds-subscriptions-url" class="xray-log-filter" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-required="true" aria-describedby="outbounds-subscriptions-url-note" placeholder="https://… или happ://crypt…" title="URL подписки" data-tooltip="HTTP(S)-адрес подписки, адрес мобильного коннектора или зашифрованная ссылка (happ://crypt…). Поддерживаются share-ссылки, base64 и JSON-списки outbounds Xray; вложенную зашифрованную ссылку панель расшифрует сама.">
+                        <input id="outbounds-subscriptions-url" class="xray-log-filter" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-required="true" aria-describedby="outbounds-subscriptions-url-note" placeholder="https://… или happ://crypt…" title="URL подписки" data-tooltip="HTTP(S)-адрес подписки, адрес мобильного коннектора или зашифрованная ссылка (happ://crypt…). Поддерживаются share-ссылки, base64 и JSON-списки outbounds Xray; вложенную зашифрованную ссылку панель расшифрует сама.">
                         <span id="outbounds-subscriptions-url-note" class="xk-sub-field-note" hidden></span>
                       </label>
                       <div class="xk-sub-url-action">

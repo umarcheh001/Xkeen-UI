@@ -1763,7 +1763,11 @@ def test_xray_subscription_modal_restarts_with_clean_blank_form_after_mutations(
     assert 'if (deletingActiveSubscription) subsResetForm();' in delete_block
 
     open_block = text.split('async function subsOpen() {', 1)[1].split('async function subsClose()', 1)[0]
-    assert open_block.index('try { subsResetForm(); } catch (e) {}') < open_block.index('subsShow(true);')
+    suspended_block, fresh_open = open_block.split('try { wireSubscriptionsModalControls(modal); } catch (e) {}', 1)
+    assert 'if (_subscriptionSuspended)' in suspended_block
+    assert 'subsShow(true);' in suspended_block
+    assert 'subsResetForm()' not in suspended_block
+    assert fresh_open.index('try { subsResetForm(); } catch (e) {}') < fresh_open.index('subsShow(true);')
 
     close_block = text.split('async function subsClose() {', 1)[1].split('function wireSubscriptionsModalControls', 1)[0]
     assert close_block.index('subsShow(false);') < close_block.index('try { subsResetForm(); } catch (e) {}')

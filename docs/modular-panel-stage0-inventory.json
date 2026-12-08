@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 707,
-      "size_bytes": 9548080,
+      "size_bytes": 9548329,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 171,
-      "size_bytes": 4473744,
+      "size_bytes": 4473828,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 26,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4687781,
+      "size_bytes": 4687535,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -5436,7 +5436,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_frontend_runtime_hotfixes.py",
-      "size_bytes": 144064,
+      "size_bytes": 144341,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7602,7 +7602,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_operator_icons.py",
-      "size_bytes": 17073,
+      "size_bytes": 17067,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16850,7 +16850,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/routing.html",
-      "size_bytes": 110250,
+      "size_bytes": 110228,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -17218,7 +17218,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_route",
       "path": "xkeen-ui/routes/mihomo.py",
-      "size_bytes": 218478,
+      "size_bytes": 218464,
       "depends_on": [
         "core",
         "tool.editor",
@@ -18901,7 +18901,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_clash_migration.py",
-      "size_bytes": 14384,
+      "size_bytes": 14048,
       "depends_on": [
         "core",
         "tool.editor"
@@ -19606,7 +19606,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_router_universal.py",
-      "size_bytes": 9290,
+      "size_bytes": 9394,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24279,7 +24279,7 @@
       "module_id": "engine.xray",
       "kind": "backend_test",
       "path": "tests/test_xray_subscription_filters_contract.py",
-      "size_bytes": 47793,
+      "size_bytes": 47876,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24803,7 +24803,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/outbounds.js",
-      "size_bytes": 490785,
+      "size_bytes": 490786,
       "depends_on": [
         "core",
         "tool.editor",

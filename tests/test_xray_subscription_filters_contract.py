@@ -432,7 +432,8 @@ def test_xray_subscription_modal_exposes_transport_preview_and_manual_exclusions
     assert "Array.from(tbody.querySelectorAll('.xk-sub-file-link')).forEach((btn) => {" in outbounds_src
     assert "Array.from(tbody.querySelectorAll('.xk-sub-duplicate')).forEach((btn) => {" in outbounds_src
     assert "restoreFragmentSelection($(IDS.fragmentSelect), name, _fragmentDir, _fragmentItems);" in outbounds_src
-    assert "xk-sub-open" not in outbounds_src
+    assert 'class="xk-sub-main xk-sub-open-nodes"' in outbounds_src
+    assert "button:not(.xk-sub-open-nodes)" in outbounds_src
     assert "xk-sub-edit" not in outbounds_src
     assert "/nodes/ping" in outbounds_src
     assert "/nodes/ping-bulk" in outbounds_src

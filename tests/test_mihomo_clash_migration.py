@@ -19,16 +19,14 @@ from services.mihomo_clash_migration import (
 )
 
 
-def test_bundled_templates_and_generator_share_a_user_managed_controller():
-    """Шаблоны отдают Clash API пользователю, а не прячут его за unix-сокетом.
-
-    Панель и внешняя панель вроде Zashboard ходят в один и тот же controller,
-    поэтому шаблон обязан оставлять его обычным TCP-адресом: unix-сокет
-    браузерная панель открыть не сможет. Сам адрес и secret настраивает
-    пользователь — шаблон только задаёт рабочий старт.
-    """
+def test_bundled_templates_and_generator_controller_defaults():
+    """Universal inherits router settings; standalone templates expose the controller."""
     for path in sorted((APP_DIR / "opt" / "etc" / "mihomo" / "templates").glob("*.yaml")):
         text = path.read_text(encoding="utf-8")
+        if path.name == "router-universal.yaml":
+            assert "external-controller:" not in text
+            assert "external-controller-unix:" not in text
+            continue
         assert "external-controller: 0.0.0.0:9090" in text
         assert "external-controller-unix:" not in text
     generator = (APP_DIR / "static" / "js" / "features" / "mihomo_generator.js").read_text(encoding="utf-8")
