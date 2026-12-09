@@ -93,7 +93,6 @@ def test_devtools_operator_layer_covers_shell_tools_env_logs_modals_and_mobile()
     assert "text-align: right;" in css
     assert "#dt-tab-logs .xk-plog-card.is-fullscreen" in css
     assert "max-height: calc(100vh - 210px);" in css
-    assert "min-width: 760px;" in css
 
 
 def test_dialogs_of_devtools_and_modules_share_one_frame():

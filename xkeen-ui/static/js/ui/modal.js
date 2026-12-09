@@ -512,7 +512,7 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
         if (!isVisibleModal(modalEl)) return;
         ensureContentInViewport(modalEl);
         if (applied) refreshEmbeds(content);
-        animateModalEnter(content);
+        if (!(mobileLayout.matches && usesMobileSheet(modalEl))) animateModalEnter(content);
       });
     } catch (e) {
       try { ensureContentInViewport(modalEl); } catch (e2) {}
@@ -550,6 +550,12 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
 
   function canCloseOnEscape(modalEl) {
     return readModalBool(modalEl, ['modalEscClose', 'modalCloseEsc'], true);
+  }
+
+  function usesMobileSheet(modalEl) {
+    return document.body.classList.contains('panel-page')
+      && modalEl.matches('[data-operator-modal-family]:not(.modal-drawer)')
+      && CSS.supports('transition-behavior: allow-discrete');
   }
 
   function findCloseControl(modalEl) {
@@ -1039,6 +1045,58 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
     }, { passive: true });
   }
 
+  function bindSheetDismiss() {
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let pull = null;
+
+    function reset() {
+      if (!pull) return;
+      pull.modal.removeAttribute('data-xk-modal-pulling');
+      pull.modal.style.removeProperty('--xk-modal-pull');
+      pull = null;
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+      reset();
+      if (event.pointerType !== 'touch' || !event.isPrimary || !mobileLayout.matches || reducedMotion.matches) return;
+      const header = event.target.closest('.modal-header');
+      const modal = header?.closest('.modal');
+      if (!modal || !usesMobileSheet(modal) || !canCloseOnBackdrop(modal) || modal !== getTopmostVisibleModal()) return;
+      if (event.target.closest('button, a, input, select, textarea, label, [role="button"], [contenteditable]')) return;
+      const content = getContent(modal);
+      if (!content || content.getAnimations().length) return;
+      pull = { modal, id: event.pointerId, x: event.clientX, y: event.clientY, start: event.timeStamp, distance: 0 };
+    }, { passive: true });
+
+    document.addEventListener('pointermove', (event) => {
+      if (pull?.id !== event.pointerId) return;
+      if (!isVisibleModal(pull.modal)) { reset(); return; }
+      const dx = Math.abs(event.clientX - pull.x);
+      const dy = event.clientY - pull.y;
+      if (!pull.distance) {
+        if (Math.max(dx, Math.abs(dy)) < 10) return;
+        if (dy < dx * 1.2 || dy <= 0) { reset(); return; }
+        pull.modal.setAttribute('data-xk-modal-pulling', '');
+      }
+      pull.distance = Math.max(0, dy);
+      pull.modal.style.setProperty('--xk-modal-pull', `${pull.distance}px`);
+    }, { passive: true });
+
+    document.addEventListener('pointerup', (event) => {
+      if (pull?.id !== event.pointerId) return;
+      const { modal, distance, start } = pull;
+      const fling = distance >= 48 && distance / Math.max(1, event.timeStamp - start) >= 0.6;
+      if ((distance >= 88 || fling) && modal === getTopmostVisibleModal()) {
+        requestModalClose(modal, { source: 'modal_sheet_swipe' });
+      }
+      reset();
+    }, { passive: true });
+    document.addEventListener('pointercancel', reset, { passive: true });
+    window.addEventListener('resize', reset, { passive: true });
+    mobileLayout.addEventListener('change', reset);
+    reducedMotion.addEventListener('change', reset);
+  }
+
   function bindDelegatedDismiss() {
     document.addEventListener('click', (e) => {
       const target = e && e.target;
@@ -1256,6 +1314,7 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
     syncViewport();
     bindDelegatedDrag();
     bindDelegatedDismiss();
+    bindSheetDismiss();
     wireMobileEditorButtons(document);
     observeModals();
   } catch (e) {}

@@ -65,6 +65,8 @@ import { iconHtml } from '../../ui/operator_icons.js';
 
     const tr = document.createElement('tr');
     const td = document.createElement('td');
+    tr.setAttribute('role', 'row');
+    td.setAttribute('role', 'cell');
     td.colSpan = 4;
     td.textContent = String(message || '');
     tr.appendChild(td);
@@ -687,6 +689,8 @@ import { iconHtml } from '../../ui/operator_icons.js';
     tr.dataset.group = group.id;
 
     const td = document.createElement('td');
+    tr.setAttribute('role', 'row');
+    td.setAttribute('role', 'cell');
     td.colSpan = 4;
 
     const collapsed = !hasSearch && !_envExpandedGroups.has(group.id);
@@ -734,7 +738,6 @@ import { iconHtml } from '../../ui/operator_icons.js';
   }
 
   function _buildEnvHelpHtml() {
-    const envFile = _envSnapshot && _envSnapshot.envFile ? String(_envSnapshot.envFile) : '';
     let keys = [];
     try {
       // Prefer the authoritative whitelist from backend snapshot (it may include keys
@@ -747,20 +750,20 @@ import { iconHtml } from '../../ui/operator_icons.js';
     keys = Array.from(new Set(keys)).slice().sort();
 
     const parts = [];
-    parts.push('<div style="line-height:1.55;">');
+    parts.push('<details class="dt-env-help-guide"><summary>Как менять значения ENV</summary>');
 
-    parts.push('<p style="margin-top:0;"><strong>ENV (разрешённые переменные)</strong> — это список переменных окружения, которые можно безопасно менять из UI. Значения сохраняются в env‑файл <code>devtools.env</code> и (частично) применяются сразу.</p>');
+    parts.push('<p>Значения разрешённых переменных сохраняются в файл <code>devtools.env</code>. Часть настроек применяется сразу.</p>');
 
     parts.push('<h3 style="margin:12px 0 6px 0;">Колонки</h3>');
     parts.push('<ul style="margin-top:0;">');
-    parts.push('<li><strong>Current</strong> — эффективное значение (то, что UI использует сейчас), включая дефолты.</li>');
-    parts.push('<li><strong>Value</strong> — значение, которое будет записано в env‑файл (если переменная не задана — UI использует дефолт).</li>');
+    parts.push('<li><strong>Текущее</strong> — значение, которое панель использует сейчас, включая значение по умолчанию.</li>');
+    parts.push('<li><strong>Новое значение</strong> — значение, которое будет записано в env‑файл.</li>');
     parts.push('</ul>');
 
-    parts.push('<h3 style="margin:12px 0 6px 0;">Кнопки Save / Unset</h3>');
+    parts.push('<h3 style="margin:12px 0 6px 0;">Сохранение и сброс</h3>');
     parts.push('<ul style="margin-top:0;">');
-    parts.push('<li><strong>Save</strong> — записывает значение в env‑файл (devtools.env) и выставляет его в окружение текущего процесса. Для части настроек нужен <strong>перезапуск панели</strong>, см. ниже.</li>');
-    parts.push('<li><strong>Unset</strong> — удаляет переменную из env‑файла и из окружения процесса. После этого UI вернётся к встроенному значению по умолчанию (или к значению, которое задаёт ваш init‑скрипт/система).</li>');
+    parts.push('<li><strong>Сохранить</strong> записывает значение в env‑файл и выставляет его в окружении текущего процесса.</li>');
+    parts.push('<li><strong>Сбросить</strong> удаляет переменную из env‑файла и окружения процесса. Панель вернётся к значению по умолчанию или к значению из системы.</li>');
     parts.push('</ul>');
 
     parts.push('<h3 style="margin:12px 0 6px 0;">Когда нужен перезапуск панели</h3>');
@@ -782,43 +785,41 @@ import { iconHtml } from '../../ui/operator_icons.js';
 
     parts.push('<h3 style="margin:12px 0 6px 0;">Как вернуть всё по умолчанию</h3>');
     parts.push('<ul style="margin-top:0;">');
-    parts.push('<li>Для одной переменной: нажмите <strong>Unset</strong> — UI вернётся к дефолту.</li>');
-    parts.push('<li>Для полного сброса: удалите все заданные значения (Unset для нужных строк) или удалите файл <code>devtools.env</code> целиком (через SSH/файловый менеджер). Затем сделайте <strong>перезапуск панели</strong>.</li>');
-    parts.push('<li>Если меняли <code>XKEEN_UI_SECRET_KEY</code>: Unset вернёт использование ключа из <code>&lt;UI_STATE_DIR&gt;/secret.key</code>. Чтобы сгенерировать новый ключ «как с нуля» — удалите файл <code>secret.key</code> (через SSH) и перезапустите UI.</li>');
+    parts.push('<li>Для полного сброса нажмите «Сбросить» для всех заданных значений или удалите <code>devtools.env</code> через файловый менеджер или SSH. Затем перезапустите панель.</li>');
+    parts.push('<li>Сброс <code>XKEEN_UI_SECRET_KEY</code> возвращает ключ из <code>&lt;UI_STATE_DIR&gt;/secret.key</code>. Чтобы создать новый ключ, удалите этот файл через SSH и перезапустите панель.</li>');
     parts.push('</ul>');
-
-    parts.push('<h3 style="margin:12px 0 6px 0;">Список переменных (whitelist)</h3>');
-    parts.push('<div class="small" style="opacity:0.85; margin-bottom:8px;">В таблице ниже: назначение и подсказка по необходимости перезапуска панели.</div>');
+    parts.push('</details>');
 
     parts.push('<div class="dt-env-help-table-wrap">');
-    parts.push('<table class="dt-env-help-table">');
+    parts.push('<table class="dt-env-help-table" role="table" aria-label="Разрешённые переменные ENV">');
     parts.push('<thead><tr>');
-    parts.push('<th class="dt-env-help-col-key">Key</th>');
+    parts.push('<th class="dt-env-help-col-key">Ключ</th>');
     parts.push('<th class="dt-env-help-col-desc">Описание</th>');
     parts.push('<th class="dt-env-help-col-restart">Перезапуск</th>');
     parts.push('</tr></thead>');
-    parts.push('<tbody>');
+    parts.push('<tbody role="rowgroup">');
 
     for (const k of keys) {
       const desc = ENV_HELP[k] || ('Переменная окружения: ' + k);
-      parts.push('<tr>');
-      parts.push('<td class="dt-env-help-td-key"><code>' + _escapeHtml(k) + '</code></td>');
-      parts.push('<td class="dt-env-help-td-desc">' + _escapeHtml(desc) + '</td>');
-      parts.push('<td class="dt-env-help-td-restart">' + _escapeHtml(_envRestartHint(k)) + '</td>');
+      const restart = _envRestartHint(k);
+      const restartLabel = restart === 'да' ? 'Нужен перезапуск' : 'Без перезапуска';
+      parts.push('<tr role="row">');
+      parts.push('<td role="cell" class="dt-env-help-td-key"><code>' + _escapeHtml(k) + '</code></td>');
+      parts.push('<td role="cell" class="dt-env-help-td-desc">' + _escapeHtml(desc) + '</td>');
+      parts.push('<td role="cell" class="dt-env-help-td-restart"><span class="dt-env-help-restart-desktop">' + restart + '</span><span class="dt-env-help-restart-mobile">' + restartLabel + '</span></td>');
       parts.push('</tr>');
     }
 
     parts.push('</tbody></table></div>');
 
-    parts.push('<div class="small" style="opacity:0.8; margin-top:10px;">Подсказка: наведение на ключ в таблице ENV тоже показывает краткое описание (tooltip).</div>');
-
-    parts.push('</div>');
+    parts.push('<p id="dt-env-help-empty" role="status" hidden>Переменные не найдены.</p>');
     return parts.join('');
   }
 
   function _showEnvHelpModal() {
     const modal = byId('dt-env-help-modal');
     const body = byId('dt-env-help-body');
+    const search = byId('dt-env-help-search');
     if (!modal || !body) return;
     try {
       body.innerHTML = _buildEnvHelpHtml();
@@ -826,7 +827,9 @@ import { iconHtml } from '../../ui/operator_icons.js';
       body.textContent = 'Не удалось построить справку: ' + (e && e.message ? e.message : String(e));
     }
 
+    if (search) search.value = '';
     openModal(modal, 'devtools_env_help');
+    body.scrollTop = 0;
   }
 
   function _hideEnvHelpModal() {
@@ -839,11 +842,24 @@ import { iconHtml } from '../../ui/operator_icons.js';
     const btn = byId('dt-env-help-btn');
     const modal = byId('dt-env-help-modal');
     const btnClose = byId('dt-env-help-close-btn');
-    const btnOk = byId('dt-env-help-ok-btn');
+    const search = byId('dt-env-help-search');
 
     if (btn) btn.addEventListener('click', () => _showEnvHelpModal());
     if (btnClose) btnClose.addEventListener('click', () => _hideEnvHelpModal());
-    if (btnOk) btnOk.addEventListener('click', () => _hideEnvHelpModal());
+    if (search) search.addEventListener('input', () => {
+      const body = byId('dt-env-help-body');
+      const list = body?.querySelector('.dt-env-help-table-wrap');
+      if (!list) return;
+      const query = _normalSearchText(search.value).trim();
+      let hasMatches = false;
+      for (const row of list.querySelectorAll('tbody tr')) {
+        row.hidden = !_normalSearchText(row.cells[0].textContent).includes(query);
+        hasMatches ||= !row.hidden;
+      }
+      list.hidden = !hasMatches;
+      byId('dt-env-help-empty').hidden = hasMatches;
+      body.scrollTop = 0;
+    });
 
     if (modal) {
       modal.addEventListener('click', (e) => {
@@ -900,6 +916,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
     const isReadonly = !!it.readonly;
 
     tr.className = 'dt-env-row';
+    tr.setAttribute('role', 'row');
     if (group && group.id) tr.dataset.group = group.id;
 
     // Prefer configured value (env-file). Otherwise fall back to effective (incl. defaults), then current.
@@ -908,21 +925,25 @@ import { iconHtml } from '../../ui/operator_icons.js';
     const help = ENV_HELP[key] || ('Переменная окружения: ' + key);
 
     const tdKey = document.createElement('td');
+    tdKey.className = 'dt-env-key';
     tdKey.textContent = key;
     tdKey.title = help;
-    tdKey.style.whiteSpace = 'nowrap';
 
     const tdCur = document.createElement('td');
     // Show effective value (what UI will actually use). If empty, fall back to current.
-    tdCur.textContent = eff !== '' ? eff : cur;
-    tdCur.title = tdCur.textContent || '';
-    tdCur.style.maxWidth = '220px';
-    tdCur.style.overflow = 'hidden';
-    tdCur.style.textOverflow = 'ellipsis';
-    tdCur.style.minWidth = '220px';
+    const currentValue = eff !== '' ? eff : cur;
+    const currentLabel = document.createElement('span');
+    tdCur.className = 'dt-env-current';
+    tdCur.title = currentValue;
+    currentLabel.className = 'dt-env-mobile-label';
+    currentLabel.setAttribute('aria-hidden', 'true');
+    currentLabel.textContent = 'Текущее';
+    const currentText = document.createElement('span');
+    currentText.textContent = currentValue;
+    tdCur.append(currentLabel, currentText);
 
     const tdVal = document.createElement('td');
-    tdVal.style.minWidth = '260px';
+    tdVal.className = 'dt-env-edit';
     const inp = document.createElement('input');
     inp.type = 'text';
     inp.className = 'dt-env-input';
@@ -930,7 +951,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
     inp.disabled = !!isReadonly;
     inp.placeholder = isReadonly ? '(read-only)' : (isSensitive ? '(секрет — вводите новое значение)' : '');
     inp.title = isReadonly ? (help + ' (read-only)') : (isSensitive ? (help + ' Значение не отображается: вводите новое и нажимайте Save.') : help);
-    inp.style.width = '100%';
+    inp.setAttribute('aria-label', 'Новое значение — ' + key);
     inp.dataset.key = key;
     tdVal.appendChild(inp);
     if (key === 'XKEEN_HAPP_DECRYPTOR_REMOTE_URL') {
@@ -979,8 +1000,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
     }
 
     const tdAct = document.createElement('td');
-    tdAct.style.whiteSpace = 'nowrap';
-    tdAct.style.minWidth = '140px';
+    tdAct.className = 'dt-env-actions';
 
     const btnSave = document.createElement('button');
     btnSave.type = 'button';
@@ -1007,7 +1027,6 @@ import { iconHtml } from '../../ui/operator_icons.js';
     btnUnset.className = 'btn-danger';
     btnUnset.textContent = 'Сбросить';
     btnUnset.title = 'Удалить переменную из env‑файла (devtools.env) и из окружения процесса. Для части настроек нужен перезапуск панели.';
-    btnUnset.style.marginLeft = '6px';
     if (isReadonly) {
       btnUnset.disabled = true;
       btnUnset.title = 'Только для чтения';
@@ -1025,10 +1044,10 @@ import { iconHtml } from '../../ui/operator_icons.js';
     tdAct.appendChild(btnSave);
     tdAct.appendChild(btnUnset);
 
-    tr.appendChild(tdKey);
-    tr.appendChild(tdCur);
-    tr.appendChild(tdVal);
-    tr.appendChild(tdAct);
+    for (const cell of [tdKey, tdCur, tdVal, tdAct]) {
+      cell.setAttribute('role', 'cell');
+      tr.appendChild(cell);
+    }
     tbody.appendChild(tr);
   }
 

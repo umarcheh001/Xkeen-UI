@@ -138,6 +138,7 @@ test.describe('DevTools Operator Console theme', () => {
   });
 
   test('dialogs put their buttons on the edges of the text block, mid-strip, at 13 px', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await openDevtools(page, 'dark', { width: 1440, height: 900 });
     await page.evaluate(() => {
       window.XKeen.ui.confirm({ title: 'Проверка', message: 'Текст окна.', okText: 'Подтвердить', cancelText: 'Отменить' });
@@ -177,13 +178,41 @@ test.describe('DevTools Operator Console theme', () => {
     expect(geometry.height).toBe(34);
   });
 
-  test('mobile contains the ENV table in its own scroller', async ({ page }) => {
-    await openDevtools(page, 'light', { width: 390, height: 844 });
+  test('mobile keeps the header on one row and the ENV editor within the viewport', async ({ page }) => {
+    await openDevtools(page, 'light', { width: 320, height: 700 });
     const geometry = await readOperatorGeometry(page);
 
+    expect(geometry.headerHeight).toBeLessThanOrEqual(50);
     expect(geometry.pageOverflow).toBeLessThanOrEqual(1);
-    expect(geometry.envScrollOverflow).toBeGreaterThan(0);
-    await expect(page.locator('.dt-env-scroll')).toHaveCSS('overflow-x', 'auto');
+    expect(geometry.envScrollOverflow).toBeLessThanOrEqual(1);
     await expect(page.locator('.dt-page-header')).toHaveCSS('border-radius', '9px 9px 0px 0px');
+
+    await page.locator('#dt-env-search').fill('XKEEN_SUBSCRIPTIONS_LOOKAHEAD_SEC');
+    const row = page.locator('.dt-env-row');
+    await expect(row.locator('.dt-env-key')).toHaveText('XKEEN_SUBSCRIPTIONS_LOOKAHEAD_SEC');
+    const editor = row.getByRole('textbox', { name: 'Новое значение — XKEEN_SUBSCRIPTIONS_LOOKAHEAD_SEC' });
+    await editor.scrollIntoViewIfNeeded();
+    await expect(editor).toBeInViewport({ ratio: 1 });
+    const actions = row.locator('button');
+    await expect(actions).toHaveCount(2);
+    await actions.last().scrollIntoViewIfNeeded();
+    for (const button of await actions.all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+    const clear = page.locator('#dt-env-search-clear');
+    const [save, reset, actionsBox, clearBox] = await Promise.all([
+      actions.first().boundingBox(),
+      actions.last().boundingBox(),
+      row.locator('.dt-env-actions').boundingBox(),
+      clear.boundingBox(),
+    ]);
+    expect(save.y).toBeCloseTo(reset.y, 0);
+    expect(save.width).toBeCloseTo(reset.width, 0);
+    expect(save.x).toBeCloseTo(actionsBox.x, 0);
+    expect(reset.x + reset.width).toBeCloseTo(actionsBox.x + actionsBox.width, 0);
+    expect(clearBox.width).toBeCloseTo(clearBox.height, 0);
+    expect(await readOperatorGeometry(page)).toMatchObject({ pageOverflow: 0, envScrollOverflow: 0 });
+    await clear.click();
+    await expect(page.locator('#dt-env-search')).toHaveValue('');
   });
 });

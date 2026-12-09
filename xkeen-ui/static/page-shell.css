@@ -133,6 +133,10 @@ html body .container.xk-page-container {
   box-shadow: none;
 }
 
+:root body.modules-page header.xk-page-header .header-actions .xk-header-btn-devtools > .xk-action-icon {
+  display: none;
+}
+
 @media (max-width: 720px) {
   html body .container.xk-page-container {
     padding: 7px 7px 16px !important;
@@ -147,6 +151,38 @@ html body .container.xk-page-container {
 
   :root body header.xk-page-header .header-actions::-webkit-scrollbar {
     display: none;
+  }
+
+  html body.modules-page .container.xk-page-container {
+    max-width: 100% !important;
+  }
+
+  :root body.modules-page header.xk-page-header .header-actions {
+    position: relative;
+    width: auto;
+    gap: 4px;
+    overflow: visible;
+  }
+
+  :root[data-theme] body.modules-page header.xk-page-header :is(.header-actions, .xk-notification-title-row) .xk-header-btn {
+    min-width: 36px !important;
+    min-height: 36px !important;
+    padding-inline: 6px !important;
+  }
+
+  :root body.modules-page header.xk-page-header .header-actions .xk-header-btn-devtools > .xk-action-icon {
+    display: block;
+  }
+
+  :root body.modules-page header.xk-page-header .header-actions :is(.theme-toggle-btn .theme-toggle-text, .xk-header-btn .xk-action-label) {
+    display: none !important;
+  }
+
+  :root body.modules-page header.xk-page-header .header-actions .xk-global-header-activity {
+    position: absolute;
+    z-index: 1;
+    inset-inline-end: 100%;
+    inset-block-start: 100%;
   }
 }
 

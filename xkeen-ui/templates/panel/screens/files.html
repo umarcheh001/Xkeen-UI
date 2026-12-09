@@ -105,8 +105,10 @@
     <div class="fm-mobile-actions" role="toolbar" aria-label="Действия с файлами">
       <div class="fm-mobile-destination"></div>
       <button type="button" data-fm-mobile-action="select" aria-label="Выделить всё или снять выделение" title="Выделение">{{ op_icon('check') }}</button>
-      <button type="button" data-fm-mobile-action="copy">{{ op_icon('duplicate') }}<span>Копировать</span></button>
-      <button type="button" data-fm-mobile-action="move">{{ op_icon('transfer') }}<span>Перенести</span></button>
+      <button type="button" data-fm-mobile-action="copy" data-fm-lite-hide="1" aria-label="Копировать" title="Копировать в другую панель">{{ op_icon('duplicate') }}<span>Копировать</span></button>
+      <button type="button" data-fm-mobile-action="move" data-fm-lite-hide="1" aria-label="Перенести" title="Перенести в другую панель">{{ op_icon('transfer') }}<span>Перенести</span></button>
+      <button type="button" data-fm-mobile-action="download" aria-label="Скачать" title="Скачать выбранные файлы">{{ op_icon('download') }}<span>Скачать</span></button>
+      <button type="button" data-fm-mobile-action="upload" aria-label="Загрузить" title="Загрузить файлы в текущую папку">{{ op_icon('upload') }}<span>Загрузить</span></button>
       <button type="button" data-fm-mobile-action="menu" aria-label="Действия с файлами" title="Действия">{{ op_icon('more') }}</button>
     </div>
   </section>

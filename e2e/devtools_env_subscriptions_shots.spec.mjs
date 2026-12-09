@@ -70,11 +70,32 @@ test.describe('ENV editor exposes subscription and DNS knobs', () => {
 
   test('help modal describes the new keys', async ({ page }) => {
     await openEnvEditor(page, 'dark');
+    await page.setViewportSize({ width: 320, height: 700 });
     await search(page, 'LOOKAHEAD');
     await page.locator('#dt-env-help-btn').click();
     const modal = page.locator('#dt-env-help-modal');
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText('XKEEN_SUBSCRIPTIONS_LOOKAHEAD_SEC');
+    const input = modal.getByRole('searchbox', { name: 'Найти переменную ENV' });
+    await input.fill('XKEEN_SUBSCRIPTIONS_LOOKAHEAD_SEC');
+    const result = modal.locator('tbody tr:not([hidden])');
+    await expect(result).toHaveCount(1);
+    await expect(result).toContainText('XKEEN_SUBSCRIPTIONS_LOOKAHEAD_SEC');
+    await expect(result.locator('.dt-env-help-restart-mobile')).toBeVisible();
+    expect((await input.boundingBox()).height).toBe(40);
+    const geometry = await modal.locator('.modal-content').evaluate((el) => ({
+      width: el.getBoundingClientRect().width,
+      viewport: window.innerWidth,
+      overflow: el.scrollWidth - el.clientWidth,
+    }));
+    expect(geometry.width).toBeCloseTo(320, 0);
+    expect(geometry.viewport).toBe(320);
+    expect(geometry.overflow).toBeLessThanOrEqual(1);
     await modal.screenshot({ path: `${SHOTS}/04-help-lookahead-dark.png` });
+    await input.fill('переменная не существует');
+    await expect(modal.getByText('Переменные не найдены.')).toBeVisible();
+    const close = modal.getByRole('button', { name: 'Закрыть справку' });
+    await expect(modal.getByRole('button')).toHaveCount(1);
+    await close.click();
+    await expect(modal).toBeHidden();
   });
 });

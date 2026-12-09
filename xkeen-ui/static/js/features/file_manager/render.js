@@ -1,5 +1,6 @@
 import { getFileManagerNamespace } from '../file_manager_namespace.js';
 import { iconHtml } from '../../ui/operator_icons.js';
+import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
 
 (() => {
   'use strict';
@@ -15,6 +16,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
   const R = FM.render;
 
   const C = FM.common || {};
+  const mobile = matchMedia(MOBILE_LAYOUT_QUERY);
 
   function _S() {
     try { return (FM.state && FM.state.S) ? FM.state.S : null; } catch (e) { return null; }
@@ -212,6 +214,8 @@ import { iconHtml } from '../../ui/operator_icons.js';
     // List
     const list = pd.list;
     if (!list) return;
+    // Loading and error states also supersede a directory still being rendered.
+    const myToken = S.renderToken[side] = (Number(S.renderToken[side] || 0) + 1);
 
     if (p.loading) {
       list.innerHTML = '';
@@ -279,10 +283,6 @@ import { iconHtml } from '../../ui/operator_icons.js';
 
     // Preserve focus if possible
     const focusName = p.focusName;
-
-    // Cancel any in-flight incremental render for this side
-    try { S.renderToken[side] = (Number(S.renderToken[side] || 0) + 1); } catch (e) {}
-    const myToken = Number(S.renderToken[side] || 0);
 
     // header row (sortable columns)
     const header = document.createElement('div');
@@ -469,18 +469,17 @@ import { iconHtml } from '../../ui/operator_icons.js';
     setPanelState(pd, 'ready');
 
     // Large directories: incremental/batched render to avoid freezing the UI.
-    const BIG = 1000;
-    const BATCH = 250;
-    if (!items || items.length <= BIG) {
+    const batch = mobile.matches ? 64 : 250;
+    if (items.length <= batch * 4) {
       const frag = document.createDocumentFragment();
-      (items || []).forEach((it, index) => frag.appendChild(buildRow(it, index)));
+      items.forEach((it, index) => frag.appendChild(buildRow(it, index)));
       list.appendChild(frag);
     } else {
       let idx = 0;
       const pump = () => {
         if (Number(S.renderToken[side] || 0) !== myToken) return;
         const frag = document.createDocumentFragment();
-        for (let i = 0; i < BATCH && idx < items.length; i += 1, idx += 1) {
+        for (let i = 0; i < batch && idx < items.length; i += 1, idx += 1) {
           frag.appendChild(buildRow(items[idx], idx));
         }
         list.appendChild(frag);

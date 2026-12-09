@@ -1,7 +1,7 @@
 import { getFileManagerNamespace } from '../file_manager_namespace.js';
 import { iconHtml } from '../../ui/operator_icons.js';
 import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
-import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_motion.js';
+import { animateScreenEnter, cancelAnimation, syncTabIndicator } from 'xk-core/js/pages/screen_motion.js';
 
 (() => {
   'use strict';
@@ -390,7 +390,8 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
     }).filter(Boolean);
     const copy = qs('[data-fm-mobile-action="copy"]', card);
     const move = qs('[data-fm-mobile-action="move"]', card);
-    let quickMode = '';
+    const download = qs('[data-fm-mobile-action="download"]', card);
+    const upload = qs('[data-fm-mobile-action="upload"]', card);
 
     function viewport() {
       if (!media.matches || !card.getBoundingClientRect().width) return;
@@ -458,19 +459,19 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
       if (media.matches) syncTabIndicator(qs('.fm-mobile-panels', card));
       if (side !== lastSide) {
         FM.state.panelDom(side).list.scrollTop = scroll[side];
-        if (media.matches) animateScreenEnter(FM.state.panelDom(side).list, side === 'right' ? 1 : -1);
+        if (media.matches) {
+          cancelAnimation(FM.state.panelDom(side === 'left' ? 'right' : 'left').list);
+          animateScreenEnter(FM.state.panelDom(side).list, side === 'right' ? 1 : -1);
+        }
         lastSide = side;
       }
       const lite = !!S.liteMode;
-      const mode = lite ? 'transfer' : 'panels';
-      if (quickMode !== mode) {
-        quickMode = mode;
-        copy.innerHTML = `${iconHtml(lite ? 'upload' : 'duplicate')}<span>${lite ? 'Загрузить' : 'Копировать'}</span>`;
-        move.innerHTML = `${iconHtml(lite ? 'download' : 'transfer')}<span>${lite ? 'Скачать' : 'Перенести'}</span>`;
-      }
-      const disconnected = (active.target === 'remote' && !active.sid) || (other.target === 'remote' && !other.sid);
-      copy.disabled = lite ? !!S.openBusy : (!active.selected.size || disconnected || S.openBusy);
-      move.disabled = !active.selected.size || (!lite && disconnected) || S.openBusy;
+      const activeDisconnected = active.target === 'remote' && !active.sid;
+      const otherDisconnected = other.target === 'remote' && !other.sid;
+      const cannotTransfer = activeDisconnected || S.openBusy;
+      copy.disabled = move.disabled = !!(cannotTransfer || otherDisconnected || !active.selected.size);
+      download.disabled = !!(cannotTransfer || !FM.selection.getSelectionNames(side).length);
+      upload.disabled = !!cannotTransfer;
       const destination = qs('.fm-mobile-destination', card);
       destination.textContent = lite ? `Текущая папка: ${active.cwd}` : `В ${side === 'left' ? 'правую' : 'левую'} панель: ${other.cwd}`;
       destination.title = destination.textContent;
@@ -507,8 +508,9 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
         if (S.panels[S.activeSide].selected.size) FM.selection.clearSelectionExcept(S.activeSide, '');
         else FM.selection.selectAllVisible(S.activeSide);
       } else if (action === 'copy' || action === 'move') {
-        if (S.liteMode) el(action === 'copy' ? 'fm-upload-btn' : 'fm-download-btn').click();
-        else void FM.ops.runCopyMove(action);
+        void FM.ops.runCopyMove(action);
+      } else if (action === 'upload' || action === 'download') {
+        el(`fm-${action}-btn`).click();
       } else if (action === 'menu') {
         const p = S.panels[S.activeSide];
         const item = p.items.find(item => item.name === p.focusName);

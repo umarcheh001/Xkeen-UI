@@ -5,17 +5,17 @@ import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs'
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1 });
 const list = '.fm-panel[data-side="left"] .fm-list';
 
-async function ready(page, view = 'files') {
+async function ready(page, view = 'files', count = 100) {
   await page.route('**/api/fs/list?**', route => route.fulfill({ json: {
     ok: true, path: new URL(route.request().url()).searchParams.get('path'), roots: ['/opt', '/tmp'],
-    items: Array.from({ length: 100 }, (_, i) => ({ name: `motion-${i}.txt`, type: 'file', size: 100 })),
+    items: Array.from({ length: count }, (_, i) => ({ name: `motion-${i}.txt`, type: 'file', size: 100 })),
     space: { free: 1024 ** 3, total: 2 * 1024 ** 3 },
   } }));
   await page.route('**/api/mihomo/clash/status', route => route.fulfill({ json: statusPayload() }));
   await page.route('**/api/mihomo/clash/proxy-groups', route => route.fulfill({ json: groupsPayload() }));
   await page.goto('/');
   await selectPanelView(page, view);
-  if (view === 'files') await expect(page.locator(`${list} .fm-row[data-name]`)).toHaveCount(100);
+  if (view === 'files') await expect(page.locator(`${list} .fm-row[data-name]`)).toHaveCount(count);
   await settleAnimations(page.locator(`#view-${view}`));
 }
 
@@ -114,7 +114,7 @@ test('list edges spring back without blocking scrolling, selection or swipe', as
 });
 
 test('native touch scrolling stays in the browser without JS interception', async ({ page, context }) => {
-  await ready(page);
+  await ready(page, 'files', 1400);
   const host = page.locator(list);
   const box = await host.boundingBox();
   await host.evaluate(node => {
@@ -134,6 +134,90 @@ test('native touch scrolling stays in the browser without JS interception', asyn
   expect(await page.evaluate(() => window.__touchEvents.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__touchEvents.some(Boolean))).toBe(false);
   expect(await host.evaluate(node => getComputedStyle(node).translate)).toBe('none');
+});
+
+test('mobile menus reverse their transitions on rapid reopen', async ({ page }) => {
+  await ready(page, 'mihomo');
+  const trigger = page.locator('[aria-controls="xk-mihomo-panel-menu"]');
+  const menu = page.locator('#xk-mihomo-panel-menu');
+  await trigger.tap();
+  await settleAnimations(menu);
+  const exit = await menu.evaluate(element => {
+    const trigger = document.querySelector(`[aria-controls="${element.id}"]`);
+    trigger.click();
+    getComputedStyle(element).transform;
+    const closing = { inert: element.inert, animated: element.getAnimations().some(a => a.transitionProperty === 'transform') };
+    trigger.click();
+    return closing;
+  });
+  expect(exit).toEqual({ inert: true, animated: true });
+  await settleAnimations(menu);
+  await expect(menu).toHaveCSS('transform', 'none');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await page.setViewportSize({ width: 900, height: 360 });
+  await expect(menu).toBeVisible();
+  await expect.poll(() => menu.evaluate(element => element.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(menu).toBeHidden();
+});
+
+test('mobile sheets track a header drag, cancel a short pull and close on a long pull', async ({ page, context, browserName }) => {
+  await ready(page, 'routing');
+  const trigger = page.locator('[aria-controls="xk-mihomo-panel-menu"]');
+  const modal = page.locator('#ui-settings-modal');
+  async function open() {
+    await trigger.tap();
+    await page.locator('#ui-settings-open-btn').tap();
+    await expect(modal).toBeVisible();
+    await settleAnimations(modal);
+  }
+  async function drag(selector, dx, dy, release = 'pointerup') {
+    return modal.locator(selector).evaluate((target, { dx, dy, release }) => {
+      const emit = (type, x, y) => target.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 12, clientX: x, clientY: y,
+      }));
+      emit('pointerdown', 100, 40);
+      emit('pointermove', 100 + dx, 40 + dy);
+      const pulled = target.closest('.modal').style.getPropertyValue('--xk-modal-pull');
+      target.closest('.modal').querySelector('.modal-content').getBoundingClientRect();
+      emit(release, 100 + dx, 40 + dy);
+      return pulled;
+    }, { dx, dy, release });
+  }
+  await open();
+  expect(await drag('.modal-body', 0, 140)).toBe('');
+  expect(await drag('.modal-header .modal-close', 0, 140)).toBe('');
+  expect(await drag('.modal-title', 80, 10)).toBe('');
+  expect(await drag('.modal-title', 0, 30)).toBe('30px');
+  await settleAnimations(modal);
+  await expect(modal.locator('.modal-content')).toHaveCSS('translate', /^0px(?: 0px)?$/);
+  expect(await drag('.modal-title', 0, 140, 'pointercancel')).toBe('140px');
+  await settleAnimations(modal);
+  await expect(modal).toBeVisible();
+  if (browserName === 'chromium') {
+    const box = await modal.locator('.modal-title').boundingBox();
+    const client = await context.newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (const delta of [25, 55, 90, 130]) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] });
+    }
+    await expect(modal).toHaveAttribute('data-xk-modal-pulling', '');
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.detach();
+  } else {
+    expect(await drag('.modal-title', 0, 140)).toBe('140px');
+  }
+  await expect(modal).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/modal-open/);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open();
+  expect(await drag('.modal-title', 0, 140)).toBe('');
+  await expect(modal).toBeVisible();
+  await modal.locator('.modal-close').tap();
+  await expect(modal).toBeHidden();
 });
 
 test('reduced motion and interrupted gestures leave no displaced content', async ({ page }) => {

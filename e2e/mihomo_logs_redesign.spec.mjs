@@ -742,6 +742,14 @@ test.describe('phone logs', () => {
     });
     await emit(page, [dto(81)]);
     await expect.poll(() => host.locator(`[data-id="${before.id}"]`).evaluate(el => el.getBoundingClientRect().top - el.getRootNode().host.getBoundingClientRect().top)).toBeCloseTo(before.offset, 0);
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await expect(host.locator('.header')).toBeVisible();
+    const anchor = host.locator(`[data-id="${before.id}"]`);
+    await expect.poll(() => anchor.evaluate(el => {
+      const boundary = el.getRootNode().querySelector('.header').getBoundingClientRect().bottom;
+      const row = el.getBoundingClientRect();
+      return row.top <= boundary && row.bottom > boundary;
+    })).toBe(true);
     await page.locator('#mihomo-clash-logs-stop').click();
     await expect.poll(() => page.evaluate(() => window.__logs.filter(s => s.url.includes('/logs') && !s.closed).length)).toBe(0);
   });

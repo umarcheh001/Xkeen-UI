@@ -298,10 +298,6 @@ body.modules-page .modules-plan-actions #modules-plan-abort { margin-right: auto
 body.modules-page .modules-plan-confirm p { margin: 0; overflow-wrap: anywhere; }
 body.modules-page .modules-plan-confirm [hidden] { display: none !important; }
 
-@media (max-width: 600px) {
-  body.modules-page .modules-header { padding: 12px 16px !important; }
-}
-
 /* ==========================================================================
  * Operator refresh
  *
@@ -562,13 +558,6 @@ body.modules-page .modules-module-icon {
   height: 28px;
 }
 
-@media (max-width: 600px) {
-  body.modules-page .modules-summary,
-  body.modules-page .modules-list {
-    padding: 12px;
-  }
-}
-
 body.modules-page .modules-action-icon {
   display: inline-block;
   width: 14px;
@@ -580,13 +569,6 @@ body.modules-page .modules-action-icon {
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-@media (max-width: 600px) {
-  body.modules-page .modules-summary,
-  body.modules-page .modules-list {
-    padding: 14px;
-  }
 }
 
 /* Installed modules as tiles (16.10.2026). Core is a strip above the grid:
@@ -1465,15 +1447,253 @@ html body.modules-page .modules-plan-actions button.btn-primary:disabled {
   cursor: wait;
 }
 
-@media (max-width: 600px) {
-  body.modules-page .modules-plan-head { padding: 14px 16px 12px; }
-  body.modules-page .modules-plan-body { padding: 12px 16px 14px; }
-  body.modules-page .modules-plan-facts { grid-template-columns: 1fr; gap: 2px; }
-  body.modules-page .modules-plan-facts dd { margin-bottom: 6px; }
-  body.modules-page .modules-plan-steps { grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 720px) {
+  body.modules-page [data-tooltip]::before,
+  body.modules-page [data-tooltip]::after {
+    display: none !important;
+  }
+
+  body.modules-page .modules-header {
+    margin-bottom: 0 !important;
+    padding: 0 !important;
+    overflow: visible;
+  }
+
+  body.modules-page .modules-header-main {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    min-height: 46px;
+    padding: 4px 6px;
+  }
+
+  body.modules-page .modules-header-main h1 {
+    font-size: calc(13px * var(--xk-font-scale, 1)) !important;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  body.modules-page .xk-notification-title-row {
+    gap: 4px;
+    padding-top: 0;
+  }
+
+  body.modules-page .modules-header .modules-tabs {
+    margin: 0;
+    border-top: 1px solid var(--modules-border);
+  }
+
+  body.modules-page .modules-tabs .top-tab-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    padding-inline: 4px;
+    white-space: normal;
+  }
+
+  body.modules-page .modules-workspace {
+    gap: 6px;
+    padding-top: 6px;
+  }
+
+  body.modules-page :is(.modules-summary, .modules-list) {
+    margin-bottom: 0;
+    padding: 8px;
+  }
+
+  :root body.modules-page .modules-summary.is-wide {
+    --xk-summary-gap: 8px;
+    gap: 8px;
+  }
+
+  :root body.modules-page .modules-summary :is(.xk-summary-head, .xk-summary-col) {
+    gap: 6px;
+  }
+
+  :root body.modules-page .modules-summary .xk-summary-head {
+    padding-bottom: 6px;
+  }
+
+  :root body.modules-page .modules-summary .xk-summary-col.is-identity {
+    width: 100%;
+  }
+
+  :root body.modules-page .modules-summary .xk-summary-channel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  :root body.modules-page .modules-summary .xk-summary-stat {
+    padding: 6px;
+  }
+
+  :root body.modules-page .modules-summary .xk-summary-switch button {
+    min-width: 0;
+    min-height: 36px !important;
+    padding-inline: 4px !important;
+    overflow-wrap: anywhere;
+  }
+
+  :root body.modules-page .modules-summary .xk-summary-actions,
+  body.modules-page .modules-plan-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  :root body.modules-page .modules-summary .xk-summary-actions > button,
+  body.modules-page .modules-plan-actions > button {
+    flex: 1 1 calc((100% - 8px) / 2);
+    width: auto;
+    min-width: 0;
+    min-height: var(--op-touch-target) !important;
+    margin: 0;
+    padding: 4px 6px !important;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: center;
+  }
+
+  body.modules-page :is(.modules-list-header, .modules-card-host) {
+    gap: 6px;
+  }
+
+  body.modules-page .modules-list-header {
+    padding-bottom: 6px;
+  }
+
+  body.modules-page .modules-list-count {
+    flex: none;
+  }
+
+  body.modules-page .modules-grid,
+  body.modules-page .modules-catalog-rest .modules-grid {
+    gap: 6px;
+    padding-top: 6px;
+  }
+
+  body.modules-page :is(.modules-tile, .modules-core) {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  body.modules-page .modules-core,
+  body.modules-page .modules-catalog-rest-head {
+    margin-top: 6px;
+  }
+
+  body.modules-page .modules-tile-top {
+    gap: 6px;
+  }
+
+  body.modules-page .modules-tile-top .modules-chip {
+    margin: 0;
+    padding-inline: 5px;
+  }
+
+  body.modules-page .modules-tile-foot {
+    min-height: 0;
+    padding-top: 6px;
+  }
+
+  body.modules-page .modules-switch.dt-switch.xk-switch-bare {
+    min-height: var(--op-touch-target);
+    min-width: 36px;
+    justify-content: center;
+  }
+
+  body.modules-page .modules-tile-menu-button {
+    box-sizing: border-box;
+    width: 36px;
+    height: var(--op-touch-target);
+  }
+
+  body.modules-page .modules-tile-menu-panel {
+    box-sizing: border-box;
+    min-width: 0;
+    width: min(260px, calc(100vw - 42px));
+  }
+
+  body.modules-page .modules-tile-menu-item,
+  body.modules-page .modules-variant .modules-variant-option,
+  body.modules-page .modules-update-stale .modules-inline-action {
+    min-height: var(--op-touch-target) !important;
+  }
+
+  body.modules-page .modules-variant .modules-variant-option {
+    padding: 4px 3px !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body.modules-page .modules-update-stale {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 6px;
+    padding: 6px 8px;
+  }
+
+  body.modules-page .modules-update-stale-icon {
+    margin-top: 2px;
+  }
+
+  body.modules-page .modules-update-stale .modules-inline-action {
+    grid-column: 1 / -1;
+  }
+
+  html body.modules-page .modules-tile-update :is(.modules-action-update, .modules-action-install) {
+    min-height: var(--op-touch-target);
+    justify-content: center;
+    padding: 4px 8px !important;
+  }
+
+  body.modules-page .modules-plan-confirm[open] {
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 14px);
+    max-width: 480px;
+    max-height: calc(100dvh - 14px);
+    overflow: hidden;
+  }
+
+  body.modules-page :is(.modules-plan-head, .modules-plan-body, .modules-plan-actions) {
+    padding: 8px;
+  }
+
+  body.modules-page :is(.modules-plan-head, .modules-plan-actions) {
+    flex: none;
+  }
+
+  body.modules-page .modules-plan-close {
+    width: var(--op-touch-target);
+    height: var(--op-touch-target);
+  }
+
+  body.modules-page .modules-plan-body {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  body.modules-page .modules-plan-facts {
+    grid-template-columns: minmax(76px, 30%) minmax(0, 1fr);
+    gap: 5px 8px;
+  }
+
+  body.modules-page .modules-plan-facts dt {
+    overflow-wrap: anywhere;
+  }
+
+  body.modules-page .modules-plan-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body.modules-page .modules-plan-steps li { text-align: left; }
   body.modules-page .modules-plan-steps li::before { display: inline-block; margin: 0 6px 1px 0; }
-  body.modules-page .modules-plan-actions { flex-direction: column-reverse; padding: 12px 16px; }
-  body.modules-page .modules-plan-actions button { width: 100%; }
   body.modules-page .modules-plan-actions #modules-plan-abort { margin-right: 0; }
+}
+
+@media (max-width: 360px) {
+  body.modules-page .modules-header-main h1 {
+    font-size: calc(12px * var(--xk-font-scale, 1)) !important;
+  }
 }

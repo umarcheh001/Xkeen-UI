@@ -2,6 +2,7 @@ import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
 
 const activeAnimations = new Map();
 const MOTION_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const mobileLayout = () => window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
 let motionPreference;
 
 function canAnimate(element) {
@@ -48,11 +49,11 @@ function play(element, frames, duration) {
 }
 
 export function animateScreenEnter(element, direction = 0) {
-  const horizontal = direction && window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
+  const mobile = mobileLayout();
   play(element, [
-    { opacity: 0.45, translate: horizontal ? `${Math.sign(direction) * 28}px 0` : '0 12px' },
+    { opacity: mobile ? 0.68 : 0.45, translate: direction && mobile ? `${Math.sign(direction) * 28}px 0` : '0 12px' },
     { opacity: 1, translate: '0 0' },
-  ], 320);
+  ], mobile ? 260 : 320);
 }
 
 export async function animateScreenLeave(element) {
