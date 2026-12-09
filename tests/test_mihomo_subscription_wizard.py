@@ -218,6 +218,71 @@ def test_native_import_uses_router_listeners_and_preserves_provider_routing(wiza
     assert config.read_text(encoding="utf-8") == base
 
 
+@pytest.mark.parametrize(("legacy_config", "recovered"), [(False, True), (False, False), (True, True)])
+def test_native_import_activation_rolls_back_after_failed_restart(tmp_path, monkeypatch, legacy_config, recovered):
+    config = tmp_path / "config.yaml"
+    profiles_dir = tmp_path / "profiles"
+    profiles_dir.mkdir()
+    for key, path in {"CONFIG_PATH": config, "PROFILES_DIR": profiles_dir,
+                      "MIHOMO_ROOT": tmp_path, "BACKUP_DIR": tmp_path / "backup"}.items():
+        monkeypatch.setattr(runtime, key, path)
+    old_content = b"mixed-port: 17890\r\nrules: ['MATCH,DIRECT']\r\n"
+    if legacy_config:
+        config.write_bytes(old_content)
+    else:
+        (profiles_dir / "old.yaml").write_bytes(old_content)
+        config.symlink_to("profiles/old.yaml")
+
+    restarts = []
+
+    def restart(*, source):
+        restarts.append(source)
+        if source == "mihomo-profile-activate":
+            assert config.resolve() == profiles_dir / "provider.yaml"
+            return False
+        assert config.read_bytes() == old_content
+        return recovered
+
+    app = Flask(__name__)
+    app.secret_key = "test-session"
+    app.register_blueprint(create_mihomo_blueprint(
+        MIHOMO_CONFIG_FILE=str(config), MIHOMO_TEMPLATES_DIR=str(tmp_path / "templates"),
+        MIHOMO_DEFAULT_TEMPLATE="custom.yaml", restart_xkeen=restart, ui_state_dir=str(tmp_path),
+    ))
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["csrf"] = "wizard-session"
+    monkeypatch.setattr(profiles, "_validate", lambda _: None)
+    monkeypatch.setattr(profiles, "fetch_mihomo_profile_source", lambda *args, **kwargs: (
+        "proxies: [{name: VPN, type: direct}]\nrules: ['MATCH,VPN']\n", {},
+    ))
+
+    def wizard_step(action, **payload):
+        response = client.post(f"/api/mihomo/subscription/wizard/{action}", json=payload)
+        assert response.status_code == 200, response.get_json()
+        return response.get_json()
+
+    source = wizard_step("read", url="https://feed.example/mihomo")["source"]
+    prepared = wizard_step("prepare", name="provider", source_token=source["source_token"])
+    validated = wizard_step("validate", candidate=prepared["candidate"])
+    wizard_step("save", candidate=validated["candidate"])
+    saved = (profiles_dir / "provider.yaml").read_bytes()
+    if legacy_config:
+        # The wizard initializes the layout. Exercise activation with a regular config file.
+        config.unlink()
+        config.write_bytes(old_content)
+
+    result = client.post("/api/mihomo/profiles/provider.yaml/activate")
+    assert result.status_code == (400 if recovered else 503), result.get_json()
+    assert result.get_json()["code"] == ("profile_activate_failed" if recovered else "profile_activation_recovery_failed")
+    assert restarts == ["mihomo-profile-activate", "mihomo-profile-activate-rollback"]
+    assert config.read_bytes() == old_content
+    assert config.is_symlink() is not legacy_config
+    if not legacy_config:
+        assert str(config.readlink()) == "profiles/old.yaml"
+    assert (profiles_dir / "provider.yaml").read_bytes() == saved
+
+
 def test_template_keeps_chain_and_rejects_a_lost_member_on_refresh(wizard, monkeypatch):
     post, _, _, config, templates, validated = wizard
     fixture = Path(__file__).parent / "fixtures/subscription-baseline/chain-provider.yaml"

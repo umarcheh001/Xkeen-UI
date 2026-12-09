@@ -11562,7 +11562,13 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-profile-options summary { min-height: 26px; }
   :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-backups-toolbar { padding: 4px 8px; }
   :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-backups-toolbar .xk-mihomo-backups-filter { min-height: 34px; }
-  :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-backups-clean { margin-inline-start: auto; }
+  body.panel-page #mihomo-profiles-panel .xk-mihomo-backups-clean {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline-start: auto;
+  }
+  body.panel-page #mihomo-profiles-panel .xk-mihomo-backups-clean-label { white-space: normal; }
   body.panel-page #mihomo-profile-wizard {
     --op-touch-target: 40px;
     overflow: hidden;

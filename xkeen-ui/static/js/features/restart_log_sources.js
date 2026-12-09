@@ -96,7 +96,13 @@ export const RESTART_SOURCE_META = Object.freeze({
   'mihomo-profile-activate': {
     label: 'Mihomo',
     successText: 'профиль активирован, xkeen перезапущен',
-    failureText: 'профиль активирован, но перезапуск xkeen завершился ошибкой',
+    failureText: 'не удалось запустить xkeen с выбранным профилем',
+    bucket: 'mihomo',
+  },
+  'mihomo-profile-activate-rollback': {
+    label: 'Mihomo',
+    successText: 'предыдущая конфигурация восстановлена, xkeen перезапущен',
+    failureText: 'предыдущая конфигурация восстановлена, запуск xkeen не подтверждён',
     bucket: 'mihomo',
   },
   'mihomo-backup-restore': {
