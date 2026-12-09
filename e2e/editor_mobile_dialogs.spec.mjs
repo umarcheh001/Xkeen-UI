@@ -9,11 +9,14 @@ async function checkJsonLayout(modal, viewport, engine) {
   const layout = await modal.evaluate(el => {
     const rect = node => node.getBoundingClientRect().toJSON();
     const body = el.querySelector('.modal-body');
+    const header = el.querySelector('.modal-header');
     const toolbar = el.querySelector('.xkeen-cm-toolbar');
     return {
       body: rect(body), footer: rect(el.querySelector('.modal-actions')),
+      header: rect(header), title: rect(el.querySelector('#json-editor-title')),
       engine: rect(el.querySelector('#json-editor-engine-select')),
-      toolbar: toolbar ? rect(toolbar) : null,
+      controls: [...header.querySelectorAll('button, select')].filter(node => node.getBoundingClientRect().height).map(rect),
+      toolbar: toolbar && header.contains(toolbar) ? rect(toolbar) : null,
       editor: rect([...body.querySelectorAll('.xkeen-cm6-host, #json-editor-monaco')].find(node => node.getBoundingClientRect().height)),
       buttons: [...el.querySelectorAll('.modal-actions > button')].filter(node => node.getBoundingClientRect().height).map(rect),
       overflow: body.scrollWidth > body.clientWidth + 1,
@@ -23,6 +26,13 @@ async function checkJsonLayout(modal, viewport, engine) {
   expect(layout.editor.height).toBeGreaterThan(100);
   expect(layout.editor.bottom, JSON.stringify(layout)).toBeLessThanOrEqual(layout.footer.top + 1);
   expect(layout.footer.bottom).toBeLessThanOrEqual(viewport.bottom + 1);
+  expect(layout.header.height).toBeLessThanOrEqual(50);
+  expect(layout.title.right).toBeLessThanOrEqual(layout.engine.left);
+  expect(layout.controls.length).toBeGreaterThanOrEqual(3);
+  for (const box of layout.controls) {
+    expect(box.top).toBeCloseTo(layout.engine.top, 0);
+    expect(box.right).toBeLessThanOrEqual(layout.header.right);
+  }
   expect(layout.buttons).toHaveLength(2);
   for (const box of layout.buttons) {
     expect(box.left).toBeGreaterThanOrEqual(0);
@@ -32,7 +42,7 @@ async function checkJsonLayout(modal, viewport, engine) {
   }
   if (engine === 'codemirror') {
     expect(Math.abs(layout.engine.top - layout.toolbar.top)).toBeLessThanOrEqual(1);
-    expect(layout.editor.top - layout.toolbar.bottom).toBeLessThanOrEqual(8);
+    expect(layout.editor.top - layout.header.bottom).toBeLessThanOrEqual(8);
   }
 }
 
@@ -70,6 +80,10 @@ for (const theme of ['dark', 'light']) {
         const expand = modal.getByRole('button', { name: 'Развернуть редактор' });
         await expect(expand).toBeVisible();
         await expect(modal.locator('.xkeen-cm-toolbar [data-action-id="fs"]:visible')).toHaveCount(0);
+        await expect(modal.getByRole('button', { name: 'Сравнить' })).toHaveCount(0);
+        if (engine === 'codemirror') {
+          await expect(modal.locator('.modal-header').getByRole('button', { name: 'Поиск' })).toBeVisible();
+        }
         await checkJsonLayout(modal, { width: size.width, bottom: size.height }, engine);
         await input.focus();
         await page.keyboard.press('Control+End');

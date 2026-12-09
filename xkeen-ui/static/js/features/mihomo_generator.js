@@ -5265,7 +5265,6 @@ function initEngineToggle() {
         const headerMenu = document.getElementById('generator-header-menu');
         const rulesDisclosure = document.getElementById('generator-rules');
         const mobileTools = actionMenu.querySelector('.generator-editor-menu-tools');
-        const mobileSettings = mobileTools.querySelector('.generator-editor-menu-settings');
         const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
         const header = document.querySelector('.generator-page-header');
         const positionMobileMenu = trackMobileOverlayPosition(header, mobileLayout);
@@ -5275,8 +5274,8 @@ function initEngineToggle() {
         );
         const moveOnMobile = [
           ...Array.from(headerItems, node => [node, headerMenu.querySelector('.generator-header-menu-content')]),
-          [document.getElementById('mihomo-preview-engine'), mobileSettings],
           [document.getElementById('previewToolbarHost'), mobileTools],
+          [document.getElementById('mihomo-preview-engine'), mobileTools],
         ].map(([node, target]) => {
           const home = document.createComment('generator-control-home');
           node.before(home);

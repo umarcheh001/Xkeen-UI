@@ -50,6 +50,33 @@ async function selectPane(page, pane) {
   await settleAnimations(page.locator('.xk-routing-mobile-nav'));
 }
 
+test('mobile Xray section headers stay open and can collapse on desktop', async ({ page }) => {
+  await openXray(page);
+  const sections = { outbounds: 'outbounds', inbounds: 'inbounds', dat: 'routing-dat', backups: 'routing-backups' };
+  for (const [pane, id] of Object.entries(sections)) {
+    await selectPane(page, pane);
+    const header = page.locator(`#${id}-header`);
+    const body = page.locator(`#${id}-body`);
+    await expect(body).toBeVisible();
+    await expect(page.locator(`#${id}-arrow`)).toBeHidden();
+    await expect(header.getByRole('heading')).toBeVisible();
+    expect(await header.getAttribute('tabindex')).toBeNull();
+    await header.tap();
+    await expect(body).toBeVisible();
+  }
+
+  const header = page.locator('#routing-backups-header');
+  const body = page.locator('#routing-backups-body');
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await expect(header).toHaveRole('button');
+  await expect(page.locator('#routing-backups-arrow')).toBeVisible();
+  await header.press('Enter');
+  await expect(body).toBeHidden();
+  await page.setViewportSize({ width: 393, height: 850 });
+  await expect(body).toBeVisible();
+  await expect(page.locator('#routing-backups-arrow')).toBeHidden();
+});
+
 for (const theme of ['dark', 'light']) {
   test(`Xray mobile sections, lists and DAT explorer fit the viewport in ${theme}`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
@@ -79,6 +106,9 @@ for (const theme of ['dark', 'light']) {
         if (pane === 'outbounds') {
           await expect(page.locator('.xk-outbounds-node-item')).toHaveCount(2);
           expect(await page.locator('.xk-outbounds-node-item').first().evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+          const header = await page.locator('#outbounds-header').boundingBox();
+          const filePicker = await page.locator('#outbounds-fragment-select').boundingBox();
+          expect(filePicker.y - header.y - header.height).toBeCloseTo(8, 0);
         }
         if (pane === 'backups') {
           await expect(page.locator('#backups-table tbody tr')).toHaveCount(3);

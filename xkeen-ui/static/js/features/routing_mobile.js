@@ -1,6 +1,7 @@
 import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_motion.js';
 
 const PHONE_LAYOUT = '(max-width: 720px), (max-height: 520px) and (pointer: coarse)';
+const ALWAYS_OPEN_PANES = new Set(['outbounds', 'inbounds', 'dat', 'backups']);
 
 export function initRoutingMobile() {
   const view = document.getElementById('view-routing');
@@ -25,7 +26,7 @@ export function initRoutingMobile() {
     syncTabIndicator(nav);
     const header = document.getElementById(button.dataset.routingMobileHeader);
     const body = header?.nextElementSibling;
-    if (open && body?.style.display === 'none') header.click();
+    if ((open || ALWAYS_OPEN_PANES.has(pane)) && body?.style.display === 'none') header.click();
     if (scroll) {
       view.scrollTop = 0;
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -38,7 +39,18 @@ export function initRoutingMobile() {
     buttons.forEach(button => {
       const header = document.getElementById(button.dataset.routingMobileHeader);
       button.hidden = !header || header.closest('.card')?.style.display === 'none';
-      if (header) button.setAttribute('aria-controls', header.nextElementSibling?.id || header.id);
+      if (!header) return;
+      button.setAttribute('aria-controls', header.nextElementSibling?.id || header.id);
+      if (ALWAYS_OPEN_PANES.has(button.dataset.routingMobileTab)) {
+        header.toggleAttribute('data-routing-mobile-static-header', media.matches);
+        if (media.matches) {
+          header.removeAttribute('role');
+          header.removeAttribute('tabindex');
+        } else {
+          header.setAttribute('role', 'button');
+          header.setAttribute('tabindex', '0');
+        }
+      }
     });
     nav.style.setProperty('--xk-routing-tabs', buttons.filter(button => !button.hidden).length);
     if (buttons.find(button => button.dataset.routingMobileTab === selected)?.hidden) selected = 'config';
@@ -49,6 +61,19 @@ export function initRoutingMobile() {
     const button = event.target.closest('[data-routing-mobile-tab]');
     if (button) select(button.dataset.routingMobileTab, true, true);
   });
+  function keepMobileCardOpen(event) {
+    if (!media.matches) return;
+    const header = event.target.closest?.('[data-routing-mobile-static-header]');
+    if (!header) return;
+    if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+    // Opening from the tab bar also loads the card's content through its existing handlers.
+    if (event.type === 'click' && !event.isTrusted && header.nextElementSibling?.style.display === 'none') return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  // Capture before the lazy card handlers on document.
+  window.addEventListener('click', keepMobileCardOpen, true);
+  window.addEventListener('keydown', keepMobileCardOpen, true);
   // Existing shortcuts can open another card without using the mobile bar.
   view.addEventListener('click', event => {
     const header = event.target.closest('.commands-header');

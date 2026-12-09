@@ -6400,77 +6400,6 @@ button.backup-icon-btn.backup-delete-btn {
   align-items: center;
 }
 
-.github-config-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.github-config-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: rgba(255,255,255,0.04);
-}
-
-.github-config-title {
-  font-weight: 600;
-}
-
-.github-config-meta {
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-
-.github-catalog-messages{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-  margin-bottom: 6px;
-}
-
-.github-stale-pill{
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: calc(12px * var(--xk-font-scale));
-  line-height: 1;
-  border: 1px solid color-mix(in srgb, var(--accent, #38bdf8) 40%, transparent);
-  background: color-mix(in srgb, var(--accent, #38bdf8) 14%, transparent);
-  color: color-mix(in srgb, var(--accent, #38bdf8) 85%, white 15%);
-  white-space: nowrap;
-}
-
-html[data-theme="light"] .github-stale-pill{
-  color: color-mix(in srgb, var(--accent, #2563eb) 75%, #0f172a 25%);
-  border-color: color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
-  background: color-mix(in srgb, var(--accent, #2563eb) 10%, transparent);
-}
-
-
-.github-export-form {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.github-export-form input,
-.github-export-form textarea {
-  width: 100%;
-  background: #111827;
-  border: 1px solid #374151;
-  color: #e5e7eb;
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 0.9rem;
-  box-sizing: border-box;
-}
-
-
 .modal-header {
   display: flex;
   align-items: center;
@@ -7846,34 +7775,8 @@ html[data-theme="light"] #routing-forced-rules-modal .xk-chip[data-kind="ip"] {
 
 .xk-sub-form .xk-sub-url-row {
   display: grid;
-  grid-template-columns: minmax(0, 520px) minmax(120px, 1fr);
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-}
-
-.xk-sub-form .xk-sub-url-field {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: none;
-  width: 100%;
-}
-
-.xk-sub-form .xk-sub-url-field > input {
-  width: 100%;
-}
-
-.xk-sub-form .xk-sub-url-action {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: 100%;
-}
-
-.xk-sub-form .xk-sub-url-action-label {
-  visibility: hidden;
-  user-select: none;
 }
 
 .xk-sub-form .xk-sub-url-actions {
@@ -9749,27 +9652,6 @@ html[data-theme="light"] .xk-sub-draft-badge {
   max-width: none;
 }
 
-.xk-sub-modal.xk-sub-modal-narrow .xk-sub-form .xk-sub-url-row,
-.xk-sub-modal.xk-sub-modal-compact .xk-sub-form .xk-sub-url-row {
-  grid-template-columns: 1fr;
-}
-
-.xk-sub-modal.xk-sub-modal-narrow .xk-sub-form .xk-sub-url-field,
-.xk-sub-modal.xk-sub-modal-compact .xk-sub-form .xk-sub-url-field {
-  max-width: none;
-  width: 100%;
-}
-
-.xk-sub-modal.xk-sub-modal-narrow .xk-sub-form .xk-sub-url-action,
-.xk-sub-modal.xk-sub-modal-compact .xk-sub-form .xk-sub-url-action {
-  width: 100%;
-}
-
-.xk-sub-modal.xk-sub-modal-narrow .xk-sub-form .xk-sub-url-actions,
-.xk-sub-modal.xk-sub-modal-compact .xk-sub-form .xk-sub-url-actions {
-  justify-content: flex-end;
-}
-
 .xk-sub-modal.xk-sub-modal-narrow .xk-sub-interval-inline,
 .xk-sub-modal.xk-sub-modal-compact .xk-sub-interval-inline {
   flex-wrap: wrap;
@@ -9831,23 +9713,6 @@ html[data-theme="light"] .xk-sub-draft-badge {
     align-items: stretch;
     justify-content: flex-start;
     flex-wrap: wrap;
-  }
-
-  .xk-sub-form .xk-sub-url-row {
-    grid-template-columns: 1fr;
-  }
-
-  .xk-sub-form .xk-sub-url-field {
-    max-width: none;
-    width: 100%;
-  }
-
-  .xk-sub-form .xk-sub-url-action {
-    width: 100%;
-  }
-
-  .xk-sub-form .xk-sub-url-actions {
-    justify-content: flex-end;
   }
 
   .xk-sub-interval-inline {
@@ -14098,7 +13963,6 @@ html[data-theme="light"] .btn-interactive-shell:hover{
   border: 1px solid rgba(56,189,248,0.85);
   box-shadow: 0 0 0 2px rgba(56,189,248,0.12);
 }
-
 /* Disabled button hint */
 button:disabled{
   opacity: 0.5;

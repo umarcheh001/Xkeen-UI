@@ -1968,8 +1968,6 @@ def test_routes_registry_registers_mihomo_clash_facade(monkeypatch):
             ]
         },
         ui_state_dir="/tmp/state",
-        github_owner="owner",
-        github_repo="repo",
         mihomo_config_file="/tmp/mihomo/config.yaml",
         mihomo_templates_dir="/tmp/mihomo/templates",
         mihomo_default_template="/tmp/mihomo/templates/custom.yaml",

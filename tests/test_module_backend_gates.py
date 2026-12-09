@@ -35,8 +35,6 @@ def _context(tmp_path: Path, active_module_ids: list[str]) -> AppContext:
         module_registry=registry,
         module_activation=activation,
         ui_state_dir=str(state_dir),
-        github_owner="owner",
-        github_repo="repo",
         mihomo_config_file=str(tmp_path / "mihomo" / "config.yaml"),
         mihomo_templates_dir=str(tmp_path / "mihomo" / "templates"),
         mihomo_default_template=str(tmp_path / "mihomo" / "templates" / "custom.yaml"),
@@ -128,6 +126,8 @@ def test_xray_only_registers_xray_routes_and_excludes_mihomo_tools(tmp_path):
     assert "devtools" in app.blueprints
     assert "/api/mihomo/config" not in rules
     assert "/api/run-command" not in rules
+    assert {"/api/local/import-configs", "/api/local/export-configs"} <= rules
+    assert not any(rule.startswith("/api/github/") for rule in rules)
     assert app.test_client().get("/api/devtools/logs").status_code == 200
     assert app.test_client().get("/api/mihomo/config").status_code == 404
     assert app.extensions["xkeen.module_owner_errors"] == []

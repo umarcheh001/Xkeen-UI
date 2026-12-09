@@ -119,7 +119,6 @@ SHELL_BOUNDARIES: tuple[dict[str, Any], ...] = (
             "outbounds_file",
             "mihomo_config_file",
             "fm_right_default",
-            "github_repo_url",
             "xkeen_runtime_debug",
             "terminal_supports_pty",
             "xkeen_terminal_enable_optional_addons",
@@ -154,7 +153,6 @@ SHELL_BOUNDARIES: tuple[dict[str, Any], ...] = (
             "outbounds_file",
             "mihomo_config_file",
             "fm_right_default",
-            "github_repo_url",
             "xkeen_runtime_debug",
             "terminal_supports_pty",
             "xkeen_terminal_enable_optional_addons",
@@ -271,8 +269,6 @@ SHELL_BOUNDARIES: tuple[dict[str, Any], ...] = (
 SHARED_MODAL_IDS = {
     "core-modal",
     "confirm-modal",
-    "github-export-modal",
-    "github-catalog-modal",
     "donate-modal",
     "ui-settings-modal",
 }

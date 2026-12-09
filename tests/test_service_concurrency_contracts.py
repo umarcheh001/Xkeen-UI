@@ -42,16 +42,6 @@ def test_geodat_and_xray_log_caches_are_guarded_by_locks():
     assert 'LOG_CACHE.pop(actual, None)' in xray_log_api_text
 
 
-def test_github_index_cache_reads_and_writes_are_locked_around_future_snapshot():
-    text = Path('xkeen-ui/services/config_exchange_github.py').read_text(encoding='utf-8')
-
-    assert 'with _GH_INDEX_LOCK:' in text
-    assert 'future = _GH_INDEX_FUTURE' in text
-    assert 'items = future.result(timeout=max(0.1, float(wait_seconds)))' in text
-    assert text.count('cached = _GH_INDEX_CACHE["items"]') >= 3
-    assert 'return cached, True' in text
-
-
 def test_mihomo_generator_escapes_rule_group_labels_before_innerhtml_injection():
     text = Path('xkeen-ui/static/js/features/mihomo_generator.js').read_text(encoding='utf-8')
 

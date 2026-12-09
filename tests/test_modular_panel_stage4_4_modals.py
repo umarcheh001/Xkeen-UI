@@ -41,7 +41,7 @@ MODAL_PARTIALS = {
     "shared": (
         ("core",),
         (
-            "core-modal", "confirm-modal", "github-export-modal", "github-catalog-modal",
+            "core-modal", "confirm-modal",
             "donate-modal", "ui-settings-modal",
         ),
     ),

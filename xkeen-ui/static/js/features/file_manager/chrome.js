@@ -375,7 +375,7 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
     const scroll = { left: 0, right: 0 };
     const paths = {};
     let lastSide = S.activeSide;
-    const moves = ['fm-mkdir-btn', 'fm-touch-btn', 'fm-upload-btn', 'fm-download-btn', 'fm-clear-trash-active-btn', 'fm-volumes-btn', 'fm-ops-btn', 'fm-terminal-here-btn', 'fm-dotfiles-wrap', 'fm-help-btn', 'fm-editor-engine'].map(id => {
+    const moves = ['fm-mkdir-btn', 'fm-touch-btn', 'fm-upload-btn', 'fm-download-btn', 'fm-clear-trash-active-btn', 'fm-volumes-btn', 'fm-ops-btn', 'fm-terminal-here-btn', 'fm-dotfiles-wrap', 'fm-help-btn'].map(id => {
       const node = el(id);
       if (!node) return null;
       if (node.classList.contains('btn-icon')) {
@@ -386,7 +386,7 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
       }
       const home = document.createComment('desktop file control');
       node.before(home);
-      return { node, home, host: id === 'fm-editor-engine' ? qs('#fm-editor-modal .modal-body') : menuActions };
+      return { node, home };
     }).filter(Boolean);
     const copy = qs('[data-fm-mobile-action="copy"]', card);
     const move = qs('[data-fm-mobile-action="move"]', card);
@@ -436,8 +436,8 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
       const active = S.panels[side];
       const other = S.panels[side === 'left' ? 'right' : 'left'];
       card.classList.toggle('is-mobile-workspace', media.matches);
-      for (const { node, home, host } of moves) {
-        if (media.matches && node.parentElement !== host) host.append(node);
+      for (const { node, home } of moves) {
+        if (media.matches && node.parentElement !== menuActions) menuActions.append(node);
         else if (!media.matches && node.parentElement !== home.parentElement) home.after(node);
       }
       for (const tab of tabs) {

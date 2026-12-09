@@ -347,7 +347,6 @@ def _init_auth_and_pages(
     outbounds_file: str,
     backup_dir: str,
     command_groups,
-    github_repo_url: str,
 ):
     from services.auth_setup import init_auth
 
@@ -373,7 +372,6 @@ def _init_auth_and_pages(
         OUTBOUNDS_FILE=outbounds_file,
         BACKUP_DIR=backup_dir,
         COMMAND_GROUPS=command_groups,
-        GITHUB_REPO_URL=github_repo_url,
     )
 
 
@@ -575,14 +573,6 @@ def create_app(*, ws_runtime: bool = False):
     XRAY_CONFIG_DIR = os.path.dirname(ROUTING_FILE)
     XKEEN_CONFIG_DIR = os.path.dirname(PORT_PROXYING_FILE)
 
-    GITHUB_OWNER = os.environ.get("XKEEN_GITHUB_OWNER", "umarcheh001")
-    GITHUB_REPO = os.environ.get("XKEEN_GITHUB_REPO", "xkeen-community-configs")
-    GITHUB_BRANCH = os.environ.get("XKEEN_GITHUB_BRANCH", "main")
-
-    GITHUB_REPO_URL = os.environ.get(
-        "XKEEN_GITHUB_REPO_URL", f"https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}"
-    )
-
     # Command catalog is terminal-owned and is not imported for profiles where
     # the terminal module is disabled.
     if "tool.terminal" in active_modules:
@@ -627,7 +617,6 @@ def create_app(*, ws_runtime: bool = False):
         outbounds_file=OUTBOUNDS_FILE,
         backup_dir=BACKUP_DIR,
         command_groups=COMMAND_GROUPS,
-        github_repo_url=GITHUB_REPO_URL,
     )
 
     _init_ws_debug_logger(ui_ws_log=UI_WS_LOG)
@@ -763,8 +752,6 @@ def create_app(*, ws_runtime: bool = False):
         module_registry=module_registry,
         module_activation=module_activation,
         ui_state_dir=UI_STATE_DIR,
-        github_owner=GITHUB_OWNER,
-        github_repo=GITHUB_REPO,
         mihomo_config_file=MIHOMO_CONFIG_FILE,
         mihomo_templates_dir=MIHOMO_TEMPLATES_DIR,
         mihomo_default_template=MIHOMO_DEFAULT_TEMPLATE,

@@ -131,7 +131,6 @@ def test_panel_inventory_captures_current_p2_screen_split_and_lazy_runtime(tmp_p
         "restartLog",
         "serviceStatus",
         "routingTemplates",
-        "github",
         "donate",
         "mihomoImport",
         "mihomoProxyTools",

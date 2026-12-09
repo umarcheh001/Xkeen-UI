@@ -29,10 +29,8 @@ class AppContext:
     module_registry: "ModuleRegistry"
     module_activation: dict[str, Any]
 
-    # Paths / repo info
+    # Paths
     ui_state_dir: str
-    github_owner: str
-    github_repo: str
 
     mihomo_config_file: str
     mihomo_templates_dir: str

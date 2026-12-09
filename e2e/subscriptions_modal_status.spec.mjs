@@ -42,10 +42,11 @@ async function readState(page, subId) {
   }, subId);
 }
 
-test('a working subscription says so in words and counts its nodes', async ({ page }) => {
+test('a working subscription shows status and highlighted usage with a single mobile title', async ({ page }, testInfo) => {
   const now = Math.floor(Date.now() / 1000);
   await routeSubscriptions(page, [buildDemoSubscription(buildDemoNodes().slice(0, 5), {
     id: 'live-sub',
+    name: 'Моя подписка',
     last_ok: true,
     last_count: 5,
     last_source_count: 7,
@@ -56,7 +57,11 @@ test('a working subscription says so in words and counts its nodes', async ({ pa
     subscription_usage: { upload: 0, download: 10 * 1024 ** 3, total: 5 * 1024 ** 3 },
   })]);
   await openSubscriptionsModal(page);
-  await expect(page.locator('tr[data-sub-id="live-sub"]')).toContainText('Осталось 0 Б из 5 ГиБ');
+  const row = page.locator('tr[data-sub-id="live-sub"]');
+  const title = row.getByRole('button', { name: 'Серверы подписки Моя подписка' });
+  const source = row.locator('.xk-sub-source-details');
+  const usage = row.getByText('Осталось 0 Б из 5 ГиБ', { exact: true });
+  await expect(usage).toBeVisible();
 
   const seen = await readState(page, 'live-sub');
   expect(seen.tone).toBe('ok');
@@ -66,6 +71,25 @@ test('a working subscription says so in words and counts its nodes', async ({ pa
   // Слово состояния и время обновления переехали из бейджей: дублировать их
   // рядом больше незачем, «скрыто N» остаётся.
   expect(seen.badges).toEqual(['скрыто 2']);
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    if (width === 390) {
+      await expect(source).toBeHidden();
+      await expect(title.getByText('Моя подписка', { exact: true })).toBeVisible();
+      await expect(title.getByText('cdn.pecan.run', { exact: true })).toBeHidden();
+    } else {
+      await expect(source).toBeVisible();
+      await expect(title.getByText('cdn.pecan.run', { exact: true })).toBeVisible();
+    }
+    for (const [theme, accent] of [['dark', 'rgb(133, 136, 242)'], ['light', 'rgb(77, 81, 183)']]) {
+      await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+      await expect(usage).toBeVisible();
+      await expect(usage).toHaveCSS('color', accent);
+      await expect(usage).toHaveCSS('font-weight', '620');
+      await row.screenshot({ path: testInfo.outputPath(`subscription-usage-${theme}-${width}.png`), animations: 'disabled' });
+    }
+  }
 });
 
 test('a failed subscription leads with the failure, not with a stale count', async ({ page }) => {

@@ -401,7 +401,6 @@ def test_frontend_asset_helper_exposes_normalized_page_config_contract():
         },
         files={"routing": Path("/tmp/05_routing.json")},
         file_manager={"rightDefault": "/tmp/mnt"},
-        github={"repoUrl": "https://example.test/repo"},
         static={"base": "/static/", "version": 20260324},
         runtime={"debug": "yes", "websocket": "1"},
         terminal={
@@ -441,9 +440,6 @@ def test_frontend_asset_helper_exposes_normalized_page_config_contract():
         },
         "fileManager": {
             "rightDefault": "/tmp/mnt",
-        },
-        "github": {
-            "repoUrl": "https://example.test/repo",
         },
         "static": {
             "base": "/static/",

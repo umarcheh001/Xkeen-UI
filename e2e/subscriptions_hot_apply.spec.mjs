@@ -62,7 +62,7 @@ test('a lost setup response reads the outcome without repeating the operation', 
 for (const theme of ['dark', 'light']) {
   for (const width of [390, 850]) {
     test(`hot apply and help fit ${theme} theme at ${width}px`, async ({ page }, testInfo) => {
-      await page.setViewportSize({ width, height: 950 });
+      await page.setViewportSize({ width, height: width === 390 ? 620 : 950 });
       await routeSetup(page);
       await openSubscriptionsModal(page);
       if (width === 390) await page.locator('.xk-sub-mobile-nav [data-sub-view="form"]').click();
@@ -95,6 +95,18 @@ for (const theme of ['dark', 'light']) {
       await expect(help.locator('.xk-sub-hot-apply-help-card')).toHaveCount(4);
       const helpBox = await help.locator('.xk-sub-hot-apply-help').boundingBox();
       expect(helpBox.height).toBeLessThan(width === 850 ? 620 : 900);
+      if (width === 390) {
+        const body = help.locator('.modal-body');
+        const warning = body.locator('.xk-sub-hot-apply-help-callout');
+        const heading = help.locator('.modal-header');
+        const headingTop = (await heading.boundingBox()).y;
+        await expect(warning).not.toBeInViewport({ ratio: 1 });
+        await body.hover();
+        await page.mouse.wheel(0, 1000);
+        await expect(warning).toBeInViewport({ ratio: 1 });
+        expect((await heading.boundingBox()).y).toBe(headingTop);
+        await expect(help.getByRole('button', { name: 'Понятно' })).toBeInViewport({ ratio: 1 });
+      }
       await help.screenshot({ path: testInfo.outputPath(`hot-apply-help-${theme}-${width}.png`) });
       await page.keyboard.press('Escape');
       await expect(help).toBeHidden();

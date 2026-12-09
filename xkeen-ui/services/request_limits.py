@@ -257,7 +257,7 @@ def classify_json_request_max_bytes(path: str, env: Optional[Mapping[str, Any]] 
     ):
         return get_routing_save_max_bytes(env)
 
-    if p.startswith("/api/local/") or p.startswith("/api/github/"):
+    if p.startswith("/api/local/"):
         return get_config_exchange_max_bytes(env)
 
     if p == "/api/fs/write":

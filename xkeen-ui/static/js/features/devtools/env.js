@@ -138,11 +138,6 @@ import { iconHtml } from '../../ui/operator_icons.js';
     'XKEEN_LOG_WS_ENABLE': 'Включить подробный лог WebSocket (ws.log). Значения: 1/0. Может заметно увеличить объём логов.',
     'XKEEN_LOG_ROTATE_MAX_MB': 'Максимальный размер каждого log‑файла перед ротацией, в МБ. Минимум 1.',
     'XKEEN_LOG_ROTATE_BACKUPS': 'Сколько архивных файлов логов хранить после ротации. Минимум 1.',
-    'XKEEN_GITHUB_OWNER': 'Владелец GitHub‑репозитория с конфигами (owner).',
-    'XKEEN_GITHUB_REPO': 'Имя GitHub‑репозитория с конфигами (repo).',
-    'XKEEN_GITHUB_BRANCH': 'Ветка GitHub для импорта/обновлений (например: main).',
-    'XKEEN_GITHUB_REPO_URL': 'Полный URL GitHub‑репозитория. Если задан — используется вместо owner/repo.',
-    'XKEEN_CONFIG_SERVER_BASE': 'Базовый URL конфиг‑сервера (FastAPI), если используете внешний сервер конфигураций.',
     'XKEEN_PTY_MAX_BUF_CHARS': 'Лимит буфера вывода встроенного терминала (PTY), в символах.',
     'XKEEN_PTY_IDLE_TTL_SECONDS': 'Через сколько секунд простоя закрывать терминальную (PTY) сессию.',
     'XKEEN_REMOTEFM_ENABLE': 'Включить удалённый файловый менеджер (RemoteFM через lftp). Значения: 1/0. На MIPS и без lftp фича может быть недоступна.',
@@ -310,11 +305,6 @@ import { iconHtml } from '../../ui/operator_icons.js';
     'XKEEN_UI_PANEL_SECTIONS_WHITELIST',
     'XKEEN_UI_DEVTOOLS_SECTIONS_WHITELIST',
     'XKEEN_LOG_DIR',
-    'XKEEN_GITHUB_OWNER',
-    'XKEEN_GITHUB_REPO',
-    'XKEEN_GITHUB_BRANCH',
-    'XKEEN_GITHUB_REPO_URL',
-    'XKEEN_CONFIG_SERVER_BASE',
     'XKEEN_PTY_MAX_BUF_CHARS',
     'XKEEN_PTY_IDLE_TTL_SECONDS',
     'XKEEN_REMOTEFM_ENABLE',
@@ -593,14 +583,6 @@ import { iconHtml } from '../../ui/operator_icons.js';
       prefixes: ['XKEEN_LOG_'],
     },
     {
-      id: 'github',
-      icon: 'github',
-      title: 'GitHub и config-server',
-      desc: 'Импорт конфигов из GitHub и внешний сервер конфигураций.',
-      keys: ['XKEEN_CONFIG_SERVER_BASE'],
-      prefixes: ['XKEEN_GITHUB_'],
-    },
-    {
       id: 'terminal',
       icon: 'terminal',
       title: 'Терминал',
@@ -796,7 +778,6 @@ import { iconHtml } from '../../ui/operator_icons.js';
     parts.push('<li>UI/сессии: <code>XKEEN_UI_STATE_DIR</code>, <code>XKEEN_UI_SECRET_KEY</code>, <code>XKEEN_UI_ENV_FILE</code>.</li>');
     parts.push('<li>Включение/инициализация фич: <code>XKEEN_REMOTEFM_*</code>, <code>XKEEN_PTY_*</code>, <code>XKEEN_ALLOW_SHELL</code>.</li>');
     parts.push('<li>Пути/каталоги: <code>XKEEN_LOG_DIR</code>, <code>XKEEN_TRASH_DIR</code>, <code>XKEEN_FILEOPS_SPOOL_DIR</code> и т.п.</li>');
-    parts.push('<li>GitHub/Config‑server: <code>XKEEN_GITHUB_*</code>, <code>XKEEN_CONFIG_SERVER_BASE</code>.</li>');
     parts.push('</ul>');
 
     parts.push('<h3 style="margin:12px 0 6px 0;">Как вернуть всё по умолчанию</h3>');

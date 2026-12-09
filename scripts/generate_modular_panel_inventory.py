@@ -884,13 +884,6 @@ class ModularPanelInventoryGenerator:
                 "current_gate": "executor exists at import; workers start on submitted network work",
             },
             {
-                "id": "core.github_index_fetch",
-                "module_id": "core",
-                "path": "xkeen-ui/services/config_exchange_github.py",
-                "launcher": "NET_EXECUTOR.submit(_github_fetch_index_items)",
-                "current_gate": "on config catalog request",
-            },
-            {
                 "id": "core.memory_guard",
                 "module_id": "core",
                 "path": "xkeen-ui/run_server.py",

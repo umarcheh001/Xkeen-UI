@@ -316,12 +316,6 @@ export function getXkeenFileManagerDefaults() {
   };
 }
 
-export function getXkeenGithubConfig() {
-  return {
-    repoUrl: String(getXkeenPageConfigValue('github.repoUrl', '') || ''),
-  };
-}
-
 export function getXkeenStaticConfig() {
   return {
     base: String(getXkeenPageConfigValue('static.base', '') || ''),
@@ -373,7 +367,6 @@ export function getXkeenPageConfig() {
     cores: getXkeenPageCoresConfig(),
     files: getXkeenPageFilesConfig(),
     fileManager: getXkeenFileManagerDefaults(),
-    github: getXkeenGithubConfig(),
     static: getXkeenStaticConfig(),
     runtime: getXkeenRuntimeConfig(),
     terminal: getXkeenTerminalConfig(),
@@ -428,10 +421,6 @@ export function getXkeenCoreAvailability() {
 
 export function hasXkeenXrayCore() {
   return !!getXkeenPageFlagsConfig().hasXray;
-}
-
-export function getXkeenGithubRepoUrl() {
-  return String(getXkeenGithubConfig().repoUrl || '');
 }
 
 export function getXkeenLazyRuntimeApi() {
@@ -1183,7 +1172,6 @@ export const xkeenRuntimeApi = Object.freeze({
   getPageFlagsConfig: getXkeenPageFlagsConfig,
   getPageCoresConfig: getXkeenPageCoresConfig,
   getFileManagerDefaults: getXkeenFileManagerDefaults,
-  getGithubConfig: getXkeenGithubConfig,
   getStaticConfig: getXkeenStaticConfig,
   getRuntimeConfig: getXkeenRuntimeConfig,
   getTerminalConfig: getXkeenTerminalConfig,
@@ -1220,7 +1208,6 @@ export const xkeenRuntimeApi = Object.freeze({
   hasXrayCore: hasXkeenXrayCore,
   hasMihomoCore: hasXkeenMihomoCore,
   isMipsRuntime: isXkeenMipsRuntime,
-  getGithubRepoUrl: getXkeenGithubRepoUrl,
   getStaticBase: getXkeenStaticBase,
   getStaticVersion: getXkeenStaticVersion,
   getFilePath: getXkeenFilePath,

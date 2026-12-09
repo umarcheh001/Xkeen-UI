@@ -97,6 +97,10 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   const actions = preview.getByLabel('Действия с YAML');
   await expect(preview.locator('#previewToolbarHost')).toBeHidden();
   const fullscreen = preview.getByRole('button', { name: 'Полный экран' });
+  const fullscreenBox = await fullscreen.boundingBox();
+  for (const control of [actions, preview.locator('#validateBtn'), preview.locator('#applyBtn')]) {
+    expect(await control.boundingBox()).toMatchObject({ y: fullscreenBox.y, height: fullscreenBox.height });
+  }
   await fullscreen.click();
   const fullEditor = page.getByRole('dialog', { name: 'Редактор на весь экран' });
   await expect(fullEditor.locator('.cm-content')).toBeVisible();
@@ -117,6 +121,7 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   });
   await actions.click();
   await expect(preview.locator('#previewToolbarHost')).toBeVisible();
+  await expect(preview.locator('[data-action-id="compare"]:visible')).toHaveCount(0);
   await expect(preview.getByLabel('Править YAML')).toBeVisible();
   await expect(preview.getByRole('button', { name: 'Копировать YAML' })).toBeVisible();
   await expect.poll(() => preview.locator('.generator-yaml-menu-panel').evaluate(panel => {
@@ -129,12 +134,19 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   }));
   expect(commandRects).toHaveLength(4);
   for (const rect of commandRects) expect(rect).toEqual(commandRects[0]);
+  expect(commandRects[0].height).toBe(fullscreenBox.height);
   const engineRect = await preview.locator('#mihomo-preview-engine-select').boundingBox();
-  expect(engineRect.height).toBe(30);
-  await expect(preview.locator('#previewToolbarHost button[data-action-id="find"]')).toHaveCSS('height', '30px');
+  expect(engineRect.height).toBe(fullscreenBox.height);
+  const searchTools = await preview.locator('#previewToolbarHost button:visible').all();
+  for (const tool of searchTools) {
+    const box = await tool.boundingBox();
+    expect(box).toMatchObject({ y: engineRect.y, height: fullscreenBox.height });
+    expect(box.x + box.width).toBeLessThanOrEqual(engineRect.x);
+  }
+  await expect(preview.locator('#previewToolbarHost button[data-action-id="find"]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-menu.png'), animations: 'disabled' });
   const closeYamlMenu = preview.getByRole('button', { name: 'Закрыть меню YAML' });
-  expect(await closeYamlMenu.boundingBox()).toMatchObject({ width: 26, height: 26 });
+  expect(await closeYamlMenu.boundingBox()).toMatchObject({ width: fullscreenBox.width, height: fullscreenBox.height });
   await closeYamlMenu.click();
   await expect(actions).toBeFocused();
   await expect(preview.getByRole('button', { name: 'Копировать YAML' })).toBeHidden();

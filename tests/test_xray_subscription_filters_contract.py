@@ -581,8 +581,8 @@ def test_xray_subscription_modal_protects_drafts_and_explains_autofill():
     assert "Удалить подписку?" in outbounds_src
     assert "window.confirm(" not in outbounds_src
     assert "if (opts.skipDraftConfirm !== true) {" in outbounds_src
-    assert 'class="xk-sub-url-action"' in outbounds_src
-    assert 'class="xk-pool-fieldlabel xk-sub-url-action-label"' in outbounds_src
+    assert 'for="outbounds-subscriptions-url" class="xk-pool-fieldlabel"' in outbounds_src
+    assert 'class="xk-sub-url-control"' in outbounds_src
     assert 'id="outbounds-subscriptions-interval-apply-btn"' in outbounds_src
     assert 'id="outbounds-subscriptions-interval-field" class="xk-sub-interval-field"' in outbounds_src
     assert 'class="xk-sub-interval-inline"' in outbounds_src
@@ -619,9 +619,7 @@ def test_xray_subscription_modal_protects_drafts_and_explains_autofill():
     assert ".xk-sub-interval-note-inline {" in styles_src
     assert ".xk-sub-icon-btn.btn-compact.is-dirty {" in styles_src
     assert ".xk-sub-head-chip.is-dirty {" in styles_src
-    assert ".xk-sub-form .xk-sub-url-action {" in styles_src
-    assert ".xk-sub-form .xk-sub-url-action-label {" in styles_src
-    assert ".xk-sub-form .xk-sub-url-row {\n  display: grid;\n  grid-template-columns: minmax(0, 520px) minmax(120px, 1fr);" in styles_src
+    assert ".xk-sub-form .xk-sub-url-row {" in styles_src
     assert "const Z_CONFIRM_FLOOR = 130;" in modal_src
     assert "visibleModalZCeiling(modalEl, { includeConfirm: true })" in modal_src
     assert "visibleModalZCeiling(modalEl, { includeConfirm: false })" in modal_src

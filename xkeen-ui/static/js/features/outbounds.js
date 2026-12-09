@@ -5880,22 +5880,24 @@ let outboundsModuleApi = null;
                       </div>
                     </div>
                     <div class="xk-sub-wide xk-sub-url-row">
-                      <label class="xk-sub-url-field">
-                        <span class="xk-pool-fieldlabel">URL подписки <span class="xk-op-required" aria-hidden="true">*</span></span>
+                      <label for="outbounds-subscriptions-url" class="xk-pool-fieldlabel">URL подписки <span class="xk-op-required" aria-hidden="true">*</span></label>
+                      <div class="xk-sub-url-control">
                         <input id="outbounds-subscriptions-url" class="xray-log-filter" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-required="true" aria-describedby="outbounds-subscriptions-url-note" placeholder="https://… или happ://crypt…" title="URL подписки" data-tooltip="HTTP(S)-адрес подписки, адрес мобильного коннектора или зашифрованная ссылка (happ://crypt…). Поддерживаются share-ссылки, base64 и JSON-списки outbounds Xray; вложенную зашифрованную ссылку панель расшифрует сама.">
-                        <span id="outbounds-subscriptions-url-note" class="xk-sub-field-note" hidden></span>
-                      </label>
-                      <div class="xk-sub-url-action">
-                        <span class="xk-pool-fieldlabel xk-sub-url-action-label" aria-hidden="true">Действия</span>
                         <div class="xk-sub-url-actions">
                           <button type="button" id="outbounds-subscriptions-preview-btn" class="btn-secondary btn-compact xk-sub-url-preview" title="Скачать подписку (предпросмотр)" data-tooltip="Скачать подписку и показать узлы в карточке справа без сохранения и без перезапуска xkeen. Используй фильтры и × у узла, чтобы исключить лишние, потом нажми «Сохранить».">Скачать подписку</button>
                           <button type="button" id="outbounds-subscriptions-reset-btn" class="btn-secondary btn-compact" title="Очистить форму" data-tooltip="Очистить форму и подготовить новую подписку.">Очистить</button>
                           <button type="submit" form="outbounds-subscriptions-form" id="outbounds-subscriptions-save-btn" class="btn-primary btn-compact" title="Сохранить настройки" data-tooltip="Сохранить настройки подписки. Если включено «Обновить сразу», фрагмент будет создан немедленно.">Сохранить</button>
                         </div>
                       </div>
+                      <span id="outbounds-subscriptions-url-note" class="xk-sub-field-note" hidden></span>
+                      <div class="xk-sub-import-routing">
+                        <button type="button" id="outbounds-subscriptions-import-routing" class="btn-secondary btn-compact" aria-haspopup="dialog" aria-describedby="outbounds-subscriptions-import-optional"
+                                data-tooltip="Открыть шаблоны роутинга и проверить ссылку маршрутизации или JSON Xray.">
+                          <span class="xk-sub-import-caption">Импорт</span><span class="xk-sub-mobile-action-label">Импорт маршрутизации…</span>
+                        </button>
+                        <span id="outbounds-subscriptions-import-optional" class="xk-sub-import-caption xk-sub-import-optional">Опционально</span>
+                      </div>
                     </div>
-                    <button type="button" id="outbounds-subscriptions-import-routing" class="btn-secondary btn-compact xk-sub-import-routing" aria-haspopup="dialog"
-                            data-tooltip="Открыть шаблоны роутинга и проверить ссылку маршрутизации или JSON Xray.">Импорт маршрутизации…</button>
                     <details class="xk-sub-advanced xk-sub-wide">
                       <summary>
                         <span class="xk-sub-advanced-heading"><span class="xk-sub-advanced-caret" aria-hidden="true">${iconHtml('chevron-down')}</span><span>Дополнительные настройки</span></span>
@@ -6017,7 +6019,7 @@ let outboundsModuleApi = null;
                     <div id="outbounds-subscriptions-empty" class="xk-pool-empty">Подписок пока нет.</div>
                   </div>
                   <div id="outbounds-subscriptions-status" class="modal-hint xk-sub-status" role="status"></div>
-                  <div id="outbounds-subscriptions-usage" class="xk-sub-field-note" aria-live="polite" hidden></div>
+                  <div id="outbounds-subscriptions-usage" class="xk-sub-field-note xk-sub-usage" aria-live="polite" hidden></div>
                   <div id="outbounds-subscriptions-native-profiles" class="xk-sub-field-hint" hidden></div>
                 </section>
               </div>
@@ -7391,10 +7393,12 @@ let outboundsModuleApi = null;
         }).join('');
         tr.innerHTML = `
           <td>
-            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title || tag || id}">${tag || id}</button>
+            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title || tag || id}">
+              <span class="xk-sub-desktop-title">${tag || id}</span><span class="xk-sub-mobile-title">${title || tag || id}</span>
+            </button>
             ${badgesHtml ? `<div class="xk-sub-badges">${badgesHtml}</div>` : ''}
-            <div class="xk-sub-muted">${metaBits.join(' · ')}</div>
-            ${usage ? `<div class="xk-sub-muted">${escapeHtml(usage)}</div>` : ''}
+            <div class="xk-sub-muted xk-sub-source-details">${metaBits.join(' · ')}</div>
+            ${usage ? `<div class="xk-sub-muted xk-sub-usage">${escapeHtml(usage)}</div>` : ''}
           </td>
           <td class="xk-sub-status-cell">
             <div class="xk-sub-state-row"${state.hint ? ` title="${escapeHtml(state.hint)}" data-tooltip="${escapeHtml(state.hint)}"` : ''}>

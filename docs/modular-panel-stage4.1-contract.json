@@ -10,10 +10,10 @@
     "template": "xkeen-ui/templates/panel.html",
     "composition_source": "scripts/panel_template_source.py",
     "inventory": "docs/modular-panel-stage0-inventory.json",
-    "sha256": "b4b355fee890342aae74bd384dbea3727da3d50acfcd3a75c66c488e4fba69df",
-    "utf8_bytes": 512183,
-    "line_count": 6411,
-    "id_count": 1507,
+    "sha256": "77ac40d96a28888d2629ccd273d7826e06769482b5d302f88262ae9f040516ee",
+    "utf8_bytes": 508338,
+    "line_count": 6354,
+    "id_count": 1490,
     "duplicate_ids": [],
     "entrypoint_sha256": "2cc087344c2106c48b762056e02f29879757affdf3ef814c8dff12d1f6b395d4"
   },
@@ -60,7 +60,6 @@
         "outbounds_file",
         "mihomo_config_file",
         "fm_right_default",
-        "github_repo_url",
         "xkeen_runtime_debug",
         "terminal_supports_pty",
         "xkeen_terminal_enable_optional_addons"
@@ -98,7 +97,6 @@
         "outbounds_file",
         "mihomo_config_file",
         "fm_right_default",
-        "github_repo_url",
         "xkeen_runtime_debug",
         "terminal_supports_pty",
         "xkeen_terminal_enable_optional_addons"
@@ -129,7 +127,7 @@
         "global spinner"
       ],
       "api_groups": [],
-      "line": 78
+      "line": 75
     },
     {
       "id": "header",
@@ -164,7 +162,7 @@
         "/api/cores/*",
         "/api/capabilities"
       ],
-      "line": 99
+      "line": 96
     },
     {
       "id": "navigation",
@@ -234,7 +232,7 @@
           "gate": "always"
         }
       ],
-      "line": 294
+      "line": 291
     },
     {
       "id": "global_controls",
@@ -256,7 +254,7 @@
         "/api/service/*",
         "/api/settings/*"
       ],
-      "line": 322
+      "line": 319
     }
   ],
   "screens": [
@@ -277,7 +275,7 @@
         "core",
         "tool.editor"
       ],
-      "line": 372,
+      "line": 369,
       "dom_contract": [
         "#view-routing",
         "data-xk-section=\"routing\"",
@@ -300,7 +298,7 @@
         "core",
         "tool.editor"
       ],
-      "line": 1102,
+      "line": 1090,
       "dom_contract": [
         "#view-mihomo",
         "data-xk-section=\"mihomo\"",
@@ -323,7 +321,7 @@
       "dependencies": [
         "core"
       ],
-      "line": 2115,
+      "line": 2103,
       "dom_contract": [
         "#view-xkeen",
         "data-xk-section=\"xkeen\"",
@@ -346,7 +344,7 @@
       "dependencies": [
         "core"
       ],
-      "line": 2630,
+      "line": 2618,
       "dom_contract": [
         "#view-xray-logs",
         "data-xk-section=\"xray-logs\"",
@@ -370,7 +368,7 @@
       "dependencies": [
         "core"
       ],
-      "line": 2249,
+      "line": 2237,
       "dom_contract": [
         "#view-commands",
         "data-xk-section=\"commands\"",
@@ -394,7 +392,7 @@
       "dependencies": [
         "core"
       ],
-      "line": 2517,
+      "line": 2505,
       "dom_contract": [
         "#view-files",
         "data-xk-section=\"files\"",
@@ -405,7 +403,7 @@
   "modals": [
     {
       "id": "xk-resource-dashboard-modal",
-      "line": 345,
+      "line": 342,
       "current_inventory_module_id": "tool.advanced-diagnostics",
       "target_module_id": "tool.advanced-diagnostics",
       "target_partial": "xkeen-ui/templates/panel/modals/diagnostics.html",
@@ -425,7 +423,7 @@
     },
     {
       "id": "xray-context-modal",
-      "line": 2776,
+      "line": 2764,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -445,7 +443,7 @@
     },
     {
       "id": "xray-devices-modal",
-      "line": 2793,
+      "line": 2781,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -465,7 +463,7 @@
     },
     {
       "id": "routing-dns-over-vless-modal",
-      "line": 2817,
+      "line": 2805,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -485,7 +483,7 @@
     },
     {
       "id": "inbounds-apply-modal",
-      "line": 3169,
+      "line": 3157,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -505,7 +503,7 @@
     },
     {
       "id": "routing-balancer-help-modal",
-      "line": 3217,
+      "line": 3205,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -525,7 +523,7 @@
     },
     {
       "id": "xray-snapshot-modal",
-      "line": 3382,
+      "line": 3370,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -545,7 +543,7 @@
     },
     {
       "id": "routing-template-modal",
-      "line": 3414,
+      "line": 3402,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -565,7 +563,7 @@
     },
     {
       "id": "routing-template-save-modal",
-      "line": 3503,
+      "line": 3491,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -585,7 +583,7 @@
     },
     {
       "id": "routing-template-edit-modal",
-      "line": 3535,
+      "line": 3523,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -605,7 +603,7 @@
     },
     {
       "id": "outbounds-generator-modal",
-      "line": 3588,
+      "line": 3576,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -625,7 +623,7 @@
     },
     {
       "id": "outbounds-pool-modal",
-      "line": 3856,
+      "line": 3844,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -645,7 +643,7 @@
     },
     {
       "id": "routing-dat-contents-modal",
-      "line": 3955,
+      "line": 3943,
       "current_inventory_module_id": "engine.xray",
       "target_module_id": "engine.xray",
       "target_partial": "xkeen-ui/templates/panel/modals/routing.html",
@@ -665,7 +663,7 @@
     },
     {
       "id": "terminal-history-modal",
-      "line": 4214,
+      "line": 4202,
       "current_inventory_module_id": "tool.terminal",
       "target_module_id": "tool.terminal",
       "target_partial": "xkeen-ui/templates/panel/modals/commands.html",
@@ -685,7 +683,7 @@
     },
     {
       "id": "ssh-modal",
-      "line": 4235,
+      "line": 4223,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.terminal",
       "target_partial": "xkeen-ui/templates/panel/modals/commands.html",
@@ -705,7 +703,7 @@
     },
     {
       "id": "ssh-edit-modal",
-      "line": 4267,
+      "line": 4255,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.terminal",
       "target_partial": "xkeen-ui/templates/panel/modals/commands.html",
@@ -725,7 +723,7 @@
     },
     {
       "id": "ssh-confirm-modal",
-      "line": 4308,
+      "line": 4296,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.terminal",
       "target_partial": "xkeen-ui/templates/panel/modals/commands.html",
@@ -745,7 +743,7 @@
     },
     {
       "id": "ssh-transfer-modal",
-      "line": 4324,
+      "line": 4312,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.terminal",
       "target_partial": "xkeen-ui/templates/panel/modals/commands.html",
@@ -765,7 +763,7 @@
     },
     {
       "id": "core-modal",
-      "line": 4346,
+      "line": 4334,
       "current_inventory_module_id": "core",
       "target_module_id": "core",
       "target_partial": "xkeen-ui/templates/panel/modals/shared.html",
@@ -784,7 +782,7 @@
     },
     {
       "id": "confirm-modal",
-      "line": 4416,
+      "line": 4404,
       "current_inventory_module_id": "core",
       "target_module_id": "core",
       "target_partial": "xkeen-ui/templates/panel/modals/shared.html",
@@ -802,46 +800,8 @@
       ]
     },
     {
-      "id": "github-export-modal",
-      "line": 4432,
-      "current_inventory_module_id": "core",
-      "target_module_id": "core",
-      "target_partial": "xkeen-ui/templates/panel/modals/shared.html",
-      "boundary": "shared",
-      "dependencies": [
-        "core"
-      ],
-      "owner_requirements": [
-        "core"
-      ],
-      "dom_contract": [
-        "#github-export-modal",
-        "id attributes of all descendants remain stable",
-        "aria-* and data-modal-* attributes remain stable"
-      ]
-    },
-    {
-      "id": "github-catalog-modal",
-      "line": 4451,
-      "current_inventory_module_id": "core",
-      "target_module_id": "core",
-      "target_partial": "xkeen-ui/templates/panel/modals/shared.html",
-      "boundary": "shared",
-      "dependencies": [
-        "core"
-      ],
-      "owner_requirements": [
-        "core"
-      ],
-      "dom_contract": [
-        "#github-catalog-modal",
-        "id attributes of all descendants remain stable",
-        "aria-* and data-modal-* attributes remain stable"
-      ]
-    },
-    {
       "id": "donate-modal",
-      "line": 4478,
+      "line": 4421,
       "current_inventory_module_id": "core",
       "target_module_id": "core",
       "target_partial": "xkeen-ui/templates/panel/modals/shared.html",
@@ -860,7 +820,7 @@
     },
     {
       "id": "ui-settings-modal",
-      "line": 4534,
+      "line": 4477,
       "current_inventory_module_id": "core",
       "target_module_id": "core",
       "target_partial": "xkeen-ui/templates/panel/modals/shared.html",
@@ -879,7 +839,7 @@
     },
     {
       "id": "provider-check-modal",
-      "line": 4559,
+      "line": 4502,
       "current_inventory_module_id": "tool.server-diagnostics",
       "target_module_id": "tool.server-diagnostics",
       "target_partial": "xkeen-ui/templates/panel/modals/provider_diagnostics.html",
@@ -899,7 +859,7 @@
     },
     {
       "id": "mihomo-dns-modal",
-      "line": 4639,
+      "line": 4582,
       "current_inventory_module_id": "engine.mihomo",
       "target_module_id": "engine.mihomo",
       "target_partial": "xkeen-ui/templates/panel/modals/mihomo.html",
@@ -919,7 +879,7 @@
     },
     {
       "id": "mihomo-import-modal",
-      "line": 4806,
+      "line": 4749,
       "current_inventory_module_id": "engine.mihomo",
       "target_module_id": "engine.mihomo",
       "target_partial": "xkeen-ui/templates/panel/modals/mihomo.html",
@@ -939,7 +899,7 @@
     },
     {
       "id": "mihomo-proxy-tools-modal",
-      "line": 5088,
+      "line": 5031,
       "current_inventory_module_id": "engine.mihomo",
       "target_module_id": "engine.mihomo",
       "target_partial": "xkeen-ui/templates/panel/modals/mihomo.html",
@@ -959,7 +919,7 @@
     },
     {
       "id": "mihomo-validation-modal",
-      "line": 5230,
+      "line": 5173,
       "current_inventory_module_id": "engine.mihomo",
       "target_module_id": "engine.mihomo",
       "target_partial": "xkeen-ui/templates/panel/modals/mihomo.html",
@@ -979,7 +939,7 @@
     },
     {
       "id": "mihomo-hwid-modal",
-      "line": 5298,
+      "line": 5241,
       "current_inventory_module_id": "integration.happ",
       "target_module_id": "integration.happ",
       "target_partial": "xkeen-ui/templates/panel/modals/happ.html",
@@ -1001,7 +961,7 @@
     },
     {
       "id": "mihomo-hwid-help-modal",
-      "line": 5455,
+      "line": 5398,
       "current_inventory_module_id": "integration.happ",
       "target_module_id": "integration.happ",
       "target_partial": "xkeen-ui/templates/panel/modals/happ.html",
@@ -1023,7 +983,7 @@
     },
     {
       "id": "fm-upload-conflict-modal",
-      "line": 5509,
+      "line": 5452,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1043,7 +1003,7 @@
     },
     {
       "id": "fm-connect-modal",
-      "line": 5530,
+      "line": 5473,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1063,7 +1023,7 @@
     },
     {
       "id": "fm-knownhosts-modal",
-      "line": 5628,
+      "line": 5571,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1083,7 +1043,7 @@
     },
     {
       "id": "fm-create-modal",
-      "line": 5659,
+      "line": 5602,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1103,7 +1063,7 @@
     },
     {
       "id": "fm-rename-modal",
-      "line": 5696,
+      "line": 5639,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1123,7 +1083,7 @@
     },
     {
       "id": "fm-archive-modal",
-      "line": 5721,
+      "line": 5664,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1143,7 +1103,7 @@
     },
     {
       "id": "fm-extract-modal",
-      "line": 5760,
+      "line": 5703,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1163,7 +1123,7 @@
     },
     {
       "id": "fm-folder-picker-modal",
-      "line": 5817,
+      "line": 5760,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1183,7 +1143,7 @@
     },
     {
       "id": "fm-archive-list-modal",
-      "line": 5841,
+      "line": 5784,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1203,7 +1163,7 @@
     },
     {
       "id": "fm-mask-modal",
-      "line": 5877,
+      "line": 5820,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1223,7 +1183,7 @@
     },
     {
       "id": "fm-props-modal",
-      "line": 5901,
+      "line": 5844,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1243,7 +1203,7 @@
     },
     {
       "id": "fm-hash-modal",
-      "line": 5920,
+      "line": 5863,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1263,7 +1223,7 @@
     },
     {
       "id": "fm-chmod-modal",
-      "line": 5952,
+      "line": 5895,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1283,7 +1243,7 @@
     },
     {
       "id": "fm-chown-modal",
-      "line": 6005,
+      "line": 5948,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1303,7 +1263,7 @@
     },
     {
       "id": "fm-dropop-modal",
-      "line": 6038,
+      "line": 5981,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1323,7 +1283,7 @@
     },
     {
       "id": "fm-conflicts-modal",
-      "line": 6058,
+      "line": 6001,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1343,7 +1303,7 @@
     },
     {
       "id": "fm-bookmarks-modal",
-      "line": 6090,
+      "line": 6033,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1363,7 +1323,7 @@
     },
     {
       "id": "fm-download-multi-modal",
-      "line": 6118,
+      "line": 6061,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1383,7 +1343,7 @@
     },
     {
       "id": "fm-progress-modal",
-      "line": 6158,
+      "line": 6101,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1403,7 +1363,7 @@
     },
     {
       "id": "fm-ops-modal",
-      "line": 6179,
+      "line": 6122,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1423,7 +1383,7 @@
     },
     {
       "id": "fm-volumes-modal",
-      "line": 6210,
+      "line": 6153,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1443,7 +1403,7 @@
     },
     {
       "id": "fm-help-modal",
-      "line": 6237,
+      "line": 6180,
       "current_inventory_module_id": "core",
       "target_module_id": "tool.files",
       "target_partial": "xkeen-ui/templates/panel/modals/files.html",
@@ -1463,7 +1423,7 @@
     },
     {
       "id": "fm-editor-modal",
-      "line": 6307,
+      "line": 6250,
       "current_inventory_module_id": "tool.editor",
       "target_module_id": "tool.editor",
       "target_partial": "xkeen-ui/templates/panel/modals/files_editor.html",
@@ -1484,7 +1444,7 @@
     },
     {
       "id": "json-editor-modal",
-      "line": 6346,
+      "line": 6289,
       "current_inventory_module_id": "tool.editor",
       "target_module_id": "tool.editor",
       "target_partial": "xkeen-ui/templates/panel/modals/editor.html",
@@ -1627,8 +1587,6 @@
         "ssh-transfer-modal",
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "mihomo-dns-modal",
@@ -1722,8 +1680,6 @@
         "ssh-transfer-modal",
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "mihomo-dns-modal",
@@ -1802,8 +1758,6 @@
         "routing-dat-contents-modal",
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "json-editor-modal"
@@ -1876,8 +1830,6 @@
       "expected_modal_ids": [
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "mihomo-dns-modal",

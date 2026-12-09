@@ -441,6 +441,36 @@ def test_proxy_hover_explains_documented_vless_tls_fields():
     assert "X25519-MLKEM768" in result["plain"]
 
 
+def test_yaml_assist_follows_indentless_proxy_sequences():
+    doc = """proxies:
+- name: first
+  type: direct
+- name: second
+  type: vless
+  alpn:
+  - h2
+  - h3
+  xhttp-opts:
+    reuse-settings:
+      max-connections: 1
+rules:
+- MATCH,DIRECT
+"""
+    for key, path in (
+        ("h3", "proxies[1].alpn[1]"),
+        ("max-connections", "proxies[1].xhttp-opts.reuse-settings.max-connections"),
+        ("MATCH,DIRECT", "rules[0]"),
+    ):
+        result = _run_hover(doc.replace(key, "__CURSOR__" + key))
+        assert result is not None
+        assert result["path"] == path
+
+    result = _run_completion(doc.replace("max-connections: 1", "max-conn__CURSOR__"))
+    assert result is not None
+    assert result["context"]["path"] == "proxies[1].xhttp-opts.reuse-settings"
+    assert "max-connections" in result["labels"]
+
+
 def test_key_completion_reuses_existing_yaml_mapping_delimiter_without_duplicating_colon():
     result = _apply_completion("log-lev__CURSOR__: silent\n", "log-level")
 

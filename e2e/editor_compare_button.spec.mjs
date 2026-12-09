@@ -94,6 +94,8 @@ test.describe('Routing editor menu', () => {
 
     await trigger.click();
     await expect(panel).toBeVisible();
+    await expect(panel.getByRole('group', { name: 'GitHub', exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Каталог конфигураций' })).toHaveCount(0);
     // A click inside the menu, past its buttons, keeps it open.
     await panel.locator('.terminal-menu-title:visible').first().click();
     await expect(panel).toBeVisible();

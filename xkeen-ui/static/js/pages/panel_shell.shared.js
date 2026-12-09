@@ -791,9 +791,6 @@ import { initPanelTouchMotion } from './panel_touch_motion.js';
     function apply() {
       try { body.style.display = open ? '' : 'none'; } catch (error) {}
       try { arrow.textContent = open ? '▲' : '▼'; } catch (error) {}
-      try { header.setAttribute('role', 'button'); } catch (error) {}
-      try { header.setAttribute('tabindex', header.getAttribute('tabindex') || '0'); } catch (error) {}
-      try { header.setAttribute('aria-controls', bodyId); } catch (error) {}
       try { header.setAttribute('aria-expanded', open ? 'true' : 'false'); } catch (error) {}
       try {
         if (header.dataset) {
@@ -826,6 +823,9 @@ import { initPanelTouchMotion } from './panel_touch_motion.js';
       toggle();
     };
 
+    header.setAttribute('role', 'button');
+    header.setAttribute('tabindex', header.getAttribute('tabindex') || '0');
+    header.setAttribute('aria-controls', bodyId);
     header.addEventListener('click', toggle);
     header.addEventListener('keydown', onKeyToggle);
     sync('initial');

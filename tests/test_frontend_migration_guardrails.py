@@ -377,7 +377,6 @@ def test_panel_lazy_bindings_own_panel_specific_feature_loaders():
         "restartLog: {",
         "serviceStatus: {",
         "routingTemplates: {",
-        "github: {",
         "donate: {",
         "uiSettingsPanel: {",
         "mihomoImport: {",
@@ -389,7 +388,6 @@ def test_panel_lazy_bindings_own_panel_specific_feature_loaders():
         "import('../features/restart_log.js')",
         "import('../features/service_status.js')",
         "loadModulePart('engine.xray', 'routing_templates')",
-        "loadModulePart('engine.xray', 'github')",
         "import('../ui/settings_panel.js')",
         "loadModulePart('engine.mihomo', 'import')",
         "loadModulePart('engine.mihomo', 'proxy_tools')",
@@ -553,8 +551,6 @@ def test_xray_module_entry_loads_parts_on_demand_and_the_core_calls_it_through_m
             "xray_preflight_modal: () => import('../ui/xray_preflight_modal.js'),",
             "dat_contents: () => import('../ui/dat_contents_modal.js'),",
             "xray_logs: () => import('../features/xray_logs.js'),",
-            "github: () => import('../features/github.js').then(",
-            "(mod) => import('../features/compat/github.js').then(() => mod)",
             "rememberModulePart('engine.xray', part, mod);",
             "export async function activate(context) {",
             "return bundle.activate(context);",
@@ -596,7 +592,6 @@ def test_xray_module_parts_are_exactly_the_agreed_set():
         "outbounds",
         "xray_logs",
         "xray_preflight_modal",
-        "github",
         "dat_contents",
     ]
 
@@ -1349,15 +1344,6 @@ def test_stage6_consumer_sweep_uses_runtime_page_config_helpers_in_canonical_rea
                 "window.XKEEN_CORE_UI_FALLBACK",
             ],
         },
-        PAGES_DIR / "panel.lazy_bindings.runtime.js": {
-            "required": [
-                "getXkeenGithubRepoUrl",
-                "api.init({ repoUrl: getXkeenGithubRepoUrl() });",
-            ],
-            "forbidden": [
-                "window.XKEEN_GITHUB_REPO_URL",
-            ],
-        },
         ROOT / "xkeen-ui" / "static" / "js" / "ui" / "monaco_loader.js": {
             "required": [
                 "import { getXkeenStaticBase } from '../features/xkeen_runtime.js';",
@@ -1427,15 +1413,6 @@ def test_stage6_consumer_sweep_uses_runtime_page_config_helpers_in_canonical_rea
             ],
             "forbidden": [
                 "window.XKEEN_FILES",
-            ],
-        },
-        ROOT / "xkeen-ui" / "static" / "js" / "features" / "github.js": {
-            "required": [
-                "getXkeenGithubRepoUrl",
-                "_repoUrl || getXkeenGithubRepoUrl()",
-            ],
-            "forbidden": [
-                "window.XKEEN_GITHUB_REPO_URL",
             ],
         },
         ROOT / "xkeen-ui" / "static" / "js" / "features" / "mihomo_panel.js": {

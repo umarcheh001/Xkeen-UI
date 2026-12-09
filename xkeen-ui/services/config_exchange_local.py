@@ -45,11 +45,7 @@ def _preserve_local_rci_token(content: str, path: str) -> str:
         return content
 
 
-def build_user_configs_bundle(
-    *,
-    github_owner: str = "",
-    github_repo: str = "",
-) -> Dict[str, Any]:
+def build_user_configs_bundle() -> Dict[str, Any]:
     """Collect user configs into a single bundle JSON object.
 
     Includes:
@@ -95,7 +91,6 @@ def build_user_configs_bundle(
         "version": 1,
         "generated_at": int(time.time()),
         "files": files,
-        "repo": {"owner": github_owner, "name": github_repo},
     }
     return bundle
 

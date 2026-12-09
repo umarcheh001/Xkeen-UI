@@ -545,7 +545,6 @@ def register_pages_routes(
     OUTBOUNDS_FILE: str,
     BACKUP_DIR: str,
     COMMAND_GROUPS,
-    GITHUB_REPO_URL: str,
 ) -> None:
     """Register UI page routes on the app."""
 
@@ -640,7 +639,6 @@ def register_pages_routes(
             "outbounds_name": os.path.basename(OUTBOUNDS_FILE),
             "backup_dir": BACKUP_DIR,
             "command_groups": COMMAND_GROUPS,
-            "github_repo_url": GITHUB_REPO_URL,
             "fm_right_default": _fm_right_default,
             "page_context": page_context,
             "panel_frontend_modules": panel_frontend_modules,

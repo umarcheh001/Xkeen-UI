@@ -295,6 +295,14 @@ test('mobile file editor keeps save visible above the keyboard', async ({ page }
     });
     expect(heading.title.width, JSON.stringify(heading)).toBeGreaterThan(50);
     expect(heading.title.height, JSON.stringify(heading)).toBeGreaterThan(10);
+    const header = modal.locator('.modal-header');
+    const engine = await header.getByRole('combobox', { name: 'Выбор движка редактора' }).boundingBox();
+    expect(heading.title.right).toBeLessThanOrEqual(engine.x);
+    for (const name of ['Развернуть редактор', 'Закрыть']) {
+      const button = await header.getByRole('button', { name, exact: true }).boundingBox();
+      expect(button.y).toBeCloseTo(engine.y, 0);
+      expect(button.x + button.width).toBeLessThanOrEqual(heading.header.right);
+    }
     await input.focus();
     await page.keyboard.press('Control+End');
     await page.keyboard.insertText('\n// mobile save');
@@ -311,6 +319,7 @@ test('mobile file editor keeps save visible above the keyboard', async ({ page }
       overflow: node.querySelector('.modal-body').scrollWidth - node.querySelector('.modal-body').clientWidth,
     }));
     expect(geometry.editor.height, JSON.stringify(geometry)).toBeGreaterThan(100);
+    expect(geometry.editor.top - heading.title.bottom).toBeGreaterThan(8);
     expect(geometry.editor.bottom).toBeLessThanOrEqual(geometry.footer.top + 1);
     expect(geometry.save.right).toBeLessThanOrEqual(size.width + 1);
     expect(geometry.save.bottom).toBeLessThanOrEqual((size.width === 393 ? 410 : size.height) + 1);
@@ -394,6 +403,7 @@ test('mobile row menu renames in the active directory and preserves filename val
   await page.locator(`${left} .fm-row[data-name="routing.json"] [data-fm-row-menu]`).click();
   await expect(page.locator('#fm-context-menu .fm-context-kind')).toHaveText('Файл');
   await expect(page.locator('#fm-context-menu .fm-context-heading strong')).toHaveText('routing.json');
+  await expect(page.locator('#fm-context-menu [data-action="compare"]')).toBeHidden();
   await page.locator('#fm-context-menu [data-action="rename"]').click();
   const modal = page.locator('#fm-rename-modal');
   await expect(modal).toBeVisible();

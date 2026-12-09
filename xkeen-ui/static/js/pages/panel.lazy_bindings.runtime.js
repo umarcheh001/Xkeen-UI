@@ -6,7 +6,6 @@ import {
 } from './panel.module_loader.js';
 import { loadModulePart } from '../features/module_parts.js';
 import {
-  getXkeenGithubRepoUrl,
   getXkeenLazyRuntimeApi,
   getXkeenStateApi,
   getXkeenTerminalRoot,
@@ -76,15 +75,6 @@ const panelFeatureSpecs = Object.freeze({
   routingTemplates: {
     load: () => loadModulePart('engine.xray', 'routing_templates'),
     getApi: (mod) => (mod && typeof mod.getRoutingTemplatesApi === 'function') ? mod.getRoutingTemplatesApi() : null,
-  },
-  github: {
-    load: () => loadModulePart('engine.xray', 'github'),
-    getApi: (mod) => (mod && typeof mod.getGithubApi === 'function') ? mod.getGithubApi() : null,
-    init: (api) => {
-      if (api && typeof api.init === 'function') {
-        api.init({ repoUrl: getXkeenGithubRepoUrl() });
-      }
-    },
   },
   donate: {
     load: () => import('../features/donate.js'),
@@ -690,38 +680,6 @@ export function wirePanelLazyFeatureClicks() {
           const api = getPanelLazyFeatureApi('routingTemplates');
           if (api && typeof api.open === 'function') api.open();
           else replayDeferredClick(templateBtn);
-        } catch (error) {}
-      });
-      return;
-    }
-
-    const githubExportBtn = raw.closest('#github-export-btn');
-    if (githubExportBtn) {
-      if (consumeReplayFlag(githubExportBtn)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      ensurePanelLazyFeature('github').then((ready) => {
-        if (!ready) return;
-        try {
-          const api = getPanelLazyFeatureApi('github');
-          if (api && typeof api.openExportModal === 'function') api.openExportModal();
-          else replayDeferredClick(githubExportBtn);
-        } catch (error) {}
-      });
-      return;
-    }
-
-    const githubCatalogBtn = raw.closest('#github-open-catalog-btn');
-    if (githubCatalogBtn) {
-      if (consumeReplayFlag(githubCatalogBtn)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      ensurePanelLazyFeature('github').then((ready) => {
-        if (!ready) return;
-        try {
-          const api = getPanelLazyFeatureApi('github');
-          if (api && typeof api.openCatalogModal === 'function') api.openCatalogModal();
-          else replayDeferredClick(githubCatalogBtn);
         } catch (error) {}
       });
       return;

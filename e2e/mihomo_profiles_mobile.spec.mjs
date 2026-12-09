@@ -36,6 +36,45 @@ test.describe('desktop import controls', () => {
     await wizard.getByRole('button', { name: 'Закрыть мастер' }).click();
     await expect(page.locator('#xk-tooltip-portal')).toBeHidden();
   });
+
+  test('shows schema hover for XHTTP fields after scrolling the profile preview', async ({ page }) => {
+    const yaml = '# Profile preview\n'.repeat(320) + [
+      'proxies:',
+      '- name: sample',
+      '  type: vless',
+      '  alpn:',
+      '  - h2',
+      '  - h3',
+      '  xhttp-opts:',
+      '    reuse-settings:',
+      '      max-connections: 1',
+      'rules:',
+      '- MATCH,DIRECT',
+    ].join('\n');
+    await page.route('**/api/mihomo/subscription/wizard/**', route => {
+      const action = route.request().url().split('/').pop();
+      if (action === 'read') return route.fulfill({ json: { ok: true, source: {
+        format: 'xray', origin: 'provider.example', source_token: 'source',
+      } } });
+      if (action === 'prepare') return route.fulfill({ json: { ok: true, candidate: 'prepared', yaml, editable: true } });
+      return route.fulfill({ json: { ok: true, candidate: 'validated' } });
+    });
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await openMihomoConfig(page);
+    await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
+    const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+    await wizard.getByLabel('Ссылка подписки', { exact: true }).fill('https://provider.example/full');
+    await wizard.getByRole('button', { name: 'Продолжить' }).click();
+    await wizard.getByLabel('Имя профиля', { exact: true }).fill('preview-hover');
+    await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
+    const scroller = wizard.locator('#mihomo-profile-preview .cm-scroller');
+    await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await scroller.getByText('max-connections', { exact: true }).hover();
+    const tooltip = wizard.locator('.xk-yaml-schema-hover');
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toContainText('Максимум XHTTP-соединений');
+  });
 });
 
 test('phone import opens with the keyboard dismissed and fits its advanced actions', async ({ page }, testInfo) => {
@@ -56,6 +95,11 @@ test('phone import opens with the keyboard dismissed and fits its advanced actio
   for (const viewport of [{ width: 320, height: 600 }, { width: 850, height: 390 }, { width: 393, height: 850 }]) {
     await page.setViewportSize(viewport);
     expect((await wizard.boundingBox()).y).toBeCloseTo(0, 0);
+    const sources = await wizard.locator('.xk-mihomo-wizard-source label').evaluateAll(labels =>
+      labels.map(label => ({ top: label.offsetTop, width: label.offsetWidth, fits: label.scrollWidth <= label.clientWidth + 1 }))
+    );
+    expect(sources).toHaveLength(3);
+    expect(sources.every(source => source.top === sources[0].top && Math.abs(source.width - sources[0].width) <= 1 && source.fits)).toBe(true);
     const [area, left, right, bottom] = await Promise.all([actions, inspect, nodes, hwid].map(el => el.boundingBox()));
     expect(left.y).toBeCloseTo(right.y, 0);
     expect(left.height).toBeCloseTo(right.height, 0);

@@ -144,29 +144,29 @@ for (const view of ['routing', 'mihomo']) {
             expect(catalog.width).toBeCloseTo(picker.width, 0);
             expect(catalog.height).toBeCloseTo(picker.height, 0);
           }
-          const compare = menu.locator('[data-action-id="compare"]:visible');
-          await expect(compare).toHaveCount(1);
-          const label = await compare.evaluate(el => {
-            const style = getComputedStyle(el, '::after');
-            return { text: style.content, display: style.display, lineHeight: parseFloat(style.lineHeight), zIndex: style.zIndex };
-          });
-          expect(label.text).toContain('Сравнить');
-          expect(label.display).not.toBe('none');
-          expect(label.lineHeight).toBeGreaterThan(0);
-          expect(label.zIndex).toBe('auto');
-          expect((await engine.boundingBox()).width).toBeGreaterThan(bounds.width - 50);
-          const actionWidth = (await compare.boundingBox()).width;
+          await expect(page.locator('[data-action-id="compare"]:visible')).toHaveCount(0);
           const fieldWidth = (await engine.boundingBox()).width;
-          expect(actionWidth).toBeGreaterThan(fieldWidth * 0.4);
-          expect(actionWidth).toBeLessThan(fieldWidth * 0.55);
+          expect(fieldWidth).toBeGreaterThan(bounds.width - 50);
+          if (nextEngine === 'codemirror') {
+            const find = menu.locator('[data-command="findPersistent"]:visible');
+            const label = await find.evaluate(el => {
+              const style = getComputedStyle(el, '::after');
+              return { text: style.content, display: style.display, lineHeight: parseFloat(style.lineHeight), zIndex: style.zIndex };
+            });
+            expect(label.text).toContain('Поиск');
+            expect(label.display).not.toBe('none');
+            expect(label.lineHeight).toBeGreaterThan(0);
+            expect(label.zIndex).toBe('auto');
+            const actionWidth = (await find.boundingBox()).width;
+            expect(actionWidth).toBeGreaterThan(fieldWidth * 0.4);
+            expect(actionWidth).toBeLessThan(fieldWidth * 0.55);
+          }
           if (viewport.height <= 580) {
             const heading = menu.locator('.xk-header-popover-heading');
             const before = await heading.screenshot({ animations: 'disabled' });
             const headerAfterScroll = await menu.evaluate(element => {
               const heading = element.querySelector('.xk-header-popover-heading');
-              const tool = element.querySelector('.xkeen-cm-tool[data-action-id="search"]:not([hidden])')
-                || [...element.querySelectorAll('.xkeen-cm-tool')].find(button => button.getBoundingClientRect().height);
-              element.scrollTop += tool.getBoundingClientRect().top - heading.getBoundingClientRect().top;
+              element.scrollTop = element.scrollHeight;
               const box = heading.getBoundingClientRect();
               const top = element.getBoundingClientRect().top + element.clientTop;
               return { scrolled: element.scrollTop > 0, coversTop: Math.abs(box.top - top) <= 1,
@@ -202,7 +202,7 @@ for (const view of ['routing', 'mihomo']) {
       expect((await canvas.boundingBox()).y).toBeGreaterThanOrEqual(rowBounds.y + rowBounds.height);
       await more.click();
       await expect(menu).toBeVisible();
-      await expect(menu.locator('[data-action-id="compare"]:visible')).toHaveCount(1);
+      await expect(page.locator('[data-action-id="compare"]:visible')).toHaveCount(0);
       await more.click();
       await toolbar.locator(view === 'routing' ? '#routing-dns-over-vless-toolbar-btn' : '#mihomo-dns-btn').click();
       const dns = page.locator(view === 'routing' ? '#routing-dns-over-vless-modal' : '#mihomo-dns-modal');
@@ -240,12 +240,6 @@ for (const view of ['routing', 'mihomo']) {
       await expect(page.locator(`#${view}-body`)).toContainText('Сохранить');
     }
     await more.click();
-    await menu.locator('[data-action-id="compare"]:visible').click();
-    await expect(toolbar.locator('details')).not.toHaveAttribute('open');
-    await expect(page.locator('#xkeen-diff-modal')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#xkeen-diff-modal')).toBeHidden();
-    await more.click();
     await engine.selectOption('codemirror');
     await more.click();
     await expect(menu.locator('[data-command="findPersistent"]:visible')).toBeVisible();
@@ -261,6 +255,7 @@ for (const view of ['routing', 'mihomo']) {
     await expect(fullscreen).toBeHidden();
     await expect(engine).toBeVisible();
     await expect(page.locator(`#${view}-toolbar-host .xkeen-cm-toolbar:visible`)).toHaveCount(1);
+    await expect(page.locator(`#${view}-toolbar-host [data-action-id="compare"]:visible`)).toHaveCount(1);
     await expect(toolbar.locator('.xk-editor-tools-section')).toBeHidden();
     if (view === 'routing') {
       await expect(page.locator('#routing-body .xk-routing-fileblock #routing-fragment-select')).toBeVisible();

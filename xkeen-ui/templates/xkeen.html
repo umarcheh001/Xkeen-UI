@@ -31,7 +31,7 @@
   </script>
 
   {% include '_top_level_host_theme_bootstrap.html' %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20261203-motion') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('styles.css') }}">
 </head>
 <body class="xkeen-page" data-xk-top-level-screen="xkeen">
   {% set top_level_spinner_text = 'Применяем изменения и перезапускаем xkeen…' %}

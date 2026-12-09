@@ -93,11 +93,9 @@ _PACKAGE_OWNER_OVERRIDES = {
     "xkeen_mihomo_service.py": "engine.mihomo",
     "services/mihomo_backups.py": "engine.mihomo",
     "services/subscription_pause.py": "engine.xray",
-    # Import of Xray configs from GitHub and from a local file, the shell of
+    # Import of Xray configs from a local file, the shell of
     # the Xray config tabs and the window with the contents of a .dat file.
-    "static/js/features/compat/github.js": "engine.xray",
     "static/js/features/compat/local_io.js": "engine.xray",
-    "static/js/features/github.js": "engine.xray",
     "static/js/features/local_io.js": "engine.xray",
     "static/js/pages/config_shell.shared.js": "engine.xray",
     # The shell of the Xray logs screen.

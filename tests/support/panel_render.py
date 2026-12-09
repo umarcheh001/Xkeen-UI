@@ -52,7 +52,6 @@ def build_panel_app(active_module_ids: list[str] | None, tmp_path: Path) -> Flas
         OUTBOUNDS_FILE=str(tmp_path / "04_outbounds.json"),
         BACKUP_DIR=str(tmp_path / "backups"),
         COMMAND_GROUPS=[],
-        GITHUB_REPO_URL="https://example.invalid/repo",
     )
     return app
 

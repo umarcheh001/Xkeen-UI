@@ -69,9 +69,6 @@ _PAGE_CONFIG_FILE_DEFAULTS = {
 _PAGE_CONFIG_FILE_MANAGER_DEFAULTS = {
     "rightDefault": "",
 }
-_PAGE_CONFIG_GITHUB_DEFAULTS = {
-    "repoUrl": "",
-}
 _PAGE_CONFIG_STATIC_DEFAULTS = {
     "base": "/static/",
     "version": "",
@@ -925,7 +922,6 @@ class FrontendAssetHelper:
         cores: dict[str, Any] | None = None,
         files: dict[str, Any] | None = None,
         file_manager: dict[str, Any] | None = None,
-        github: dict[str, Any] | None = None,
         static: dict[str, Any] | None = None,
         runtime: dict[str, Any] | None = None,
         terminal: dict[str, Any] | None = None,
@@ -965,11 +961,6 @@ class FrontendAssetHelper:
                 _PAGE_CONFIG_FILE_MANAGER_DEFAULTS,
                 file_manager,
                 normalizers={key: _normalize_page_config_string for key in _PAGE_CONFIG_FILE_MANAGER_DEFAULTS},
-            ),
-            "github": _build_page_config_group(
-                _PAGE_CONFIG_GITHUB_DEFAULTS,
-                github,
-                normalizers={key: _normalize_page_config_string for key in _PAGE_CONFIG_GITHUB_DEFAULTS},
             ),
             "static": _build_page_config_group(
                 _PAGE_CONFIG_STATIC_DEFAULTS,
@@ -1030,7 +1021,6 @@ def frontend_page_config(
     cores: dict[str, Any] | None = None,
     files: dict[str, Any] | None = None,
     file_manager: dict[str, Any] | None = None,
-    github: dict[str, Any] | None = None,
     static: dict[str, Any] | None = None,
     runtime: dict[str, Any] | None = None,
     terminal: dict[str, Any] | None = None,
@@ -1043,7 +1033,6 @@ def frontend_page_config(
         cores=cores,
         files=files,
         file_manager=file_manager,
-        github=github,
         static=static,
         runtime=runtime,
         terminal=terminal,

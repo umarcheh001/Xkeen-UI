@@ -41,24 +41,30 @@ test('panel shell renders top-level navigation', async ({ page }) => {
 
 
 test('panel navigation style survives generator and DevTools round trips', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'dark'));
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-  const panelTabs = page.locator('.top-tabs.header-tabs');
-  const routingTab = page.locator('.top-tabs.header-tabs .top-tab-btn').first();
-  await page.locator('[aria-controls="xk-mihomo-sections-menu"]').click();
-  await expect(panelTabs).toBeVisible();
-  await expect(page.locator('body')).toHaveClass(/\bpanel-page\b/);
-
-  const initialStylesheetCount = await page.locator('link[rel="stylesheet"]').evaluateAll((links) => (
-    links.filter((link) => new URL(link.href).pathname.endsWith('/static/styles.css')).length
-  ));
-  const initialTabStyle = await routingTab.evaluate((node) => {
+  const sections = page.locator('[aria-controls="xk-mihomo-sections-menu"]');
+  const routingTab = page.locator('#xk-mihomo-sections-menu [data-view="routing"]');
+  const stylesheets = page.locator('head link[rel="stylesheet"][href*="/static/styles.css"]');
+  const tabStyle = () => routingTab.evaluate((node) => {
     const style = getComputedStyle(node);
     return {
       borderRadius: style.borderRadius,
       minHeight: style.minHeight,
+      background: style.background,
+      color: style.color,
+      boxShadow: style.boxShadow,
     };
   });
+
+  await sections.click();
+  await expect(routingTab).toBeVisible();
+  await expect(stylesheets).toHaveCount(1);
+  const initialTabStyle = await tabStyle();
+  expect(initialTabStyle.boxShadow).toBe('none');
 
   await page.locator('#top-tab-mihomo-generator').click();
   await expect(page).toHaveURL(/\/mihomo_generator$/);
@@ -69,22 +75,10 @@ test('panel navigation style survives generator and DevTools round trips', async
   await expect(page.locator('body')).toHaveClass(/\bpanel-page\b/);
   await expect(page.locator('body')).not.toHaveClass(/xk-operator-header-pending/);
   await expect(page.locator('.panel-header-shell')).toHaveCSS('visibility', 'visible');
-  await page.locator('[aria-controls="xk-mihomo-sections-menu"]').click();
-  await expect(panelTabs).toBeVisible();
-
-  const restoredStylesheetCount = await page.locator('link[rel="stylesheet"]').evaluateAll((links) => (
-    links.filter((link) => new URL(link.href).pathname.endsWith('/static/styles.css')).length
-  ));
-  const restoredTabStyle = await routingTab.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return {
-      borderRadius: style.borderRadius,
-      minHeight: style.minHeight,
-    };
-  });
-
-  expect(restoredStylesheetCount).toBe(initialStylesheetCount);
-  expect(restoredTabStyle).toEqual(initialTabStyle);
+  await sections.click();
+  await expect(routingTab).toBeVisible();
+  expect.soft(await tabStyle(), 'after returning from the Mihomo generator').toEqual(initialTabStyle);
+  expect.soft(await stylesheets.count()).toBe(1);
 
   await page.keyboard.press('Escape');
   await page.locator('[aria-controls="xk-mihomo-panel-menu"]').click();
@@ -95,22 +89,10 @@ test('panel navigation style survives generator and DevTools round trips', async
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('body')).toHaveClass(/\bpanel-page\b/);
-  await page.locator('[aria-controls="xk-mihomo-sections-menu"]').click();
-  await expect(panelTabs).toBeVisible();
-
-  const devtoolsRoundTripStylesheetCount = await page.locator('link[rel="stylesheet"]').evaluateAll((links) => (
-    links.filter((link) => new URL(link.href).pathname.endsWith('/static/styles.css')).length
-  ));
-  const devtoolsRoundTripTabStyle = await routingTab.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return {
-      borderRadius: style.borderRadius,
-      minHeight: style.minHeight,
-    };
-  });
-
-  expect(devtoolsRoundTripStylesheetCount).toBe(initialStylesheetCount);
-  expect(devtoolsRoundTripTabStyle).toEqual(initialTabStyle);
+  await sections.click();
+  await expect(routingTab).toBeVisible();
+  expect.soft(await tabStyle(), 'after returning from DevTools').toEqual(initialTabStyle);
+  expect(await stylesheets.count()).toBe(1);
 });
 
 

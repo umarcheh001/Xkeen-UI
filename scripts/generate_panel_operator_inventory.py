@@ -72,8 +72,6 @@ MODAL_FAMILIES = {
     "mihomo-hwid-help-modal": "drawer-help",
     "fm-upload-conflict-modal": "confirm-compact-form",
     "fm-editor-modal": "editor-workbench",
-    "github-export-modal": "confirm-compact-form",
-    "github-catalog-modal": "master-detail",
     "donate-modal": "confirm-compact-form",
     "ui-settings-modal": "master-detail",
     "json-editor-modal": "editor-workbench",

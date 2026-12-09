@@ -34,6 +34,36 @@ test('source fields share one row when the subscriptions form is wide enough', a
   expect(fields.mode.right).toBeLessThan(fields.interval.left);
   expect(fields.interval.right).toBeLessThanOrEqual(fields.panel.right);
   expect(fields.url.top).toBeGreaterThan(fields.name.bottom);
+  const urlRow = page.locator('.xk-sub-url-row');
+  const url = urlRow.getByRole('textbox', { name: 'URL подписки' });
+  const importRouting = urlRow.getByRole('button', { name: 'Импорт', exact: true });
+  const optional = urlRow.getByText('Опционально', { exact: true });
+  await expect(importRouting).toHaveAccessibleDescription('Опционально');
+  for (const width of [850, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const control = urlRow.locator('.xk-sub-url-control');
+    const [field, group, shortcut, hint] = await Promise.all([url, control, importRouting, optional].map(item => item.boundingBox()));
+    expect(group.x + group.width).toBeLessThan(shortcut.x);
+    expect(shortcut.y).toBeCloseTo(group.y, 0);
+    expect(hint.y).toBeGreaterThan(shortcut.y + shortcut.height);
+    const actions = control.getByRole('button');
+    await expect(actions).toHaveCount(3);
+    for (const action of await actions.all()) {
+      const box = await action.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(field.x + field.width);
+      expect(box.x + box.width).toBeLessThan(group.x + group.width);
+      expect(box.y).toBeGreaterThan(group.y);
+      expect(box.y + box.height).toBeLessThan(group.y + group.height);
+    }
+    if (width === 1440) {
+      await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+      await url.fill('https://provider.example/subscription');
+      await expect(control.getByRole('button', { name: 'Сохранить настройки' })).toBeEnabled();
+      await urlRow.screenshot({ path: testInfo.outputPath('desktop-subscription-url.png') });
+      await url.clear();
+    }
+  }
+  await page.setViewportSize({ width: 850, height: 900 });
   await page.screenshot({ path: testInfo.outputPath('source-fields-850.png') });
 
   await page.locator('#outbounds-subscriptions-schedule-mode').selectOption('cron');

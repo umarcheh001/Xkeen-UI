@@ -824,18 +824,6 @@ test.describe('Operator Console Stage 5 editor workbench contract', () => {
     expect(workbenchEmpty.contentRows).not.toContain('1fr');
     expect(workbenchEmpty.bodyOverflowY).toBe('auto');
 
-    await page.locator('#fm-editor-modal').evaluate((modal) => modal.classList.add('hidden'));
-    await openStaticWorkbenchModal(page, 'github-catalog-modal');
-    const detailLoaded = await modalFrameGeometry(page, 'github-catalog-modal');
-    expect(detailLoaded.contentHeight).toBeGreaterThan(500);
-    await page.locator('#github-catalog-error').evaluate((error) => {
-      error.textContent = 'Catalog is temporarily unavailable.';
-      error.style.display = 'block';
-    });
-    const detailError = await modalFrameGeometry(page, 'github-catalog-modal');
-    expect(detailError.contentHeight).toBeLessThan(detailLoaded.contentHeight - 80);
-    expect(detailError.contentRows).not.toContain('1fr');
-    expect(detailError.bodyOverflowY).toBe('auto');
   });
 
   test('narrow JSON workbench is fullscreen with fixed header and footer', async ({ page }) => {

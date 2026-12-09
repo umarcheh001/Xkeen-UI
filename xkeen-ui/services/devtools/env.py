@@ -102,13 +102,6 @@ ENV_WHITELIST: Tuple[str, ...] = (
     "XKEEN_LOG_WS_ENABLE",
     "XKEEN_LOG_ROTATE_MAX_MB",
     "XKEEN_LOG_ROTATE_BACKUPS",
-    # GitHub import
-    "XKEEN_GITHUB_OWNER",
-    "XKEEN_GITHUB_REPO",
-    "XKEEN_GITHUB_BRANCH",
-    "XKEEN_GITHUB_REPO_URL",
-    # config server
-    "XKEEN_CONFIG_SERVER_BASE",
     # terminal (run_server.py)
     "XKEEN_PTY_MAX_BUF_CHARS",
     "XKEEN_PTY_IDLE_TTL_SECONDS",
@@ -459,23 +452,6 @@ def _default_effective_value(
         return "2"
     if k == "XKEEN_LOG_ROTATE_BACKUPS":
         return "3"
-
-    # GitHub import defaults (app.py)
-    if k == "XKEEN_GITHUB_OWNER":
-        return "umarcheh001"
-    if k == "XKEEN_GITHUB_REPO":
-        return "xkeen-community-configs"
-    if k == "XKEEN_GITHUB_BRANCH":
-        return "main"
-    if k == "XKEEN_GITHUB_REPO_URL":
-        # app.py default: https://github.com/{owner}/{repo}
-        owner = _eff_str("XKEEN_GITHUB_OWNER") or "umarcheh001"
-        repo = _eff_str("XKEEN_GITHUB_REPO") or "xkeen-community-configs"
-        return f"https://github.com/{owner}/{repo}"
-
-    # Config server (explicit env only)
-    if k == "XKEEN_CONFIG_SERVER_BASE":
-        return ""
 
     # Terminal (run_server.py)
     if k == "XKEEN_PTY_MAX_BUF_CHARS":

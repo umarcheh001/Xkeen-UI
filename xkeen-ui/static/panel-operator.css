@@ -9979,7 +9979,7 @@ body.panel-page #routing-balancer-help-modal .xk-balancer-help-code code {
 /* Xray subscriptions are an operator workbench, not a card gallery. Keep the
  * runtime DOM hooks intact while presenting one source/list split followed by
  * a dense node table. */
-body.panel-page #outbounds-subscriptions-modal :is(.xk-sub-mobile-nav, .xk-sub-mobile-action-label, .xk-sub-mobile-new, .xk-sub-mobile-all) { display: none; }
+body.panel-page #outbounds-subscriptions-modal :is(.xk-sub-mobile-nav, .xk-sub-mobile-action-label, .xk-sub-mobile-new, .xk-sub-mobile-all, .xk-sub-mobile-title) { display: none; }
 :is(body.panel-page, html[data-theme="light"] body.panel-page) #outbounds-subscriptions-modal .xk-sub-modal {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -10362,13 +10362,64 @@ body.panel-page #outbounds-subscriptions-modal .xk-sub-form .xray-log-filter:is(
   border-color: var(--op-accent-border) !important;
 }
 
-body.panel-page #outbounds-subscriptions-modal .xk-sub-form .xk-sub-url-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-body.panel-page #outbounds-subscriptions-modal .xk-sub-import-routing {
-  grid-column: 1 / -1;
-  justify-self: start;
+@media (width > 720px) and ((height > 520px) or (not (pointer: coarse))) {
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-row {
+    --xk-sub-url-height: calc(var(--op-control-h) + 6px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-row > label { grid-column: 1 / -1; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: var(--xk-sub-url-height);
+    padding-inline-end: 3px;
+    border: 1px solid var(--op-border-strong);
+    border-radius: var(--op-control-radius);
+    background: var(--op-editor);
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input:is(:hover, :focus)) {
+    border-color: var(--op-accent-border);
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input[aria-invalid="true"]) {
+    border-color: var(--op-danger);
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input:focus) {
+    outline: 2px solid var(--op-accent-soft);
+    outline-offset: 1px;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control > #outbounds-subscriptions-url {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    border: 0 !important;
+    background: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control .xk-sub-url-actions {
+    width: auto;
+    flex: none;
+    gap: 4px;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-routing {
+    grid-area: 2 / 2 / span 2;
+    display: grid;
+    gap: 4px;
+    text-align: center;
+  }
+  body.panel-page #outbounds-subscriptions-import-routing {
+    justify-content: center;
+    min-height: var(--xk-sub-url-height);
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-optional {
+    padding-inline: 4px;
+    color: var(--op-warning);
+    font-size: calc(10.5px * var(--xk-font-scale, 1));
+    line-height: 1.25;
+  }
 }
 
 body.panel-page #outbounds-subscriptions-native-profiles:not([hidden]) {
@@ -10711,12 +10762,13 @@ body.panel-page #outbounds-subscriptions-hot-apply-help-modal .xk-sub-hot-apply-
   height: auto !important;
   min-height: 0;
   max-height: min(780px, calc(100dvh - 36px));
-  grid-template-rows: auto auto auto !important;
+  grid-template-rows: auto minmax(0, 1fr) auto !important;
 }
 
 body.panel-page #outbounds-subscriptions-hot-apply-help-modal .xk-sub-hot-apply-help-body {
   display: grid;
   align-content: start;
+  overflow: auto;
   gap: 12px;
   padding: 14px;
   color: var(--op-text);
@@ -11104,6 +11156,11 @@ body.panel-page #outbounds-subscriptions-modal .xk-sub-table td {
   padding: 7px 8px;
   border-color: var(--op-border) !important;
   background: transparent !important;
+}
+
+body.panel-page #outbounds-subscriptions-modal .xk-sub-usage {
+  color: var(--op-accent-hover);
+  font-weight: 620;
 }
 
 body.panel-page #outbounds-subscriptions-modal .xk-sub-table tbody tr:is(:hover, .is-selected) td {
@@ -15599,18 +15656,6 @@ body.panel-page .monaco-editor :is(.suggest-details, .parameter-hints-widget) :i
 
   body.panel-page #outbounds-subscriptions-modal .xk-sub-brief-content {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-form .xk-sub-url-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-action-label {
-    display: none;
-  }
-
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-actions {
-    justify-content: flex-start;
   }
 
   body.panel-page #outbounds-subscriptions-modal .xk-sub-node-main {
@@ -20417,7 +20462,7 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
     --op-touch-target: 32px;
     --op-control-h: 32px;
   }
-  /* Keep small editors' controls in their own rows, inside the visible viewport. */
+  /* Fit small editor dialogs to the visible viewport, including the keyboard. */
   body.panel-page #json-editor-modal { --op-touch-target: 32px; --op-control-h: 32px; }
   body.panel-page :is(#json-editor-modal, #fm-editor-modal, #xray-snapshot-modal) .modal-content,
   html[data-mobile-editor-keyboard] body.panel-page :is(#routing-template-edit-modal, #routing-template-modal[data-template-selected]) .modal-content {
@@ -20427,24 +20472,40 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
     max-height: var(--xk-editor-viewport-height, 100dvh) !important;
     min-height: 0 !important;
   }
-  body.panel-page #json-editor-modal .modal-header { height: auto; min-height: 48px; margin: 0; }
-  body.panel-page #json-editor-modal .modal-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  body.panel-page :is(#json-editor-modal, #fm-editor-modal) .modal-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-size: calc(12px * var(--xk-font-scale, 1));
+    line-height: 1.2;
+  }
+  body.panel-page #json-editor-modal .modal-header { height: auto; min-height: 48px; gap: 6px; }
+  body.panel-page #json-editor-modal .xk-modal-header-actions { gap: 4px; }
+  body.panel-page #json-editor-modal #json-editor-toolbar { display: flex; min-width: 0; min-height: 32px; }
+  body.panel-page #json-editor-modal .xk-modal-header-actions .xkeen-cm-toolbar { width: auto; margin: 0 !important; padding: 0; }
+  body.panel-page :is(#json-editor-modal, #fm-editor-modal) .xk-editor-engine { --op-control-h: 32px; padding: 0; }
+  body.panel-page :is(#json-editor-modal, #fm-editor-modal) .xk-editor-engine-select {
+    box-sizing: border-box;
+    height: 32px;
+    min-height: 32px !important;
+    padding-block: 0 !important;
+    font-size: 12px !important;
+  }
   body.panel-page #json-editor-modal .modal-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 32px minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
     gap: 6px;
     margin: 0;
     padding: 8px !important;
     overflow: hidden;
   }
-  body.panel-page #json-editor-modal #json-editor-toolbar { display: flex; grid-column: 1; grid-row: 1; min-width: 0; min-height: 32px; }
-  body.panel-page #json-editor-modal .modal-body > .xkeen-cm-toolbar { grid-column: 2; grid-row: 1; justify-self: end; min-width: 0; width: auto; margin: 0 !important; gap: 4px; }
-  body.panel-page #json-editor-modal .xk-editor-engine { min-width: 0; max-width: 100%; }
-  body.panel-page #json-editor-modal .xk-editor-engine-select { min-width: 0; max-width: 100%; height: 32px; min-height: 32px !important; font-size: 16px !important; }
-  body.panel-page #json-editor-modal .modal-body > :is(textarea, .CodeMirror, .xkeen-cm6-host, .xk-monaco-editor) { box-sizing: border-box; grid-column: 1 / -1; grid-row: 2; width: 100%; min-width: 0; min-height: 0 !important; height: 100% !important; }
-  body.panel-page #json-editor-modal .xk-editor-runtime-meta { grid-column: 1 / -1; grid-row: 3; min-width: 0; min-height: 20px; padding-top: 4px; flex-wrap: nowrap; overflow-x: auto; }
-  body.panel-page #json-editor-modal #json-editor-error { grid-column: 1 / -1; grid-row: 4; min-width: 0; max-height: min(60px, 18dvh); margin: 0; overflow: auto; overflow-wrap: anywhere; }
+  body.panel-page #json-editor-modal .modal-body > :is(textarea, .CodeMirror, .xkeen-cm6-host, .xk-monaco-editor) { box-sizing: border-box; grid-row: 1; width: 100%; min-width: 0; min-height: 0 !important; height: 100% !important; }
+  body.panel-page #json-editor-modal .xk-editor-runtime-meta { grid-row: 2; min-width: 0; min-height: 20px; padding-top: 4px; flex-wrap: nowrap; overflow-x: auto; }
+  body.panel-page #json-editor-modal #json-editor-error { grid-row: 3; min-width: 0; max-height: min(60px, 18dvh); margin: 0; overflow: auto; overflow-wrap: anywhere; }
   body.panel-page #json-editor-modal .modal-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; min-height: 48px; align-items: center; }
   body.panel-page #json-editor-modal .modal-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-width: 0 !important; height: 32px; min-height: 32px; padding: 0 8px !important; font-size: calc(12px * var(--xk-font-scale, 1)); }
 
@@ -20588,7 +20649,9 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
     padding: 0 8px;
     font-size: 16px !important;
   }
-  body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-toolbar.is-fullscreen .xkeen-cm-tool:not([style*="display: none"]) { display: inline-flex !important; }
+  body.panel-page .xkeen-cm-toolbar [data-action-id="compare"],
+  body.panel-page #fm-context-menu [data-action="compare"] { display: none !important; }
+  body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-toolbar.is-fullscreen .xkeen-cm-tool:not([data-action-id="compare"], [style*="display: none"]) { display: inline-flex !important; }
   body.panel-page :is(#routing-editor-toolbar, #mihomo-editor-toolbar).xk-editor-toolbar-mobile :is([data-action-id="fs"], [data-action-id="fs_any"], [data-action-id="fs_hdr"]) { display: none !important; }
   body.panel-page :is(#routing-editor-toolbar, #mihomo-editor-toolbar).is-editor-fullscreen { position: fixed; z-index: 10110; inset: calc(var(--xk-editor-viewport-top, 0px) + max(6px, env(safe-area-inset-top))) 8px auto; width: auto; padding: 6px; border: 1px solid var(--op-border); border-radius: 12px; background: var(--op-surface); }
   body.panel-page .xk-editor-toolbar-mobile.is-editor-fullscreen {
@@ -20943,6 +21006,15 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #view-routing [data-tooltip]::before,
   body.panel-page #view-routing [data-tooltip]::after { display: none; }
   body.panel-page #view-routing .card > .commands-header { min-height: 36px; padding: 8px 10px; gap: 6px; }
+  body.panel-page #view-routing [data-routing-mobile-static-header] { cursor: default; }
+  body.panel-page #view-routing [data-routing-mobile-static-header] > [id$="-arrow"] { display: none; }
+  body.panel-page #view-routing #outbounds-body {
+    padding-top: 8px;
+    border-top: 0;
+  }
+  body.panel-page #view-routing #outbounds-header[aria-expanded="true"] {
+    background: var(--op-surface-2) !important;
+  }
   body.panel-page #view-routing .commands-header h2 { font-size: calc(13px * var(--xk-font-scale, 1)); overflow-wrap: anywhere; }
   body.panel-page #view-routing :is(.xk-fragment-row, .routing-dat-toolbar-left) { gap: 6px; }
   body.panel-page #view-routing :is(.routing-side-card, #routing-rules-body) :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { box-sizing: border-box; min-width: 0; max-width: 100%; font-size: 16px !important; }
@@ -21384,7 +21456,11 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-advanced-grid > .xk-sub-filter-field { grid-column: span 1; min-width: 0; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-advanced-grid > :is(.xk-sub-wide, .xk-sub-controls, .xk-sub-balancers, .xk-sub-filter-field:last-of-type) { grid-column: 1 / -1; }
   body.panel-page #outbounds-subscriptions-modal :is(input:not([type="checkbox"]):not([type="radio"]), select) { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 36px; padding-block: 0; font-size: 16px !important; }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control { display: contents; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-actions { order: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-routing { order: 2; justify-self: start; margin-top: 8px; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-caption { display: none; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-routing .xk-sub-mobile-action-label { display: inline; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-url-actions .xk-sub-form-action { width: 100% !important; min-width: 0 !important; min-height: 36px; gap: 4px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-form-action .xk-sub-mobile-action-label { display: inline; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-request-mode { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -21429,6 +21505,8 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-tablewrap { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; border: 0 !important; box-shadow: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-table { display: block; width: 100%; min-width: 0; border-collapse: separate; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-table :is(thead, colgroup) { display: none; }
+  body.panel-page #outbounds-subscriptions-modal :is(.xk-sub-desktop-title, .xk-sub-source-details) { display: none; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-open-nodes .xk-sub-mobile-title { display: inline; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-table tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 6px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-table tr {
     display: grid;
@@ -21713,15 +21791,12 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page #fm-volumes-modal .fm-volume-text-btn:disabled { opacity: 0.55; }
   body.panel-page #fm-volumes-modal [data-act="more"][aria-expanded="true"] { color: var(--op-accent) !important; background: var(--op-accent-soft) !important; border-color: var(--op-accent) !important; }
 
-  body.panel-page #fm-editor-modal .modal-header { display: grid; grid-template-columns: minmax(0, 1fr) 32px; }
-  body.panel-page #fm-editor-modal .modal-header > .xk-editor-workbench-header-tools { width: 32px; min-width: 32px; flex: none; }
-  body.panel-page #fm-editor-modal .xk-editor-workbench-title { flex: 1; min-width: 0; }
+  body.panel-page #fm-editor-modal .modal-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; height: auto; }
+  body.panel-page #fm-editor-modal .modal-header > .xk-editor-workbench-header-tools { width: auto; flex-wrap: nowrap; gap: 4px; }
   body.panel-page #fm-editor-modal #fm-editor-subtitle { display: none; }
-  html body.panel-page #fm-editor-modal .modal-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 32px minmax(0, 1fr) auto auto; flex: 1; gap: 6px; padding: 6px !important; overflow: hidden; }
-  body.panel-page #fm-editor-modal #fm-editor-engine { grid-column: 1; grid-row: 1; min-width: 0; }
-  body.panel-page #fm-editor-modal .xk-editor-engine-label { display: none; }
-  body.panel-page #fm-editor-modal #fm-editor-engine-select { width: 130px; max-width: 100%; height: 32px; min-height: 32px; font-size: 12px; }
-  body.panel-page #fm-editor-modal .xkeen-cm-toolbar { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 4px; padding: 0; margin: 0; }
+  html body.panel-page #fm-editor-modal .modal-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 0; padding: 6px !important; overflow: hidden; }
+  body.panel-page #fm-editor-modal .xk-monaco-fsbar { display: none !important; }
+  body.panel-page #fm-editor-modal .modal-body > .xkeen-cm-toolbar { grid-row: 1; justify-content: flex-end; gap: 4px; padding: 0; margin: 0; }
   body.panel-page #fm-editor-modal .xkeen-cm-toolbar button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
   html body.panel-page #fm-editor-modal :is(.xkeen-cm6-host, .CodeMirror, #fm-editor-monaco, #fm-editor-textarea) { grid-column: 1 / -1; grid-row: 2; box-sizing: border-box; width: 100%; height: 100% !important; min-height: 0 !important; max-height: none !important; margin: 0; }
   body.panel-page #fm-editor-modal #fm-editor-warning { grid-column: 1 / -1; grid-row: 3; max-height: 60px; margin: 0; overflow: auto; font-size: 11px; }

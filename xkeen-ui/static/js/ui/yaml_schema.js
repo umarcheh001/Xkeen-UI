@@ -303,34 +303,16 @@ function buildYamlPathLocationMap(text) {
     });
   }
 
-  function resolvePending(currentIndent, startsWithDash) {
-    while (stack.length > 1) {
-      const top = stack[stack.length - 1];
-      if (top.type !== 'pending') break;
-      if (currentIndent > top.indent) {
-        top.type = startsWithDash ? 'array' : 'object';
-        top.nextIndex = 0;
-        break;
-      }
-      stack.pop();
-    }
-  }
-
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
     const rawLine = lines[lineIndex];
     const trimmed = rawLine.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
 
     const indent = rawLine.length - rawLine.replace(/^\s+/, '').length;
-    while (stack.length > 1 && stack[stack.length - 1].indent >= indent) {
-      stack.pop();
-    }
-    resolvePending(indent, trimmed.startsWith('-'));
+    const startsWithDash = /^-(?:\s|$)/.test(trimmed);
+    let parent = resolveYamlParent(stack, indent, startsWithDash);
 
-    let parent = stack[stack.length - 1];
-    if (!parent) parent = stack[0];
-
-    if (trimmed.startsWith('-')) {
+    if (startsWithDash) {
       if (parent.type !== 'array') {
         parent = { indent: indent - 1, path: parent.path.slice(), type: 'array', nextIndex: 0 };
         stack.push(parent);
@@ -360,7 +342,7 @@ function buildYamlPathLocationMap(text) {
           addToken('value', keyPath, lineIndex + 1, hyphenOffset + 1 + kv.valueStart + 1, valueLength, { rawValue: kv.rawValue });
         }
         if (!kv.hasInlineValue) {
-          stack.push({ indent: keyColumnIndex, path: keyPath, type: 'pending', nextIndex: 0 });
+          stack.push({ indent: keyColumnIndex, path: keyPath, type: 'pending', nextIndex: 0, allowIndentless: true });
         }
         continue;
       }
@@ -387,7 +369,7 @@ function buildYamlPathLocationMap(text) {
       addToken('value', keyPath, lineIndex + 1, indent + kv.valueStart + 1, valueLength, { rawValue: kv.rawValue });
     }
     if (!kv.hasInlineValue) {
-      stack.push({ indent: keyColumnIndex, path: keyPath, type: 'pending', nextIndex: 0 });
+      stack.push({ indent: keyColumnIndex, path: keyPath, type: 'pending', nextIndex: 0, allowIndentless: true });
     }
   }
 
@@ -902,17 +884,17 @@ function isOffsetInsideYamlComment(lineText, column) {
   return false;
 }
 
-function resolvePendingStack(stack, currentIndent, startsWithDash) {
+function resolveYamlParent(stack, indent, startsWithDash) {
   while (stack.length > 1) {
     const top = stack[stack.length - 1];
-    if (top.type !== 'pending') break;
-    if (currentIndent > top.indent) {
-      top.type = startsWithDash ? 'array' : 'object';
-      top.nextIndex = 0;
-      break;
-    }
+    if (top.indent < indent) break;
+    // YAML permits a mapping value's sequence markers at the key's indent.
+    if (top.indent === indent && startsWithDash && top.allowIndentless && (top.type === 'pending' || top.type === 'array')) break;
     stack.pop();
   }
+  const parent = stack[stack.length - 1];
+  if (parent.type === 'pending') parent.type = startsWithDash ? 'array' : 'object';
+  return parent;
 }
 
 function buildYamlStructuralStack(lines, uptoExclusive) {
@@ -925,15 +907,10 @@ function buildYamlStructuralStack(lines, uptoExclusive) {
     if (!trimmed || trimmed.startsWith('#')) continue;
 
     const indent = rawLine.length - rawLine.replace(/^\s+/, '').length;
-    while (stack.length > 1 && stack[stack.length - 1].indent >= indent) {
-      stack.pop();
-    }
-    resolvePendingStack(stack, indent, trimmed.startsWith('-'));
+    const startsWithDash = /^-(?:\s|$)/.test(trimmed);
+    let parent = resolveYamlParent(stack, indent, startsWithDash);
 
-    let parent = stack[stack.length - 1];
-    if (!parent) parent = stack[0];
-
-    if (trimmed.startsWith('-')) {
+    if (startsWithDash) {
       if (parent.type !== 'array') {
         parent = { indent: indent - 1, path: parent.path.slice(), type: 'array', nextIndex: 0 };
         stack.push(parent);
@@ -952,7 +929,7 @@ function buildYamlStructuralStack(lines, uptoExclusive) {
         const itemObject = { indent, path: itemPath, type: 'object', nextIndex: 0 };
         stack.push(itemObject);
         if (!kv.hasInlineValue) {
-          stack.push({ indent: hyphenOffset + 1 + kv.keyStart, path: pathWithKey(itemPath, kv.key), type: 'pending', nextIndex: 0 });
+          stack.push({ indent: hyphenOffset + 1 + kv.keyStart, path: pathWithKey(itemPath, kv.key), type: 'pending', nextIndex: 0, allowIndentless: true });
         }
       }
       continue;
@@ -961,7 +938,7 @@ function buildYamlStructuralStack(lines, uptoExclusive) {
     const kv = splitYamlKeyValue(rawLine.slice(indent));
     if (!kv) continue;
     if (!kv.hasInlineValue) {
-      stack.push({ indent: indent + kv.keyStart, path: pathWithKey(parent.path, kv.key), type: 'pending', nextIndex: 0 });
+      stack.push({ indent: indent + kv.keyStart, path: pathWithKey(parent.path, kv.key), type: 'pending', nextIndex: 0, allowIndentless: true });
     }
   }
   return stack;
@@ -982,13 +959,8 @@ function buildYamlCursorContext(text, offset) {
   const prefix = lineText.slice(0, column);
   const trimmedPrefix = prefix.trim();
 
-  while (stack.length > 1 && stack[stack.length - 1].indent >= indent) {
-    stack.pop();
-  }
-  resolvePendingStack(stack, indent, trimmedPrefix.startsWith('-'));
-
-  let parent = stack[stack.length - 1];
-  if (!parent) parent = stack[0];
+  const startsWithDash = /^-(?:\s|$)/.test(lineText.trimStart());
+  let parent = resolveYamlParent(stack, indent, startsWithDash);
 
   function blockReplaceToForCurrentLine() {
     let end = lineEnd;
@@ -1016,7 +988,7 @@ function buildYamlCursorContext(text, offset) {
     });
   }
 
-  if (trimmedPrefix.startsWith('-')) {
+  if (startsWithDash && trimmedPrefix) {
     const hyphenOffset = lineText.indexOf('-', indent);
     const afterDash = prefix.slice(hyphenOffset + 1);
     if (parent.type !== 'array') {

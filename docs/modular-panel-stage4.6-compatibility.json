@@ -435,8 +435,6 @@
         "ssh-transfer-modal",
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "mihomo-dns-modal",
@@ -622,8 +620,6 @@
         "ssh-transfer-modal",
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "mihomo-dns-modal",
@@ -770,8 +766,6 @@
         "routing-dat-contents-modal",
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "json-editor-modal"
@@ -904,8 +898,6 @@
       "required_modal_ids": [
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "mihomo-dns-modal",
@@ -1028,8 +1020,6 @@
       "required_modal_ids": [
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal"
       ],
@@ -1147,8 +1137,6 @@
         "ssh-transfer-modal",
         "core-modal",
         "confirm-modal",
-        "github-export-modal",
-        "github-catalog-modal",
         "donate-modal",
         "ui-settings-modal",
         "provider-check-modal",

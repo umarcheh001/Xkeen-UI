@@ -211,12 +211,7 @@ def register_blueprints(app, ctx: Optional[AppContext] = None):
     )
     app.register_blueprint(create_cores_status_blueprint(ctx.ui_state_dir))
     app.register_blueprint(create_xkeen_lists_blueprint(restart_xkeen=ctx.restart_xkeen))
-    app.register_blueprint(
-        create_config_exchange_blueprint(
-            github_owner=ctx.github_owner,
-            github_repo=ctx.github_repo,
-        )
-    )
+    app.register_blueprint(create_config_exchange_blueprint())
 
     # The checks send server addresses to outside services: only with the
     # module the owner chose, and only with an engine whose servers they check.

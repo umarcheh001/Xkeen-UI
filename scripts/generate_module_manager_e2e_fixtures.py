@@ -195,6 +195,7 @@ def build_fixtures() -> dict[str, Any]:
         tempfile.TemporaryDirectory(prefix="xk-module-fixtures-") as raw,
         mock.patch("time.time", _Clock()),
         mock.patch("importlib.util.find_spec", _router_find_spec(importlib.util.find_spec)),
+        mock.patch("services.cores.core_runtime", return_value=mock.Mock(running=())),
     ):
         tmp = Path(raw)
         release = make_release()

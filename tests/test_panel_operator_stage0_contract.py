@@ -131,7 +131,7 @@ def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_pat
     assert len(engines["selectors"]) == 8
 
     modal_inventory = payload["modal_inventory"]
-    assert modal_inventory["count"] == 55
+    assert modal_inventory["count"] == 53
     assert modal_inventory["missing_family_ids"] == []
     assert modal_inventory["stale_family_ids"] == []
     assert set(modal_inventory["family_counts"]) == {
@@ -156,9 +156,10 @@ def test_stage0_inventory_classifies_all_inline_styles_and_dom_hooks(tmp_path):
     # The official stable/pre-release Commands actions are part of the
     # canonical panel contract again. The Xray logs menu dropped its last
     # inline opacity when it was redesigned. The USB and Xray routing
-    # template modals moved their layout rules to the stylesheet.
-    assert inline["attribute_count"] == 200
-    assert sum(inline["attribute_kind_counts"].values()) == 200
+    # template modals moved their layout rules to the stylesheet. Removing the
+    # GitHub catalog dropped three more attributes.
+    assert inline["attribute_count"] == 197
+    assert sum(inline["attribute_kind_counts"].values()) == 197
     assert inline["attribute_kind_counts"]["state-visibility-hook"] > 0
     assert inline["attribute_kind_counts"]["presentation-geometry"] > 0
     assert inline["attribute_kind_counts"]["mixed-state-and-presentation"] > 0

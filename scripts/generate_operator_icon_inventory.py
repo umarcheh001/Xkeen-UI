@@ -58,6 +58,7 @@ ATTR_RE = re.compile(r"\b(?P<name>aria-label|title)\s*=\s*(['\"])(?P<value>.*?)\
 DIRECT_CALLS = (
     re.compile(r"\b(?:iconHtml|iconHref|op_icon)\s*\(\s*['\"](?P<name>[a-z0-9-]+)['\"]"),
     re.compile(r"\bsetIcon\([^,]+,\s*['\"](?P<name>[a-z0-9-]+)['\"]"),
+    re.compile(r"\bicon\(sprite,\s*['\"](?P<name>[a-z0-9-]+)['\"]"),
 )
 QUOTED_VALUE_TEMPLATE = r"(?<![\w-])['\"]{name}['\"](?![\w-])"
 

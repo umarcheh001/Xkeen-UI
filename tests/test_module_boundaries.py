@@ -65,7 +65,6 @@ def test_logs_shell_belongs_to_xray() -> None:
 
 
 def test_package_owner_follows_overrides() -> None:
-    assert package_owner("static/js/features/github.js") == "engine.xray"
     assert package_owner("static/js/features/xray_log_line_class.js") == "core"
 
 
@@ -349,7 +348,6 @@ CORE_PUBLIC_SURFACE = [
     "js/features/restart_log.js",
     "js/features/subscription_usage.js",
     "js/features/xkeen_runtime.js",
-    "js/features/xkeen_texts.js",
     "js/features/xray_log_line_class.js",
     "js/pages/screen_motion.js",
     "js/pages/top_level_nav.shared.js",

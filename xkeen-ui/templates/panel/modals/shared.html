@@ -81,51 +81,6 @@
       </div>
     </div>
 
-<div id="github-export-modal" class="modal hidden" data-operator-modal-family="confirm-compact-form">
-      <div class="modal-content">
-        <div class="modal-header">
-          <span class="modal-title">Выгрузка конфигурации</span>
-          <button type="button" class="modal-close" id="github-export-cancel-btn-header" aria-label="Закрыть" title="Закрыть">{{ op_icon('close') }}</button>
-        </div>
-        <div class="modal-body">
-          <div class="github-export-form">
-            <input id="github-export-tag-input" type="text" placeholder="Тэг конфигурации (опционально)">
-            <textarea id="github-export-desc-input" rows="3" placeholder="Описание конфигурации (опционально)"></textarea>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button id="github-export-cancel-btn" data-operator-dismiss-duplicate="true">Отмена</button>
-          <button id="github-export-confirm-btn">Выгрузить</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="github-catalog-modal" class="modal hidden" data-operator-modal-family="master-detail">
-      <div class="modal-content">
-        <div class="modal-header">
-          <span class="modal-title">Каталог конфигураций</span>
-          <button type="button" class="modal-close" id="github-catalog-close-btn-header" aria-label="Закрыть" title="Закрыть">{{ op_icon('close') }}</button>
-        </div>
-        <div class="modal-body">
-          <div class="github-catalog-messages">
-            <div id="github-catalog-status" class="status xk-modal-mt-0"></div>
-            <div id="github-catalog-error" class="error xk-modal-mt-0" style="display:none;"></div>
-          </div>
-          <div id="github-catalog-list">Загрузка...</div>
-        </div>
-        <div class="modal-actions">
-          <div class="xk-modal-gap-8" style="display:flex; align-items:center; flex-wrap:wrap;">
-            <button type="button" class="btn-secondary btn-compact" id="github-catalog-retry-btn" title="Повторить загрузку каталога">{{ op_icon('refresh') }}<span class="xk-action-label">Повторить</span></button>
-            <span id="github-catalog-stale-pill" class="github-stale-pill hidden" title="Показаны данные из кэша">кэш</span>
-            <a id="github-repo-link" href="{{ github_repo_url }}" target="_blank">Открыть репозиторий на GitHub</a>
-          </div>
-          <div class="xk-modal-gap-8" style="display:flex; align-items:center;">
-            <button id="github-catalog-close-btn" data-operator-dismiss-duplicate="true">Закрыть</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- Donate modal (💰 Донат) -->
     <div id="donate-modal" class="modal hidden" data-operator-modal-family="confirm-compact-form" role="dialog" aria-modal="true" aria-label="Поддержать проект">
       <div class="modal-content donate-modal-content">
