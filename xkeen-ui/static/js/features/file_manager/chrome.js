@@ -1,7 +1,7 @@
 import { getFileManagerNamespace } from '../file_manager_namespace.js';
 import { iconHtml } from '../../ui/operator_icons.js';
 import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
-import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_motion.js';
+import { animateScreenEnter, cancelAnimation, syncTabIndicator } from 'xk-core/js/pages/screen_motion.js';
 
 (() => {
   'use strict';
@@ -459,7 +459,10 @@ import { animateScreenEnter, syncTabIndicator } from 'xk-core/js/pages/screen_mo
       if (media.matches) syncTabIndicator(qs('.fm-mobile-panels', card));
       if (side !== lastSide) {
         FM.state.panelDom(side).list.scrollTop = scroll[side];
-        if (media.matches) animateScreenEnter(FM.state.panelDom(side).list, side === 'right' ? 1 : -1);
+        if (media.matches) {
+          cancelAnimation(FM.state.panelDom(side === 'left' ? 'right' : 'left').list);
+          animateScreenEnter(FM.state.panelDom(side).list, side === 'right' ? 1 : -1);
+        }
         lastSide = side;
       }
       const lite = !!S.liteMode;

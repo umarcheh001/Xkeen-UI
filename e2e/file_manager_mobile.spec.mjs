@@ -81,6 +81,7 @@ for (const theme of ['dark', 'light']) {
       await page.locator('.fm-mobile-menu > summary').click();
       const menu = page.locator('.fm-mobile-menu-panel');
       await expect(menu).toBeVisible();
+      await settleAnimations(menu);
       const box = await menu.boundingBox();
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(size.width + 1);

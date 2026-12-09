@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 703,
-      "size_bytes": 9569546,
+      "size_bytes": 9578005,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4732850,
+      "size_bytes": 4734249,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -255,7 +255,7 @@
       ],
       "removable": true,
       "unit_count": 86,
-      "size_bytes": 1106510,
+      "size_bytes": 1106696,
       "kind_counts": {
         "backend_route": 22,
         "backend_service": 32,
@@ -12975,7 +12975,7 @@
       "module_id": "core",
       "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/panel_shell.shared.js",
-      "size_bytes": 52879,
+      "size_bytes": 52967,
       "depends_on": [
         "tool.terminal"
       ],
@@ -13029,7 +13029,7 @@
       "module_id": "core",
       "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/screen_motion.js",
-      "size_bytes": 5309,
+      "size_bytes": 5375,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14111,7 +14111,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/file_manager_mobile.spec.mjs",
-      "size_bytes": 29688,
+      "size_bytes": 29724,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14255,7 +14255,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/mobile_panel_motion.spec.mjs",
-      "size_bytes": 10798,
+      "size_bytes": 14848,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15693,7 +15693,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/modal.js",
-      "size_bytes": 44745,
+      "size_bytes": 47474,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16268,7 +16268,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 749242,
+      "size_bytes": 750732,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20375,7 +20375,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/index.js",
-      "size_bytes": 29448,
+      "size_bytes": 29499,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20495,7 +20495,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/log_view.js",
-      "size_bytes": 25803,
+      "size_bytes": 26474,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21093,7 +21093,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/panel.mihomo_header.js",
-      "size_bytes": 21816,
+      "size_bytes": 22039,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21489,7 +21489,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_logs_redesign.spec.mjs",
-      "size_bytes": 36556,
+      "size_bytes": 37010,
       "depends_on": [
         "core",
         "tool.editor"
@@ -30533,7 +30533,7 @@
       "module_id": "tool.files",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/file_manager/chrome.js",
-      "size_bytes": 20291,
+      "size_bytes": 20417,
       "depends_on": [
         "core"
       ],
@@ -30983,7 +30983,7 @@
       "module_id": "tool.files",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/file_manager/render.js",
-      "size_bytes": 22542,
+      "size_bytes": 22602,
       "depends_on": [
         "core"
       ],
@@ -39372,7 +39372,7 @@
         },
         "tool.files": {
           "unit_count": 86,
-          "size_bytes": 1106510
+          "size_bytes": 1106696
         },
         "tool.advanced-diagnostics": {
           "unit_count": 49,

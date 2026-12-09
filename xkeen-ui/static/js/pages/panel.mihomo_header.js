@@ -31,6 +31,7 @@ export function initPanelOperatorHeader() {
   };
   const menus = [];
   const mobileHeader = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  const discreteTransitions = CSS.supports('transition-behavior: allow-discrete');
   const positionMobileMenu = trackMobileOverlayPosition(header, mobileHeader);
   document.addEventListener('toggle', (event) => {
     if (event.target.open && event.target.matches('details.xk-mihomo-menu, details.xk-xlog-menu')) {
@@ -47,12 +48,17 @@ export function initPanelOperatorHeader() {
       details.querySelector('summary')?.focus({ preventScroll: true });
     }
   });
-  function closeMenus(focus = false) {
+  function setMenuOpen({ content, trigger }, open) {
+    content.inert = !open;
+    content.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+    if (!open) cancelAnimation(content);
+  }
+  function closeMenus(focus = false, except = null) {
     for (const menu of menus) {
-      if (focus && !menu.content.hidden) menu.trigger.focus();
-      cancelAnimation(menu.content);
-      menu.content.hidden = true;
-      menu.trigger.setAttribute('aria-expanded', 'false');
+      if (menu === except || menu.content.hidden) continue;
+      if (focus) menu.trigger.focus({ preventScroll: true });
+      setMenuOpen(menu, false);
     }
   }
   function disclosure(label, id, className = '') {
@@ -64,6 +70,7 @@ export function initPanelOperatorHeader() {
     const content = create('div', 'xk-header-popover');
     content.id = id;
     content.hidden = true;
+    content.inert = true;
     const heading = create('div', 'xk-header-popover-heading');
     const title = {
       'xk-mihomo-sections-menu': 'Разделы',
@@ -84,9 +91,8 @@ export function initPanelOperatorHeader() {
     menus.push(menu);
     trigger.addEventListener('click', () => {
       const opening = content.hidden;
-      closeMenus();
-      content.hidden = !opening;
-      trigger.setAttribute('aria-expanded', String(opening));
+      closeMenus(false, menu);
+      setMenuOpen(menu, opening);
       if (opening) {
         content.scrollTop = 0;
         positionMobileMenu();
@@ -94,7 +100,7 @@ export function initPanelOperatorHeader() {
         const rect = content.getBoundingClientRect();
         const shift = Math.max(12 - rect.left, Math.min(0, document.documentElement.clientWidth - 12 - rect.right));
         content.style.translate = `${shift}px 0`;
-        animateMenuEnter(content);
+        if (!(mobileHeader.matches && discreteTransitions)) animateMenuEnter(content);
       }
     });
     content.addEventListener('click', (event) => {
@@ -111,7 +117,10 @@ export function initPanelOperatorHeader() {
       closeMenus(true);
     }
   });
-  window.addEventListener('resize', () => closeMenus());
+  mobileHeader.addEventListener('change', () => closeMenus());
+  window.addEventListener('resize', () => {
+    if (!mobileHeader.matches) closeMenus();
+  });
 
   const sections = disclosure('Разделы', 'xk-mihomo-sections-menu', 'xk-operator-shell-only xk-mihomo-shell-only');
   const panel = disclosure('Панель', 'xk-mihomo-panel-menu', 'xk-operator-shell-only xk-mihomo-shell-only');
@@ -308,9 +317,7 @@ export function initPanelOperatorHeader() {
         const subview = mihomoView.querySelector('[data-mihomo-clash-subview][aria-selected="true"]')?.id || '';
         const subviewChanged = subview !== activeSubview;
         if (subview !== activeSubview && !params.content.hidden) {
-          cancelAnimation(params.content);
-          params.content.hidden = true;
-          params.trigger.setAttribute('aria-expanded', 'false');
+          setMenuOpen(params, false);
         }
         activeSubview = subview;
         const control = byId('mihomo-clash-tab-control')?.getAttribute('aria-selected') === 'true';
@@ -377,14 +384,11 @@ export function initPanelOperatorHeader() {
     const focusedMenu = focusedMove
       ? menus.find((menu) => menu.content === focusedMove.target)
       : null;
-    closeMenus();
+    closeMenus(false, focusedMenu);
     // A focused legacy control may be moved into a compact-header popover
     // during startup. Keep its destination visible so the browser can retain
     // and restore focus instead of silently falling back to <body>.
-    if (focusedMenu) {
-      focusedMenu.content.hidden = false;
-      focusedMenu.trigger.setAttribute('aria-expanded', 'true');
-    }
+    if (focusedMenu) setMenuOpen(focusedMenu, true);
     document.body.classList.toggle('xk-operator-header-active', active);
     document.body.classList.toggle('xk-routing-header-active', name === 'routing');
     document.body.classList.toggle('xk-mihomo-header-active', name === 'mihomo');

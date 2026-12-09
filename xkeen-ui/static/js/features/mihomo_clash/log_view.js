@@ -59,7 +59,8 @@ export function createMihomoLogView({
   const shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
   shadow.innerHTML = `<style>${CSS}</style><div class="header" role="row"><button class="check" data-action="select-all" role="checkbox" aria-checked="false" aria-label="Выбрать все строки"></button><span>Время</span><span class="device">Устройство</span><span>Назначение</span><span>Маршрут / узел</span><span class="rule">Правило</span><span class="port">Порт</span><span></span></div><div class="body" role="rowgroup"></div><div class="empty"></div>`;
   const body = shadow.querySelector(".body"),
-    empty = shadow.querySelector(".empty");
+    empty = shadow.querySelector(".empty"),
+    selectAll = shadow.querySelector('[data-action="select-all"]');
   let snapshot = null,
     openId = null,
     stuck = true,
@@ -67,17 +68,23 @@ export function createMihomoLogView({
     frame = 0,
     lastStats = -Infinity,
     detailEl = null,
-    detailH = 0;
+    detailH = 0,
+    openIndex = -1,
+    selectedIds = new Set();
   const nodes = new Map();
   const more = host.parentElement.querySelector("[data-mlog-new]");
   const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
   // Three preview lines keep virtual row offsets stable; details show the full record.
   let rowHeight = mobile.matches ? 104 : ROW;
-  const headerHeight = () => mobile.matches ? 0 : 30;
-  const getOpenIndex = () =>
-    snapshot?.visible.findIndex((r) => r.id === openId) ?? -1;
-  const topOf = (i, open = getOpenIndex()) =>
-    i * rowHeight + (open >= 0 && i > open ? detailH : 0);
+  const headerHeight = () => rowHeight === ROW ? 30 : 0;
+  const topOf = (index) => index * rowHeight + (openIndex >= 0 && index > openIndex ? detailH : 0);
+  const indexAt = (offset) => {
+    const afterDetail = openIndex >= 0 && offset >= (openIndex + 1) * rowHeight;
+    const index = afterDetail
+      ? Math.max(openIndex, Math.floor((offset - detailH) / rowHeight))
+      : Math.floor(offset / rowHeight);
+    return Math.min(snapshot.visible.length - 1, Math.max(0, index));
+  };
   const edge = () =>
     !snapshot || snapshot.order === "newest"
       ? host.scrollTop < 24
@@ -98,7 +105,7 @@ export function createMihomoLogView({
     return r.devices.find((d) => d.ip === r.sourceIp)?.name || r.sourceIp;
   }
   function rowHtml(r) {
-    const check = `<button class="check" data-action="select" aria-label="Выбрать строку" role="checkbox" aria-checked="${snapshot.selected.includes(r.id)}"></button>`;
+    const check = `<button class="check" data-action="select" aria-label="Выбрать строку" role="checkbox" aria-checked="${selectedIds.has(r.id)}"></button>`;
     if (mobile.matches) return `<div class="mobile-meta">${check}<span>${r.id}</span><span class="level ${e(r.level)}">${e(r.level.toUpperCase())}</span><span class="time">${e(r.time || '—')}</span><span class="mobile-expand${openId === r.id ? ' is-open' : ''}" aria-hidden="true">${iconHtml('chevron-down', 'ic')}</span></div><button type="button" class="mobile-message" data-action="detail" aria-expanded="${openId === r.id}" title="Полный текст и действия"><span class="mobile-copy">${e(r.raw)}</span></button>`;
     const arrow = `<button class="chev" data-action="detail" aria-label="Подробности" aria-expanded="${openId === r.id}">${iconHtml('chevron-down', 'ic')}</button>`;
     if (r.type !== "connection")
@@ -116,10 +123,9 @@ export function createMihomoLogView({
           `${marker}${e(LABELS[r.kind] || r.group || "Не определён")}`;
     return `${check}<span class="time">${e(r.time || "—")}</span><span class="device" data-field="device" title="${e(r.sourceIp)}">${e(device(r))}${device(r) !== r.sourceIp ? `<small>${e(r.sourceIp)}</small>` : ""}</span><span data-field="domain" title="${e(r.destination)}">${e(r.destination)}</span><span data-field="node" title="${e(node)}"><span class="pill ${r.kind}">${route}</span></span><span class="rule" title="${e(r.rule)}">${e(r.rule || "—")}</span><span class="port">${e(r.destinationPort)}/${e(r.network)}</span>${arrow}`;
   }
-  function paint() {
-    if (!snapshot) return;
-    const rows = snapshot.visible,
-      open = getOpenIndex();
+  function measureContent() {
+    const rows = snapshot.visible;
+    const open = openIndex = openId == null ? -1 : rows.findIndex((row) => row.id === openId);
     if (open >= 0) {
       const r = rows[open];
       if (!detailEl) {
@@ -138,21 +144,21 @@ export function createMihomoLogView({
       detailEl = null;
       detailH = 0;
     }
-    const selected = rows.filter(r => snapshot.selected.includes(r.id)).length;
-    shadow.querySelector('[data-action="select-all"]').setAttribute('aria-checked', selected ? (selected === rows.length ? 'true' : 'mixed') : 'false');
+    const selected = rows.filter(r => selectedIds.has(r.id)).length;
+    selectAll.setAttribute('aria-checked', selected ? (selected === rows.length ? 'true' : 'mixed') : 'false');
     const total = rows.length * rowHeight + detailH;
     body.style.height = `${total}px`;
     empty.hidden = !!rows.length;
     empty.textContent = snapshot.records.length
       ? "Записи по текущему фильтру не найдены."
       : "Новые записи появятся здесь в реальном времени. История до открытия вкладки не загружается.";
-    const y = Math.max(0, host.scrollTop - headerHeight()),
-      height = host.clientHeight || 500;
-    let first = Math.max(
-      0,
-      Math.floor((y - (open >= 0 && y > topOf(open) ? detailH : 0)) / rowHeight) - 8,
-    );
-    const last = Math.min(rows.length, first + Math.ceil(height / rowHeight) + 20),
+  }
+  function paint() {
+    if (!snapshot) return;
+    const rows = snapshot.visible;
+    const y = host.scrollTop - headerHeight();
+    const first = Math.max(0, indexAt(y) - 8);
+    const last = Math.min(rows.length, indexAt(y + host.clientHeight) + 13),
       keep = new Set();
     let cursor = body.firstElementChild;
     for (let i = first; i < last; i++) {
@@ -167,9 +173,9 @@ export function createMihomoLogView({
         nodes.set(r.id, el);
         body.append(el);
       }
-      el.style.top = `${topOf(i, open)}px`;
-      el.classList.toggle("selected", snapshot.selected.includes(r.id));
-      const key = `${mobile.matches}|${openId === r.id}|${snapshot.selected.includes(r.id)}`;
+      el.style.top = `${topOf(i)}px`;
+      el.classList.toggle("selected", selectedIds.has(r.id));
+      const key = `${mobile.matches}|${openId === r.id}|${selectedIds.has(r.id)}`;
       if (el._key !== key) {
         el.innerHTML = rowHtml(r);
         el._key = key;
@@ -348,24 +354,20 @@ export function createMihomoLogView({
   // The row at the top edge of the view and how far it stands above it, both
   // measured on the geometry currently on screen: an expanded row above the eye
   // shifts every row below it by its measured height.
-  function anchorAt(scrollTop, openIndex) {
-    const y = Math.max(0, scrollTop - headerHeight());
-    let i = 0;
-    while (
-      i + 1 < (snapshot?.visible.length ?? 0) &&
-      topOf(i + 1, openIndex) <= y
-    )
-      i += 1;
-    return { id: snapshot?.visible[i]?.id, offset: topOf(i, openIndex) - y };
+  function anchorAt(scrollTop) {
+    // On desktop the sticky header covers the same space it adds above the rows.
+    const index = indexAt(scrollTop);
+    return { index, id: snapshot.visible[index]?.id, offset: scrollTop - topOf(index) };
   }
   function render(next, { force = false } = {}) {
     const old = snapshot,
       atEdge = stuck,
       previousTop = host.scrollTop;
-    const oldAnchor = old ? anchorAt(previousTop, getOpenIndex()) : null;
+    const oldAnchor = old ? anchorAt(previousTop) : null;
     snapshot = next;
+    selectedIds = new Set(next.selected);
     if (openId && !next.visible.some((r) => r.id === openId)) openId = null;
-    paint();
+    measureContent();
     const changed = old && old.visible[0]?.id !== next.visible[0]?.id;
     if (atEdge) {
       host.scrollTop = next.order === "newest" ? 0 : host.scrollHeight;
@@ -374,7 +376,7 @@ export function createMihomoLogView({
       const index = next.visible.findIndex((r) => r.id === oldAnchor.id);
       host.scrollTop =
         index >= 0
-          ? headerHeight() + topOf(index, getOpenIndex()) - oldAnchor.offset
+          ? topOf(index) + oldAnchor.offset
           : previousTop;
     }
     if (old && !atEdge) {
@@ -403,6 +405,7 @@ export function createMihomoLogView({
     const id = row ? Number(row.dataset.id) : null;
     if (target?.dataset.action === "detail") {
       openId = openId === id ? null : id;
+      measureContent();
       paint();
       return;
     }
@@ -426,6 +429,7 @@ export function createMihomoLogView({
     if (row) {
       openId =
         openId === Number(row.dataset.id) ? null : Number(row.dataset.id);
+      measureContent();
       paint();
     }
   }
@@ -447,13 +451,20 @@ export function createMihomoLogView({
   shadow.addEventListener("dblclick", onDouble);
   host.addEventListener("keydown", onKey);
   const resize = new ResizeObserver(() => {
-    const nextHeight = mobile.matches ? 104 : ROW;
-    if (rowHeight !== nextHeight) {
-      const index = Math.floor(Math.max(0, host.scrollTop - (rowHeight === ROW ? 30 : 0)) / rowHeight);
-      rowHeight = nextHeight;
-      host.scrollTop = headerHeight() + topOf(index);
+    if (!snapshot || !host.clientHeight) return;
+    const anchor = anchorAt(host.scrollTop);
+    const previousRowHeight = rowHeight;
+    const previousDetailHeight = detailH;
+    rowHeight = mobile.matches ? 104 : ROW;
+    measureContent();
+    if (stuck && snapshot.order === "oldest") host.scrollTop = host.scrollHeight;
+    else if (anchor.index >= 0 && (rowHeight !== previousRowHeight || detailH !== previousDetailHeight)) {
+      const offset = anchor.offset >= previousRowHeight
+        ? rowHeight + Math.min(Math.max(0, detailH - 1), anchor.offset - previousRowHeight)
+        : Math.min(rowHeight - 1, anchor.offset);
+      host.scrollTop = topOf(anchor.index) + offset;
     }
-    if (snapshot) paint();
+    paint();
   });
   resize.observe(host);
   return {
@@ -462,6 +473,7 @@ export function createMihomoLogView({
     refresh() {
       for(const node of nodes.values())node._key=null;
       stats(true);
+      if (snapshot) measureContent();
       paint();
     },
     destroy() {

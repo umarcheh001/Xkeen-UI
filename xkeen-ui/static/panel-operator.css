@@ -21993,9 +21993,34 @@ body.panel-page .xk-xlog-tools-heading { display: none; }
     body.panel-page .xk-motion-tabs-ready::before { transition: transform 280ms var(--xk-motion-ease), width 280ms var(--xk-motion-ease), height 280ms var(--xk-motion-ease); }
     body.panel-page .xk-motion-tabs > button { transition: color 180ms ease, border-color 180ms ease; }
     body.panel-page .btn-icon:active:not(:disabled) { scale: 0.96; }
+    @supports (transition-behavior: allow-discrete) {
+      body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer) {
+        transition: opacity 190ms ease, display var(--xk-motion-panel) allow-discrete;
+      }
+      body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer) > .modal-content {
+        translate: 0 var(--xk-modal-pull, 0px);
+        scale: none;
+        transition: translate var(--xk-motion-panel) var(--xk-motion-ease);
+      }
+      body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer).hidden > .modal-content { translate: 0 min(150px, 32dvh); }
+      body.panel-page .modal[data-xk-modal-pulling] > .modal-content { transition: none !important; }
+      body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer) .modal-header { touch-action: pan-x pinch-zoom; }
+      body.panel-page .xk-header-disclosure > .xk-header-popover {
+        transform-origin: top center;
+        transition: opacity var(--xk-motion-fast) ease, transform 220ms var(--xk-motion-ease), display 220ms allow-discrete;
+      }
+      @starting-style {
+        body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer):not(.hidden) > .modal-content { translate: 0 54px; }
+        body.panel-page .xk-header-popover:not([hidden]) { opacity: 0; transform: translateY(-6px) scale(0.98); }
+      }
+    }
     @supports not (-webkit-touch-callout: none) {
       body.panel-page :is(.fm-list, #xray-log-output) { overscroll-behavior-y: none; }
     }
+  }
+  body.panel-page #view-files .fm-row[data-name] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 39px;
   }
 }
 
