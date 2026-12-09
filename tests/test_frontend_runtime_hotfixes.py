@@ -124,7 +124,7 @@ def test_devtools_env_help_button_keeps_required_modal_shell_ids():
     assert 'id="dt-env-help-modal"' in template
     assert 'id="dt-env-help-body"' in template
     assert 'id="dt-env-help-close-btn"' in template
-    assert 'id="dt-env-help-ok-btn"' in template
+    assert 'id="dt-env-help-ok-btn"' not in template
     assert "const modal = byId('dt-env-help-modal');" in env_text
     assert "const body = byId('dt-env-help-body');" in env_text
 

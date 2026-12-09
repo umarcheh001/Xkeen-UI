@@ -38,7 +38,7 @@
   {# Flat Operator Console presentation. Keep it last: DevTools still ships the
      legacy component layer above for runtime compatibility. #}
   <link rel="stylesheet" href="{{ url_for('static', filename='operator-tokens.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='devtools-operator.css', v='20261023a') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='devtools-operator.css', v='20261209d') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='page-shell.css') }}">
   {# Global Custom CSS (DevTools) — last in order so it can override everything. #}
 </head>
@@ -71,7 +71,7 @@
             class="theme-toggle-btn theme-toggle-header xk-header-btn xk-header-btn-theme"
             aria-label="Переключить тему" title="Переключить светлую/тёмную тему"
           >{{ op_icon('sun', 'theme-toggle-icon') }}<span class="theme-toggle-text">Светлая тема</span></button>
-          <a href="{{ url_for('index') }}" class="btn-link xk-header-btn xk-header-btn-back" data-xk-top-nav="1">{{ op_icon('back') }}<span class="xk-action-label">Назад</span></a>
+          <a href="{{ url_for('index') }}" class="btn-link xk-header-btn xk-header-btn-back" data-xk-top-nav="1" aria-label="Назад на главную панель" title="Назад на главную панель">{{ op_icon('back') }}<span class="xk-action-label">Назад</span></a>
           {% set logout_button_class = 'btn-link xk-header-btn xk-header-btn-logout' %}
           {% include '_logout_button.html' %}
         </div>
@@ -104,7 +104,7 @@
 
             <div id="dt-ui-status" class="status" style="margin-top:10px;">Загрузка…</div>
             <p class="small" style="margin-top:8px; opacity:0.9;">
-              Примечание: «Остановить» и «Перезапустить» могут оборвать текущую вкладку — это нормально.
+              Остановка и перезапуск могут прервать соединение с панелью.
             </p>
           </section>
 
@@ -136,7 +136,7 @@
                     spellcheck="false"
                     aria-label="Поиск по ENV whitelist"
                   />
-                  <button type="button" id="dt-env-search-clear" class="btn-secondary dt-env-search-clear" title="Очистить поиск">×</button>
+                  <button type="button" id="dt-env-search-clear" class="btn-secondary dt-env-search-clear" aria-label="Очистить поиск" title="Очистить поиск">×</button>
                 </div>
                 <button type="button" id="dt-env-help-btn" class="btn-secondary" title="Открыть справку по разрешённым переменным ENV.">Справка</button>
               </div>
@@ -146,7 +146,7 @@
               Значения сохраняются в env-файл. Часть настроек применяется только после перезапуска панели.
             </div>
             <div class="dt-env-scroll">
-              <table>
+              <table role="table" aria-label="Разрешённые переменные ENV">
                 <thead>
                   <tr>
                     <th>Ключ</th>
@@ -155,8 +155,8 @@
                     <th></th>
                   </tr>
                 </thead>
-                <tbody id="dt-env-tbody">
-                  <tr><td colspan="4">Загрузка…</td></tr>
+                <tbody id="dt-env-tbody" role="rowgroup">
+                  <tr role="row"><td role="cell" colspan="4">Загрузка…</td></tr>
                 </tbody>
               </table>
             </div>
@@ -273,15 +273,15 @@
               </label>
 
               <label class="dt-switch dt-logging-switch" title="Включить/выключить core.log. При выключении записи в core.log не ведутся.">
-                <input id="dt-log-core-enable" type="checkbox" aria-label="Core log">
+                <input id="dt-log-core-enable" type="checkbox" aria-label="Лог ядра панели">
                 <span class="dt-switch-slider" aria-hidden="true"></span>
-                <span class="dt-switch-label">Лог ядра панели</span>
+                <span class="dt-switch-label">Лог ядра<span class="dt-logging-label-detail"> панели</span></span>
               </label>
 
               <label class="dt-switch dt-logging-switch" title="Включить подробный лог WebSocket (ws.log). Может сильно увеличить объём логов.">
-                <input id="dt-log-ws-enable" type="checkbox" aria-label="WS debug">
+                <input id="dt-log-ws-enable" type="checkbox" aria-label="Отладка WebSocket">
                 <span class="dt-switch-slider" aria-hidden="true"></span>
-                <span class="dt-switch-label">Отладка WebSocket</span>
+                <span class="dt-switch-label"><span class="dt-logging-label-detail">Отладка WebSocket</span><span class="dt-logging-label-short">Отладка WS</span></span>
               </label>
               </div>
 
@@ -473,7 +473,7 @@
                 <label class="dt-logging-field">
                   <span class="dt-logging-label">Шрифт UI</span>
                   <select id="dt-typo-family" class="dt-pill-field" title="Шрифт интерфейса.">
-                    <option value="">По умолчанию (system)</option>
+                    <option value="">По умолчанию</option>
                     <option value="system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif">System UI</option>
                     <option value="Arial, Helvetica, sans-serif">Arial</option>
                     <option value="Tahoma, Verdana, sans-serif">Tahoma</option>
@@ -613,9 +613,9 @@
                     <label class="dt-logging-field">
                       <span class="dt-logging-label">Ширина контейнера</span>
                       <select id="dt-layout-container" class="dt-pill-field" title="Фиксированная / резиновая / максимальная ширина">
-                        <option value="fluid">Резиновая (до 1680px)</option>
-                        <option value="fixed">Фиксированная (960px)</option>
-                        <option value="max">Макс ширина (почти во весь экран)</option>
+                        <option value="fluid">До 1680 px</option>
+                        <option value="fixed">До 960 px</option>
+                        <option value="max">На всю ширину</option>
                       </select>
                     </label>
                   </div>
@@ -643,9 +643,9 @@
 <div id="dt-tab-logs" class="view-section" data-xk-section="logs dt-tab-logs" role="tabpanel" aria-labelledby="dt-tab-btn-logs" style="display:none;">
   <section class="card dt-logs-card dt-main-card xk-plog-card" id="dt-logs-card" data-xk-section="logs dt-logs-card" aria-labelledby="dt-logs-title">
     <div class="xk-xlog-head">
-      <h2 id="dt-logs-title" class="xk-xlog-title">Логи панели <span id="dt-log-lamp" class="xk-xlog-live" data-state="off" title="Показан снимок файла; онлайн выключен"><i aria-hidden="true"></i><span data-plog-lamp-label>Снимок</span></span></h2>
-      <div class="xk-xlog-seg" id="dt-log-files" role="radiogroup" aria-label="Файл лога"></div>
-      <div class="xk-xlog-seg" id="dt-log-level-seg" role="radiogroup" aria-label="Уровень">
+      <h2 id="dt-logs-title" class="xk-xlog-title"><span>Логи<span class="dt-log-title-detail"> панели</span></span> <span id="dt-log-lamp" class="xk-xlog-live" data-state="off" title="Показан снимок файла; онлайн выключен"><i aria-hidden="true"></i><span data-plog-lamp-label>Снимок</span></span></h2>
+      <div class="xk-xlog-seg dt-log-filter-field" id="dt-log-files" role="radiogroup" aria-label="Файл лога"></div>
+      <div class="xk-xlog-seg dt-log-filter-field" id="dt-log-level-seg" role="radiogroup" aria-label="Уровень">
         <button type="button" role="radio" class="xk-xlog-seg-btn is-on" data-level="all" aria-checked="true" title="Все записи">Все<span class="n"></span></button>
         <button type="button" role="radio" class="xk-xlog-seg-btn" data-level="warning" aria-checked="false" title="Предупреждения и ошибки">Предупр.<span class="n"></span></button>
         <button type="button" role="radio" class="xk-xlog-seg-btn" data-level="error" aria-checked="false" title="Только ошибки">Ошибки<span class="n"></span></button>
@@ -656,7 +656,8 @@
         <button type="button" class="xk-xlog-seg-btn is-stop" id="dt-log-stop" title="Стоп: выключить онлайн и оставить снимок" aria-label="Стоп" disabled>{{ op_icon('stop') }}<span>Стоп</span></button>
       </div>
       <span class="xk-xlog-spacer"></span>
-      <div class="xk-xlog-search" role="search" aria-label="Поиск по логу">
+      <button type="button" class="btn-secondary xk-xlog-icon-btn" id="dt-log-filters-toggle" aria-expanded="false" aria-controls="dt-log-files dt-log-level-seg dt-log-search-group dt-log-chips" title="Фильтры логов" aria-label="Фильтры логов">{{ op_icon('filter') }}</button>
+      <div class="xk-xlog-search dt-log-filter-field" id="dt-log-search-group" role="search" aria-label="Поиск по логу">
         {{ op_icon('search') }}
         <input id="dt-log-search" type="text" class="xray-log-filter" placeholder="Поиск: событие, путь, IP…" aria-label="Поиск по логу" autocomplete="off" spellcheck="false" />
         <button id="dt-log-filter-clear" type="button" class="xk-xlog-search-clear" title="Очистить поиск" aria-label="Очистить поиск" hidden>{{ op_icon('close') }}</button>
@@ -719,13 +720,11 @@
       <div id="dt-env-help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Справка по разрешённым переменным ENV">
         <div class="modal-content" style="max-width: 980px;" data-modal-key="devtools-env-help">
           <div class="modal-header">
-            <span class="modal-title">Справка: ENV (разрешённые переменные)</span>
-            <button type="button" class="modal-close" id="dt-env-help-close-btn" title="Закрыть">×</button>
+            <span class="modal-title">Справка по ENV</span>
+            <button type="button" class="modal-close" id="dt-env-help-close-btn" aria-label="Закрыть справку" title="Закрыть">×</button>
           </div>
-          <div id="dt-env-help-body" class="modal-body modal-body-logs"></div>
-          <div class="modal-actions">
-            <button type="button" id="dt-env-help-ok-btn" class="btn-secondary" title="Закрыть окно справки.">Закрыть</button>
-          </div>
+          <input type="search" id="dt-env-help-search" class="dt-help-search-input" placeholder="Найти переменную ENV" aria-label="Найти переменную ENV" autocomplete="off" spellcheck="false">
+          <div id="dt-env-help-body" class="modal-body"></div>
         </div>
       </div>
 

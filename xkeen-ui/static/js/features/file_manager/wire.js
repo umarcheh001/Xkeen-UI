@@ -332,14 +332,12 @@ import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
     // Help modal
     const helpBtn = el('fm-help-btn');
     const helpClose = el('fm-help-close-btn');
-    const helpOk = el('fm-help-ok-btn');
 
     if (helpBtn) helpBtn.addEventListener('click', (e) => {
       try { e.preventDefault(); } catch (e2) {}
       modalOpen(el('fm-help-modal'));
     });
     if (helpClose) helpClose.addEventListener('click', (e) => { try { e.preventDefault(); } catch (e2) {} modalClose(el('fm-help-modal')); });
-    if (helpOk) helpOk.addEventListener('click', (e) => { try { e.preventDefault(); } catch (e2) {} modalClose(el('fm-help-modal')); });
 
     const hm = el('fm-help-modal');
     if (hm) hm.addEventListener('click', (e) => { if (e && e.target === hm) modalClose(hm); });

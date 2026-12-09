@@ -476,7 +476,7 @@ def test_button_rows_breathe_like_the_card_padding():
     shared = shared[: shared.index("}")]
     for row in (".dt-update-actions", ".dt-branding-row", ".dt-logging-actions", ".dt-actions-grid"):
         assert row in shared
-    assert "gap: var(--op-gap-actions);" in shared
+    assert "gap: var(--dt-action-gap, var(--op-gap-actions));" in shared
     grid = operator[operator.index("body.devtools-page .dt-actions-grid {"):]
     grid = grid[: grid.index("}")]
     assert "gap:" not in grid

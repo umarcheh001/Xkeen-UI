@@ -456,18 +456,6 @@ body.devtools-page :is(.btn-danger, #dt-ui-prefs-resetall, #dt-log-clear):hover 
   color: var(--op-danger) !important;
 }
 
-body.devtools-page #dt-env-help-ok-btn {
-  border-color: var(--op-accent) !important;
-  background: var(--op-accent) !important;
-  color: #fff !important;
-}
-
-body.devtools-page #dt-env-help-ok-btn:hover {
-  border-color: var(--op-accent-hover) !important;
-  background: var(--op-accent-hover) !important;
-  color: #fff !important;
-}
-
 body.devtools-page :is(
   .dt-pill-field,
   .dt-env-input,
@@ -804,7 +792,7 @@ body.devtools-page :is(
   .dt-logging-actions,
   .dt-actions-grid
 ) {
-  gap: var(--op-gap-actions);
+  gap: var(--dt-action-gap, var(--op-gap-actions));
 }
 
 /* Кнопки здесь стояли строкой, и зазором был пробел между тегами. */
@@ -949,25 +937,44 @@ body.devtools-page #dt-env-card tbody :is(th, td) {
   vertical-align: middle;
 }
 
-/* Runtime creates both ENV actions in the last fixed-layout table column.
-   Reserve their real width and neutralize the legacy inline minimum so the
-   buttons stay inside the scroll surface instead of spilling through its
-   right edge. */
-body.devtools-page #dt-env-card tbody tr.dt-env-row td:nth-child(4) {
+body.devtools-page .dt-env-key {
+  white-space: nowrap;
+}
+
+body.devtools-page .dt-env-current {
+  min-width: 220px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.devtools-page .dt-env-mobile-label {
+  display: none;
+}
+
+body.devtools-page .dt-env-edit {
+  min-width: 260px;
+}
+
+body.devtools-page .dt-env-input {
+  width: 100%;
+}
+
+/* Reserve room for both buttons in the desktop table. */
+body.devtools-page #dt-env-card .dt-env-actions {
   width: 184px;
-  min-width: 0 !important;
   padding-inline: 7px;
   white-space: nowrap;
   text-align: right;
 }
 
-body.devtools-page #dt-env-card tbody tr.dt-env-row td:nth-child(4) > button {
+body.devtools-page #dt-env-card .dt-env-actions > button {
   min-width: 0;
   padding-inline: 8px;
 }
 
-body.devtools-page #dt-env-card tbody tr.dt-env-row td:nth-child(4) > .btn-danger {
-  margin-left: 4px !important;
+body.devtools-page #dt-env-card .dt-env-actions > .btn-danger {
+  margin-left: 4px;
 }
 
 body.devtools-page #dt-env-card tbody tr:last-child td {
@@ -1109,6 +1116,47 @@ body.devtools-page .dt-env-help-table thead th {
   background: var(--op-surface-2) !important;
 }
 
+body.devtools-page #dt-env-help-search {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 100%;
+  height: var(--op-touch-target);
+  margin-top: 8px;
+}
+
+body.devtools-page #dt-env-help-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+body.devtools-page .dt-env-help-guide {
+  margin-bottom: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius);
+  background: var(--op-surface);
+}
+
+body.devtools-page .dt-env-help-guide summary {
+  min-height: var(--op-touch-target);
+  align-content: center;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+body.devtools-page .dt-env-help-guide ul {
+  padding-inline-start: 20px;
+}
+
+body.devtools-page .dt-env-help-restart-mobile {
+  display: none;
+}
+
+body.devtools-page .dt-logging-label-short {
+  display: none;
+}
+
 /* ========================================================================== 
  * 7. LIGHT THEME — token overrides only
  * ========================================================================== */
@@ -1141,7 +1189,18 @@ html[data-theme="light"] body.devtools-page {
 
 @media (max-width: 720px) {
   body.devtools-page {
+    --dt-action-gap: 6px;
     font-size: calc(12.5px * var(--xk-font-scale, 1));
+  }
+
+  html body.devtools-page .container.xk-page-container {
+    max-width: 100% !important;
+  }
+
+  /* The fallback bubbles can widen the mobile viewport even at zero opacity. */
+  body.devtools-page [data-tooltip]::before,
+  body.devtools-page [data-tooltip]::after {
+    display: none !important;
   }
 
   body.devtools-page .dt-page-header {
@@ -1149,24 +1208,49 @@ html[data-theme="light"] body.devtools-page {
   }
 
   body.devtools-page .dt-page-header-bar {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 7px;
-    min-height: 0;
-    padding: 7px 8px;
+    gap: 6px;
+    min-height: 44px;
+    padding: 4px 6px;
   }
 
   body.devtools-page .dt-page-header h1 {
-    font-size: calc(16px * var(--xk-font-scale, 1));
+    font-size: calc(14px * var(--xk-font-scale, 1));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root body.devtools-page .dt-page-header .header-actions,
+  body.devtools-page .dt-page-header .xk-notification-title-row {
+    width: auto;
+    gap: 6px;
+    padding-top: 0;
+    overflow: visible;
+  }
+
+  body.devtools-page .dt-page-header .xk-notification-title-row {
+    flex: 1 1 auto;
+  }
+
+  :root[data-theme] body.devtools-page .dt-page-header :is(.header-actions, .xk-notification-title-row) .xk-header-btn {
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+
+  :root body.devtools-page .dt-page-header .header-actions :is(.theme-toggle-btn .theme-toggle-text, .xk-header-btn-back .xk-action-label) {
+    display: none !important;
   }
 
   body.devtools-page .dt-tabs {
-    margin-bottom: 7px;
-    padding: 0 4px;
+    gap: 0;
+    margin-bottom: 6px;
+    padding: 0;
   }
 
   body.devtools-page .top-tabs.dt-tabs .dt-top-tab {
-    min-height: 38px;
-    min-width: 82px;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
   }
 
   body.devtools-page :is(
@@ -1184,8 +1268,54 @@ html[data-theme="light"] body.devtools-page {
     min-height: var(--op-touch-target);
   }
 
-  body.devtools-page :is(.card, #dt-service-card) {
-    padding: 10px;
+  body.devtools-page :is(.card, #dt-service-card, #dt-env-card) {
+    padding: 8px;
+  }
+
+  body.devtools-page :is(.dt-tools-layout, .dt-tools-left, .dt-zone) {
+    gap: 6px;
+  }
+
+  body.devtools-page .dt-zone-block {
+    margin-top: 8px;
+  }
+
+  body.devtools-page .dt-zone-head {
+    margin-bottom: 6px;
+  }
+
+  body.devtools-page #dt-service-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  body.devtools-page #dt-service-card :is(h2, .dt-service-actions, p, #dt-ui-dev-note) {
+    grid-column: 1 / -1;
+    margin: 0 !important;
+  }
+
+  body.devtools-page #dt-service-card :is(.dt-service-actions-secondary, .status) {
+    grid-row: 3;
+    margin: 0 !important;
+  }
+
+  body.devtools-page #dt-ui-status {
+    grid-column: 1;
+    align-content: center;
+    overflow-wrap: anywhere;
+  }
+
+  body.devtools-page .dt-service-actions-secondary {
+    grid-column: 2;
+  }
+
+  body.devtools-page .dt-service-actions button.dt-ui-action {
+    min-width: 0;
+    min-height: 36px;
+    padding: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   body.devtools-page details.dt-collapsible {
@@ -1199,16 +1329,147 @@ html[data-theme="light"] body.devtools-page {
 
   body.devtools-page .dt-collapsible-body,
   body.devtools-page .dt-update-body {
-    padding: 9px 10px 10px;
+    padding: 8px;
   }
 
   body.devtools-page .dt-update-head {
     min-height: var(--op-touch-target);
-    padding: 0 10px;
+    padding: 0 8px;
+  }
+
+  :root body.devtools-page #dt-panel-summary {
+    --xk-summary-gap: 6px;
+    gap: 8px;
+  }
+
+  :root body.devtools-page #dt-panel-summary .xk-summary-col {
+    gap: 6px;
+  }
+
+  :root body.devtools-page #dt-panel-summary .xk-summary-stat {
+    padding: 6px 7px;
+  }
+
+  :root body.devtools-page #dt-panel-summary .xk-summary-stat b {
+    font-size: calc(15px * var(--xk-font-scale, 1));
+  }
+
+  :root body.devtools-page #dt-panel-summary .xk-summary-link {
+    display: flex;
+    min-height: 36px !important;
+    justify-content: center;
+    text-align: center;
+  }
+
+  body.devtools-page :is(.dt-update-actions, .dt-branding-row, .dt-logging-actions, .dt-actions-grid),
+  body.devtools-page #dt-env-card .dt-env-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--dt-action-gap);
+  }
+
+  /* Two equal columns. A button on its own line takes the full row. */
+  body.devtools-page :is(.dt-update-actions, .dt-branding-row, .dt-logging-actions, .dt-actions-grid) > :is(button, .dt-btn-like),
+  body.devtools-page #dt-env-card .dt-env-actions > button {
+    flex: 1 1 calc((100% - var(--dt-action-gap)) / 2);
+    min-width: 0;
+    margin: 0;
+    padding: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body.devtools-page :is(#dt-ui-prefs-resetall, .dt-branding-row .dt-pill-field) {
+    width: 100%;
+  }
+
+  body.devtools-page .dt-rename-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 6px;
+  }
+
+  body.devtools-page .dt-rename-label {
+    overflow-wrap: anywhere;
+  }
+
+  body.devtools-page :is(.dt-branding-split, .dt-io-split, .dt-layout-split, .dt-tab-list) {
+    gap: 8px;
+  }
+
+  body.devtools-page .dt-pill-field {
+    min-height: 36px;
+  }
+
+  body.devtools-page .dt-tab-item {
+    gap: 5px;
+    padding: 2px 5px;
+  }
+
+  body.devtools-page .dt-tab-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body.devtools-page .dt-tab-star {
+    flex: none;
+    width: var(--op-touch-target);
+    padding: 0;
+  }
+
+  body.devtools-page :is(.dt-layout-fields, #dt-ui-prefs-card .dt-logging-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body.devtools-page #dt-logging-card .dt-logging-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body.devtools-page #dt-logging-card .dt-logging-col:first-child .dt-logging-field {
+    grid-column: 1 / -1;
+  }
+
+  body.devtools-page #dt-logging-card .dt-logging-switch {
+    align-self: stretch;
+    min-width: 0;
+    gap: 5px;
+    font-size: calc(11px * var(--xk-font-scale, 1));
+  }
+
+  body.devtools-page .dt-logging-label-detail {
+    display: none;
+  }
+
+  body.devtools-page .dt-logging-label-short {
+    display: inline;
+  }
+
+  :root body.devtools-page #dt-panel-summary .xk-summary-switch button {
+    min-height: 36px !important;
+    padding-inline: 4px !important;
+  }
+
+  body.devtools-page #dt-happ-decryptor-card .dt-kv {
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+
+  body.devtools-page #dt-happ-decryptor-card .dt-sub {
+    margin-left: 0;
+    overflow-wrap: anywhere;
   }
 
   body.devtools-page .dt-env-head {
-    align-items: stretch;
+    gap: 6px;
+  }
+
+  body.devtools-page .dt-env-head h2 {
+    margin-bottom: 0;
   }
 
   body.devtools-page .dt-env-head-actions,
@@ -1222,12 +1483,204 @@ html[data-theme="light"] body.devtools-page {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  body.devtools-page .dt-env-scroll {
-    max-height: 68vh;
+  body.devtools-page .dt-env-search-wrap {
+    position: relative;
   }
 
-  body.devtools-page #dt-env-card table {
-    min-width: 760px;
+  body.devtools-page .dt-env-search {
+    min-height: var(--op-touch-target);
+    padding-inline-end: calc(var(--op-touch-target) + 6px);
+  }
+
+  body.devtools-page .dt-env-search::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  body.devtools-page .dt-env-search-clear {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: var(--op-touch-target);
+    min-width: var(--op-touch-target);
+    height: var(--op-touch-target);
+    margin: auto 0;
+    font-size: calc(16px * var(--xk-font-scale, 1));
+  }
+
+  body.devtools-page .dt-env-search-clear:disabled {
+    visibility: hidden;
+  }
+
+  body.devtools-page .dt-env-scroll {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+  }
+
+  body.devtools-page #dt-env-card :is(table, tbody, tr, td) {
+    display: block;
+    min-width: 0;
+  }
+
+  body.devtools-page #dt-env-card thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body.devtools-page #dt-env-card tbody tr {
+    border-bottom: 1px solid var(--op-border);
+  }
+
+  body.devtools-page #dt-env-card tbody tr:last-child,
+  body.devtools-page #dt-env-card tbody tr td {
+    border-bottom: 0;
+  }
+
+  body.devtools-page #dt-env-card tbody tr.dt-env-group-row td {
+    padding: 3px;
+  }
+
+  body.devtools-page .dt-env-group-toggle {
+    min-height: var(--op-touch-target);
+    gap: 6px;
+    padding: 5px 6px;
+  }
+
+  body.devtools-page .dt-env-group-text {
+    gap: 2px;
+    min-height: 0;
+  }
+
+  body.devtools-page #dt-env-card tbody .dt-env-row {
+    display: grid;
+    gap: 5px;
+    padding: 8px;
+  }
+
+  body.devtools-page #dt-env-card tbody .dt-env-row td {
+    padding: 0;
+  }
+
+  body.devtools-page #dt-env-card :is(.dt-env-key, .dt-env-current) {
+    max-width: none;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  body.devtools-page #dt-env-card .dt-env-key {
+    font-weight: 650;
+  }
+
+  body.devtools-page #dt-env-card .dt-env-current {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  body.devtools-page .dt-env-mobile-label {
+    display: inline;
+    color: var(--op-muted);
+  }
+
+  body.devtools-page #dt-env-card .dt-env-input {
+    min-height: 36px;
+  }
+
+  body.devtools-page #dt-env-card .dt-env-actions {
+    width: auto;
+    padding: 0;
+  }
+
+  body.devtools-page #dt-env-card .dt-env-actions > .btn-danger {
+    margin-left: 0;
+  }
+
+  body.devtools-page #dt-env-help-modal .modal-content {
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100% !important;
+    padding-inline: 8px;
+  }
+
+  body.devtools-page #dt-env-help-body {
+    margin-block: 8px;
+    padding: 8px;
+  }
+
+  body.devtools-page #dt-env-help-modal .modal-header {
+    padding-block: 6px;
+  }
+
+  body.devtools-page #dt-env-help-modal .modal-close {
+    width: var(--op-touch-target);
+    min-width: var(--op-touch-target);
+    min-height: var(--op-touch-target);
+  }
+
+  body.devtools-page .dt-env-help-table-wrap {
+    overflow: visible;
+  }
+
+  body.devtools-page .dt-env-help-table :is(tbody, tr:not([hidden]), td),
+  body.devtools-page .dt-env-help-table {
+    display: block;
+  }
+
+  body.devtools-page .dt-env-help-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  body.devtools-page .dt-env-help-table tr + tr {
+    border-top: 1px solid var(--op-border);
+  }
+
+  body.devtools-page .dt-env-help-table tr {
+    padding: 8px;
+  }
+
+  body.devtools-page .dt-env-help-table td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  body.devtools-page .dt-env-help-td-key code {
+    font-weight: 650;
+    white-space: normal;
+  }
+
+  body.devtools-page .dt-env-help-td-desc {
+    margin: 3px 0;
+  }
+
+  body.devtools-page .dt-env-help-restart-desktop {
+    display: none;
+  }
+
+  body.devtools-page .dt-env-help-restart-mobile {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: var(--op-radius-sm);
+    background: var(--op-surface-2);
+    color: var(--op-muted);
+    font-size: calc(11px * var(--xk-font-scale, 1));
+  }
+}
+
+@media (380px <= width <= 720px) {
+  body.devtools-page #dt-layout-card .dt-tab-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1515,6 +1968,10 @@ body.devtools-page #dt-tab-logs .xk-xlog-icon-btn .xk-action-icon {
   height: 16px;
 }
 
+body.devtools-page #dt-tab-logs #dt-log-filters-toggle {
+  display: none;
+}
+
 body.devtools-page #dt-tab-logs .xk-xlog-menu {
   position: relative;
 }
@@ -1749,25 +2206,106 @@ body.devtools-page.dt-logs-fullscreen {
 }
 
 @media (max-width: 640px) {
+  body.devtools-page #dt-tab-logs .xk-plog-card {
+    --xk-xlog-h: 36px;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-head {
+    position: relative;
+    gap: 4px;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-title {
+    flex: 1 0 auto;
+    gap: 5px;
+  }
+
+  body.devtools-page #dt-tab-logs :is(.dt-log-title-detail, .xk-xlog-spacer, .xk-xlog-kbd) {
+    display: none;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-live {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  body.devtools-page #dt-tab-logs [data-plog-lamp-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body.devtools-page #dt-tab-logs #dt-log-filters-toggle {
+    display: inline-grid;
+  }
+
+  body.devtools-page #dt-tab-logs #dt-log-filters-toggle[aria-expanded="true"],
+  body.devtools-page #dt-tab-logs .xk-xlog-head:has(#dt-log-filter-clear:not([hidden]), [data-level]:not([data-level="all"])[aria-checked="true"]) #dt-log-filters-toggle {
+    border-color: var(--op-accent-border) !important;
+    color: var(--op-accent) !important;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-head:not(:has(#dt-log-filters-toggle[aria-expanded="true"])) > .dt-log-filter-field,
+  body.devtools-page #dt-tab-logs .xk-xlog-head:not(:has(#dt-log-filters-toggle[aria-expanded="true"])) + #dt-log-chips {
+    display: none;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-head > .dt-log-filter-field {
+    flex: 1 0 100%;
+    min-width: 0;
+    order: 1;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-seg.dt-log-filter-field:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--xk-xlog-h);
+  }
+
+  body.devtools-page #dt-tab-logs .dt-log-filter-field .xk-xlog-seg-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 30px;
+    padding: 0 7px;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-search > .xk-action-icon {
+    top: 10px;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-search-clear {
+    top: 7px;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-plog-host {
+    height: max(240px, calc(100dvh - 210px));
+  }
+
   body.devtools-page #dt-tab-logs .xk-xlog-run .xk-action-label,
   body.devtools-page #dt-tab-logs .xk-xlog-run .is-stop > span {
     display: none;
   }
 
-  body.devtools-page #dt-tab-logs .xk-xlog-seg-btn {
-    padding: 0 9px;
-  }
-
-  body.devtools-page #dt-tab-logs .xk-xlog-seg-btn .n {
-    display: none;
-  }
-}
-
-/* On a phone the "⋯" menu may stand at the start of a row (03.11.2026): it
-   opens under the header across its width, not off the left edge. */
-@media (max-width: 640px) {
-  body.devtools-page #dt-tab-logs .xk-xlog-head {
+  body.devtools-page #dt-tab-logs .xk-xlog-run .xk-xlog-seg-btn {
     position: relative;
+    min-height: 30px;
+    padding: 0 7px;
+  }
+
+  body.devtools-page #dt-tab-logs .xk-xlog-run .xk-xlog-badge {
+    position: absolute;
+    inset: -7px auto auto 50%;
+    z-index: 1;
+  }
+
+  body.devtools-page #dt-tab-logs .dt-log-filter-field .xk-xlog-seg-btn .n {
+    display: none;
   }
 
   body.devtools-page #dt-tab-logs .xk-xlog-menu {

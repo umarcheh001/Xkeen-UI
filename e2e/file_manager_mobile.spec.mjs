@@ -48,7 +48,9 @@ async function checkWorkspace(page, size) {
   const geometry = await page.locator('#view-files').evaluate(view => {
     const rect = node => node.getBoundingClientRect().toJSON();
     const card = view.querySelector('.fm-card'), list = view.querySelector('.fm-panel-active .fm-list');
-    return { card: rect(card), list: rect(list), footer: rect(view.querySelector('.fm-mobile-actions')),
+    const toolbar = view.querySelector('.fm-mobile-actions');
+    return { card: rect(card), list: rect(list), footer: rect(toolbar),
+      actions: [...toolbar.querySelectorAll('button')].filter(node => node.getClientRects().length).map(rect),
       overflow: view.scrollWidth - view.clientWidth, listOverflow: list.scrollWidth - list.clientWidth,
       pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       panels: [...view.querySelectorAll('.fm-panel')].filter(node => node.getBoundingClientRect().width).length,
@@ -61,6 +63,10 @@ async function checkWorkspace(page, size) {
   expect(geometry.pageOverflow).toBeLessThanOrEqual(1);
   expect(geometry.footer.bottom, JSON.stringify(geometry)).toBeLessThanOrEqual(size.height + 1);
   expect(geometry.list.bottom).toBeLessThanOrEqual(geometry.footer.top + 1);
+  for (const button of geometry.actions) {
+    expect(button.top).toBeCloseTo(geometry.actions[0].top, 0);
+    expect(button.right).toBeLessThanOrEqual(geometry.footer.right);
+  }
 }
 
 for (const theme of ['dark', 'light']) {
@@ -79,6 +85,11 @@ for (const theme of ['dark', 'light']) {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(size.width + 1);
       expect(box.y + box.height).toBeLessThanOrEqual(size.height + 1);
+      const hidden = await menu.locator('#fm-dotfiles-wrap').boundingBox();
+      const help = await menu.locator('#fm-help-btn').boundingBox();
+      expect(hidden.y).toBeCloseTo(help.y, 0);
+      expect(hidden.width).toBeCloseTo(help.width, 0);
+      expect(hidden.height).toBeCloseTo(help.height, 0);
       const items = await menu.locator('button:visible').evaluateAll(nodes => nodes.map(node => {
         const label = node.querySelector('.xk-action-label, .fm-mobile-control-label, span:not(.xk-action-icon)');
         const icon = node.querySelector('.xk-action-icon');
@@ -106,6 +117,18 @@ for (const theme of ['dark', 'light']) {
         expect(button.bottom).toBeLessThanOrEqual(size.height + 1);
       }
       await modal.locator('.modal-close').click();
+      if (size.width === 320) {
+        await page.locator('.fm-mobile-menu > summary').click();
+        await menu.locator('#fm-help-btn').click();
+        const helpDialog = page.locator('#fm-help-modal');
+        await expect(helpDialog).toBeVisible();
+        await settleAnimations(helpDialog);
+        await expect(helpDialog.getByRole('button', { name: 'Закрыть справку' })).toBeInViewport();
+        const body = helpDialog.locator('.modal-body');
+        expect(await body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        await helpDialog.screenshot({ path: testInfo.outputPath(`help-${theme}.png`) });
+        await helpDialog.getByRole('button', { name: 'Закрыть справку' }).click();
+      }
       await page.locator(`${left} .fm-row[data-name="routing.json"] [data-fm-row-menu]`).click();
       const context = page.locator('#fm-context-menu');
       await expect(context).toBeVisible();
@@ -339,7 +362,18 @@ test('mobile file editor keeps save visible above the keyboard', async ({ page }
 
 test('mobile copy and move use the opposite panel, and desktop restores both toolbars', async ({ page }) => {
   const requests = await openFiles(page);
+  const footer = page.locator('.fm-mobile-actions');
+  await expect(footer.locator('button:visible')).toHaveCount(6);
+  const chooserPromise = page.waitForEvent('filechooser');
+  await footer.getByRole('button', { name: 'Загрузить' }).click();
+  expect(await (await chooserPromise).element().getAttribute('id')).toBe('fm-upload-input');
+  await page.locator(`${left} .fm-row[data-name="file-00.txt"] .fm-check-input`).check();
   await page.locator(`${left} .fm-row[data-name="routing.json"] .fm-check-input`).check();
+  await footer.getByRole('button', { name: 'Скачать' }).click();
+  const downloadDialog = page.locator('#fm-download-multi-modal');
+  await expect(downloadDialog).toBeVisible();
+  await downloadDialog.locator('.modal-close').click();
+  await page.locator(`${left} .fm-row[data-name="file-00.txt"] .fm-check-input`).uncheck();
   await expect(page.locator('.fm-mobile-destination')).toContainText('/tmp');
   await page.locator('[data-fm-mobile-action="copy"]').click();
   await expect.poll(() => requests.filter(item => item.api === 'job').length).toBe(2);
@@ -388,8 +422,10 @@ test('mobile bookmarks, remote connect and lite mode keep their controls accessi
   await page.route('**/api/capabilities', route => route.fulfill({ json: { storageUsb: { enabled: false }, remoteFs: { enabled: true, supported: false, arch: 'mips' } } }));
   await page.reload();
   await selectPanelView(page, 'files');
-  await expect(page.locator('[data-fm-mobile-action="copy"]')).toHaveText('Загрузить');
-  await expect(page.locator('[data-fm-mobile-action="move"]')).toHaveText('Скачать');
+  await expect(page.locator('[data-fm-mobile-action="copy"]')).toBeHidden();
+  await expect(page.locator('[data-fm-mobile-action="move"]')).toBeHidden();
+  await expect(page.locator('[data-fm-mobile-action="upload"]')).toBeVisible();
+  await expect(page.locator('[data-fm-mobile-action="download"]')).toBeVisible();
   await checkWorkspace(page, { width: 393, height: 850 });
 });
 

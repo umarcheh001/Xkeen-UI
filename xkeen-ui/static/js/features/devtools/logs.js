@@ -687,6 +687,17 @@ import { animateScreenEnter } from '../../pages/screen_motion.js';
 
     const search = byId('dt-log-search');
     const clear = byId('dt-log-filter-clear');
+    const filters = byId('dt-log-filters-toggle');
+    const menu = byId('dt-log-more');
+    const filtersOpen = () => filters?.getAttribute('aria-expanded') === 'true';
+    on('dt-log-filters-toggle', 'click', () => {
+      const open = !filtersOpen();
+      if (open) closeMenu();
+      filters.setAttribute('aria-expanded', String(open));
+    });
+    on('dt-log-more', 'toggle', () => {
+      if (menu.open) filters?.setAttribute('aria-expanded', 'false');
+    });
     let searchTimer = null;
     if (search) {
       search.addEventListener('input', () => {
@@ -696,6 +707,7 @@ import { animateScreenEnter } from '../../pages/screen_motion.js';
       });
       search.addEventListener('keydown', (ev) => {
         if (ev.key !== 'Escape') return;
+        if (search.value && filtersOpen() && filters.getClientRects().length) ev.stopPropagation();
         search.value = '';
         if (clear) clear.hidden = true;
         if (S.view) S.view.setSearch('');
@@ -711,6 +723,11 @@ import { animateScreenEnter } from '../../pages/screen_motion.js';
     }
     document.addEventListener('keydown', (ev) => {
       if (!isActive()) return;
+      if (ev.key === 'Escape' && filtersOpen() && filters.getClientRects().length) {
+        filters.setAttribute('aria-expanded', 'false');
+        filters.focus();
+        return;
+      }
       if (ev.key === 'Escape' && S.fullscreen) {
         setFullscreen(false);
         return;
@@ -720,6 +737,10 @@ import { animateScreenEnter } from '../../pages/screen_motion.js';
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (!search) return;
       ev.preventDefault();
+      if (filters?.getClientRects().length) {
+        closeMenu();
+        filters.setAttribute('aria-expanded', 'true');
+      }
       search.focus();
     });
 

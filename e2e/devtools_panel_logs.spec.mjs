@@ -299,10 +299,24 @@ test.describe('DevTools logs: order and the new rows', () => {
     await expect(detail.locator('pre')).not.toContainText('Xkeen Web UI — установка');
   });
 
-  test('on a phone the «⋯» menu opens on the screen', async ({ page }) => {
+  test('on a phone the toolbar fits one row and filters and menu stay accessible', async ({ page }) => {
     await openLogs(page);
-    await page.setViewportSize({ width: 390, height: 900 });
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expect(page.locator('#dt-log-files')).toBeHidden();
+    const toolbar = await page.locator('.xk-xlog-head').boundingBox();
+    expect(toolbar.height).toBeLessThan(50);
+    const filters = page.locator('#dt-log-filters-toggle');
+    const search = page.locator('#dt-log-search');
+    await filters.click();
+    await expect(page.locator('#dt-log-files')).toBeVisible();
+    await page.locator('#dt-log-level-seg [data-level="warning"]').click();
+    await expect(rows(page)).toHaveCount(1);
+    await filters.click();
+    await expect(search).toBeHidden();
+    await page.keyboard.press('/');
+    await expect(search).toBeFocused();
     await page.locator('#dt-log-more summary').click();
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
     const [left, right, width] = await page.locator('#dt-log-more .xk-xlog-menu-panel').evaluate((el) => {
       const r = el.getBoundingClientRect();
       return [r.left, r.right, innerWidth];

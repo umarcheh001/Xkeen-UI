@@ -133,7 +133,7 @@ test.describe('Module manager screen', () => {
 
   test('module icons stand in one column and Core is framed like a tile on a phone', async ({ page }) => {
     await installIdleLifecycleRoutes(page);
-    for (const width of [1600, 1100, 390]) {
+    for (const width of [1600, 1100, 390, 320]) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto('/modules');
       const geometry = await page.evaluate(() => {
@@ -148,6 +148,25 @@ test.describe('Module manager screen', () => {
       expect(geometry.offset, `${width}: ${JSON.stringify(geometry)}`).toBe(0);
       expect(geometry.coreBorder, `${width}: ${JSON.stringify(geometry)}`).toBe(width <= 700 ? '1px' : '0px');
       expect(geometry.columns, `${width}: ${JSON.stringify(geometry)}`).toBe(width > 1300 ? 4 : width > 700 ? 2 : 1);
+
+      if (width === 320) {
+        await expect(page.locator('.xk-notification-trigger')).toBeVisible();
+        const header = await page.locator('.modules-header').evaluate((root) => {
+          const actions = root.querySelector('.header-actions');
+          const tabs = [...root.querySelectorAll('.modules-tabs button')].map(button => button.getBoundingClientRect().width);
+          return {
+            actionsOverflow: actions.scrollWidth - actions.clientWidth,
+            height: root.querySelector('.modules-header-main').getBoundingClientRect().height,
+            logoutRight: root.querySelector('.xk-header-btn-logout').getBoundingClientRect().right,
+            headerRight: root.getBoundingClientRect().right,
+            tabWidthDifference: Math.abs(tabs[0] - tabs[1]),
+          };
+        });
+        expect(header.actionsOverflow).toBe(0);
+        expect(header.height).toBeLessThanOrEqual(48);
+        expect(header.logoutRight).toBeLessThan(header.headerRight);
+        expect(header.tabWidthDifference).toBeLessThanOrEqual(1);
+      }
     }
   });
 

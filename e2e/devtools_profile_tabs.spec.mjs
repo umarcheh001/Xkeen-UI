@@ -66,7 +66,7 @@ test.describe('DevTools on a profile without some panel tabs', () => {
     ]);
   });
 
-  test('logging card alone in its row spans it in two columns, one column on a phone', async ({ page }) => {
+  test('logging card spans the row and pairs rotation fields on a phone', async ({ page }) => {
     await openAsXrayOnly(page);
     await expect(page.locator('#dt-happ-decryptor-card')).toHaveCount(0);
 
@@ -79,6 +79,8 @@ test.describe('DevTools on a profile without some panel tabs', () => {
         zone: rect(zone).width,
         level: rect(document.getElementById('dt-log-core-level')),
         rotate: rect(document.getElementById('dt-log-rotate-mb')),
+        backups: rect(document.getElementById('dt-log-rotate-backups')),
+        switches: [...card.querySelectorAll('.dt-logging-switch')].map(rect),
         body: rect(card.querySelector('.dt-logging-grid')).width,
       };
     });
@@ -92,7 +94,12 @@ test.describe('DevTools on a profile without some panel tabs', () => {
     await expect.poll(async () => (await geometry()).rotate.top > (await geometry()).level.bottom).toBe(true);
     const phone = await geometry();
     expect(Math.abs(phone.level.width - phone.body)).toBeLessThanOrEqual(1);
-    expect(Math.abs(phone.rotate.width - phone.body)).toBeLessThanOrEqual(1);
+    expect(phone.rotate.top).toBeCloseTo(phone.backups.top, 0);
+    expect(phone.rotate.width).toBeCloseTo(phone.backups.width, 0);
+    expect(phone.rotate.left).toBeCloseTo(phone.level.left, 0);
+    expect(phone.backups.right).toBeCloseTo(phone.level.right, 0);
+    expect(phone.switches[0].top).toBeCloseTo(phone.switches[1].top, 0);
+    expect(phone.switches[0].width).toBeCloseTo(phone.switches[1].width, 0);
   });
 
   test('saving tab names keeps the names of absent tabs', async ({ page }) => {

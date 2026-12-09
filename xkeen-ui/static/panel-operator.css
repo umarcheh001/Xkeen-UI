@@ -13998,8 +13998,7 @@ body.panel-page :is(
   #fm-knownhosts-modal,
   #fm-archive-list-modal,
   #fm-props-modal,
-  #fm-hash-modal,
-  #fm-help-modal
+  #fm-hash-modal
 ) .modal-actions:has(> [data-operator-dismiss-duplicate="true"]):not(:has(> :not([data-operator-dismiss-duplicate="true"]))) {
   display: none !important;
 }
@@ -21579,6 +21578,31 @@ body.panel-page #outbounds-subscriptions-modal .xk-sub-open-nodes {
   overflow-wrap: anywhere;
 }
 
+body.panel-page #fm-help-body {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+body.panel-page #fm-help-body details {
+  border: 1px solid var(--op-border);
+  border-radius: 6px;
+  background: var(--op-surface);
+}
+
+body.panel-page #fm-help-body summary {
+  min-height: 40px;
+  align-content: center;
+  padding: 6px 8px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+body.panel-page #fm-help-body ul {
+  margin: 0;
+  padding: 0 10px 8px 25px;
+}
+
 /* Mobile file workspace: two independent locations, one visible file list. */
 body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-mobile-row-actions, .fm-context-heading, .fm-mobile-control-label) { display: none; }
 
@@ -21639,15 +21663,18 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page #view-files .fm-mobile-menu-heading button { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-height: 32px; padding: 0; }
   body.panel-page #view-files .fm-mobile-menu-panel :is(button, label) { box-sizing: border-box; max-width: 100%; font-size: 12px; }
   body.panel-page #view-files .fm-mobile-menu-panel > button,
-  body.panel-page #view-files .fm-mobile-menu-actions > button { display: flex; align-items: center; width: 100% !important; max-width: none; min-width: 0; height: auto; min-height: 40px; justify-content: flex-start; gap: 10px; margin: 2px 0; padding: 8px 10px !important; white-space: normal; text-align: left; line-height: 1.4; }
+  body.panel-page #view-files .fm-mobile-menu-actions > :is(button, .fm-toggle) { display: flex; align-items: center; width: 100% !important; max-width: none; min-width: 0; height: auto; min-height: 40px; justify-content: flex-start; gap: 8px; margin: 0; padding: 6px 8px !important; white-space: normal; text-align: left; line-height: 1.3; }
   body.panel-page #view-files .fm-mobile-menu-panel :is(.xk-action-label, .fm-mobile-control-label) { display: inline; min-width: 0; white-space: normal; line-height: 1.4; }
-  body.panel-page #view-files .fm-mobile-menu-panel label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; margin: 4px 0; padding: 4px 10px; }
+  body.panel-page #view-files .fm-mobile-menu-panel > label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; margin-top: 6px; padding: 0 8px; }
   body.panel-page #view-files .fm-mobile-menu-panel select { width: 60%; height: 36px; font-size: 16px; }
-  body.panel-page #view-files .fm-mobile-menu-panel .fm-toggle { justify-content: flex-start; width: 100%; }
   body.panel-page #view-files .fm-mobile-menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
-  body.panel-page #view-files .fm-mobile-menu-actions > button { margin: 0; min-height: 44px; border: 1px solid var(--op-border); background: var(--op-surface-2); }
-  body.panel-page #view-files .fm-mobile-menu-actions :is(#fm-terminal-here-btn, #fm-dotfiles-wrap, #fm-clear-trash-active-btn) { grid-column: 1 / -1; }
+  body.panel-page #view-files .fm-mobile-menu-actions > button { border: 1px solid var(--op-border); background: var(--op-surface-2); }
+  body.panel-page #view-files .fm-mobile-menu-actions > button[hidden] { display: none; }
+  body.panel-page #view-files .fm-mobile-menu-actions :is(#fm-terminal-here-btn, #fm-clear-trash-active-btn) { grid-column: 1 / -1; }
+  body.panel-page #view-files .fm-mobile-menu-actions #fm-dotfiles-wrap { grid-column: 1; }
+  body.panel-page #view-files .fm-mobile-menu-actions #fm-help-btn { grid-column: 2; }
   body.panel-page #view-files .fm-mobile-menu-panel > button { border: 1px solid var(--op-border); background: var(--op-surface-2); }
+  body.panel-page #view-files .fm-mobile-menu-panel > button + button { margin-top: 6px; }
   body.panel-page #view-files .fm-mobile-menu-panel [data-tooltip]::before,
   body.panel-page #view-files .fm-mobile-menu-panel [data-tooltip]::after { display: none; }
   body.panel-page #view-files .fm-mobile-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; gap: 4px; padding: 0; background: transparent; }
@@ -21685,11 +21712,28 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page #view-files .fm-check-input { width: 18px; height: 18px; }
   body.panel-page #view-files .fm-mobile-row-actions { display: flex; }
   body.panel-page #view-files [data-fm-row-menu] { display: flex; align-items: center; justify-content: center; min-width: 32px; width: 32px; height: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--op-muted); }
-  body.panel-page #view-files .fm-mobile-actions { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) 32px; flex: none; gap: 4px; padding: 4px 6px max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--op-border); background: var(--op-surface); }
+  body.panel-page #view-files .fm-mobile-actions { container-type: inline-size; display: grid; grid-template-columns: 36px repeat(4, minmax(0, 1fr)) 36px; flex: none; gap: 4px; padding: 4px 6px max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--op-border); background: var(--op-surface); }
+  body.panel-page #view-files[data-fm-lite="1"] .fm-mobile-actions { grid-template-columns: 36px repeat(2, minmax(0, 1fr)) 36px; }
   body.panel-page #view-files .fm-mobile-destination { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--op-muted); font-size: 10px; line-height: 15px; }
-  body.panel-page #view-files .fm-mobile-actions button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 36px; padding: 0 4px; font-size: 11px; border: 1px solid var(--op-border); border-radius: 5px; background: var(--op-surface-2); color: var(--op-text); }
+  body.panel-page #view-files .fm-mobile-actions button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 36px; padding: 0 3px; font-size: 11px; white-space: nowrap; border: 1px solid var(--op-border); border-radius: 5px; background: var(--op-surface-2); color: var(--op-text); }
+  body.panel-page #view-files .fm-mobile-actions button[hidden] { display: none; }
   body.panel-page #view-files .fm-mobile-actions button:disabled { opacity: .45; }
   body.panel-page #view-files :is(.fm-mobile-actions, .fm-mobile-menu, .fm-mobile-row-actions) .xk-action-icon { flex: none; width: 16px; height: 16px; margin: 0 !important; }
+
+  @container (max-width: 470px) {
+    body.panel-page #view-files:not([data-fm-lite="1"]) .fm-mobile-actions button {
+      flex-direction: column;
+      gap: 2px;
+      font-size: 10px;
+      line-height: 1.1;
+    }
+  }
+
+  @container (max-width: 350px) {
+    body.panel-page #view-files:not([data-fm-lite="1"]) .fm-mobile-actions button > span {
+      display: none;
+    }
+  }
 
   body.panel-page #fm-context-menu:not(.hidden) { display: grid; }
   body.panel-page #fm-context-menu { z-index: 2400; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; top: var(--xk-fm-menu-top, var(--xk-mobile-menu-top, 76px)) !important; left: auto !important; right: 12px; width: min(420px, calc(100vw - 24px)); min-width: 0; max-width: calc(100vw - 24px) !important; max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-fm-menu-top, var(--xk-mobile-menu-top, 76px)) - var(--xk-mobile-overlay-bottom)) !important; padding: 0 8px 8px; overflow-y: auto; overscroll-behavior: contain; background: var(--op-surface) !important; }
@@ -21731,6 +21775,7 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page .modal[id^="fm-"] .modal-title { min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body.panel-page .modal[id^="fm-"] .modal-close { flex: none; width: 32px; min-width: 32px; height: 32px; padding: 0 !important; }
   body.panel-page .modal[id^="fm-"] .modal-body { min-height: 0; padding: 10px !important; overflow: auto; }
+  body.panel-page #fm-help-modal .fm-help-body { font-size: 13px; line-height: 1.45; }
   body.panel-page .modal[id^="fm-"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { box-sizing: border-box; min-width: 0 !important; max-width: 100%; font-size: 16px; }
   body.panel-page .modal[id^="fm-"] :is(.fm-form-grid, .fm-form-grid > *) { min-width: 0; max-width: 100%; }
   body.panel-page .modal[id^="fm-"] .fm-form-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
