@@ -30,17 +30,87 @@ async function readState(page, subId) {
   return page.evaluate((id) => {
     const row = document.querySelector(`tr[data-sub-id="${id}"]`);
     const state = row?.querySelector('.xk-sub-state');
-    const lines = Array.from(row?.querySelectorAll('.xk-sub-status-cell .xk-sub-muted') || []);
     return {
       tone: state?.getAttribute('data-state') || '',
       word: String(state?.querySelector('b')?.textContent || '').trim(),
       hasDot: !!state?.querySelector('i'),
-      lines: lines.map((node) => String(node.textContent || '').trim()),
+      count: row.querySelector('.xk-sub-count')?.textContent,
+      updated: row.querySelector('.xk-sub-count')?.getAttribute('data-tooltip'),
+      detail: row.querySelector('.xk-sub-state-detail')?.textContent,
+      next: row.querySelector('.xk-sub-next')?.textContent,
+      cadence: row.querySelector('.xk-sub-cadence')?.textContent,
       badges: Array.from(row?.querySelectorAll('.xk-sub-badge') || [])
         .map((node) => String(node.textContent || '').trim()),
     };
   }, subId);
 }
+
+test('subscription title and secondary labels align with schedule and traffic', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const now = Math.floor(Date.now() / 1000);
+  const name = 'Европейские серверы для домашней сети и резервного подключения офиса';
+  await routeSubscriptions(page, [buildDemoSubscription(buildDemoNodes().slice(0, 3), {
+    id: 'alignment', name, tag: 'europe', output_file: '04_outbounds.europe.json',
+    last_update_ts: now - 120, next_update_ts: now + 3600, next_update_local: '2026-12-10 09:00',
+    schedule_mode: 'cron', cron_expression: '0 9 * * 1,4',
+    subscription_usage: { upload: 1024 ** 3, download: 2 * 1024 ** 3, total: 10 * 1024 ** 3, expire: now + 86400 },
+  }), buildDemoSubscription(buildDemoNodes().slice(0, 2), {
+    id: 'no-quota', name: 'Без квоты', tag: 'other', last_update_ts: now - 240, next_update_ts: now + 3600,
+  })]);
+  await openSubscriptionsModal(page);
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  const row = page.locator('tr[data-sub-id="alignment"]');
+  await expect(row.getByRole('button', { name: `Серверы подписки ${name}` })).toHaveText(name);
+  await expect(row.getByText('Пн и Чт в 09:00', { exact: true })).toBeVisible();
+  await expect(row.getByText('10.12 в 09:00', { exact: true })).toBeVisible();
+  await expect(row.getByText('Осталось 7 из 10 Гб', { exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Открыть файл узлов' })).toHaveAttribute('data-file', '04_outbounds.europe.json');
+  await expect(row.getByText('europe', { exact: true }).last()).toBeVisible();
+  const boxes = async (...items) => Promise.all(items.map(item => item.boundingBox()));
+  const count = row.getByText('3 узла', { exact: true });
+  const rule = row.getByText('Пн и Чт в 09:00', { exact: true });
+  const expiry = row.getByText(/^До /);
+  const meter = row.getByRole('progressbar');
+  const [a, b, c, d] = await boxes(count, rule, expiry, meter);
+  const other = page.locator('tr[data-sub-id="no-quota"]');
+  expect((await other.getByText('2 узла', { exact: true }).boundingBox()).x).toBeCloseTo(a.x, 0);
+  await expect(other.getByRole('progressbar')).toHaveCount(0);
+  for (const item of [row, other]) {
+    const [titleBox, nextBox, usageBox] = await boxes(item.locator('.xk-sub-display-title'), item.locator('.xk-sub-next'), item.locator('.xk-sub-traffic'));
+    expect(titleBox.y).toBeCloseTo(nextBox.y, 0);
+    expect(usageBox.y).toBeCloseTo(nextBox.y, 0);
+  }
+  expect(a.y).toBeCloseTo(b.y, 0);
+  expect(c.y).toBeCloseTo(b.y, 0);
+  expect(d.y).toBeGreaterThanOrEqual(c.y + c.height);
+  await page.screenshot({ path: testInfo.outputPath('subscription-aligned-desktop.png') });
+
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const tab = page.getByRole('navigation', { name: 'Разделы подписок' }).getByRole('button', { name: 'Подписки', exact: true });
+    await tab.click();
+    const menu = row.getByRole('button', { name: 'Другие действия' });
+    const [titleBox, stateBox] = await boxes(other.locator('.xk-sub-display-title'), other.locator('.xk-sub-state'));
+    expect(titleBox.y).toBeCloseTo(stateBox.y, 0);
+    const [mobileRule, mobileExpiry, mobileMeter, menuBox, tabBox] = await boxes(rule, expiry, meter, menu, tab);
+    expect(mobileRule.y).toBeCloseTo(mobileExpiry.y, 0);
+    expect(mobileMeter.y).toBeGreaterThanOrEqual(mobileExpiry.y + mobileExpiry.height);
+    expect(menuBox.height).toBeCloseTo(tabBox.height, 0);
+    expect(await row.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    await menu.click();
+    await expect(row.getByRole('button', { name: 'Дублировать подписку' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Удалить подписку' })).toBeVisible();
+    await row.getByText('Подробности', { exact: true }).click();
+    await expect(row.locator('.xk-sub-action-details').getByText(name, { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(row.getByRole('button', { name: 'Удалить подписку' })).toBeHidden();
+    if (width === 390) await page.screenshot({ path: testInfo.outputPath('subscription-aligned-phone.png') });
+  }
+  await row.getByRole('button', { name: 'Другие действия' }).click();
+  await row.getByRole('button', { name: 'Дублировать подписку' }).click();
+  await expect(page.locator('#outbounds-subscriptions-name')).toHaveValue(`${name} · копия`);
+  await expect(page.locator('#outbounds-subscriptions-tag')).toHaveValue('europe-copy');
+});
 
 test('a working subscription shows status and highlighted usage with a single mobile title', async ({ page }, testInfo) => {
   const now = Math.floor(Date.now() / 1000);
@@ -59,34 +129,28 @@ test('a working subscription shows status and highlighted usage with a single mo
   await openSubscriptionsModal(page);
   const row = page.locator('tr[data-sub-id="live-sub"]');
   const title = row.getByRole('button', { name: 'Серверы подписки Моя подписка' });
-  const source = row.locator('.xk-sub-source-details');
-  const usage = row.getByText('Осталось 0 Б из 5 ГиБ', { exact: true });
+  const usage = row.getByText('Осталось 0 Б из 5 Гб', { exact: true });
   await expect(usage).toBeVisible();
 
   const seen = await readState(page, 'live-sub');
   expect(seen.tone).toBe('ok');
   expect(seen.word).toBe('Работает');
   expect(seen.hasDot).toBe(true);
-  expect(seen.lines[0]).toBe('5 узлов из 7 · обновлено 5 мин назад');
+  expect(seen.count).toBe('5 узлов из 7');
+  expect(seen.updated).toBe('обновлено 5 мин назад');
   // Слово состояния и время обновления переехали из бейджей: дублировать их
   // рядом больше незачем, «скрыто N» остаётся.
   expect(seen.badges).toEqual(['скрыто 2']);
 
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 850 });
-    if (width === 390) {
-      await expect(source).toBeHidden();
-      await expect(title.getByText('Моя подписка', { exact: true })).toBeVisible();
-      await expect(title.getByText('cdn.pecan.run', { exact: true })).toBeHidden();
-    } else {
-      await expect(source).toBeVisible();
-      await expect(title.getByText('cdn.pecan.run', { exact: true })).toBeVisible();
-    }
-    for (const [theme, accent] of [['dark', 'rgb(133, 136, 242)'], ['light', 'rgb(77, 81, 183)']]) {
+    if (width === 390) await page.getByRole('navigation', { name: 'Разделы подписок' }).getByRole('button', { name: 'Подписки', exact: true }).click();
+    await expect(title).toHaveText('Моя подписка');
+    await expect(row.locator('.xk-sub-prefix')).toHaveText('cdn.pecan.run');
+    for (const theme of ['dark', 'light']) {
       await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
       await expect(usage).toBeVisible();
-      await expect(usage).toHaveCSS('color', accent);
-      await expect(usage).toHaveCSS('font-weight', '620');
+      await expect(row.getByRole('progressbar')).toHaveAttribute('value', '100');
       await row.screenshot({ path: testInfo.outputPath(`subscription-usage-${theme}-${width}.png`), animations: 'disabled' });
     }
   }
@@ -109,7 +173,9 @@ test('a failed subscription leads with the failure, not with a stale count', asy
   const seen = await readState(page, 'bad-sub');
   expect(seen.tone).toBe('bad');
   expect(seen.word).toBe('Ошибка обновления');
-  expect(seen.lines[0]).toContain('Сервер вернул ошибку HTTP 403');
+  expect(seen.detail).toContain('Сервер вернул ошибку HTTP 403');
+  expect(seen.count).toBe('3 узла');
+  expect(seen.updated).toBeNull();
 });
 
 test('an overdue subscription states it plainly instead of a due badge', async ({ page }) => {
@@ -131,7 +197,8 @@ test('an overdue subscription states it plainly instead of a due badge', async (
   expect(seen.tone).toBe('due');
   expect(seen.word).toBe('Пора обновить');
   expect(seen.badges).not.toContain('due');
-  expect(seen.lines[1]).toBe('Срок наступил — обновится при ближайшей проверке · каждые 24 ч');
+  expect(seen.next).toBe('При следующей проверке');
+  expect(seen.cadence).toBe('Каждые 24 ч');
 });
 
 test('a never-updated subscription admits it has no nodes yet', async ({ page }) => {
@@ -150,7 +217,7 @@ test('a never-updated subscription admits it has no nodes yet', async ({ page })
   const seen = await readState(page, 'fresh-sub');
   expect(seen.tone).toBe('due');
   expect(seen.word).toBe('Не скачана');
-  expect(seen.lines[0]).toBe('узлов пока нет');
+  expect(seen.detail).toBe('узлов пока нет');
 });
 
 test('the schedule line names the day instead of a bare timestamp', async ({ page }) => {
@@ -165,18 +232,13 @@ test('the schedule line names the day instead of a bare timestamp', async ({ pag
   await openSubscriptionsModal(page);
 
   const seen = await readState(page, 'soon-sub');
-  const schedule = seen.lines[1];
+  const schedule = seen.next;
   // Секунды и английское «next» уходят: точное время остаётся в подсказке.
   expect(schedule).not.toContain('next:');
-  expect(schedule).toMatch(/^Следующее обновление (сегодня|завтра|\d{2}\.\d{2}) в \d{2}:\d{2} · каждые 24 ч$/);
+  expect(schedule).toMatch(/^(Сегодня|Завтра|\d{2}\.\d{2}) в \d{2}:\d{2}$/);
+  expect(seen.cadence).toBe('Каждые 24 ч');
 
-  const hint = await page.evaluate(() => {
-    const row = document.querySelector('tr[data-sub-id="soon-sub"]');
-    const lines = Array.from(row?.querySelectorAll('.xk-sub-status-cell .xk-sub-muted') || []);
-    // Подсказку панель переносит из title в data-tooltip и title снимает,
-    // поэтому спрашиваем именно её.
-    return lines[1]?.getAttribute('data-tooltip') || '';
-  });
+  const hint = await page.locator('tr[data-sub-id="soon-sub"] .xk-sub-next').getAttribute('data-tooltip');
   expect(hint).toContain('Точное время:');
 });
 
@@ -186,14 +248,7 @@ test('the listed url keeps the host and the tail that tells subscriptions apart'
     url: 'https://example-provider.com/api/v1/subscribe/a8f3',
   })]);
   await openSubscriptionsModal(page);
-  await page.locator('tr[data-sub-id="url-sub"] td:first-child .xk-sub-muted').first().waitFor();
-
-  const meta = await page.evaluate(() => {
-    const row = document.querySelector('tr[data-sub-id="url-sub"]');
-    const muted = row?.querySelector('td:first-child .xk-sub-muted');
-    return String(muted?.textContent || '');
-  });
-  expect(meta).toContain('example-provider.com/…/a8f3');
+  await expect(page.locator('tr[data-sub-id="url-sub"] .xk-sub-open-nodes')).toHaveAttribute('data-tooltip', /example-provider\.com\/…\/a8f3/);
 });
 
 // Сервер-заглушка, который помнит сохранённое: без неё POST ушёл бы в
@@ -275,8 +330,10 @@ test('a subscription saved without a download is listed as not downloaded yet', 
   const seen = await readState(page, 'saved-sub');
   expect(seen.word).toBe('Не скачана');
   expect(seen.tone).toBe('due');
-  expect(seen.lines[0]).toBe('узлов пока нет');
-  expect(seen.lines[1]).toMatch(/^Первое автообновление завтра в \d\d:\d\d · каждые 24 ч$/);
+  expect(seen.detail).toBe('узлов пока нет');
+  expect(seen.next).toMatch(/^Завтра в \d\d:\d\d$/);
+  expect(seen.cadence).toBe('Каждые 24 ч');
+  await expect(page.locator('tr[data-sub-id="saved-sub"] .xk-sub-next')).toHaveAttribute('data-tooltip', /Первое автообновление/);
   // Что нажать — в подсказке: в узкой колонке полный текст занимал три строки.
   const hint = await page.locator('tr[data-sub-id="saved-sub"] .xk-sub-state-row').getAttribute('data-tooltip');
   expect(hint).toContain('«Обновить просроченные»');

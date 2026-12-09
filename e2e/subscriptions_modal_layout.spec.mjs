@@ -235,7 +235,7 @@ test.describe('phone subscriptions', () => {
     const cardLayout = await row.evaluate(element => ({
       row: element.clientWidth,
       text: element.firstElementChild.clientWidth,
-      actionTops: [...element.querySelectorAll('.xk-sub-row-actions button')].map(button => button.getBoundingClientRect().top),
+      actionTops: [...element.querySelectorAll('.xk-sub-row-actions-inner > button')].map(button => button.getBoundingClientRect().top),
     }));
     expect(cardLayout.text).toBeGreaterThan(cardLayout.row - 24);
     expect(new Set(cardLayout.actionTops).size).toBe(1);

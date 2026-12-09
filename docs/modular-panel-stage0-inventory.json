@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 703,
-      "size_bytes": 9540677,
+      "size_bytes": 9554667,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 173,
-      "size_bytes": 4537508,
+      "size_bytes": 4542341,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -12319,7 +12319,7 @@
       "module_id": "core",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/subscription_usage.js",
-      "size_bytes": 1466,
+      "size_bytes": 2155,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15283,7 +15283,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/subscriptions_modal_layout.spec.mjs",
-      "size_bytes": 62611,
+      "size_bytes": 62619,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15303,7 +15303,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/subscriptions_modal_status.spec.mjs",
-      "size_bytes": 23083,
+      "size_bytes": 27503,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15323,7 +15323,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/subscriptions_pause.spec.mjs",
-      "size_bytes": 40922,
+      "size_bytes": 41025,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16266,7 +16266,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 747867,
+      "size_bytes": 756637,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -24185,7 +24185,7 @@
       "module_id": "engine.xray",
       "kind": "backend_test",
       "path": "tests/test_xray_subscription_filters_contract.py",
-      "size_bytes": 47678,
+      "size_bytes": 47709,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24709,7 +24709,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/outbounds.js",
-      "size_bytes": 495459,
+      "size_bytes": 499449,
       "depends_on": [
         "core",
         "tool.editor",
@@ -25850,7 +25850,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/xray_subscription_schedule.js",
-      "size_bytes": 3239,
+      "size_bytes": 3765,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26220,7 +26220,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_subscription_schedule.spec.mjs",
-      "size_bytes": 7803,
+      "size_bytes": 8089,
       "depends_on": [
         "core",
         "tool.editor"

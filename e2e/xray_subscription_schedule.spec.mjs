@@ -41,11 +41,15 @@ test('list explains schedule and age of failure without exposing raw timeout', a
   await page.route('**/api/xray/subscriptions', route => route.fulfill({ json: { ok: true, subscriptions: [sub] } }));
   await openSubscriptionsModal(page);
   const row = page.locator('#outbounds-subscriptions-modal tr[data-sub-id="cron-sub"]');
-  await expect(row).toContainText('По расписанию · каждый день');
-  await expect(row).toContainText('Не удаётся обновить 6 д');
-  await expect(row).toContainText('Первый сбой:');
-  await expect(row).toContainText('Последняя успешная загрузка');
-  await expect(row).toContainText('Сервер не ответил вовремя');
+  await expect(row).toContainText('Ежедневно в 04:00');
+  const reason = row.getByText('Сервер не ответил вовремя', { exact: true });
+  await expect(reason).toBeVisible();
+  await row.getByRole('button', { name: 'Другие действия' }).click();
+  await row.getByText('Подробности', { exact: true }).click();
+  const details = row.locator('.xk-sub-action-details');
+  await expect(details.getByText('Не удаётся обновить 6 д')).toBeVisible();
+  await expect(details.getByText(/Первый сбой:/)).toBeVisible();
+  await expect(details.getByText(/Последняя успешная загрузка/)).toBeVisible();
   await expect(row).not.toContainText('<urlopen error timed out>');
 });
 

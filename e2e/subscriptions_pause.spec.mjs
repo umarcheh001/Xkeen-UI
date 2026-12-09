@@ -302,7 +302,7 @@ test.describe('рубильник подписок', () => {
     const rows = page.locator('#outbounds-subscriptions-tbody tr');
     await expect(rows).toHaveCount(2);
     await expect(rows.first().locator('.xk-sub-state b')).toHaveText('Приостановлена');
-    await expect(rows.first()).toContainText('Автообновление остановлено до возобновления');
+    await expect(rows.first()).toContainText('Автообновление на паузе');
     await expect(rows.first().locator('.xk-sub-refresh')).toBeDisabled();
     await expect(page.locator('#outbounds-subscriptions-refresh-due-btn')).toBeDisabled();
     await expect(page.locator('#outbounds-subscriptions-align-btn')).toBeDisabled();
@@ -557,7 +557,9 @@ async function mockSingleDelete(page, onDelete) {
 
 async function deleteFirstSubscription(page) {
   await expect(page.locator('#outbounds-subscriptions-tbody tr')).toHaveCount(2);
-  await page.locator('#outbounds-subscriptions-tbody tr').first().locator('.xk-sub-delete').click();
+  const row = page.locator('#outbounds-subscriptions-tbody tr').first();
+  await row.getByRole('button', { name: 'Другие действия' }).click();
+  await row.getByRole('button', { name: 'Удалить подписку' }).click();
   await expect(page.locator('#confirm-modal-title')).toHaveText('Удалить подписку?');
   await expect(confirmText(page)).toHaveCSS('font-size', '13px');
   await page.locator('#confirm-modal-ok-btn').click();

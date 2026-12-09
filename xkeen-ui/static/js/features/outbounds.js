@@ -23,7 +23,7 @@ import {
 } from 'xk-core/js/ui/country_flags.js';
 import { appendHappDecryptorCardLink } from 'xk-core/js/ui/happ_decryptor_link.js';
 import { appendProviderDiagnosticsHint } from 'xk-core/js/features/provider_diagnostics_hint.js';
-import { formatSubscriptionUsage } from 'xk-core/js/features/subscription_usage.js';
+import { formatSubscriptionUsage, formatSubscriptionUsageParts } from 'xk-core/js/features/subscription_usage.js';
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { loadModulePart } from 'xk-core/js/features/module_parts.js';
 
@@ -5999,22 +5999,16 @@ let outboundsModuleApi = null;
                     </div>
                   </div>
                   <div class="xk-sub-tablewrap">
-                    <table class="xk-pool-table xk-sub-table">
-                      <colgroup>
-                        <col class="xk-sub-col-tag">
-                        <col class="xk-sub-col-status">
-                        <col class="xk-sub-col-file">
-                        <col class="xk-sub-col-actions">
-                      </colgroup>
-                      <thead>
-                        <tr>
-                          <th>Подписка</th>
-                          <th>Статус</th>
-                          <th>Файл</th>
-                          <th></th>
+                    <table class="xk-pool-table xk-sub-table" role="table" aria-label="Файлы узлов">
+                      <thead role="rowgroup">
+                        <tr role="row">
+                          <th scope="col" role="columnheader">Подписка</th>
+                          <th scope="col" role="columnheader">Обновление</th>
+                          <th scope="col" role="columnheader">Трафик</th>
+                          <th scope="col" role="columnheader">Файл и действия</th>
                         </tr>
                       </thead>
-                      <tbody id="outbounds-subscriptions-tbody"></tbody>
+                      <tbody id="outbounds-subscriptions-tbody" role="rowgroup"></tbody>
                     </table>
                     <div id="outbounds-subscriptions-empty" class="xk-pool-empty">Подписок пока нет.</div>
                   </div>
@@ -6255,6 +6249,7 @@ let outboundsModuleApi = null;
 
     function subsShowMobileView(view, focus = false) {
       const modal = $(SUB_IDS.modal);
+      subsCloseRowActions(subsActiveRowActions(modal), false);
       modal.dataset.subView = view;
       for (const button of modal.querySelectorAll('.xk-sub-mobile-nav button')) {
         const selected = button.dataset.subView === view;
@@ -6268,7 +6263,10 @@ let outboundsModuleApi = null;
     function subsShow(show) {
       const modal = subsEnsureModal();
       if (!modal) return;
-      if (!show) xrayHideDelayHistory();
+      if (!show) {
+        xrayHideDelayHistory();
+        subsCloseRowActions(subsActiveRowActions(modal), false);
+      }
       try {
         if (show) modal.classList.remove('hidden');
         else modal.classList.add('hidden');
@@ -6954,7 +6952,7 @@ let outboundsModuleApi = null;
       const interval = Number(s.interval_hours || SUB_DEFAULT_INTERVAL_HOURS);
       const profileInterval = Number(s.profile_update_interval_hours || 0);
       const safeInterval = Number.isFinite(interval) && interval > 0 ? interval : SUB_DEFAULT_INTERVAL_HOURS;
-      const parts = [`каждые ${safeInterval} ч`];
+      const parts = [`Каждые ${safeInterval} ч`];
       if (Number.isFinite(profileInterval) && profileInterval > 0 && profileInterval !== safeInterval) {
         parts.push(`провайдер советует ${profileInterval} ч`);
       }
@@ -7122,7 +7120,8 @@ let outboundsModuleApi = null;
     function subsStateOf(sub, nowTs) {
       const s = sub && typeof sub === 'object' ? sub : {};
       const currentTs = subsTimestamp(nowTs) || subsNowTs();
-      const lastUpdateTs = subsLastUpdateTs(s);
+      const failed = s.last_ok === false;
+      const lastUpdateTs = failed ? subsTimestamp(s.last_success_ts) : subsLastUpdateTs(s);
       const count = Number(s.last_count || 0);
       const rawSource = Number(s.last_source_count || 0);
       const sourceCount = Number.isFinite(rawSource) && rawSource > 0 ? rawSource : count;
@@ -7130,36 +7129,38 @@ let outboundsModuleApi = null;
       const nodes = sourceCount > count
         ? `${count} ${subsNodeWord(count)} из ${sourceCount}`
         : `${count} ${subsNodeWord(count)}`;
+      const downloaded = failed ? lastUpdateTs > 0 || count > 0 : subsDownloadTs(s) > 0;
+      const meta = { nodes: downloaded ? nodes : '', updated: relative };
 
       if (s.paused) {
         return {
+          ...meta,
           tone: 'idle',
           word: 'Приостановлена',
-          detail: subsDownloadTs(s) > 0
-            ? (relative ? `${nodes} · ${relative}` : nodes)
-            : 'узлы появятся после первого обновления',
+          detail: downloaded ? '' : 'узлы появятся после первого обновления',
         };
       }
-      if (s.last_ok === false) {
+      if (failed) {
         return {
+          ...meta,
           tone: 'bad',
           word: 'Ошибка обновления',
           detail: subscriptionErrorSummary(s.last_error),
         };
       }
-      if (subsDownloadTs(s) <= 0) {
+      if (!downloaded) {
         return {
+          ...meta,
           tone: 'due',
           word: 'Не скачана',
           detail: 'узлов пока нет',
           hint: 'Подписка сохранена, но ещё не скачана. Нажмите ↻ в этой строке или «Обновить просроченные» над списком.',
         };
       }
-      const detail = relative ? `${nodes} · ${relative}` : nodes;
       if (subsIsDue(s, currentTs)) {
-        return { tone: 'due', word: 'Пора обновить', detail };
+        return { ...meta, tone: 'due', word: 'Пора обновить' };
       }
-      return { tone: 'ok', word: 'Работает', detail };
+      return { ...meta, tone: 'ok', word: 'Работает' };
     }
 
     // «next: 23.09.2026, 21:02:46» обещало точность, которой неоткуда взяться:
@@ -7168,18 +7169,20 @@ let outboundsModuleApi = null;
     function subsNextUpdateSummary(sub, nowTs) {
       const s = sub && typeof sub === 'object' ? sub : {};
       const currentTs = subsTimestamp(nowTs) || subsNowTs();
-      const interval = subsIntervalSummary(s);
       const nextTs = subsTimestamp(s.next_update_ts);
-      if (s.paused) return { text: 'Автообновление остановлено до возобновления', title: '' };
+      if (s.paused) return { text: 'Автообновление на паузе', title: '' };
       if (subsIsDue(s, currentTs)) {
         return {
-          text: `Срок наступил — обновится при ближайшей проверке · ${interval}`,
+          text: 'При следующей проверке',
           title: nextTs > 0 ? `Срок наступил: ${subsFormatTime(nextTs)}.` : '',
         };
       }
-      if (nextTs <= 0) return { text: interval, title: '' };
+      if (nextTs <= 0) return { text: '—', title: '' };
       if (s.schedule_mode === 'cron' && s.next_update_local) {
-        return { text: `Следующее обновление ${s.next_update_local} · ${interval}`, title: `По часовому поясу роутера: ${_subscriptionRouterTimezone}` };
+        return {
+          text: String(s.next_update_local).replace(/^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})$/, '$2.$1 в $3'),
+          title: `По часовому поясу роутера: ${_subscriptionRouterTimezone}`,
+        };
       }
       let day = '';
       let clock = '';
@@ -7190,17 +7193,17 @@ let outboundsModuleApi = null;
         const days = Math.round((new Date(when.getFullYear(), when.getMonth(), when.getDate()) - midnight) / 86400000);
         const dd = String(when.getDate()).padStart(2, '0');
         const mm = String(when.getMonth() + 1).padStart(2, '0');
-        day = days === 0 ? 'сегодня' : (days === 1 ? 'завтра' : `${dd}.${mm}`);
+        day = days === 0 ? 'Сегодня' : (days === 1 ? 'Завтра' : `${dd}.${mm}`);
         // Панель везде показывает время сутками по 24 часа; локаль браузера
         // иначе выдала бы «03:11 PM» там, где рядом стоит «каждые 24 ч».
         clock = when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
       } catch (e) {
-        return { text: interval, title: '' };
+        return { text: '—', title: '' };
       }
       const lead = subsDownloadTs(s) > 0 ? 'Следующее обновление' : 'Первое автообновление';
       return {
-        text: `${lead} ${day} в ${clock} · ${interval}`,
-        title: `Точное время: ${subsFormatTime(nextTs)}.`,
+        text: `${day} в ${clock}`,
+        title: `${lead}. Точное время: ${subsFormatTime(nextTs)}.`,
       };
     }
 
@@ -7216,7 +7219,7 @@ let outboundsModuleApi = null;
       // словами в колонке состояния: бейджами их дублировать незачем.
       if (hwid.active) {
         badges.push({
-          label: hwid.reached ? 'HWID лимит' : 'HWID',
+          label: hwid.reached ? 'Лимит устройств (HWID)' : 'HWID',
           tone: hwid.reached ? 'warning' : 'info',
           title: (hwid.lines && hwid.lines[0]) || (hwid.summary ? `Устройства: ${hwid.summary}` : 'HWID-данные из ответа провайдера.'),
         });
@@ -7351,9 +7354,11 @@ let outboundsModuleApi = null;
       const nowTs = subsNowTs();
       tbody.innerHTML = '';
 
-      items.forEach((sub) => {
+      items.forEach((item, index) => {
+        const sub = subsPlainObject(item);
         const tr = document.createElement('tr');
         try {
+          tr.setAttribute('role', 'row');
           tr.setAttribute('data-sub-id', String(sub && sub.id ? sub.id : ''));
           tr.classList.toggle('is-selected', String(sub && sub.id ? sub.id : '') === String(_subscriptionEditId || ''));
           tr.classList.toggle('is-paused', !!(sub && sub.paused));
@@ -7361,8 +7366,7 @@ let outboundsModuleApi = null;
         const pausedAttr = sub && sub.paused ? 'disabled' : '';
         const state = subsStateOf(sub, nowTs);
         const schedule = subsNextUpdateSummary(sub, nowTs);
-        const isCalendar = sub && sub.schedule_mode === 'cron';
-        const scheduleText = isCalendar ? schedule.text.replace(` · ${subsIntervalSummary(sub)}`, '') : schedule.text;
+        const cadence = subsIntervalSummary(sub);
         const failureSince = subsTimestamp(sub && sub.first_scheduled_failure_ts);
         const lastSuccess = subsTimestamp(sub && sub.last_success_ts);
         const failureAge = failureSince ? Math.max(0, Math.floor((nowTs - failureSince) / 86400)) : null;
@@ -7371,19 +7375,21 @@ let outboundsModuleApi = null;
           failureSince ? `Первый сбой: ${subsFormatTime(failureSince)}` : '',
           lastSuccess ? `Последняя успешная загрузка: ${subsFormatTime(lastSuccess)}` : '',
         ].filter(Boolean) : [];
-        const title = escapeHtml(String(sub && sub.name ? sub.name : sub && sub.id ? sub.id : ''));
-        const tag = escapeHtml(String(sub && sub.tag ? sub.tag : ''));
-        const url = escapeHtml(subsShortUrl(sub && sub.url));
-        const filterText = escapeHtml(subsFilterSummary(sub));
-        const usage = formatSubscriptionUsage(sub?.subscription_usage);
+        const titleRaw = String(sub.name || sub.tag || sub.id || '');
+        const title = escapeHtml(titleRaw);
+        const tag = sub.tag && sub.tag !== titleRaw ? escapeHtml(sub.tag) : '';
+        const sourceDetails = [titleRaw, subsShortUrl(sub.url), subsFilterSummary(sub)].filter(Boolean);
+        const source = escapeHtml(sourceDetails.join('\n'));
+        const usage = formatSubscriptionUsageParts(sub.subscription_usage, { compactUnits: true });
+        const traffic = escapeHtml(usage.traffic).replace(/^(Осталось|Использовано|Лимит) (.+)$/, '$1 <strong>$2</strong>');
+        const expiry = usage.expiry.replace(/^Действует до /, 'До ');
         const fileRaw = String(sub && sub.output_file ? sub.output_file : '');
         const file = escapeHtml(fileRaw);
+        const shortFile = escapeHtml(fileRaw.replace(/^04_outbounds\.(.+)\.json$/i, '$1'));
         const filePath = escapeHtml(subsGeneratedFilePath(fileRaw));
         const id = escapeHtml(String(sub && sub.id ? sub.id : ''));
-        const metaBits = [];
-        if (title) metaBits.push(title);
-        if (url) metaBits.push(url);
-        if (filterText) metaBits.push(filterText);
+        const menuId = `outbounds-sub-actions-${index}`;
+        const details = [...sourceDetails, state.updated, ...failureDetail].filter(Boolean);
         const badges = subsBuildStatusBadges(sub, nowTs);
         const badgesHtml = badges.map((badge) => {
           const label = escapeHtml(String(badge && badge.label ? badge.label : ''));
@@ -7392,37 +7398,30 @@ let outboundsModuleApi = null;
           return `<span class="xk-sub-badge is-${tone}" title="${tooltip}" data-tooltip="${tooltip}">${label}</span>`;
         }).join('');
         tr.innerHTML = `
-          <td>
-            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title || tag || id}">
-              <span class="xk-sub-desktop-title">${tag || id}</span><span class="xk-sub-mobile-title">${title || tag || id}</span>
+          <td class="xk-sub-name-cell" role="cell">
+            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title}" data-tooltip="${source}" data-tooltip-multiline>
+              <span class="xk-sub-display-title">${title}</span>
             </button>
-            ${badgesHtml ? `<div class="xk-sub-badges">${badgesHtml}</div>` : ''}
-            <div class="xk-sub-muted xk-sub-source-details">${metaBits.join(' · ')}</div>
-            ${usage ? `<div class="xk-sub-muted xk-sub-usage">${escapeHtml(usage)}</div>` : ''}
-          </td>
-          <td class="xk-sub-status-cell">
-            <div class="xk-sub-state-row"${state.hint ? ` title="${escapeHtml(state.hint)}" data-tooltip="${escapeHtml(state.hint)}"` : ''}>
+            <div class="xk-sub-state-row"${state.hint ? ` data-tooltip="${escapeHtml(state.hint)}"` : ''}>
               <div class="xk-sub-state" data-state="${state.tone}"><i aria-hidden="true"></i><b>${escapeHtml(state.word)}</b></div>
-              <div class="xk-sub-muted">${escapeHtml(state.detail)}</div>
+              ${state.nodes ? `<span class="xk-sub-count xk-sub-list-secondary"${state.updated ? ` data-tooltip="${escapeHtml(state.updated)}"` : ''}>${escapeHtml(state.nodes)}</span>` : ''}
             </div>
-            ${failureDetail.map(line => `<div class="xk-sub-muted">${escapeHtml(line)}</div>`).join('')}
-            <div class="xk-sub-muted"${schedule.title ? ` title="${escapeHtml(schedule.title)}" data-tooltip="${escapeHtml(schedule.title)}"` : ''}>${escapeHtml(scheduleText)}</div>
-            ${isCalendar ? `<div class="xk-sub-muted">${escapeHtml(subsIntervalSummary(sub))}</div>` : ''}
+            ${tag || badgesHtml || state.detail ? `<div class="xk-sub-row-details xk-sub-list-secondary">
+              ${tag ? `<code class="xk-sub-prefix" data-tooltip="Префикс тегов">${tag}</code>` : ''}
+              ${state.detail ? `<span class="xk-sub-state-detail"${failureDetail.length ? ` data-tooltip-multiline data-tooltip="${escapeHtml(failureDetail.join('\n'))}"` : ''}>${escapeHtml(state.detail)}</span>` : ''}
+              ${badgesHtml}
+            </div>` : ''}
           </td>
-          <td class="xk-sub-file-cell">
-            <button
-              type="button"
-              class="xk-sub-file-link"
-              data-file="${file}"
-              title="${filePath || file}"
-              data-tooltip="Открыть файл узлов этой подписки."
-              aria-label="Открыть файл узлов"
-            >
-              <span class="xk-sub-file-badge">JSON</span>
-              <code>${file || '—'}</code>
-            </button>
+          <td class="xk-sub-status-cell" role="cell">
+            <div class="xk-sub-next"${schedule.title ? ` data-tooltip="${escapeHtml(schedule.title)}"` : ''}>${escapeHtml(schedule.text)}</div>
+            <div class="xk-sub-cadence xk-sub-list-secondary">${escapeHtml(cadence)}</div>
           </td>
-          <td class="xk-sub-row-actions">
+          <td class="xk-sub-traffic-cell" role="cell"${usage.traffic || expiry ? '' : ' data-empty'}>
+            <div class="xk-sub-traffic">${traffic || (expiry ? '' : '—')}</div>
+            ${expiry ? `<div class="xk-sub-expiry xk-sub-list-secondary">${escapeHtml(expiry)}</div>` : ''}
+            ${usage.percent === null ? '' : `<progress class="xk-sub-traffic-meter${usage.percent >= 85 ? ' is-low' : ''}" aria-label="Израсходовано трафика" max="100" value="${usage.percent}"></progress>`}
+          </td>
+          <td class="xk-sub-file-cell xk-sub-row-actions" role="cell">
             <div class="xk-sub-row-actions-inner">
               <button
                 type="button"
@@ -7434,30 +7433,40 @@ let outboundsModuleApi = null;
                 aria-label="Обновить подписку"
               >
                 <span class="xk-sub-icon-glyph" aria-hidden="true">&#8635;</span>
-                <span class="xk-visually-hidden">Обновить</span>
+                <span class="xk-sub-card-action-label">Обновить</span>
               </button>
+              <button type="button" class="btn-secondary btn-compact xk-sub-list-action xk-sub-file-link"
+                data-file="${file}" ${file ? '' : 'disabled'} data-tooltip="${filePath || file}" aria-label="Открыть файл узлов">
+                <span class="xk-sub-file-action-label">JSON</span><span class="xk-sub-card-action-label">Открыть JSON</span>
+              </button>
+              <button type="button" class="btn-secondary btn-compact xk-sub-list-action xk-sub-more" aria-label="Другие действия" popovertarget="${menuId}">⋯</button>
+            </div>
+            ${shortFile ? `<code class="xk-sub-short-file xk-sub-list-secondary" data-tooltip="${filePath || file}">${shortFile}</code>` : ''}
+            <div class="xk-sub-action-menu" id="${menuId}" popover="auto">
               <button
                 type="button"
-                class="btn-secondary btn-compact xk-sub-list-action xk-sub-list-action-duplicate xk-sub-duplicate"
+                class="btn-secondary btn-compact xk-sub-duplicate"
                 data-id="${id}"
                 title="Дублировать"
                 data-tooltip="Создать новый черновик с тем же URL и фильтрами, но с отдельным префиксом тегов."
                 aria-label="Дублировать подписку"
               >
-                <span class="xk-sub-icon-glyph" aria-hidden="true">&#10697;</span>
-                <span class="xk-visually-hidden">Дублировать</span>
+                Дублировать
               </button>
               <button
                 type="button"
-                class="btn-danger btn-compact xk-sub-list-action xk-sub-list-action-delete xk-sub-delete"
+                class="btn-danger btn-compact xk-sub-delete"
                 data-id="${id}"
                 title="Удалить"
                 data-tooltip="Удалить подписку и её файл узлов."
                 aria-label="Удалить подписку"
               >
-                <span class="xk-sub-icon-glyph" aria-hidden="true">&#215;</span>
-                <span class="xk-visually-hidden">Удалить</span>
+                Удалить
               </button>
+              ${details.length ? `<details class="xk-sub-action-details">
+                <summary>Подробности</summary>
+                ${details.map(line => `<div>${escapeHtml(line)}</div>`).join('')}
+              </details>` : ''}
             </div>
           </td>
         `;
@@ -7491,6 +7500,24 @@ let outboundsModuleApi = null;
       } catch (eCount) {}
       try { subsRenderPauseState(); } catch (ePause) {}
 
+      tbody.querySelectorAll('.xk-sub-more').forEach((button) => {
+        const menu = $(button.getAttribute('popovertarget'));
+        button.addEventListener('click', () => {
+          const rect = button.getBoundingClientRect();
+          const openAbove = window.innerHeight - rect.bottom < 150 && rect.top > window.innerHeight - rect.bottom;
+          const space = openAbove ? rect.top : window.innerHeight - rect.bottom;
+          menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
+          menu.style.top = openAbove ? 'auto' : `${rect.bottom + 4}px`;
+          menu.style.bottom = openAbove ? `${window.innerHeight - rect.top + 4}px` : 'auto';
+          menu.style.maxHeight = `${Math.max(0, space - 12)}px`;
+          if (!menu.showPopover) {
+            const active = menu.classList.contains('is-open');
+            subsCloseRowActions(tbody.querySelector('.xk-sub-action-menu.is-open'), false);
+            menu.classList.toggle('is-open', !active);
+            button.setAttribute('aria-expanded', String(!active));
+          }
+        });
+      });
       Array.from(tbody.querySelectorAll('.xk-sub-file-link')).forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -7506,12 +7533,14 @@ let outboundsModuleApi = null;
       Array.from(tbody.querySelectorAll('.xk-sub-duplicate')).forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
+          subsCloseRowActions(btn.closest('.xk-sub-action-menu'));
           subsDuplicate(btn.getAttribute('data-id') || '');
         });
       });
       Array.from(tbody.querySelectorAll('.xk-sub-delete')).forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
+          subsCloseRowActions(btn.closest('.xk-sub-action-menu'));
           subsDelete(btn.getAttribute('data-id') || '');
         });
       });
@@ -7519,7 +7548,7 @@ let outboundsModuleApi = null;
       Array.from(tbody.querySelectorAll('tr[data-sub-id]')).forEach((row) => {
         row.addEventListener('click', async (e) => {
           const target = e && e.target ? e.target : null;
-          if (target?.closest('button:not(.xk-sub-open-nodes)')) return;
+          if (target?.closest('button:not(.xk-sub-open-nodes), .xk-sub-action-menu')) return;
           const id = row.getAttribute('data-sub-id') || '';
           const sub = _subscriptions.find((item) => String(item && item.id || '') === id);
           const isCurrent = id === String(_subscriptionEditId || '');
@@ -7546,6 +7575,21 @@ let outboundsModuleApi = null;
       });
 
       try { subsRenderNodeList(); } catch (e) {}
+    }
+
+    function subsActiveRowActions(modal) {
+      return modal.querySelector(HTMLElement.prototype.hidePopover
+        ? '.xk-sub-action-menu:popover-open'
+        : '.xk-sub-action-menu.is-open');
+    }
+
+    function subsCloseRowActions(menu, restoreFocus = true) {
+      if (!menu) return;
+      menu.hidePopover?.();
+      menu.classList.remove('is-open');
+      const button = menu.parentElement.querySelector('.xk-sub-more');
+      if (!menu.hidePopover) button?.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) button?.focus({ preventScroll: true });
     }
 
     function subsScrollNodesIntoView() {
@@ -9753,6 +9797,17 @@ let outboundsModuleApi = null;
       const modal = modalEl || $(SUB_IDS.modal);
       if (!modal || (modal.dataset && modal.dataset.xkWired === '1')) return;
 
+      modal.addEventListener('scroll', (event) => {
+        const menu = subsActiveRowActions(modal);
+        if (menu && !menu.contains(event.target)) subsCloseRowActions(menu, false);
+      }, true);
+      if (!HTMLElement.prototype.showPopover) {
+        modal.addEventListener('pointerdown', (event) => {
+          if (!event.target.closest('.xk-sub-action-menu, .xk-sub-more')) {
+            subsCloseRowActions(subsActiveRowActions(modal), false);
+          }
+        });
+      }
       modal.querySelector('.xk-sub-mobile-nav').addEventListener('click', (event) => {
         const button = event.target.closest('button[data-sub-view]');
         if (button && modal.dataset.subView !== button.dataset.subView) subsShowMobileView(button.dataset.subView);
@@ -10037,7 +10092,14 @@ let outboundsModuleApi = null;
           return;
         }
         const m = $(SUB_IDS.modal);
-        if (m && !m.classList.contains('hidden')) void subsClose();
+        if (!m || m.classList.contains('hidden')) return;
+        const menu = subsActiveRowActions(m);
+        if (menu) {
+          e.preventDefault();
+          subsCloseRowActions(menu);
+          return;
+        }
+        void subsClose();
       });
 
       if (modal.dataset) modal.dataset.xkWired = '1';

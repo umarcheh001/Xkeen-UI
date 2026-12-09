@@ -9,9 +9,12 @@ test('simple daily, weekly and monthly schedules round-trip', () => {
 });
 
 test('calendar description hides cron syntax from ordinary schedules', () => {
-  assert.equal(describeSchedule('0 4 * * *'), 'По расписанию · каждый день');
-  assert.equal(describeSchedule('30 8 * * 1,3,5'), 'По расписанию · Пн, Ср, Пт');
-  assert.equal(describeSchedule('15 9 31 * *'), 'По расписанию · 31-го числа');
+  assert.equal(describeSchedule('0 4 * * *'), 'Ежедневно в 04:00');
+  assert.equal(describeSchedule('30 8 * * 1,3,5'), 'Пн, Ср и Пт в 08:30');
+  assert.equal(describeSchedule('0 9 * * 1,4'), 'Пн и Чт в 09:00');
+  assert.equal(describeSchedule('0 9 * * 1,2,3,4'), 'Пн–Чт в 09:00');
+  assert.equal(describeSchedule('0 9 * * 1-4'), 'Пн–Чт в 09:00');
+  assert.equal(describeSchedule('15 9 31 * *'), '31-го числа в 09:15');
   assert.equal(describeSchedule('*/15 * * * *'), 'Своё расписание');
 });
 

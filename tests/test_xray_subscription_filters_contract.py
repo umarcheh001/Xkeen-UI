@@ -424,11 +424,12 @@ def test_xray_subscription_modal_exposes_transport_preview_and_manual_exclusions
     assert "subsSetStatus(msg, false, false, { warning: true });" in outbounds_src
     assert ".xk-sub-status.is-warning" in styles_src
     assert "function subsPingAllTooltipText(sub, hasPingable) {" in outbounds_src
-    assert "class=\"xk-sub-file-badge\">JSON</span>" in outbounds_src
+    assert 'class="xk-sub-file-action-label">JSON</span>' in outbounds_src
     assert "xk-sub-list-action xk-sub-list-action-refresh xk-sub-refresh" in outbounds_src
-    assert "xk-sub-list-action xk-sub-list-action-duplicate xk-sub-duplicate" in outbounds_src
+    assert 'class="btn-secondary btn-compact xk-sub-duplicate"' in outbounds_src
     assert "function subsDuplicate(id) {" in outbounds_src
-    assert "xk-sub-list-action xk-sub-list-action-delete xk-sub-delete" in outbounds_src
+    assert 'class="btn-danger btn-compact xk-sub-delete"' in outbounds_src
+    assert 'class="xk-sub-action-menu" id="${menuId}" popover="auto"' in outbounds_src
     assert "Array.from(tbody.querySelectorAll('.xk-sub-file-link')).forEach((btn) => {" in outbounds_src
     assert "Array.from(tbody.querySelectorAll('.xk-sub-duplicate')).forEach((btn) => {" in outbounds_src
     assert "restoreFragmentSelection($(IDS.fragmentSelect), name, _fragmentDir, _fragmentItems);" in outbounds_src
@@ -510,7 +511,6 @@ def test_xray_subscription_modal_exposes_transport_preview_and_manual_exclusions
     assert ".xk-sub-node-panel {\n  flex: 1 1 auto;\n  margin-top: 0;\n  min-height: 0;\n  overflow: hidden;" in styles_src
     assert ".xk-sub-node-list {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));" in styles_src
     assert "#outbounds-subscriptions-modal .xk-sub-node-panel {\n  flex: 0 0 auto;\n  overflow: visible;" in styles_src
-    assert ".xk-sub-file-badge {" in styles_src
     assert ".xk-sub-list-action {" in styles_src
     assert ".xk-sub-file-link {" in styles_src
     assert "#outbounds-subscriptions-nodes-list {" in styles_src
@@ -648,7 +648,7 @@ def test_xray_subscription_list_surfaces_operational_status_badges():
     assert "label: 'due'," not in outbounds_src
     assert "label: `скрыто ${filteredOutCount}`," in outbounds_src
     assert "title: `Фильтрами скрыто ${filteredOutCount} узл.`," in outbounds_src
-    assert '<div class="xk-sub-badges">${badgesHtml}</div>' in outbounds_src
+    assert 'xk-sub-row-details xk-sub-list-secondary' in outbounds_src
     assert 'return `<span class="xk-sub-badge is-${tone}" title="${tooltip}" data-tooltip="${tooltip}">${label}</span>`;' in outbounds_src
     assert ".xk-sub-badges {" in styles_src
     assert ".xk-sub-badge {" in styles_src
@@ -685,7 +685,7 @@ def test_xray_subscription_modal_has_no_diagnostics_block():
     # HWID-диагностика остаётся: её показывают бейджи списка и тосты предпросмотра.
     assert "function subsHwidDiagnostics(sub) {" in outbounds_src
     assert "function subsIsHwidWarning(line) {" in outbounds_src
-    assert "hwid.reached ? 'HWID лимит' : 'HWID'" in outbounds_src
+    assert "hwid.reached ? 'Лимит устройств (HWID)' : 'HWID'" in outbounds_src
 
     # Чип ссылки переехал под свою настоящую роль — статус-строку модалки.
     assert "'xk-sub-link'" in outbounds_src

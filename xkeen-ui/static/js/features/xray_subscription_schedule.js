@@ -35,13 +35,23 @@ export function encodeSchedule(schedule) {
   return '';
 }
 
+const WEEKDAY_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const scheduleDays = new Intl.ListFormat('ru');
+
 export function describeSchedule(cron) {
   const schedule = decodeSchedule(cron);
-  if (schedule.kind === 'daily') return 'По расписанию · каждый день';
-  if (schedule.kind === 'monthly') return `По расписанию · ${schedule.day}-го числа`;
+  if (schedule.kind === 'daily') return `Ежедневно в ${schedule.time}`;
+  if (schedule.kind === 'monthly') return `${schedule.day}-го числа в ${schedule.time}`;
   if (schedule.kind === 'weekly') {
-    const names = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-    return `По расписанию · ${schedule.weekdays.map(day => names[day]).join(', ')}`;
+    const days = schedule.weekdays;
+    const names = days.map(day => WEEKDAY_NAMES[day]);
+    const consecutive = days.length > 2 && days.every((day, index) => day === days[0] + index);
+    return `${consecutive ? `${names[0]}–${names.at(-1)}` : scheduleDays.format(names)} в ${schedule.time}`;
+  }
+  const range = /^(.+\s+\*\s+\*)\s+([0-6])-([0-6])$/.exec(schedule.cron);
+  if (range && range[2] < range[3]) {
+    const start = decodeSchedule(`${range[1]} ${range[2]}`);
+    if (start.kind === 'weekly') return `${WEEKDAY_NAMES[range[2]]}–${WEEKDAY_NAMES[range[3]]} в ${start.time}`;
   }
   return 'Своё расписание';
 }
