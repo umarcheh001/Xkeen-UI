@@ -1,11 +1,11 @@
 {
-  "engine.mihomo": "1.0.16",
-  "engine.xray": "1.0.17",
+  "engine.mihomo": "1.0.17",
+  "engine.xray": "1.0.18",
   "integration.happ": "1.0.1",
   "tool.advanced-diagnostics": "1.0.9",
   "tool.backups": "1.0.3",
-  "tool.editor": "1.0.10",
-  "tool.files": "1.0.5",
+  "tool.editor": "1.0.11",
+  "tool.files": "1.0.6",
   "tool.server-diagnostics": "1.2.1",
   "tool.terminal": "1.0.3"
 }
