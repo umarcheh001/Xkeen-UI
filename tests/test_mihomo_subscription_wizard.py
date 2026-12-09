@@ -220,6 +220,10 @@ def test_native_import_uses_router_listeners_and_preserves_provider_routing(wiza
 
 @pytest.mark.parametrize(("legacy_config", "recovered"), [(False, True), (False, False), (True, True)])
 def test_native_import_activation_rolls_back_after_failed_restart(tmp_path, monkeypatch, legacy_config, recovered):
+    try:
+        (tmp_path / "probe-link").symlink_to(tmp_path)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are unavailable in this environment")
     config = tmp_path / "config.yaml"
     profiles_dir = tmp_path / "profiles"
     profiles_dir.mkdir()
