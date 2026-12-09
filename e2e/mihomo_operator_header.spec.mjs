@@ -220,9 +220,17 @@ test('Mihomo header preserves controls, service state and navigation in both the
         }
         if (id === 'xk-mihomo-sections-menu') {
           const rows = page.locator('#xk-mihomo-sections-menu .top-tab-btn:visible');
+          // Phones lay the section menu out as a two-column grid; each row
+          // then fills its own column instead of the whole menu width.
+          const columns = await page.locator('#xk-mihomo-sections-menu .header-tabs')
+            .evaluate(node => getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
           for (const row of await rows.all()) {
             const rect = await row.boundingBox();
-            expect(rect.width).toBeCloseTo(box.width - 26, 0);
+            if (columns > 1) {
+              expect(rect.width).toBeLessThanOrEqual(box.width);
+            } else {
+              expect(rect.width).toBeCloseTo(box.width - 26, 0);
+            }
             await expect(row).toHaveCSS('text-align', 'left');
             await expect(row).toHaveCSS('border-top-width', '1px');
             expect(await row.evaluate(el => getComputedStyle(el, '::after').display)).toBe('none');

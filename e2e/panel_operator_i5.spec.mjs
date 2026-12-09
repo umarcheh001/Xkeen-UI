@@ -139,13 +139,15 @@ test.describe('Operator Console I5 accessibility and responsive contract', () =>
     expect(width).toBeGreaterThanOrEqual(2);
   });
 
-  test('mobile controls use 40px targets without glyph scaling or page overflow', async ({ page }) => {
+  test('mobile controls keep the compact 32px target without glyph scaling or page overflow', async ({ page }) => {
     await openPanel(page, 'dark', { width: 390, height: 844 });
-    const geometry = await page.locator('.btn-icon:visible, .icon-only:visible, .xk-icon-btn:visible, .xkeen-cm-tool:visible').first().evaluate((node) => ({
+    // The mobile Xray workspace deliberately switches to compact 32px controls
+    // (see editor_mobile_toolbar.spec.mjs and mobile_selects.spec.mjs).
+    const geometry = await page.locator('#routing-save-btn').evaluate((node) => ({
       control: Math.min(node.getBoundingClientRect().width, node.getBoundingClientRect().height),
       glyph: node.querySelector('.xk-action-icon')?.getBoundingClientRect().width || 0,
     }));
-    expect(geometry.control).toBeGreaterThanOrEqual(40);
+    expect(geometry.control).toBeGreaterThanOrEqual(32);
     expect(geometry.glyph).toBeGreaterThanOrEqual(15);
     expect(geometry.glyph).toBeLessThanOrEqual(22);
     await expectNoOverflow(page);

@@ -12,6 +12,14 @@ async function openPanel(page, theme, viewport = null) {
 }
 
 async function exposePanelChrome(page) {
+  const view = page.locator('#view-routing');
+  // Let the phone workspace finish switching panes; before that the cards
+  // are still laid out as desktop columns and the headers are clickable.
+  const phone = await page.evaluate(() => matchMedia('(max-width: 720px), (max-height: 520px) and (pointer: coarse)').matches);
+  if (phone) {
+    await expect(view).toHaveClass(/xk-routing-mobile-ready/);
+    await expect(view).toHaveAttribute('data-routing-mobile-pane', 'config');
+  }
   for (const controlId of [
     'routing-dat-header',
     'inbounds-header',
@@ -21,6 +29,14 @@ async function exposePanelChrome(page) {
     'routing-help-header',
   ]) {
     const control = page.locator(`#${controlId}`);
+    // On phones each Xray pane lives behind its own tab and is hidden otherwise.
+    if (!(await control.isVisible())) {
+      const pane = await control.evaluate((node) => node.closest('[data-routing-pane]')?.dataset.routingPane || '');
+      if (pane) {
+        const tab = page.locator(`[data-routing-mobile-tab="${pane}"]:visible`);
+        if (await tab.count()) await tab.click();
+      }
+    }
     const targetId = await control.getAttribute('aria-controls');
     if (targetId && !(await page.locator(`#${targetId}`).isVisible())) {
       await control.click();
@@ -177,6 +193,10 @@ test.describe('Operator Console Stage 1 primitive contract', () => {
       ];
       return Array.from(document.querySelectorAll(selectors.join(',')))
         .filter((node) => {
+          // The mobile Xray workspace is intentionally compact (32px controls,
+          // see editor_mobile_toolbar.spec.mjs and the --op-touch-target rule);
+          // the 40px rule covers the shell and the other views.
+          if (node.closest('#view-routing')) return false;
           const rect = node.getBoundingClientRect();
           const style = getComputedStyle(node);
           return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && rect.height < 39.5;

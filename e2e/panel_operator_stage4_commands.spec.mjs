@@ -92,11 +92,27 @@ test.describe('Operator Console Stage 4 commands', () => {
     await expect(row).toBeVisible();
     await expect(action).toBeVisible();
 
+    // The busy flag lasts milliseconds when the terminal answers at once, so
+    // watch the attribute instead of polling it after the click.
+    const watchBusy = (armed) => page.evaluate((state) => {
+      window.__busySeen = false;
+      const node = document.querySelector('.command-item[data-flag="-i"]');
+      if (state) {
+        new MutationObserver(() => {
+          if (node.getAttribute('aria-busy') === 'true') window.__busySeen = true;
+        }).observe(node, { attributes: true, attributeFilter: ['aria-busy'] });
+      }
+    }, armed);
+    const busySeen = () => page.evaluate(() => window.__busySeen === true);
+
+    await watchBusy(true);
     await row.locator('.command-item-desc').click();
     await expect(row).not.toHaveAttribute('aria-busy', 'true');
+    expect(await busySeen()).toBe(false);
 
+    await watchBusy(false);
     await action.click();
-    await expect(row).toHaveAttribute('aria-busy', 'true');
+    await expect.poll(busySeen, { timeout: 5000 }).toBe(true);
   });
 
   test('GitHub failure is explained next to both cores', async ({ page }) => {

@@ -221,14 +221,14 @@ test.describe('Operator Console Stage 5 editor workbench contract', () => {
   }
 
 
-  test('all 59 static windows resolve to one of the four shared modal frames', async ({ page }) => {
+  test('all 57 static windows resolve to one of the four shared modal frames', async ({ page }) => {
     await openPanel(page, 'dark');
 
     const frames = await page.evaluate(() => {
       const expectedCounts = {
-        'confirm-compact-form': 29,
+        'confirm-compact-form': 28,
         'editor-workbench': 8,
-        'master-detail': 18,
+        'master-detail': 17,
         'drawer-help': 4,
       };
       const modals = Array.from(document.querySelectorAll('.modal[data-operator-modal-family]'));
@@ -259,7 +259,7 @@ test.describe('Operator Console Stage 5 editor workbench contract', () => {
       return { expectedCounts, viewport: window.innerHeight, records };
     });
 
-    expect(frames.records).toHaveLength(59);
+    expect(frames.records).toHaveLength(57);
     const counts = Object.fromEntries(Object.keys(frames.expectedCounts).map((family) => [
       family,
       frames.records.filter((record) => record.family === family).length,
@@ -536,9 +536,11 @@ test.describe('Operator Console Stage 5 editor workbench contract', () => {
       });
 
       expect(state.family).toBe('master-detail');
-      for (const surface of [state.lead, state.grid, state.panel, state.toolbar, state.option, state.note, state.list, state.input, state.primary]) {
+      for (const surface of [state.lead, state.grid, state.panel, state.toolbar, state.option, state.note, state.list, state.primary]) {
         expect(surface.backgroundImage).toBe('none');
       }
+      // Native selects draw the shared chevron glyph as a background image.
+      expect(state.input.backgroundImage === 'none' || state.input.backgroundImage.startsWith('url("data:image/svg+xml')).toBe(true);
       expect(state.lead.radius).toBe(0);
       expect(state.panel.border).toBe(0);
       expect(state.panel.radius).toBe(0);

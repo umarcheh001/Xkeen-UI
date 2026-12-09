@@ -196,7 +196,7 @@ for (const theme of ['dark', 'light']) {
         expect(frame.width).toBe(original.width);
         expect(frame.height).toBeCloseTo(original.height, 0);
         expect(frame.opacity).toBe('1');
-        expect(frame.translate).toBe('none');
+        expect(['none', '0px', '0px 0px']).toContain(frame.translate);
         expect(frame.animations).toBe(0);
         expect(frame.samePartition).toBe(true);
       }

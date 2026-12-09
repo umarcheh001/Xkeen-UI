@@ -45,7 +45,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | `tool.backups` | 8 | 102.8 КБ | 14 | 0 | 0 | да |
 | `integration.happ` | 22 | 338.2 КБ | 5 | 0 | 2 | да |
 | `tool.advanced-diagnostics` | 49 | 599.9 КБ | 16 | 0 | 1 | да |
-| `tool.server-diagnostics` | 17 | 366.2 КБ | 10 | 0 | 1 | да |
+| `tool.server-diagnostics` | 17 | 366.4 КБ | 10 | 0 | 1 | да |
 
 ## Backend routes и регистрация
 

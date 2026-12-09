@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 703,
-      "size_bytes": 9592077,
+      "size_bytes": 9594533,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 173,
-      "size_bytes": 4542341,
+      "size_bytes": 4542792,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4740123,
+      "size_bytes": 4740592,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -399,7 +399,7 @@
       "system_requirements": [],
       "removable": true,
       "unit_count": 17,
-      "size_bytes": 375018,
+      "size_bytes": 375165,
       "kind_counts": {
         "backend_route": 1,
         "backend_service": 2,
@@ -14131,7 +14131,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/file_manager_storage.spec.mjs",
-      "size_bytes": 21401,
+      "size_bytes": 21426,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14701,7 +14701,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_i5.spec.mjs",
-      "size_bytes": 11981,
+      "size_bytes": 12072,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14741,7 +14741,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage1_primitives.spec.mjs",
-      "size_bytes": 7791,
+      "size_bytes": 8961,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14761,7 +14761,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage2_shell_grid.spec.mjs",
-      "size_bytes": 16271,
+      "size_bytes": 16426,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14801,7 +14801,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage4_commands.spec.mjs",
-      "size_bytes": 8809,
+      "size_bytes": 9541,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14901,7 +14901,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage5_editors.spec.mjs",
-      "size_bytes": 41757,
+      "size_bytes": 41955,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15265,7 +15265,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/subscriptions_modal_form.spec.mjs",
-      "size_bytes": 44841,
+      "size_bytes": 44926,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -21573,7 +21573,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_operator_header.spec.mjs",
-      "size_bytes": 18599,
+      "size_bytes": 19068,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26073,7 +26073,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_log_rules.spec.mjs",
-      "size_bytes": 33608,
+      "size_bytes": 33779,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26180,7 +26180,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_module_parts.spec.mjs",
-      "size_bytes": 7483,
+      "size_bytes": 7763,
       "depends_on": [
         "core",
         "tool.editor"
@@ -31476,7 +31476,7 @@
       "module_id": "tool.server-diagnostics",
       "kind": "frontend_test",
       "path": "e2e/provider_diagnostics.spec.mjs",
-      "size_bytes": 41897,
+      "size_bytes": 42044,
       "depends_on": [
         "core"
       ],

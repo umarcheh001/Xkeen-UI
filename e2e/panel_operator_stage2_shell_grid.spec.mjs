@@ -203,12 +203,10 @@ test.describe('Operator Console Stage 2 shell and workspace contract', () => {
       expect(layout.header.x, mode).toBeGreaterThanOrEqual(0);
       expect(layout.header.right, mode).toBeLessThanOrEqual(390 + 0.5);
       expect(layout.pageOverflow, mode).toBeLessThanOrEqual(1);
-      expect(layout.editorColumn.x, mode).toBeCloseTo(layout.inspector.x, 0);
-      expect(layout.editorColumn.y, mode).toBeLessThan(layout.inspector.y);
-      const sideGridColumns = await page.locator('.routing-side-grid').evaluate(
-        (node) => getComputedStyle(node).gridTemplateColumns,
-      );
-      expect(sideGridColumns.trim().split(/\s+/), mode).toHaveLength(1);
+      // On phones the Xray workspace shows one pane at a time behind tabs, so
+      // the editor and inspector columns collapse instead of stacking.
+      await expect(page.locator('.xk-routing-mobile-nav'), mode).toBeVisible();
+      await expect(page.locator('#view-routing'), mode).toHaveAttribute('data-routing-mobile-pane', 'config');
     }
 
     await page.evaluate(() => {
@@ -263,9 +261,12 @@ test.describe('Operator Console Stage 2 shell and workspace contract', () => {
         if (viewport.width > 1180) {
           expect(layout.editorColumn.y).toBeCloseTo(layout.inspector.y, 0);
           expect(layout.editorColumn.right).toBeLessThan(layout.inspector.x);
-        } else {
+        } else if (viewport.width > 720) {
           expect(layout.editorColumn.y).toBeLessThan(layout.inspector.y);
           expect(layout.editorColumn.x).toBeCloseTo(layout.inspector.x, 0);
+        } else {
+          // Phones replace the two columns with one pane behind tabs.
+          await expect(page.locator('.xk-routing-mobile-nav')).toBeVisible();
         }
 
         if (viewport.width === 1280 && viewport.height === 720) {

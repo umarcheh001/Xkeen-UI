@@ -366,6 +366,8 @@ test('screenshot mode stays active when switching to error.log', async ({ page }
     debug: false,
     diagnostic: [`2026/11/14 17:00:00 [Info] [1234] proxy/dokodemo: ${message}`],
   });
+  // The privacy toggle lives in the log actions menu.
+  await page.locator('#xray-log-more > summary').click();
   await page.getByRole('button', { name: 'Скрыть устройства и узлы', exact: true }).click();
   await page.locator('[data-xlog-file-btn="error"]').click();
   const output = page.locator('#xray-log-output');
@@ -374,6 +376,7 @@ test('screenshot mode stays active when switching to error.log', async ({ page }
   await expect(row).not.toContainText(message);
   await row.locator('.chev').click();
   await expect(output.locator('.detail')).not.toContainText(message);
+  await page.locator('#xray-log-more > summary').click();
   await page.getByRole('button', { name: 'Показать устройства и узлы', exact: true }).click();
   await expect(output.locator('.detail')).toContainText(message);
 });

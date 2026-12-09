@@ -477,7 +477,8 @@ test('subscriptions modal keeps its workbench frame available on mobile', async 
     };
   });
 
-  expect(layout.width).toBe(390);
+  // Phones keep a 12px gutter on each side of the dialog (mobile modal rules).
+  expect(layout.width).toBe(390 - 24);
   expect(layout.height).toBe(844);
   expect(['auto', 'scroll']).toContain(layout.bodyOverflowY);
   expect(layout.headerInside).toBe(true);

@@ -290,6 +290,8 @@ test('Mihomo diagnostics accepts manual sources on a phone', async ({ page }) =>
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
+  // On phones the diagnostics trigger lives in the editor toolbar menu.
+  await page.locator('#mihomo-editor-toolbar details > summary').click();
   await page.locator('[data-provider-check-core="mihomo"]').click();
   await page.locator('#provider-check-mode-manual').click();
   await page.locator('#provider-check-input').fill('example.com\n203.0.113.10:8443');

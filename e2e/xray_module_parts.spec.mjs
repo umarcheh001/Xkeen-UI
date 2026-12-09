@@ -120,6 +120,13 @@ test.describe('Xray module parts on a fresh page', () => {
   });
 
   test('the routing templates button opens the templates window', async ({ page }) => {
+    await page.route('**/api/routing/templates/*', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({ contentType: 'text/plain', body: '{ "routing": { "rules": [] } }' });
+    });
     await page.route('**/api/routing/templates', async (route) => {
       if (route.request().method() !== 'GET') {
         await route.fallback();
