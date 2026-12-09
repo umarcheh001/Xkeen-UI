@@ -153,13 +153,9 @@ def test_stage0_inventory_classifies_all_inline_styles_and_dom_hooks(tmp_path):
     inline = payload["inline_styles"]
     dom = payload["dom_contract"]
 
-    # The official stable/pre-release Commands actions are part of the
-    # canonical panel contract again. The Xray logs menu dropped its last
-    # inline opacity when it was redesigned. The USB and Xray routing
-    # template modals moved their layout rules to the stylesheet. Removing the
-    # GitHub catalog dropped three more attributes.
-    assert inline["attribute_count"] == 197
-    assert sum(inline["attribute_kind_counts"].values()) == 197
+    # The file manager help redesign removed the inline style on its footer.
+    assert inline["attribute_count"] == 196
+    assert sum(inline["attribute_kind_counts"].values()) == inline["attribute_count"]
     assert inline["attribute_kind_counts"]["state-visibility-hook"] > 0
     assert inline["attribute_kind_counts"]["presentation-geometry"] > 0
     assert inline["attribute_kind_counts"]["mixed-state-and-presentation"] > 0
