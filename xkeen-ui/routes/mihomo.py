@@ -46,11 +46,14 @@ import json
 import os
 import re
 import secrets
+import shutil
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import ExitStack
 from io import BytesIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Dict
 
 
@@ -4581,6 +4584,7 @@ def create_mihomo_blueprint(
     @bp.post("/api/mihomo/profiles/<name>/activate")
     def api_mihomo_profiles_activate(name: str):
         "Activate given Mihomo profile and restart xkeen."
+        from services.io.atomic import _atomic_write_text
         from services import mihomo_profile_subscriptions as profiles
         from services.mihomo_update_resources import geodata_candidate, install_geodata, prepare_rules, validation_home
 
@@ -4598,18 +4602,21 @@ def create_mihomo_blueprint(
             node_managed = any(entry.get("node_template") and
                 os.path.basename(entry.get("universal_profile_path") or "") == profile_name
                 for entry in _mh_sub_list_subscriptions(ui_state_dir))
-            with profiles._LOCK, config_commit_lock:
-                active = os.path.basename(_active_config_identity(MIHOMO_CONFIG_FILE))
+            with profiles._LOCK, config_commit_lock, ExitStack() as backup:
+                config_path = Path(MIHOMO_CONFIG_FILE)
+                candidate_path = profiles.runtime.PROFILES_DIR / profile_name
+                if not candidate_path.is_file():
+                    raise FileNotFoundError(profile_name)
+                switching = config_path.resolve() != candidate_path.resolve()
                 assets = {}
                 candidate = None
                 previous = None
-                candidate_path = None
-                if active != name:
+                previous_config = None
+                if switching:
                     if mihomo_dns_is_enabled(config_file=MIHOMO_CONFIG_FILE, ui_state_dir=ui_state_dir):
                         return _mihomo_error("Перед сменой профиля верните DNS прошивке Keenetic в разделе DNS.",
                                              409, code="profile_dns_in_use")
                     if managed or node_managed:
-                        candidate_path = profiles.runtime.PROFILES_DIR / profile_name
                         previous = candidate_path.read_text(encoding="utf-8")
                         candidate = prepare_rules(previous)
                         original = load_text(MIHOMO_CONFIG_FILE, default="") or ""
@@ -4619,28 +4626,57 @@ def create_mihomo_blueprint(
                                 profiles._validate(candidate, home=home)
                         elif candidate != previous:
                             profiles._validate(candidate)
+                    if config_path.is_symlink() or config_path.exists():
+                        directory = backup.enter_context(TemporaryDirectory(prefix=".activate-", dir=config_path.parent))
+                        previous_config = Path(directory) / config_path.name
+                        shutil.copy2(config_path, previous_config, follow_symlinks=False)
+                candidate_written = switch_started = False
                 try:
                     with install_geodata(assets):
                         if candidate is not None and candidate != previous:
-                            from services.io.atomic import _atomic_write_text
-
                             _atomic_write_text(str(candidate_path), candidate)
-                        if active != name:
-                            _mh_activate_profile(name)
+                            candidate_written = True
+                        if switching:
+                            switch_started = True
+                            _mh_activate_profile(profile_name)
                         restarted = restart_xkeen(source="mihomo-profile-activate")
-                        if not restarted and (managed or node_managed):
+                        if not restarted:
                             raise ValueError("Ядро не запустилось с выбранным профилем.")
-                        if managed and candidate is not None and candidate != previous:
+                        if managed and candidate_written:
                             state = profiles._read(ui_state_dir)
                             state[profile_name]["revision"] = profiles._hash(candidate)
                             profiles._write(ui_state_dir, state)
-                except Exception:
-                    if candidate is not None and candidate != previous:
-                        _atomic_write_text(str(candidate_path), previous)
-                    if (managed or node_managed) and active != name:
-                        _mh_activate_profile(active)
-                        restart_xkeen(source="mihomo-profile-activate-rollback")
-                    raise
+                except Exception as exc:
+                    if not switch_started:
+                        raise
+                    try:
+                        if previous_config is None:
+                            config_path.unlink(missing_ok=True)
+                        else:
+                            os.replace(previous_config, config_path)
+                        if candidate_written:
+                            _atomic_write_text(str(candidate_path), previous)
+                    except OSError as rollback_error:
+                        return _mihomo_exception(
+                            "Не удалось восстановить конфигурацию Mihomo после ошибки активации.",
+                            code="profile_activation_rollback_failed", hint="Проверьте config.yaml и журнал ядра.",
+                            exc=rollback_error,
+                        )
+                    if previous_config is None:
+                        raise
+                    try:
+                        if not restart_xkeen(source="mihomo-profile-activate-rollback"):
+                            raise ValueError("Ядро не запустилось с предыдущим профилем.")
+                    except Exception as recovery_error:
+                        return _mihomo_exception(
+                            "Предыдущая конфигурация восстановлена, но запуск Mihomo не подтверждён.",
+                            code="profile_activation_recovery_failed", hint="Проверьте журнал ядра.", exc=recovery_error,
+                            status=503,
+                        )
+                    return _mihomo_exception(
+                        "Профиль не активирован. Предыдущая конфигурация восстановлена, Mihomo перезапущен.",
+                        code="profile_activate_failed", hint="Проверьте журнал ядра.", exc=exc, status=400,
+                    )
         except FileNotFoundError:
             return _api_error("profile not found", 404, ok=False)
         except Exception as e:
@@ -4662,7 +4698,7 @@ def create_mihomo_blueprint(
                 dns = apply_mihomo_dns_action(
                     "use-config", config_file=MIHOMO_CONFIG_FILE,
                     ui_state_dir=ui_state_dir, validate_config=validate_config, save_config=save_config,
-                    restart_xkeen=restart_xkeen, expected_profile=name,
+                    restart_xkeen=restart_xkeen, expected_profile=profile_name,
                 )
                 reply["dns"] = {key: dns[key] for key in ("enabled", "mode", "mode_fallback") if key in dns}
             except MihomoDnsError as exc:
