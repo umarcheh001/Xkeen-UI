@@ -92,6 +92,6 @@ def test_routes_use_stable_error_codes_instead_of_raw_exception_text():
 
 
 def test_frontend_prefers_server_hint_over_raw_error_code_for_sanitized_responses():
-    github_js = (ROOT / "xkeen-ui" / "static" / "js" / "features" / "github.js").read_text(encoding="utf-8")
+    dat_api = (ROOT / "xkeen-ui" / "static" / "js" / "features" / "routing_cards" / "dat" / "api.js").read_text(encoding="utf-8")
 
-    assert "(data && (data.hint || data.error))" in github_js
+    assert "data.hint || data.error || data.message" in dat_api

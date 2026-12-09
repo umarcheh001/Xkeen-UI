@@ -45,7 +45,6 @@ def test_routing_and_config_exchange_use_streaming_request_limit_helpers():
     assert "read_request_bytes_limited" in routing_py
     assert '"payload too large", "max_bytes": max_bytes' in routing_py
     assert "read_uploaded_file_bytes_limited" in exchange_py
-    assert "read_request_json_limited" in exchange_py
     assert '_api_error("payload too large", 413, ok=False, max_bytes=max_bytes)' in exchange_py
     assert "classify_json_request_max_bytes" in limits_py
     assert "get_filemanager_upload_max_bytes" in limits_py

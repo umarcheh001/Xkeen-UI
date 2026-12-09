@@ -10362,66 +10362,6 @@ body.panel-page #outbounds-subscriptions-modal .xk-sub-form .xray-log-filter:is(
   border-color: var(--op-accent-border) !important;
 }
 
-@media (width > 720px) and ((height > 520px) or (not (pointer: coarse))) {
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-row {
-    --xk-sub-url-height: calc(var(--op-control-h) + 6px);
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 8px;
-  }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-row > label { grid-column: 1 / -1; }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    height: var(--xk-sub-url-height);
-    padding-inline-end: 3px;
-    border: 1px solid var(--op-border-strong);
-    border-radius: var(--op-control-radius);
-    background: var(--op-editor);
-  }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input:is(:hover, :focus)) {
-    border-color: var(--op-accent-border);
-  }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input[aria-invalid="true"]) {
-    border-color: var(--op-danger);
-  }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input:focus) {
-    outline: 2px solid var(--op-accent-soft);
-    outline-offset: 1px;
-  }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control > #outbounds-subscriptions-url {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 100%;
-    border: 0 !important;
-    background: transparent !important;
-    outline: none !important;
-    box-shadow: none !important;
-  }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control .xk-sub-url-actions {
-    width: auto;
-    flex: none;
-    gap: 4px;
-  }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-routing {
-    grid-area: 2 / 2 / span 2;
-    display: grid;
-    gap: 4px;
-    text-align: center;
-  }
-  body.panel-page #outbounds-subscriptions-import-routing {
-    justify-content: center;
-    min-height: var(--xk-sub-url-height);
-  }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-optional {
-    padding-inline: 4px;
-    color: var(--op-warning);
-    font-size: calc(10.5px * var(--xk-font-scale, 1));
-    line-height: 1.25;
-  }
-}
-
 body.panel-page #outbounds-subscriptions-native-profiles:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
@@ -12611,6 +12551,66 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
 /* ==========================================================================
  * 8. RESPONSIVE
  * ========================================================================== */
+@media (width > 720px) and ((height > 520px) or (not (pointer: coarse))) {
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-row {
+    --xk-sub-url-height: calc(var(--op-control-h) + 6px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-row > label { grid-column: 1 / -1; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: var(--xk-sub-url-height);
+    padding-inline-end: 3px;
+    border: 1px solid var(--op-border-strong);
+    border-radius: var(--op-control-radius);
+    background: var(--op-editor);
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input:is(:hover, :focus)) {
+    border-color: var(--op-accent-border);
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input[aria-invalid="true"]) {
+    border-color: var(--op-danger);
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control:has(> input:focus) {
+    outline: 2px solid var(--op-accent-soft);
+    outline-offset: 1px;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control > #outbounds-subscriptions-url {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    border: 0 !important;
+    background: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-url-control .xk-sub-url-actions {
+    width: auto;
+    flex: none;
+    gap: 4px;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-routing {
+    grid-area: 2 / 2 / span 2;
+    display: grid;
+    gap: 4px;
+    text-align: center;
+  }
+  body.panel-page #outbounds-subscriptions-import-routing {
+    justify-content: center;
+    min-height: var(--xk-sub-url-height);
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-import-optional {
+    padding-inline: 4px;
+    color: var(--op-warning);
+    font-size: calc(10.5px * var(--xk-font-scale, 1));
+    line-height: 1.25;
+  }
+}
+
 @media (min-width: 721px) {
   html body.panel-page.xk-header-sticky:not(.xk-page-scroll-disabled) .panel-header.panel-header-shell {
     position: sticky;

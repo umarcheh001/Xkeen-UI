@@ -380,7 +380,6 @@ def test_xkeen_runtime_module_exposes_shared_runtime_adapter_helpers():
         "export function getXkeenPageFlagsConfig()",
         "export function getXkeenPageCoresConfig()",
         "export function getXkeenFileManagerDefaults()",
-        "export function getXkeenGithubConfig()",
         "export function getXkeenStaticConfig()",
         "export function getXkeenRuntimeConfig()",
         "export function getXkeenTerminalConfig()",
@@ -409,7 +408,6 @@ def test_xkeen_runtime_module_exposes_shared_runtime_adapter_helpers():
         "getPageFlagsConfig: getXkeenPageFlagsConfig,",
         "getPageCoresConfig: getXkeenPageCoresConfig,",
         "getFileManagerDefaults: getXkeenFileManagerDefaults,",
-        "getGithubConfig: getXkeenGithubConfig,",
         "getStaticConfig: getXkeenStaticConfig,",
         "getRuntimeConfig: getXkeenRuntimeConfig,",
         "getTerminalConfig: getXkeenTerminalConfig,",
@@ -456,9 +454,6 @@ def test_selected_runtime_adapter_feature_modules_no_longer_read_raw_window_xkee
         ],
         "backups.js": [
             "from './xkeen_runtime.js';",
-        ],
-        "github.js": [
-            "from 'xk-core/js/features/xkeen_runtime.js';",
         ],
         "local_io.js": [
             "from 'xk-core/js/features/xkeen_runtime.js';",
