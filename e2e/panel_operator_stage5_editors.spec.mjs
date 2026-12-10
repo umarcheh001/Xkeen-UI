@@ -15,6 +15,9 @@ async function openPanel(page, theme, viewport = { width: 1440, height: 900 }) {
 async function openJsonEditor(page) {
   await selectPanelView(page, 'routing');
   await expect(page.locator('#view-routing')).toBeVisible();
+  // The phone tab bar appears only after the mobile workspace switches panes.
+  const phone = await page.evaluate(() => matchMedia('(max-width: 720px), (max-height: 520px) and (pointer: coarse)').matches);
+  if (phone) await expect(page.locator('#view-routing')).toHaveClass(/xk-routing-mobile-ready/);
   const mobileTab = page.locator('[data-routing-mobile-tab="outbounds"]');
   if (await mobileTab.isVisible()) await mobileTab.click();
   const outbounds = page.locator('#outbounds-body');

@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 703,
-      "size_bytes": 9595086,
+      "size_bytes": 9595390,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -14901,7 +14901,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_stage5_editors.spec.mjs",
-      "size_bytes": 41955,
+      "size_bytes": 42259,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
