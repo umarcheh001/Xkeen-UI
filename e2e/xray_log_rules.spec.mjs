@@ -334,6 +334,7 @@ test('screenshot mode masks devices and nodes throughout the access log', async 
   await summary.locator('[data-xlog-summary-toggle]').click();
   await output.locator('.dev').first().click({ modifiers: ['Alt'] });
   await output.locator('.chev').first().click();
+  await more.click();
   await page.getByRole('button', { name: 'Скрыть устройства и узлы', exact: true }).click({ timeout: 3000 });
   await expect(search).toBeHidden();
   await expect(output.locator('.dev')).toHaveText(['Устройство 1', 'Устройство 1']);
@@ -350,6 +351,7 @@ test('screenshot mode masks devices and nodes throughout the access log', async 
   for (const panel of [output.locator('.tr').first(), output.locator('.detail'), summary, chips]) {
     await expect(panel).not.toContainText(/192\.168\.10\.2|Private|private-outbound/);
   }
+  await more.click();
   await page.getByRole('button', { name: 'Показать устройства и узлы', exact: true }).click();
   await expect(search).toBeVisible();
   await expect(search).toHaveValue(ip);
@@ -430,13 +432,14 @@ test('routing presence stays on pause and in background, closes on navigation an
   await expect.poll(() => page.evaluate(() => window.__presence.opened)).toBe(3);
 });
 
-test('routing debug is third in View, off means no column or event polling, choice survives reload', async ({ page }) => {
+test('routing debug is fourth in View, off means no column or event polling, choice survives reload', async ({ page }) => {
   const options = { debug: false, level: 'warning' };
   const requests = await openController(page, options);
   const toggle = page.locator('#xray-log-routing-debug');
   await page.locator('#xray-log-more > summary').click();
   await expect(toggle).not.toBeChecked();
-  expect(await toggle.evaluate(el => Array.from(el.closest('[role="menu"]').querySelectorAll('label')).indexOf(el.closest('label')))).toBe(2);
+  // Level, domains and summary come first; routing debug is the fourth View label.
+  expect(await toggle.evaluate(el => Array.from(el.closest('[role="menu"]').querySelectorAll('label')).indexOf(el.closest('label')))).toBe(3);
   await expect(page.locator('#xray-log-output .rule')).toHaveCount(0);
   expect(requests()).toBe(0);
   await toggle.locator('..').locator('..').click();

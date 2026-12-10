@@ -221,6 +221,8 @@ test('phone DNS diagnostics fills the name row and keeps compact actions aligned
   await openPanel(page, { dns_query: true, dns_flush: true, fake_ip_flush: true });
   await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').tap();
   await page.locator('#mihomo-clash-dns-toggle').tap();
+  // Close the parameters popover so it does not cover the diagnostics controls.
+  await page.locator('#xk-mihomo-parameters-menu [data-xk-menu-close]').tap();
   const diagnostics = page.locator('#mihomo-clash-dns-diagnostics');
   await expect(diagnostics).toBeVisible();
   for (const theme of ['light', 'dark']) {

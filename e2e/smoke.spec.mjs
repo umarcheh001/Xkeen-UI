@@ -349,6 +349,9 @@ test('CM6 search panel stays below the Mihomo proxy tools modal', async ({ page 
 
   const modal = page.locator('#mihomo-proxy-tools-modal');
   await expect(modal).toBeVisible();
+  // The editor can be scrolled away from the search panel once the modal opens.
+  await searchPanel.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
   const overlap = await page.evaluate(() => {
     const search = document.querySelector('#mihomo-editor + .xkeen-cm6-host .cm-panels.cm-panels-top');
@@ -360,11 +363,14 @@ test('CM6 search panel stays below the Mihomo proxy tools modal', async ({ page 
     const right = Math.min(a.right, b.right);
     const top = Math.max(a.top, b.top);
     const bottom = Math.min(a.bottom, b.bottom);
-    if (right <= left || bottom <= top) return { intersects: false, coveredByModal: false };
+    if (right <= left || bottom <= top) return { intersects: false, coveredByModal: false, a: a.toJSON(), b: b.toJSON() };
     const topElement = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
     return {
       intersects: true,
       coveredByModal: !!topElement?.closest('#mihomo-proxy-tools-modal'),
+      top: topElement ? `${topElement.tagName}.${topElement.className}` : '',
+      a: a.toJSON(),
+      b: b.toJSON(),
     };
   });
 

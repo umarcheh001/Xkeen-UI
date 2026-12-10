@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 703,
-      "size_bytes": 9594533,
+      "size_bytes": 9595086,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 173,
-      "size_bytes": 4542792,
+      "size_bytes": 4542921,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -14235,7 +14235,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/mobile_overlays.spec.mjs",
-      "size_bytes": 14851,
+      "size_bytes": 15011,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15143,7 +15143,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/smoke.spec.mjs",
-      "size_bytes": 24280,
+      "size_bytes": 24673,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -26073,7 +26073,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_log_rules.spec.mjs",
-      "size_bytes": 33779,
+      "size_bytes": 33908,
       "depends_on": [
         "core",
         "tool.editor"
