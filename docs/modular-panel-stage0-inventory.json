@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 703,
-      "size_bytes": 9595390,
+      "size_bytes": 9595430,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 173,
-      "size_bytes": 4542921,
+      "size_bytes": 4543328,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -14681,7 +14681,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_contract.spec.mjs",
-      "size_bytes": 6719,
+      "size_bytes": 6759,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -25989,7 +25989,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/dns_over_vless_route_picker.spec.mjs",
-      "size_bytes": 35596,
+      "size_bytes": 36003,
       "depends_on": [
         "core",
         "tool.editor"

@@ -30,6 +30,12 @@ test('the dialog opens with its footer inside the frame and scrolls its body', a
   // настройкой перед собой.
   await page.locator('#routing-dns-over-vless-modal .xk-dns-zone')
     .evaluateAll((zones) => zones.forEach((zone) => { zone.open = true; }));
+  // Zone contents (resolver lists, rules) arrive asynchronously; wait until the
+  // expanded dialog is tall enough to scroll before measuring it.
+  await expect.poll(() => page.evaluate(() => {
+    const body = document.querySelector('#routing-dns-over-vless-modal .routing-dns-over-vless-body');
+    return body ? body.scrollHeight > body.clientHeight + 1 : false;
+  }), { timeout: 10_000 }).toBe(true);
 
   const geometry = await page.evaluate(() => {
     const content = document.querySelector('#routing-dns-over-vless-modal .modal-content');

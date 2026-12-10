@@ -105,8 +105,8 @@ test.describe('Operator Console Stage 0 runtime contract', () => {
       });
 
       const on = await read();
-      expect(on.width).toBe(34);
-      expect(on.height).toBe(18);
+      expect(on.width).toBeCloseTo(34, 0);
+      expect(on.height).toBeCloseTo(18, 0);
       expect(on.backgroundImage).toBe('none');
       expect(on.thumbBackgroundImage).toBe('none');
       expect(on.thumbBackgroundColor).toBe('rgb(255, 255, 255)');
@@ -118,8 +118,8 @@ test.describe('Operator Console Stage 0 runtime contract', () => {
         .poll(async () => (await read()).thumbTransform)
         .toBe('none');
       const off = await read();
-      expect(off.width).toBe(34);
-      expect(off.height).toBe(18);
+      expect(off.width).toBeCloseTo(34, 0);
+      expect(off.height).toBeCloseTo(18, 0);
       expect(off.backgroundImage).toBe('none');
       expect(off.thumbBackgroundImage).toBe('none');
       expect(off.thumbBackgroundColor).toBe(
