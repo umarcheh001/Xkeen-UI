@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9600528,
+      "size_bytes": 9600524,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -10571,7 +10571,7 @@
       "module_id": "core",
       "kind": "configuration",
       "path": "package.json",
-      "size_bytes": 3805,
+      "size_bytes": 3801,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
