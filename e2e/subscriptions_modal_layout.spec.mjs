@@ -103,6 +103,37 @@ test('source fields share one row when the subscriptions form is wide enough', a
 test.describe('phone subscriptions', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
 
+  test('keeps the server controls inside the panel when hidden nodes are available', async ({ page }) => {
+    const nodes = buildDemoNodes();
+    const subscription = buildDemoSubscription(nodes, {
+      excluded_node_keys: [nodes[0].key, nodes[1].key],
+    });
+    await page.route('**/api/xray/subscriptions', route => route.fulfill({
+      json: { ok: true, subscriptions: [subscription] },
+    }));
+    await openSubscriptionsModal(page);
+    const modal = page.getByRole('dialog', { name: 'Подписки Xray' });
+    await modal.getByRole('button', { name: `Серверы подписки ${subscription.name}` }).click();
+    const toolbar = modal.locator('#outbounds-subscriptions-nodes-panel .xk-sub-nodes-head-actions');
+    await expect(modal.locator('#outbounds-subscriptions-nodes-show-hidden')).toBeVisible();
+
+    for (const width of [320, 393]) {
+      await page.setViewportSize({ width, height: 700 });
+      const layout = await toolbar.evaluate((element) => {
+        const panel = element.closest('.xk-sub-panelhead');
+        const toolbarRect = element.getBoundingClientRect();
+        const panelRect = panel.getBoundingClientRect();
+        return {
+          fits: toolbarRect.left >= panelRect.left - 1 && toolbarRect.right <= panelRect.right + 1,
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+        };
+      });
+      expect(layout.fits, `toolbar overflows at ${width}px`).toBe(true);
+      expect(layout.scrollWidth, `toolbar scrolls at ${width}px`).toBeLessThanOrEqual(layout.clientWidth + 1);
+    }
+  });
+
   test('shows all downloaded servers by subscription until a subscription is selected', async ({ page }, testInfo) => {
     const [first, second, unavailable] = buildDemoNodes();
     const primary = buildDemoSubscription([first, { ...unavailable, tag: '' }], { name: 'Первая подписка' });
@@ -255,6 +286,19 @@ test.describe('phone subscriptions', () => {
     await expect(servers).toHaveAttribute('aria-pressed', 'true');
     await expect(cards).toHaveCount(nodes.length);
     await expect(cards.first()).toBeInViewport();
+    const nodeToolbar = modal.locator('#outbounds-subscriptions-nodes-panel .xk-sub-nodes-head-actions');
+    const toolbarLayout = await nodeToolbar.evaluate((toolbar) => {
+      const panel = toolbar.closest('.xk-sub-panelhead');
+      const toolbarRect = toolbar.getBoundingClientRect();
+      const panelRect = panel.getBoundingClientRect();
+      return {
+        fits: toolbarRect.left >= panelRect.left - 1 && toolbarRect.right <= panelRect.right + 1,
+        scrollWidth: toolbar.scrollWidth,
+        clientWidth: toolbar.clientWidth,
+      };
+    });
+    expect(toolbarLayout.fits).toBe(true);
+    expect(toolbarLayout.scrollWidth).toBeLessThanOrEqual(toolbarLayout.clientWidth + 1);
     const nodeControls = await Promise.all(['nodes-probe-mode', 'nodes-pingall', 'nodes-summary']
       .map(key => modal.locator(`#outbounds-subscriptions-${key}`).boundingBox()));
     for (const control of nodeControls.slice(1)) {

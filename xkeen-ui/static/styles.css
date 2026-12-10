@@ -9719,6 +9719,45 @@ html[data-theme="light"] .xk-sub-draft-badge {
     flex-wrap: wrap;
   }
 
+  #outbounds-subscriptions-nodes-panel .xk-sub-nodes-head-actions {
+    gap: 3px;
+  }
+
+  #outbounds-subscriptions-nodes-panel .xk-sub-show-hidden-btn {
+    max-width: 100px;
+    padding: 0 5px;
+    font-size: calc(10px * var(--xk-font-scale));
+  }
+
+  #outbounds-subscriptions-nodes-panel .xk-sub-show-hidden-btn .xk-action-label {
+    max-width: 78px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #outbounds-subscriptions-nodes-panel .xk-sub-probe-mode {
+    width: 80px;
+    min-width: 80px;
+  }
+
+  #outbounds-subscriptions-nodes-panel .xk-sub-probe-mode-btn {
+    padding: 0 4px;
+    font-size: calc(9px * var(--xk-font-scale));
+  }
+
+  #outbounds-subscriptions-nodes-panel .xk-sub-icon-btn.btn-compact {
+    width: 28px;
+    min-width: 28px;
+  }
+
+  #outbounds-subscriptions-nodes-panel .xk-pool-summary {
+    gap: 4px;
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: calc(10px * var(--xk-font-scale));
+  }
+
   .xk-sub-brief {
     padding: 9px;
   }

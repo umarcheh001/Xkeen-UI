@@ -80,6 +80,20 @@ test('service menu and core window show the full installed build', async ({ page
   await expect(tab(page, 'mihomo').locator('[data-core-option-version]')).toHaveText('1.19.33-r12');
 });
 
+test('core window keeps the running engine when its list response omits currentCore', async ({ page }) => {
+  await serveCores(page, { cores: ['xray', 'mihomo'], current: 'mihomo' });
+  await page.unroute('**/api/xkeen/core');
+  await page.route('**/api/xkeen/core', (route) => (route.request().method() === 'GET'
+    ? route.fulfill({ json: { ok: true, cores: ['xray', 'mihomo'] } })
+    : route.continue()));
+  await page.goto('/');
+  const menu = await openServiceMenu(page);
+
+  await engineSwitch(menu, 'mihomo').click();
+  await expect(tab(page, 'mihomo')).toContainText('Активно');
+  await expect(page.locator('#core-modal-confirm-btn')).toBeHidden();
+});
+
 test('a stopped service offers Start in the place of Stop', async ({ page }) => {
   await serveCores(page, { cores: ['xray', 'mihomo'], running: false });
   await page.goto('/');

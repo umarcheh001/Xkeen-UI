@@ -1318,7 +1318,7 @@ let serviceStatusModuleApi = null;
         }
 
         const cores = Array.isArray(data.cores) ? data.cores.map((core) => normalizeCore(core)).filter(Boolean) : [];
-        const current = normalizeCore(data.currentCore || '');
+        const current = normalizeCore(data.currentCore || readShellSnapshot().currentCore || '');
         _lastCore = normalizeCore(data.lastCore || '');
         setCoreModalCurrentCore(current);
         rememberInstalledCores(cores, current);

@@ -3002,11 +3002,11 @@ def create_mihomo_blueprint(
                 if not name or parsed[0].get("name") != name or (name in names and name != replace_name):
                     raise ValueError("Проверьте имена импортируемых узлов.")
                 names.add(name)
-                normalized.append((fragment, name))
+                normalized.append((fragment, name, parsed[0]))
             if position == "replace":
                 if not isinstance(original_proxies, list) or replace_name not in [str(proxy.get("name") or "").strip() for proxy in original_proxies if isinstance(proxy, dict)]:
                     raise ValueError("Узел для замены не найден.")
-                fragment, name = normalized[0]
+                fragment, name, _parsed = normalized[0]
                 patched, changed = replace_proxy_in_config(content, replace_name, fragment)
                 if not changed:
                     raise ValueError("Узел для замены не найден.")
@@ -3016,13 +3016,13 @@ def create_mihomo_blueprint(
             else:
                 patched = content
                 ordered = reversed(normalized) if position == "start" else normalized
-                for fragment, name in ordered:
+                for fragment, name, _parsed in ordered:
                     patched = apply_proxy_insert(patched, fragment, name, [] if position == "start" else selected, position=position)
                 if position == "start":
-                    for _, name in normalized:
+                    for _, name, _parsed in normalized:
                         patched = insert_proxy_into_groups(patched, name, selected)
             patched_proxies = checked_proxy_section(patched)
-            imported_proxies = [yaml.safe_load(fragment)[0] for fragment, _ in normalized]
+            imported_proxies = [parsed for _fragment, _name, parsed in normalized]
             if position == "replace":
                 replace_index = next(i for i, proxy in enumerate(original_proxies)
                                      if isinstance(proxy, dict) and proxy.get("name") == replace_name)

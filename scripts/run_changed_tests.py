@@ -22,6 +22,14 @@ GENERIC_STEMS = frozenset({"__init__", "index", "main", "app", "utils", "state",
 # С такого числа файлов запуск потоков окупается.
 PARALLEL_FROM = 8
 
+# Shared helpers can be used through dynamic route registration and therefore
+# may not mention their callers by name in a test file.
+EXPLICIT_TESTS = {
+    Path("xkeen-ui/services/mihomo_proxy_config.py"): (
+        Path("tests/test_mihomo_node_import_route.py"),
+    ),
+}
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run the tests that mention the files changed since a Git revision.")
@@ -47,6 +55,8 @@ def needle(path: Path) -> str:
 
 def select(changed: list[Path]) -> list[Path]:
     selected = {ROOT / path for path in changed if path.parent.name == "tests" and path.name.startswith("test_")}
+    for path in changed:
+        selected.update(ROOT / test for test in EXPLICIT_TESTS.get(path, ()))
     needles = {needle(path) for path in changed if path.parent.name != "tests" or not path.name.startswith("test_")}
     needles.discard("")
     if needles:
@@ -58,14 +68,26 @@ def select(changed: list[Path]) -> list[Path]:
     return sorted(selected)
 
 
+def requires_python_tests(changed: list[Path]) -> bool:
+    return any(
+        path.suffix == ".py" and not (path.parent.name == "tests" and path.name.startswith("test_"))
+        for path in changed
+    )
+
+
 def main() -> int:
     args = parse_args()
     changed = changed_files(args.since)
     selected = select(changed)
     print(f"changed files: {len(changed)}, test files to run: {len(selected)}")
-    if args.list or not selected:
+    if args.list:
         for test in selected:
             print(test.relative_to(ROOT).as_posix())
+        return 0
+    if not selected:
+        if requires_python_tests(changed):
+            print("No related Python tests were selected. Run a focused test or the full Python suite.", file=sys.stderr)
+            return 2
         return 0
 
     files = [test.relative_to(ROOT).as_posix() for test in selected]

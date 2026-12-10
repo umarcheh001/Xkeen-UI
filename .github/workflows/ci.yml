@@ -50,6 +50,9 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      - name: Run JavaScript tests
+        run: npm run test:js
+
       - name: Build frontend
         run: npm run frontend:build
 

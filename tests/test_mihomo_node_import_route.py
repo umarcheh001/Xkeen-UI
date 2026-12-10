@@ -278,6 +278,26 @@ def test_batch_patch_is_atomic_and_preserves_group_comments(client):
     assert "content" not in rejected.get_json()
 
 
+def test_batch_patch_reuses_parsed_proxy_fragments(client):
+    import yaml
+
+    http, _ = client
+    body = {
+        "content": "proxies: []\nproxy-groups: []\n",
+        "proxies": [
+            {"proxy_name": name, "proxy_yaml": f"- name: {name}\n  type: direct\n"}
+            for name in ("One", "Two")
+        ],
+    }
+    fragments = {item["proxy_yaml"] for item in body["proxies"]}
+    with patch("yaml.safe_load", wraps=yaml.safe_load) as safe_load:
+        response = http.post("/api/mihomo/patch/apply_batch", json=body)
+
+    assert response.status_code == 200
+    fragment_calls = [call.args[0] for call in safe_load.call_args_list if call.args and call.args[0] in fragments]
+    assert fragment_calls == [item["proxy_yaml"] for item in body["proxies"]]
+
+
 @pytest.mark.parametrize("without_yaml", [False, True])
 def test_batch_patch_can_prepend_nodes_in_source_order(client, without_yaml):
     http, _ = client
