@@ -1,6 +1,6 @@
 import { editorViewport, MOBILE_LAYOUT_QUERY } from './responsive.js';
 import { wireMobileEditorButtons } from './editor_toolbar_menu.js';
-import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
+import { animateModalEnter, animateModalLayout, cancelAnimation } from '../pages/screen_motion.js';
 
 (() => {
   'use strict';
@@ -1205,15 +1205,19 @@ import { animateModalEnter, cancelAnimation } from '../pages/screen_motion.js';
   Modal.resetPosition = function (modalEl) { try { resetContentPosition(getContent(modalEl)); } catch (e) {} };
   // A compact form can expand into a workbench without opening a second
   // dialog. Keep geometry restoration/clamping owned by the modal manager.
-  Modal.refreshGeometry = function (modalElOrId) {
+  Modal.refreshGeometry = function (modalElOrId, previousBounds) {
     const modalEl = resolveModal(modalElOrId);
     const content = getContent(modalEl);
     if (!modalEl || !content) return;
+    cancelAnimation(content);
     resetContentPosition(content);
     const state = loadState(modalEl);
     if (state) applyState(modalEl, content, state);
     ensureResizer(modalEl);
-    if (isVisibleModal(modalEl)) ensureContentInViewport(modalEl);
+    if (isVisibleModal(modalEl)) {
+      ensureContentInViewport(modalEl);
+      if (previousBounds) animateModalLayout(content, previousBounds);
+    }
     refreshEmbeds(content);
   };
   Modal.bindState = function (modalElOrId) {

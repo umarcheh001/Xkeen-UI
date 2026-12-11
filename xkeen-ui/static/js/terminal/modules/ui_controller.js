@@ -6,6 +6,7 @@ import {
   getTerminalUiActionsApi,
   publishTerminalCompatApi,
 } from '../runtime.js';
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 
 // Terminal UI controller: binds buttons/hotkeys/menus and maps session events to UI.
 // Stage 6: move UI wiring out of terminal.js.
@@ -366,11 +367,13 @@ import {
       const secs = menu.querySelectorAll('.terminal-menu-section[data-collapsible="1"]');
       secs.forEach((sec) => {
         const title = sec.querySelector('.terminal-menu-title');
-        if (!title) return;
+        const body = sec.querySelector('.terminal-menu-body');
+        if (!title || !body) return;
     
         // Accessibility: treat title like a button.
         try { title.setAttribute('role', 'button'); } catch (e2) {}
         try { if (!title.hasAttribute('tabindex')) title.setAttribute('tabindex', '0'); } catch (e3) {}
+        title.setAttribute('aria-controls', body.id);
     
         const key = (() => {
           try {
@@ -393,8 +396,9 @@ import {
           }
         } catch (e6) {}
     
-        function apply() {
+        function apply(animate = false) {
           const collapsed = sec.classList.contains('collapsed');
+          const motion = setDisclosureDisplay(body, title, !collapsed, { animate, openDisplay: '' });
     
           try { title.setAttribute('aria-expanded', String(!collapsed)); } catch (e7) {}
     
@@ -417,13 +421,14 @@ import {
     
           // Menu max-height fit may need recalculation after expand/collapse.
           try { requestAnimationFrame(refitOpenGroupedMenus); } catch (e11) {}
+          motion?.finished.then(refitOpenGroupedMenus, () => {});
         }
     
         function toggle(ev) {
           try { ev && ev.preventDefault && ev.preventDefault(); } catch (e12) {}
           try { ev && ev.stopPropagation && ev.stopPropagation(); } catch (e13) {}
           try { sec.classList.toggle('collapsed'); } catch (e14) {}
-          apply();
+          apply(true);
         }
     
         // Init + bind

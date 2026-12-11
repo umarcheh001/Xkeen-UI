@@ -4602,20 +4602,38 @@ function copyXrayContextModal() {
       window.visualViewport?.addEventListener('scroll', syncMobileViewport);
       window.addEventListener('scroll', syncMobileViewport, { passive: true });
       $('view-xray-logs').addEventListener('scroll', syncMobileViewport, { passive: true });
-      const levelSetting = $('xray-log-level-setting');
+      const runControls = card.querySelector('.xk-xlog-run');
+      const mobileRun = menu.querySelector('.xk-xlog-mobile-run');
+      const searchButton = $('xray-log-mobile-search');
+      const filterInput = $('xray-log-filter');
+      function setMobileSearch(open) {
+        card.classList.toggle('is-mobile-search-open', open);
+        searchButton.setAttribute('aria-expanded', String(open));
+        searchButton.setAttribute('aria-label', open ? 'Свернуть поиск' : 'Поиск по логам');
+      }
       function syncMobileControls() {
         if (mobile.matches) {
-          fileSel.after(lvlSel);
-          menu.before(orderBtn);
+          mobileRun.append(runControls);
         } else {
-          levelSetting.append(lvlSel);
-          privacyBtn.after(orderBtn);
+          fileSel.after(runControls);
+          setMobileSearch(false);
         }
-        orderBtn.classList.toggle('xk-xlog-menu-item', !mobile.matches);
-        orderBtn.classList.toggle('xk-xlog-icon-btn', mobile.matches);
-        $('xray-log-filter').placeholder = mobile.matches ? 'Поиск по логам' : 'Поиск: домен, IP, узел…';
+        filterInput.placeholder = mobile.matches ? 'Поиск по логам' : 'Поиск: домен, IP, узел…';
         syncMobileViewport();
       }
+      searchButton.addEventListener('click', () => {
+        const open = !card.classList.contains('is-mobile-search-open');
+        closeXrayMoreMenu();
+        setMobileSearch(open);
+        if (open) filterInput.focus({ preventScroll: true });
+      });
+      filterInput.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !mobile.matches || !card.classList.contains('is-mobile-search-open')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setMobileSearch(false);
+        searchButton.focus({ preventScroll: true });
+      });
       mobile.addEventListener('change', syncMobileControls);
       syncMobileControls();
       $('xray-log-mobile-tools').addEventListener('click', () => {
@@ -5053,6 +5071,8 @@ function bindXrayLogViewUi() {
       const filterEl = $('xray-log-filter');
       if (!filterEl) return;
       e.preventDefault();
+      const searchButton = $('xray-log-mobile-search');
+      if (!filterEl.getClientRects().length && searchButton?.getClientRects().length) searchButton.click();
       filterEl.focus();
       filterEl.select();
     });

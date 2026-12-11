@@ -13567,6 +13567,13 @@ html[data-theme="light"] .terminal-uptime {
 }
 
 /* Terminal: overflow menu collapsible sections */
+.terminal-menu-section[data-collapsible="1"] { gap: 0; }
+.terminal-menu-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block-start: 6px;
+}
 .terminal-menu-section[data-collapsible="1"] > .terminal-menu-title{
   cursor:pointer;
   display:flex;
@@ -13589,10 +13596,7 @@ html[data-theme="light"] .terminal-uptime {
   color:#94a3b8;
 }
 .terminal-menu-section[data-collapsible="1"].collapsed > .terminal-menu-title::after{
-  content:"▸";
-}
-.terminal-menu-section[data-collapsible="1"].collapsed > :not(.terminal-menu-title){
-  display:none;
+  transform: rotate(-90deg);
 }
 
 .terminal-menu-title-inline{ margin-top:2px; }
@@ -21118,7 +21122,7 @@ html[data-theme="light"] .routing-rule-grid.is-dnd-live .routing-rule-handle {
 }
 
 .xk-hw-collapsible-body[hidden] {
-  display: none !important;
+  display: none;
 }
 
 .xk-hw-section-toggle {
@@ -21155,7 +21159,6 @@ html[data-theme="light"] .routing-rule-grid.is-dnd-live .routing-rule-handle {
 
 .xk-hw-section-toggle-caret {
   color: rgba(148, 163, 184, 0.92);
-  transition: transform 0.18s ease;
 }
 
 .xk-hw-section-toggle[aria-expanded="false"] .xk-hw-section-toggle-caret {
@@ -31164,7 +31167,22 @@ html[data-theme="light"] .xkeen-diff-modal .xkeen-diff-host .cm-collapsedLines:f
   --xk-motion-panel: 260ms;
 }
 
+.commands-header .xk-card-chevron {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+.commands-header[aria-expanded="true"] .xk-card-chevron { transform: rotate(180deg); }
+
 @media (prefers-reduced-motion: no-preference) {
+  .terminal-menu-section[data-collapsible="1"] > .terminal-menu-title::after,
+  .commands-header .xk-card-chevron,
+  #commands-cores-toggle > .xk-action-icon,
+  .xk-hw-section-toggle-caret,
+  [data-xk-toggle="mihomo-card"] .xk-disclosure-chevron {
+    transition: transform var(--xk-motion-panel) var(--xk-motion-ease);
+  }
+
   .modal {
     opacity: 0;
     transition: opacity var(--xk-motion-panel) ease;

@@ -547,11 +547,12 @@ let mihomoImportModuleApi = null;
     }
     const expanded = hasResult && _previewOpen && !_reviewOpen;
     const layout = _reviewOpen ? 'review' : (expanded ? 'preview' : (hasResult ? 'result' : 'source'));
+    const changed = modal.dataset.miLayout !== layout;
+    const previousBounds = changed && hasResult ? content?.getBoundingClientRect() : null;
     modal.querySelector('.xk-mi-grid')?.classList.toggle('hidden', _reviewOpen);
     $('mihomo-import-review')?.classList.toggle('hidden', !_reviewOpen);
     const title = $('mihomo-import-title');
     if (title) title.textContent = _reviewOpen ? 'Проверка изменений' : 'Добавить узлы в Mihomo';
-    const changed = modal.dataset.miLayout !== layout;
     modal.dataset.miLayout = layout;
     // The compact form is draggable too. It stores only its position so a
     // previously dragged, content-sized form cannot restore a stale height
@@ -575,9 +576,9 @@ let mihomoImportModuleApi = null;
       toggle.setAttribute('aria-expanded', String(expanded));
       toggle.textContent = expanded ? 'Скрыть YAML' : 'Показать YAML';
     }
-    if (changed) getMihomoModalApi()?.refreshGeometry?.(modal);
-    if (expanded) scheduleEngineSync();
     syncImportActions();
+    if (changed) getMihomoModalApi()?.refreshGeometry?.(modal, previousBounds);
+    if (expanded) scheduleEngineSync();
   }
 
   function syncImportActions() {
@@ -619,6 +620,14 @@ let mihomoImportModuleApi = null;
       review.disabled = busy || _actionBusy || !hasResult;
       review.classList.toggle('btn-primary', !directInsert);
       review.classList.toggle('btn-secondary', directInsert);
+      if (!hasResult) delete review.dataset.miReviewAttention;
+      const readyForReview = hasResult && !_reviewOpen && !busy && !_actionBusy;
+      if (readyForReview && !review.dataset.miReviewAttention) {
+        review.dataset.miReviewAttention = '1';
+        review.classList.add('xk-mi-review-attention');
+      } else if (!readyForReview) {
+        review.classList.remove('xk-mi-review-attention');
+      }
     }
     $('mihomo-import-profile-handoff')?.classList.toggle('hidden', busy || _reviewOpen || !_fullProfileSource);
     $('mihomo-import-review-back')?.classList.toggle('hidden', !_reviewOpen);
@@ -3331,7 +3340,7 @@ let mihomoImportModuleApi = null;
       _reviewOpen = true;
       setActionStatus('');
       setSourceLayout(true);
-      $('mihomo-import-review-back')?.focus();
+      $('mihomo-import-review-back')?.focus({ preventScroll: true });
     } catch (error) {
       setActionStatus(redactMihomoImportDiagnostic(error.message), 'error');
     } finally {

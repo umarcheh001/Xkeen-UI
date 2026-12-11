@@ -257,6 +257,17 @@ test.describe('phone HWID subscription', () => {
     await expect(modal.locator('#mihomo-hwid-device-hwid')).toBeVisible();
     await preview.tap();
     await expect(modal.locator('.cm-editor')).toBeVisible();
+    await settleAnimations(modal);
+    const profileBody = modal.locator('#mihomo-hwid-diag-body');
+    const motion = await profile.evaluate(button => {
+      const body = document.getElementById(button.getAttribute('aria-controls'));
+      button.click();
+      return { moving: body.getAnimations().length > 0, inert: body.inert };
+    });
+    expect(motion).toEqual({ moving: true, inert: true });
+    await expect(profileBody).toBeHidden();
+    await profile.tap();
+    await settleAnimations(modal);
 
     for (const theme of ['dark', 'light']) {
       await page.evaluate(theme => {

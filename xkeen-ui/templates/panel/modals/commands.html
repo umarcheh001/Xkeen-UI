@@ -16,54 +16,60 @@
               <div id="terminal-overflow-menu" class="terminal-overflow-menu hidden" role="menu" aria-label="Меню терминала">
                 <div class="terminal-menu-section" aria-label="Сессия" data-collapsible="1" data-section="session">
                   <div class="terminal-menu-title">Сессия</div>
-                  <button type="button" class="terminal-tool-btn" id="terminal-btn-reconnect" title="Переподключиться" aria-label="Переподключиться">{{ op_icon('reload') }}<span class="xk-action-label">Переподключиться</span></button>
-                  <button type="button" class="terminal-tool-btn" id="terminal-btn-retry-now" title="Повторить сейчас" aria-label="Повторить сейчас">{{ op_icon('reload') }}<span class="xk-action-label">Повторить сейчас</span></button>
-                  <button type="button" class="terminal-tool-btn terminal-tool-btn-danger" id="terminal-btn-stop-retry" title="Остановить автоподключение" aria-label="Остановить автоподключение">{{ op_icon('stop') }}<span class="xk-action-label">Остановить автоподключение</span></button>
-                  <button type="button" class="terminal-tool-btn" id="terminal-btn-new-session" title="Новая сессия" aria-label="Новая сессия">{{ op_icon('add-node') }}<span class="xk-action-label">Новая сессия</span></button>
-                  <button type="button" class="terminal-tool-btn" id="terminal-btn-detach" title="Отсоединиться (оставить PTY живым)" aria-label="Отсоединиться">{{ op_icon('detach') }}<span class="xk-action-label">Отсоединиться</span></button>
-                  <button type="button" class="terminal-tool-btn terminal-tool-btn-danger" id="terminal-btn-kill" title="Завершить PTY-сессию" aria-label="Завершить PTY">{{ op_icon('stop') }}<span class="xk-action-label">Завершить сессию</span></button>
+                  <div class="terminal-menu-body" id="terminal-menu-body-session">
+                    <button type="button" class="terminal-tool-btn" id="terminal-btn-reconnect" title="Переподключиться" aria-label="Переподключиться">{{ op_icon('reload') }}<span class="xk-action-label">Переподключиться</span></button>
+                    <button type="button" class="terminal-tool-btn" id="terminal-btn-retry-now" title="Повторить сейчас" aria-label="Повторить сейчас">{{ op_icon('reload') }}<span class="xk-action-label">Повторить сейчас</span></button>
+                    <button type="button" class="terminal-tool-btn terminal-tool-btn-danger" id="terminal-btn-stop-retry" title="Остановить автоподключение" aria-label="Остановить автоподключение">{{ op_icon('stop') }}<span class="xk-action-label">Остановить автоподключение</span></button>
+                    <button type="button" class="terminal-tool-btn" id="terminal-btn-new-session" title="Новая сессия" aria-label="Новая сессия">{{ op_icon('add-node') }}<span class="xk-action-label">Новая сессия</span></button>
+                    <button type="button" class="terminal-tool-btn" id="terminal-btn-detach" title="Отсоединиться (оставить PTY живым)" aria-label="Отсоединиться">{{ op_icon('detach') }}<span class="xk-action-label">Отсоединиться</span></button>
+                    <button type="button" class="terminal-tool-btn terminal-tool-btn-danger" id="terminal-btn-kill" title="Завершить PTY-сессию" aria-label="Завершить PTY">{{ op_icon('stop') }}<span class="xk-action-label">Завершить сессию</span></button>
+                  </div>
                 </div>
 
                 <div class="terminal-menu-sep" role="separator" aria-hidden="true"></div>
 
                 <div class="terminal-menu-section" aria-label="Сигналы" data-collapsible="1" data-section="signals">
                   <div class="terminal-menu-title">Сигналы</div>
-                  <button type="button" class="terminal-tool-btn terminal-tool-btn-kbd" id="terminal-btn-ctrlc" title="Отправить Ctrl+C" aria-label="Отправить Ctrl+C">Ctrl+C</button>
-                  <button type="button" class="terminal-tool-btn terminal-tool-btn-kbd" id="terminal-btn-ctrld" title="Отправить Ctrl+D" aria-label="Отправить Ctrl+D">Ctrl+D</button>
-                  <button type="button" class="terminal-signals-item terminal-pty-only" data-terminal-signal="INT" title="Отправить SIGINT">SIGINT</button>
-                  <button type="button" class="terminal-signals-item terminal-pty-only" data-terminal-signal="TERM" title="Отправить SIGTERM">SIGTERM</button>
-                  <button type="button" class="terminal-signals-item terminal-pty-only" data-terminal-signal="HUP" title="Отправить SIGHUP">SIGHUP</button>
-                  <button type="button" class="terminal-signals-item terminal-tool-btn-danger terminal-pty-only" data-terminal-signal="KILL" title="Отправить SIGKILL">SIGKILL</button>
-                  <button type="button" class="terminal-signals-item terminal-pty-only" data-terminal-signal="QUIT" title="Отправить SIGQUIT">SIGQUIT</button>
+                  <div class="terminal-menu-body" id="terminal-menu-body-signals">
+                    <button type="button" class="terminal-tool-btn terminal-tool-btn-kbd" id="terminal-btn-ctrlc" title="Отправить Ctrl+C" aria-label="Отправить Ctrl+C">Ctrl+C</button>
+                    <button type="button" class="terminal-tool-btn terminal-tool-btn-kbd" id="terminal-btn-ctrld" title="Отправить Ctrl+D" aria-label="Отправить Ctrl+D">Ctrl+D</button>
+                    <button type="button" class="terminal-signals-item terminal-pty-only" data-terminal-signal="INT" title="Отправить SIGINT">SIGINT</button>
+                    <button type="button" class="terminal-signals-item terminal-pty-only" data-terminal-signal="TERM" title="Отправить SIGTERM">SIGTERM</button>
+                    <button type="button" class="terminal-signals-item terminal-pty-only" data-terminal-signal="HUP" title="Отправить SIGHUP">SIGHUP</button>
+                    <button type="button" class="terminal-signals-item terminal-tool-btn-danger terminal-pty-only" data-terminal-signal="KILL" title="Отправить SIGKILL">SIGKILL</button>
+                    <button type="button" class="terminal-signals-item terminal-pty-only" data-terminal-signal="QUIT" title="Отправить SIGQUIT">SIGQUIT</button>
+                  </div>
                 </div>
 
                 <div class="terminal-menu-sep" role="separator" aria-hidden="true"></div>
 
                 <div class="terminal-menu-section" aria-label="Инструменты" data-collapsible="1" data-section="tools">
                   <div class="terminal-menu-title">Инструменты</div>
-                  <button type="button" class="terminal-tool-btn" id="terminal-btn-xraylogs" data-menu-keepopen="1" title="Логи Xray (tail -f в PTY)" aria-label="Логи Xray">{{ op_icon('list-details') }}<span class="xk-action-label">Логи Xray</span></button>
-                  <div id="terminal-xraylogs-menu" class="terminal-xraylogs-menu hidden" role="menu" aria-label="Логи Xray">
-                    <div class="terminal-xraylogs-row">
-                      <select id="terminal-xraylogs-file" class="xray-log-select" title="Файл лога" aria-label="Файл лога">
-                        <option value="error">error.log</option>
-                        <option value="access">access.log</option>
-                      </select>
-                      <select id="terminal-xraylogs-level" class="xray-log-select" title="Уровень error.log" aria-label="Уровень error.log">
-                        <option value="debug">debug</option>
-                        <option value="info">info</option>
-                        <option value="warning" selected>warning</option>
-                        <option value="error">error</option>
-                      </select>
+                  <div class="terminal-menu-body" id="terminal-menu-body-tools">
+                    <button type="button" class="terminal-tool-btn" id="terminal-btn-xraylogs" data-menu-keepopen="1" title="Логи Xray (tail -f в PTY)" aria-label="Логи Xray">{{ op_icon('list-details') }}<span class="xk-action-label">Логи Xray</span></button>
+                    <div id="terminal-xraylogs-menu" class="terminal-xraylogs-menu hidden" role="menu" aria-label="Логи Xray">
+                      <div class="terminal-xraylogs-row">
+                        <select id="terminal-xraylogs-file" class="xray-log-select" title="Файл лога" aria-label="Файл лога">
+                          <option value="error">error.log</option>
+                          <option value="access">access.log</option>
+                        </select>
+                        <select id="terminal-xraylogs-level" class="xray-log-select" title="Уровень error.log" aria-label="Уровень error.log">
+                          <option value="debug">debug</option>
+                          <option value="info">info</option>
+                          <option value="warning" selected>warning</option>
+                          <option value="error">error</option>
+                        </select>
+                      </div>
+                      <div class="terminal-xraylogs-actions">
+                        <button type="button" class="terminal-tool-btn terminal-xraylogs-iconbtn" id="terminal-xraylogs-start" title="Старт" aria-label="Запустить tail">{{ op_icon('play') }}</button>
+                        <button type="button" class="terminal-tool-btn terminal-tool-btn-danger terminal-xraylogs-iconbtn" id="terminal-xraylogs-stop" title="Стоп (остановить tail)" aria-label="Остановить tail">{{ op_icon('stop') }}</button>
+                        <button type="button" class="terminal-tool-btn terminal-tool-btn-danger terminal-xraylogs-iconbtn" id="terminal-xraylogs-disable" title="Отключить логи" aria-label="Отключить логи">{{ op_icon('alert') }}</button>
+                      </div>
                     </div>
-                    <div class="terminal-xraylogs-actions">
-                      <button type="button" class="terminal-tool-btn terminal-xraylogs-iconbtn" id="terminal-xraylogs-start" title="Старт" aria-label="Запустить tail">{{ op_icon('play') }}</button>
-                      <button type="button" class="terminal-tool-btn terminal-tool-btn-danger terminal-xraylogs-iconbtn" id="terminal-xraylogs-stop" title="Стоп (остановить tail)" aria-label="Остановить tail">{{ op_icon('stop') }}</button>
-                      <button type="button" class="terminal-tool-btn terminal-tool-btn-danger terminal-xraylogs-iconbtn" id="terminal-xraylogs-disable" title="Отключить логи" aria-label="Отключить логи">{{ op_icon('alert') }}</button>
-                    </div>
-                  </div>
 
-                  <button type="button" class="terminal-tool-btn" id="terminal-btn-ssh" title="Профили SSH" aria-label="Профили SSH">SSH Профили</button>
-                  <button type="button" class="terminal-tool-btn" id="terminal-history-btn" title="История команд" aria-label="История">{{ op_icon('list-details') }}<span class="xk-action-label">История</span></button>
+                    <button type="button" class="terminal-tool-btn" id="terminal-btn-ssh" title="Профили SSH" aria-label="Профили SSH">SSH Профили</button>
+                    <button type="button" class="terminal-tool-btn" id="terminal-history-btn" title="История команд" aria-label="История">{{ op_icon('list-details') }}<span class="xk-action-label">История</span></button>
+                  </div>
                 </div>
 
                 <div class="terminal-menu-sep" role="separator" aria-hidden="true"></div>

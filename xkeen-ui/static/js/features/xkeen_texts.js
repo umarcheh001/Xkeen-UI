@@ -1,3 +1,4 @@
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 import { getRestartLogApi } from './restart_log.js';
 import { getXkeenEditorEngineApi, getXkeenPageName } from './xkeen_runtime.js';
 
@@ -396,13 +397,12 @@ let xkeenTextsModuleApi = null;
       return body.style.display !== 'none';
     }
 
-    function applyCardOpenState(isOpen) {
+    function applyCardOpenState(isOpen, animate = false) {
       const body = document.getElementById('xkeen-body');
       const arrow = document.getElementById('xkeen-arrow');
       if (!body || !arrow) return false;
 
-      body.style.display = isOpen ? 'block' : 'none';
-      arrow.textContent = isOpen ? '▲' : '▼';
+      setDisclosureDisplay(body, getToggleHeaders()[0], !!isOpen, { animate });
       syncToggleHeaderState(!!isOpen);
       if (isOpen) refreshAttachedEditors();
       return true;
@@ -497,7 +497,7 @@ let xkeenTextsModuleApi = null;
     }
 
     function toggleCard() {
-      applyCardOpenState(!isCardOpen());
+      applyCardOpenState(!isCardOpen(), true);
     }
 
     function serializeState() {

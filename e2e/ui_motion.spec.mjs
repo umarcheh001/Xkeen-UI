@@ -123,6 +123,73 @@ test('group expansion settles at its natural height after repeated toggles', asy
   expect(await group.evaluate(e => e.getAnimations().length)).toBe(0);
 });
 
+test('Xray card collapse reverses from the rendered height and releases the body', async ({ page }) => {
+  await page.goto('/');
+  await selectPanelView(page, 'routing');
+  const header = page.locator('#routing-help-header');
+  const body = page.locator('#routing-help-body');
+  await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  await settle(body);
+  await body.locator('a').first().focus();
+
+  const motion = await header.evaluate((element) => {
+    const panel = document.getElementById(element.getAttribute('aria-controls'));
+    const height = () => panel.getBoundingClientRect().height;
+    const full = height();
+    element.click();
+    const closing = panel.getAnimations().find(animation => animation.constructor.name === 'Animation');
+    closing.pause();
+    closing.currentTime = closing.effect.getTiming().duration / 3;
+    const intermediate = height();
+    const inert = panel.inert && document.activeElement === element;
+    element.click();
+    const opening = panel.getAnimations().find(animation => animation.constructor.name === 'Animation');
+    opening.pause();
+    opening.currentTime = 0;
+    const reversed = height();
+    opening.play();
+    return { full, intermediate, inert, reversed };
+  });
+  expect(motion.intermediate).toBeGreaterThan(0);
+  expect(motion.intermediate).toBeLessThan(motion.full);
+  expect(motion.reversed).toBeCloseTo(motion.intermediate, 0);
+  expect(motion.inert).toBe(true);
+  await settle(body);
+  expect(await body.evaluate(element => ({ height: element.getBoundingClientRect().height, animations: element.getAnimations().length })))
+    .toEqual({ height: motion.full, animations: 0 });
+
+  await header.focus();
+  await page.keyboard.press('Space');
+  await expect(header).toHaveAttribute('aria-expanded', 'false');
+  await expect(body).toBeHidden();
+});
+
+for (const width of [1440, 393]) {
+  test(`Xray editor folds and opens with its viewport height at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await selectPanelView(page, 'routing');
+    const header = page.locator('#routing-header');
+    const body = page.locator('#routing-body');
+    await expect(header).toHaveAttribute('data-xkeen-wired', '1');
+    await expect(body.locator('.cm-editor, .monaco-editor').first()).toBeVisible();
+
+    const closed = await header.evaluate(element => {
+      const panel = element.nextElementSibling;
+      const height = panel.getBoundingClientRect().height;
+      element.click();
+      return { height, expanded: element.getAttribute('aria-expanded'), moving: panel.getAnimations().length > 0 };
+    });
+    expect(closed).toMatchObject({ expanded: 'false', moving: true });
+    await expect(body).toBeHidden();
+    await header.press('Enter');
+    await expect(header).toHaveAttribute('aria-expanded', 'true');
+    await settle(body);
+    expect(await body.evaluate(element => element.getBoundingClientRect().height)).toBeCloseTo(closed.height, 0);
+  });
+}
+
 test('reduced motion makes dialogs and disclosure changes immediate', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await readyMihomo(page);
@@ -132,4 +199,13 @@ test('reduced motion makes dialogs and disclosure changes immediate', async ({ p
   expect(await modal.evaluate(e => e.getAnimations({ subtree: true }).filter(a => a.constructor.name === 'Animation').length)).toBe(0);
   await page.locator('#confirm-modal-close-btn').click();
   await expect(modal).toBeHidden();
+  await selectPanelView(page, 'routing');
+  const state = await page.locator('#routing-help-header').evaluate(element => {
+    element.click();
+    const panel = element.nextElementSibling;
+    const open = panel.offsetHeight > 0;
+    element.click();
+    return { open, height: panel.offsetHeight, animations: panel.getAnimations().length };
+  });
+  expect(state).toEqual({ open: true, height: 0, animations: 0 });
 });

@@ -1,3 +1,4 @@
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 import { loadBackupsFeatureApi } from 'xk-core/js/features/backup_actions_loader.js';
 import { getRestartLogApi } from 'xk-core/js/features/restart_log.js';
 import {
@@ -491,15 +492,14 @@ let inboundsModuleApi = null;
       if (header.dataset) header.dataset.xkeenWiredHeader = '1';
     }
 
-    function applyCollapseState(open) {
+    function applyCollapseState(open, animate = false) {
       const header = $('inbounds-header');
       const body = $('inbounds-body');
       const arrow = $('inbounds-arrow');
       if (!body || !arrow) return;
 
       const expanded = !!open;
-      body.style.display = expanded ? 'block' : 'none';
-      arrow.textContent = expanded ? '▲' : '▼';
+      setDisclosureDisplay(body, header, expanded, { animate });
       try {
         if (header) {
           header.setAttribute('aria-expanded', expanded ? 'true' : 'false');
@@ -533,7 +533,7 @@ let inboundsModuleApi = null;
       if (!body || !arrow) return;
 
       const willOpen = body.style.display === 'none';
-      applyCollapseState(willOpen);
+      applyCollapseState(willOpen, true);
 
       try {
         if (window.localStorage) {

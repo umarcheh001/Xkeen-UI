@@ -1,3 +1,4 @@
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 import { decodeSchedule, encodeSchedule, describeSchedule, subscriptionErrorSummary } from './xray_subscription_schedule.js';
 import { loadBackupsFeatureApi } from 'xk-core/js/features/backup_actions_loader.js';
 import { getRestartLogApi } from 'xk-core/js/features/restart_log.js';
@@ -2643,15 +2644,14 @@ let outboundsModuleApi = null;
       applyCollapseState(open);
     }
 
-    function applyCollapseState(open) {
+    function applyCollapseState(open, animate = false) {
       const header = $('outbounds-header');
       const body = $('outbounds-body');
       const arrow = $('outbounds-arrow');
       if (!body || !arrow) return;
 
       const expanded = !!open;
-      body.style.display = expanded ? 'block' : 'none';
-      arrow.textContent = expanded ? '▲' : '▼';
+      setDisclosureDisplay(body, header, expanded, { animate });
       try {
         if (header) {
           header.setAttribute('aria-expanded', expanded ? 'true' : 'false');
@@ -2689,7 +2689,7 @@ let outboundsModuleApi = null;
       if (!body || !arrow) return;
 
       const willOpen = body.style.display === 'none';
-      applyCollapseState(willOpen);
+      applyCollapseState(willOpen, true);
       syncCardState();
       try {
         if (window.localStorage) {
@@ -4562,6 +4562,7 @@ let outboundsModuleApi = null;
       nodesCaption: 'outbounds-subscriptions-nodes-caption',
       nodesTitle: 'outbounds-subscriptions-nodes-title',
       nodesAll: 'outbounds-subscriptions-nodes-all',
+      nodesSave: 'outbounds-subscriptions-nodes-save',
       nodesSummary: 'outbounds-subscriptions-nodes-summary',
       nodesProbeMode: 'outbounds-subscriptions-nodes-probe-mode',
       nodesPingAll: 'outbounds-subscriptions-nodes-pingall',
@@ -5605,6 +5606,11 @@ let outboundsModuleApi = null;
         const armed = !previewBtn.disabled && urlValue.length > 0 && !previewMatches;
         previewBtn.classList.toggle('is-armed', armed);
       }
+      const nodesSaveBtn = $(SUB_IDS.nodesSave);
+      if (nodesSaveBtn) {
+        nodesSaveBtn.hidden = !_subscriptionPreview && !(_subscriptionEditId && dirty);
+        nodesSaveBtn.disabled = !validation.valid || _subscriptionSaveBusy || _subscriptionPreviewBusy;
+      }
       try { subsUpdateDraftBadge(formState, dirty); } catch (e) {}
 
       return { formState, resolved, validation, dirty };
@@ -5741,9 +5747,11 @@ let outboundsModuleApi = null;
       } catch (e) {}
     }
 
-    function subsPingAllTooltipText(sub, hasPingable) {
-      if (_subscriptionPingAllBusy) {
-        return `Идёт ${subsProbeModeLabel()}-проверка активных узлов этой подписки.`;
+    function subsPingAllTooltipText(sub, hasPingable, grouped) {
+      if (grouped) {
+        return hasPingable
+          ? `${subsProbeModeDescription()} Проверить активные серверы всех сохранённых подписок.`
+          : 'Нет активных серверов для проверки в выбранном режиме.';
       }
       if (!sub) {
         return 'Сначала выбери подписку в списке справа, чтобы увидеть её узлы и запустить массовую проверку задержки.';
@@ -6020,7 +6028,10 @@ let outboundsModuleApi = null;
                     <div id="outbounds-subscriptions-nodes-summary" class="xk-pool-summary">0</div>
                   </div>
                 </div>
-                <button type="button" id="outbounds-subscriptions-nodes-all" class="btn-secondary btn-compact xk-sub-mobile-all" hidden>Все серверы</button>
+                <div class="xk-sub-mobile-node-actions">
+                  <button type="submit" form="outbounds-subscriptions-form" id="outbounds-subscriptions-nodes-save" class="btn-primary btn-compact" hidden>${iconHtml('save')}<span>Сохранить</span></button>
+                  <button type="button" id="outbounds-subscriptions-nodes-all" class="btn-secondary btn-compact" hidden>Все серверы</button>
+                </div>
                 <div id="outbounds-subscriptions-nodes-list" class="xk-sub-node-list"></div>
                 <div id="outbounds-subscriptions-nodes-empty" class="xk-pool-empty">Список узлов появится после обновления подписки.</div>
               </section>
@@ -7743,7 +7754,6 @@ let outboundsModuleApi = null;
       listEl.classList.toggle('is-grouped', grouped);
       $(SUB_IDS.nodesTitle).textContent = grouped ? 'Все серверы' : 'Серверы подписки';
       $(SUB_IDS.nodesAll).hidden = !sub || !_subscriptions.length;
-      $(SUB_IDS.nodesPingAll).hidden = grouped;
       if (!sub) {
         const { groups, total } = grouped ? subsRenderSavedNodeGroups() : { groups: [], total: 0 };
         listEl.innerHTML = groups.join('');
@@ -7766,6 +7776,7 @@ let outboundsModuleApi = null;
         empty.textContent = compiled?.error || 'Проверяем фильтры…';
         empty.style.display = 'block';
         summary.textContent = '…';
+        subsUpdatePingAllBtnState();
         return;
       }
       const showHidden = !!_subscriptionShowHidden;
@@ -7878,134 +7889,115 @@ let outboundsModuleApi = null;
       }
     }
 
+    function subsProbeTargets(sub, mode, grouped) {
+      if (!Array.isArray(sub?.last_nodes)) return [];
+      const draft = subsCurrentDraftFor(sub);
+      const excluded = new Set(draft.excludedKeys);
+      const compiled = grouped ? null : subsBackendFilters(sub.last_nodes, draft);
+      if (!grouped && (!compiled || compiled.error)) return [];
+      if (compiled) compiled.excluded = excluded;
+      return sub.last_nodes.filter((node) => (
+        node?.key && node.tag
+        && (mode !== 'tcp' || subsNodeSupportsTcpProbe(node))
+        && !excluded.has(node.key)
+        && (grouped || subsNodeReasonCodes(node, draft, compiled).length === 0)
+      ));
+    }
+
     function subsUpdatePingAllBtnState() {
       const btn = $(SUB_IDS.nodesPingAll);
       if (!btn) return;
       subsSyncProbeModeControl();
-      const subId = String(_subscriptionEditId || '').trim();
-      const sub = subId
-        ? _subscriptions.find((item) => String(item && item.id || '') === subId) || null
-        : null;
-      let hasPingable = false;
-      if (sub && Array.isArray(sub.last_nodes)) {
-        const draft = subsCurrentDraftFor(sub);
-        const compiled = subsBackendFilters(sub.last_nodes, draft);
-        if (!compiled || compiled.error) { btn.disabled = true; return; }
-        compiled.excluded = new Set(draft.excludedKeys);
-        hasPingable = sub.last_nodes.some((node) => (
-          node && node.tag
-          && (_subscriptionProbeMode !== 'tcp' || subsNodeSupportsTcpProbe(node))
-          && subsNodeReasonCodes(node, draft, compiled).length === 0
-        ));
-      }
-      const tooltip = subsPingAllTooltipText(sub, hasPingable);
-      const busyTooltip = `Идёт ${subsProbeModeLabel()}-проверка активных узлов этой подписки.`;
+      const grouped = $(SUB_IDS.nodesList).classList.contains('is-grouped');
+      const sub = subsFindById(_subscriptionEditId);
+      const candidates = grouped ? _subscriptions : (sub ? [sub] : []);
+      const hasPingable = candidates.some((item) => subsProbeTargets(item, _subscriptionProbeMode, grouped).length > 0);
+      const tooltip = _subscriptionPingAllBusy
+        ? `Идёт ${subsProbeModeLabel()}-проверка активных узлов.`
+        : subsPingAllTooltipText(sub, hasPingable, grouped);
       btn.setAttribute('data-tooltip', tooltip);
       btn.setAttribute('title', tooltip);
-      btn.setAttribute('aria-label', hasPingable ? 'Пинг всех узлов' : 'Пинг всех узлов: нужна подготовка подписки');
-      if (_subscriptionPingAllBusy) {
-        btn.classList.add('is-busy');
-        btn.setAttribute('data-tooltip', busyTooltip);
-        btn.setAttribute('title', busyTooltip);
-        btn.setAttribute('aria-label', 'Идёт проверка задержки для всех активных узлов');
-        btn.setAttribute('aria-busy', 'true');
-        btn.disabled = true;
-        return;
-      }
-      btn.classList.remove('is-busy');
-      btn.removeAttribute('aria-busy');
-      btn.disabled = !hasPingable;
+      btn.setAttribute('aria-label', grouped ? 'Пинг всех серверов' : (
+        hasPingable ? 'Пинг всех узлов' : 'Пинг всех узлов: нужна подготовка подписки'
+      ));
+      btn.classList.toggle('is-busy', _subscriptionPingAllBusy);
+      if (_subscriptionPingAllBusy) btn.setAttribute('aria-busy', 'true');
+      else btn.removeAttribute('aria-busy');
+      btn.disabled = _subscriptionPingAllBusy || !hasPingable;
     }
 
     async function subsProbeAllNodes() {
       if (_subscriptionPingAllBusy) return false;
       const mode = _subscriptionProbeMode;
-      const subId = String(_subscriptionEditId || '').trim();
-      if (!subId) {
-        subsSetStatus('Сначала выбери подписку в списке справа, чтобы запустить массовую проверку задержки.', false);
-        return false;
-      }
-      const sub = _subscriptions.find((item) => String(item && item.id || '') === subId) || null;
-      if (!sub) {
-        subsSetStatus('Подписка не найдена. Обнови список подписок и попробуй снова.', true);
-        return false;
-      }
-
-      const nodes = Array.isArray(sub.last_nodes) ? sub.last_nodes : [];
-      const draft = subsCurrentDraftFor(sub);
-      const compiled = subsBackendFilters(nodes, draft);
-      if (!compiled || compiled.error) return false;
-      compiled.excluded = new Set(draft.excludedKeys);
-      const hasPingableNodes = nodes.some((node) => node && node.tag);
-      const targets = nodes.filter((node) => {
-        if (!node || !node.key || !node.tag) return false;
-        if (mode === 'tcp' && !subsNodeSupportsTcpProbe(node)) return false;
-        return subsNodeReasonCodes(node, draft, compiled).length === 0;
-      });
-      if (targets.length === 0) {
-        const msg = hasPingableNodes
-          ? 'Нет активных узлов для проверки задержки по текущим фильтрам. Сними фильтры по имени, типу или транспорту, либо верни исключённые узлы.'
-          : subsPingAllTooltipText(sub, false);
-        subsSetStatus(msg, false);
+      const grouped = $(SUB_IDS.nodesList).classList.contains('is-grouped');
+      const sub = subsFindById(_subscriptionEditId);
+      const candidates = grouped ? _subscriptions : (sub ? [sub] : []);
+      const batches = candidates.map((item) => ({
+        id: item.id,
+        targets: subsProbeTargets(item, mode, grouped),
+      })).filter(({ targets }) => targets.length);
+      if (!batches.length) {
+        subsSetStatus(subsPingAllTooltipText(sub, false, grouped), false);
         return false;
       }
 
       _subscriptionPingAllBusy = true;
-      const pendingStateKeys = targets
-        .map((node) => subsNodePingStateKey(subId, String(node && node.key ? node.key : ''), mode))
-        .filter(Boolean);
-      pendingStateKeys.forEach((key) => {
-        _subscriptionNodePingState[key] = true;
-      });
-      subsUpdatePingAllBtnState();
-      try { subsRenderNodeList(); } catch (e) {}
-      subsSetStatus(`${mode === 'tcp' ? 'Проверяю TCP-порты' : 'Проверяю реальный трафик'}: ${targets.length} узлов…`, false, false, { busy: true });
+      const pending = batches.flatMap(({ id, targets }) => targets.map((node) => subsNodePingStateKey(id, node.key, mode)));
+      const total = pending.length;
+      const action = mode === 'tcp' ? 'Проверяю TCP-порты' : 'Проверяю реальный трафик';
 
+      let checked = 0;
+      let probeError;
       try {
-        const data = await postLatencyProbe(`/api/xray/subscriptions/${encodeURIComponent(subId)}/nodes/ping-bulk`, {
-          node_keys: targets.map((node) => String(node && node.key ? node.key : '')).filter(Boolean),
-          mode,
-        }, {
-          label: 'bulk subscription latency probe',
-          onPoll: (job) => {
-            const status = String(job && job.status || '').trim();
-            if (status === 'queued' || status === 'running') {
-              subsSetStatus(`${mode === 'tcp' ? 'Проверяю TCP-порты' : 'Проверяю реальный трафик'} в фоне: ${targets.length} узлов…`, false, false, { busy: true });
+        pending.forEach((key) => { _subscriptionNodePingState[key] = true; });
+        subsRenderNodeList();
+        subsSetStatus(`${action}: ${total} узлов…`, false, false, { busy: true });
+        // Serial batches keep the router's probe load at the single-subscription level.
+        for (const { id, targets } of batches) {
+          try {
+            const data = await postLatencyProbe(`/api/xray/subscriptions/${encodeURIComponent(id)}/nodes/ping-bulk`, {
+              node_keys: targets.map((node) => String(node.key)),
+              mode,
+            }, {
+              label: 'bulk subscription latency probe',
+              onPoll: (job) => {
+                if (job?.status === 'queued' || job?.status === 'running') {
+                  subsSetStatus(`${action} в фоне: ${total} узлов…`, false, false, { busy: true });
+                }
+              },
+            });
+            if (data.ok === false) throw new Error(data.error || data.message || 'Проверка узлов не выполнена.');
+            const current = subsFindById(id);
+            if (current && Array.isArray(data.results)) {
+              const map = subsNodeLatencyMap(current, mode);
+              data.results.forEach((item) => {
+                const key = String(item?.node_key || '').trim();
+                if (key && item.entry) map[key] = item.entry;
+              });
+              current[mode === 'tcp' ? 'node_tcp_latency' : 'node_latency'] = map;
             }
-          },
-        });
-
-        const sub2 = _subscriptions.find((item) => String(item && item.id || '') === subId);
-        if (sub2 && Array.isArray(data.results)) {
-          const map = subsNodeLatencyMap(sub2, mode);
-          data.results.forEach((item) => {
-            const key = String(item && item.node_key || '').trim();
-            if (!key || !item || !item.entry) return;
-            map[key] = item.entry;
-          });
-          sub2[mode === 'tcp' ? 'node_tcp_latency' : 'node_latency'] = map;
+            checked += Number(data.ok_count || 0);
+          } catch (error) {
+            probeError ??= error;
+          } finally {
+            targets.forEach((node) => { delete _subscriptionNodePingState[subsNodePingStateKey(id, node.key, mode)]; });
+            subsRenderNodeList();
+          }
         }
 
-        const ok = Number(data.ok_count || 0);
-        const failed = Number(data.failed_count || 0);
-        const total = Number(data.requested || targets.length);
-        if (failed <= 0) {
-          subsSetStatus(`Проверено узлов: ${ok}.`, false, true);
+        const failed = total - checked;
+        if (probeError && !grouped) {
+          subsSetStatus(subsProbeBatchFailureMessage(probeError.message || probeError, 'узлов'), false, false, { warning: true });
+        } else if (failed > 0) {
+          subsSetStatus(`Проверено ${checked} из ${total}: ${subsProbeFailureCountText(failed)}.`, false, false, { warning: true });
         } else {
-          subsSetStatus(`Проверено ${ok} из ${total}: ${subsProbeFailureCountText(failed)}.`, false, false, { warning: true });
+          subsSetStatus(`Проверено узлов: ${checked}.`, false, true);
         }
         return failed <= 0;
-      } catch (e) {
-        const msg = subsProbeBatchFailureMessage(e && e.message ? e.message : e, 'узлов');
-        subsSetStatus(msg, false, false, { warning: true });
-        return false;
       } finally {
-        pendingStateKeys.forEach((key) => {
-          delete _subscriptionNodePingState[key];
-        });
+        pending.forEach((key) => { delete _subscriptionNodePingState[key]; });
         _subscriptionPingAllBusy = false;
         subsUpdatePingAllBtnState();
-        try { subsRenderNodeList(); } catch (e) {}
       }
     }
 
@@ -9402,6 +9394,8 @@ let outboundsModuleApi = null;
 
     async function subsSave(e) {
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (_subscriptionSaveBusy) return false;
+      const fromNodes = e?.submitter?.id === SUB_IDS.nodesSave;
       const sync = subsSyncSubscriptionFormState();
       const validationMsg = subsFirstValidationError(sync.validation);
       if (!sync.validation.valid) {
@@ -9410,12 +9404,11 @@ let outboundsModuleApi = null;
       }
       const payload = subsBuildPayload(sync.formState);
       const savingNew = !String(payload.id || '').trim();
-      if (!(await subsConfirmAddressChange(payload))) return false;
-
       _subscriptionSaveBusy = true;
       subsSyncSubscriptionFormState();
-      subsSetStatus('Сохраняю…', false, false, { busy: true });
       try {
+        if (!(await subsConfirmAddressChange(payload))) return false;
+        subsSetStatus('Сохраняю…', false, false, { busy: true });
         const res = await fetch('/api/xray/subscriptions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -9442,6 +9435,12 @@ let outboundsModuleApi = null;
           // Иначе следующая подписка, набранная поверх, сохранилась бы под
           // id предыдущей и заменила её.
           if (savingNew) subsPrepareNextSubscription();
+        }
+        if (fromNodes) {
+          const modal = $(SUB_IDS.modal);
+          if (!modal.classList.contains('hidden') && modal.dataset.subView === 'nodes') {
+            subsShowMobileView('list', true);
+          }
         }
         return true;
       } catch (err) {

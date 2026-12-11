@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction, settleAnimations } from './fixtures.mjs';
 
 
 const AMNEZIA_LOCATIONS = [
@@ -154,10 +154,28 @@ test('Mihomo import opens as a compact source form and expands into the Operator
   );
   await page.locator('#mihomo-import-parse-btn').click();
   await expect(page.locator('#mihomo-import-review-btn')).toBeEnabled();
+  const reviewButton = page.locator('#mihomo-import-review-btn');
+  await expect(reviewButton).toHaveClass(/xk-mi-review-attention/);
+  await expect.poll(() => reviewButton.evaluate(button => getComputedStyle(button).animationName)).toBe('xk-mi-review-pulse');
   await expect(page.locator('#mihomo-import-modal .modal-resizer')).toBeHidden();
   await expect(page.locator('#mihomo-import-groups-block')).toBeVisible();
   await expect(page.locator('#mihomo-import-modal .xk-mi-panel--preview')).toBeHidden();
-  await page.locator('#mihomo-import-preview-toggle').click();
+  const content = page.locator('#mihomo-import-modal .modal-content');
+  await settleAnimations(content);
+  const motion = await page.locator('#mihomo-import-preview-toggle').evaluate(button => {
+    const content = button.closest('.modal-content');
+    const before = content.getBoundingClientRect();
+    button.click();
+    const animation = content.getAnimations().find(item => item.effect.getKeyframes()[0].scale);
+    animation.pause();
+    animation.currentTime = 0;
+    const start = content.getBoundingClientRect();
+    animation.play();
+    return { before: before.toJSON(), start: start.toJSON() };
+  });
+  expect(motion.start.width).toBeCloseTo(motion.before.width, 0);
+  expect(motion.start.left).toBeCloseTo(motion.before.left, 0);
+  await settleAnimations(content);
   await expect(page.locator('#mihomo-import-modal .modal-resizer')).toBeVisible();
   await expect(page.locator('#mihomo-import-modal .xk-mi-panel--preview')).toBeVisible();
 

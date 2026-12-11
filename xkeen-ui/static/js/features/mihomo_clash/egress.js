@@ -5,6 +5,7 @@ import {
 } from './client.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
 import { mihomoCountryFlag } from './visuals.js';
+import { animateDisclosureChange } from 'xk-core/js/pages/screen_motion.js';
 
 const LOCAL_CACHE_MS = 5 * 60 * 1000;
 const VISIBILITY_STORAGE_KEY = 'xkeen:mihomo-clash-egress-visible';
@@ -80,7 +81,15 @@ function applyVisibility(value, options = {}) {
   expanded = value === true;
   const root = byId('mihomo-clash-egress');
   const toggle = byId('mihomo-clash-egress-toggle');
-  if (root) root.hidden = !expanded;
+  if (root && root.hidden === expanded) {
+    const update = () => {
+      if (!expanded && root.contains(document.activeElement)) toggle?.focus({ preventScroll: true });
+      root.inert = !expanded;
+      root.hidden = !expanded;
+    };
+    if (options.persist === true) animateDisclosureChange(root, update);
+    else update();
+  }
   if (toggle) {
     toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     toggle.setAttribute('aria-pressed', expanded ? 'true' : 'false');

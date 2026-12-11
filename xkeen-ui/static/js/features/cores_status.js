@@ -9,6 +9,8 @@ import {
   toastXkeen,
   waitForXkeenPtyConnected,
 } from './xkeen_runtime.js';
+import { animateDisclosureChange, cancelAnimation } from 'xk-core/js/pages/screen_motion.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 let coresStatusModuleApi = null;
 
@@ -865,9 +867,26 @@ let coresStatusModuleApi = null;
 
   function wire() {
     const toggle = $('commands-cores-toggle');
-    if (toggle && !toggle.dataset.xkWired) {
+    const content = $('commands-cores-content');
+    if (toggle && content && !toggle.dataset.xkWired) {
+      const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+      const syncInteractivity = () => {
+        content.inert = mobile.matches && toggle.getAttribute('aria-expanded') === 'false';
+      };
+      syncInteractivity();
+      mobile.addEventListener('change', () => {
+        cancelAnimation(content);
+        syncInteractivity();
+      });
       toggle.addEventListener('click', () => {
-        toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        const update = () => {
+          if (!open && mobile.matches && content.contains(document.activeElement)) toggle.focus({ preventScroll: true });
+          toggle.setAttribute('aria-expanded', String(open));
+          syncInteractivity();
+        };
+        if (mobile.matches) animateDisclosureChange(content, update);
+        else update();
       });
       toggle.dataset.xkWired = '1';
     }

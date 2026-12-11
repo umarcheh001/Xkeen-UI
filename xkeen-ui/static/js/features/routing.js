@@ -1,3 +1,4 @@
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 let routingModuleApi = null;
 
 import { getRoutingShellApi as getRoutingShellModuleApi } from './routing_shell.js';
@@ -3813,13 +3814,14 @@ function _setRoutingMode(mode, reason) {
   }
 
   function toggleCard() {
+    const header = $(IDS.header);
     const body = $(IDS.body);
     const arrow = $(IDS.arrow);
     if (!body || !arrow) return;
 
     const willOpen = body.style.display === 'none';
-    body.style.display = willOpen ? 'block' : 'none';
-    arrow.textContent = willOpen ? '▲' : '▼';
+    setDisclosureDisplay(body, header, willOpen);
+    header?.setAttribute('aria-expanded', String(willOpen));
     if (willOpen) {
       if (_engine === 'monaco') {
         try { if (_monaco && _monaco.layout) _monaco.layout(); } catch (e) {}
@@ -3919,14 +3921,13 @@ function _setRoutingMode(mode, reason) {
     return Promise.resolve(null);
   }
 
-  function setRoutingScenarioCardOpen(open) {
+  function setRoutingScenarioCardOpen(open, animate = false) {
     const header = $(IDS.scenarioHeader);
     const body = $(IDS.scenarioBody);
     const arrow = $(IDS.scenarioArrow);
     if (!body || !arrow) return;
     const isOpen = !!open;
-    body.style.display = isOpen ? '' : 'none';
-    arrow.textContent = isOpen ? '▲' : '▼';
+    setDisclosureDisplay(body, header, isOpen, { animate, openDisplay: '' });
     try { if (header) header.setAttribute('aria-expanded', isOpen ? 'true' : 'false'); } catch (e) {}
     try { if (header && header.dataset) header.dataset.xkCollapseOpen = isOpen ? '1' : '0'; } catch (e2) {}
     if (isOpen) {
@@ -3947,7 +3948,7 @@ function _setRoutingMode(mode, reason) {
     const body = $(IDS.scenarioBody);
     if (!body) return;
     const willOpen = body.style.display === 'none';
-    setRoutingScenarioCardOpen(willOpen);
+    setRoutingScenarioCardOpen(willOpen, true);
     try { _storeSet(ROUTING_SCENARIO_OPEN_KEY, willOpen ? '1' : '0'); } catch (e) {}
   }
 
@@ -4263,11 +4264,14 @@ function _setRoutingMode(mode, reason) {
     // Collapse header
     const header = $(IDS.header);
     if (header && !(header.dataset && header.dataset.xkeenWired === '1')) {
-      header.addEventListener('click', (e) => {
-        const t = e.target;
-        if (t && t.closest && t.closest('button, a, input, textarea, select, label')) return;
+      const toggle = (event) => {
+        if (event.target.closest('button, a, input, textarea, select, label')) return;
+        if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
         toggleCard();
-      });
+      };
+      header.addEventListener('click', toggle);
+      header.addEventListener('keydown', toggle);
       if (header.dataset) header.dataset.xkeenWired = '1';
     }
     // Fragment selector (routing fragments in /opt/etc/xray/configs/*routing*.json)

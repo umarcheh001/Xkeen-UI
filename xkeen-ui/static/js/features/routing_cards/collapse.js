@@ -1,3 +1,4 @@
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 import { getRoutingCardsNamespace } from '../routing_cards_namespace.js';
 
 /*
@@ -50,9 +51,8 @@ import { getRoutingCardsNamespace } from '../routing_cards_namespace.js';
       } catch (e) {}
     }
 
-    function applyState() {
-      b.style.display = open ? '' : 'none';
-      a.textContent = open ? '▲' : '▼';
+    function applyState(animate = false) {
+      setDisclosureDisplay(b, h, open, { animate, openDisplay: '' });
       try { h.setAttribute('aria-expanded', open ? 'true' : 'false'); } catch (e) {}
       try {
         if (h.dataset) h.dataset.xkCollapseOpen = open ? '1' : '0';
@@ -72,7 +72,7 @@ import { getRoutingCardsNamespace } from '../routing_cards_namespace.js';
       if (prefKey) {
         try { localStorage.setItem(prefKey, open ? '1' : '0'); } catch (e) {}
       }
-      applyState();
+      applyState(true);
       if (open) triggerOpen(onOpen, 'toggle-open');
     }
 

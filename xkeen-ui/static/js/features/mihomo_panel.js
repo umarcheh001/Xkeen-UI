@@ -1,3 +1,4 @@
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 import { getMihomoConfigOperations } from './mihomo_config_operations.js';
 import { loadModulePart } from 'xk-core/js/features/module_parts.js';
 import { formatSubscriptionUsage } from 'xk-core/js/features/subscription_usage.js';
@@ -1696,9 +1697,8 @@ let mihomoPanelModuleApi = null;
     const body = $(IDS.body);
     const arrow = $(IDS.arrow);
     if (!body || !arrow) return;
-    const willOpen = getComputedStyle(body).display === 'none';
-    body.style.display = willOpen ? 'block' : 'none';
-    arrow.innerHTML = iconHtml('chevron-down', 'xk-disclosure-chevron');
+    const willOpen = body.style.display === 'none';
+    setDisclosureDisplay(body, getMihomoCardToggles()[0], willOpen);
     syncMihomoCardToggleState(willOpen);
     if (willOpen) refreshEditorIfAny();
   }

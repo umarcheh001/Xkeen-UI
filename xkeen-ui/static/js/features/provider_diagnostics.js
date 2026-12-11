@@ -1,4 +1,5 @@
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { animateDisclosureChange } from 'xk-core/js/pages/screen_motion.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -830,10 +831,14 @@ export function initProviderDiagnostics() {
       proxyOutput.className = 'xk-provider-check-proxy-result';
       body.append(proxyOutput);
       rowToggle.addEventListener('click', () => {
-        const collapsed = row.classList.toggle('is-collapsed');
-        body.hidden = collapsed;
-        rowToggle.setAttribute('aria-expanded', String(!collapsed));
-        rowToggle.setAttribute('aria-label', `${collapsed ? 'Развернуть' : 'Свернуть'} сведения о ${target.name || target.host}`);
+        animateDisclosureChange(body, () => {
+          const collapsed = row.classList.toggle('is-collapsed');
+          if (collapsed && body.contains(document.activeElement)) rowToggle.focus({ preventScroll: true });
+          body.inert = collapsed;
+          body.hidden = collapsed;
+          rowToggle.setAttribute('aria-expanded', String(!collapsed));
+          rowToggle.setAttribute('aria-label', `${collapsed ? 'Развернуть' : 'Свернуть'} сведения о ${target.name || target.host}`);
+        });
       });
       heading.append(rowToggle, identity);
       main.replaceChildren(heading);

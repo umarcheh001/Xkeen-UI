@@ -93,7 +93,7 @@ test.describe('Terminal overflow menu', () => {
     await page.locator('#terminal-btn-overflow').click();
 
     const items = page.locator(
-      '#terminal-overflow-menu .terminal-menu-section > :is(.terminal-tool-btn, .terminal-signals-item)',
+      '#terminal-overflow-menu :is(.terminal-menu-section, .terminal-menu-body) > :is(.terminal-tool-btn, .terminal-signals-item)',
     );
     await expect(items).toHaveCount(17);
 
@@ -111,5 +111,19 @@ test.describe('Terminal overflow menu', () => {
       expect(item.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
       expect(Number.parseFloat(item.borderRadius)).toBeGreaterThan(0);
     }
+
+    const section = page.locator('#terminal-overflow-menu [data-section="signals"]');
+    const title = section.locator('.terminal-menu-title');
+    const body = section.locator('.terminal-menu-body');
+    const motion = await title.evaluate(element => {
+      element.click();
+      const body = document.getElementById(element.getAttribute('aria-controls'));
+      return { moving: body.getAnimations().length > 0, inert: body.inert };
+    });
+    expect(motion).toEqual({ moving: true, inert: true });
+    await expect(body).toBeHidden();
+    await title.press('Enter');
+    await expect(title).toHaveAttribute('aria-expanded', 'true');
+    await expect(body).toBeVisible();
   });
 });

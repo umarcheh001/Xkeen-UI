@@ -1,7 +1,7 @@
 import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
 
 // Move the scrollport, never virtual rows: their offsets belong to the renderer.
-const LISTS = '.fm-list, #xray-log-output, #mihomo-clash-logs-list, .xk-mihomo-connections-table-wrap';
+const LISTS = '.fm-list, #mihomo-clash-logs-list, .xk-mihomo-connections-table-wrap';
 const INPUTS = 'input, textarea, select, button, summary, a, [role="checkbox"], [role="button"], [contenteditable], .cm-editor, .monaco-editor, .xterm';
 let initialized = false;
 

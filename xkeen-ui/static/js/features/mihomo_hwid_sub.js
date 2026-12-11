@@ -10,6 +10,7 @@ import {
 } from './mihomo_runtime.js';
 import { getXkeenFilePath, getXkeenLazyRuntimeApi } from 'xk-core/js/features/xkeen_runtime.js';
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
+import { animateDisclosureChange } from 'xk-core/js/pages/screen_motion.js';
 
 let mihomoHwidSubModuleApi = null;
 
@@ -216,6 +217,8 @@ let mihomoHwidSubModuleApi = null;
   function applyCollapseState(section, toggle, body, open) {
     if (!section || !toggle || !body) return;
     const isOpen = !!open;
+    if (!isOpen && body.contains(document.activeElement)) toggle.focus({ preventScroll: true });
+    body.inert = !isOpen;
     try { section.classList.toggle('is-collapsed', !isOpen); } catch (e) {}
     try { body.hidden = !isOpen; } catch (e2) {}
     try { toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false'); } catch (e3) {}
@@ -243,9 +246,12 @@ let mihomoHwidSubModuleApi = null;
       try { e.preventDefault(); } catch (err) {}
       open = !open;
       writeCollapsePref(pref && pref.key, open);
-      applyCollapseState(section, toggle, body, open);
+      const animation = animateDisclosureChange(body, () => applyCollapseState(section, toggle, body, open));
       if (modalOpen()) {
         try { layoutPreviewEditor(); } catch (err2) {}
+        animation?.finished.then(() => {
+          if (modalOpen()) layoutPreviewEditor();
+        }, () => {});
       }
     });
 

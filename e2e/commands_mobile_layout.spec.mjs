@@ -77,6 +77,7 @@ for (const theme of ['dark', 'light']) {
     await page.setViewportSize({ width: 1440, height: 960 });
     await expect(toggle).toBeHidden();
     await expect(cores).toBeVisible();
+    await expect(cores).toHaveJSProperty('inert', false);
     expect(await view.locator('#commands-body').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
     await page.setViewportSize({ width: 393, height: 850 });
     await expect(cores).toBeHidden();
@@ -102,6 +103,40 @@ test('mobile commands run only from their action and the terminal button opens t
   await expect(page.locator('#terminal-overlay')).toBeHidden();
   await page.locator('#terminal-open-pty-btn').tap();
   await expect(page.locator('#terminal-overlay')).toBeVisible();
+});
+
+test('the mobile cores card reverses while moving and respects reduced motion', async ({ page }) => {
+  await mockCommands(page);
+  await openCommands(page);
+  const toggle = page.locator('#commands-cores-toggle');
+  const cores = page.locator('#commands-cores-content');
+  await expect(toggle).toHaveAttribute('data-xk-wired', '1');
+  await settleAnimations(page.locator('#view-commands'));
+
+  const motion = await toggle.evaluate(button => {
+    const panel = button.nextElementSibling;
+    button.click();
+    const opening = panel.getAnimations()[0];
+    opening.pause();
+    opening.currentTime = opening.effect.getTiming().duration / 2;
+    const height = panel.offsetHeight;
+    button.click();
+    const closing = panel.getAnimations()[0];
+    closing.pause();
+    closing.currentTime = 0;
+    const reversed = panel.offsetHeight;
+    closing.play();
+    return { height, reversed, inert: panel.inert };
+  });
+  expect(motion.height).toBeGreaterThan(0);
+  expect(motion.reversed).toBe(motion.height);
+  expect(motion.inert).toBe(true);
+  await expect(cores).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await toggle.tap();
+  await expect(cores).toBeVisible();
+  expect(await cores.evaluate(panel => panel.getAnimations().length)).toBe(0);
 });
 
 test('the first tap opens cores while their module is still loading', async ({ page }) => {

@@ -16,7 +16,7 @@
     <section class="card routing-dat-card routing-side-card" data-routing-pane="dat">
               <div class="commands-header" id="routing-dat-header" role="button" tabindex="0" aria-controls="routing-dat-body" aria-expanded="false">
                 <h2>Базы GeoIP и GeoSite</h2>
-                <span id="routing-dat-arrow">▼</span>
+                <span id="routing-dat-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-card-chevron') }}</span>
               </div>
 
               <div id="routing-dat-body" style="display:none;">
@@ -134,7 +134,7 @@
     <section class="card routing-side-card routing-side-card--inbounds" data-routing-pane="inbounds">
       <div class="commands-header" id="inbounds-header" role="button" tabindex="0" aria-controls="inbounds-body" aria-expanded="false">
         <h2>Входящие подключения</h2>
-        <span id="inbounds-arrow">▼</span>
+        <span id="inbounds-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-card-chevron') }}</span>
       </div>
 
       <div id="inbounds-body" style="display:none;">
@@ -199,7 +199,7 @@
 	      <div class="commands-header" id="routing-scenario-header" role="button" tabindex="0" aria-controls="routing-scenario-body" aria-expanded="false">
 	        <h2>Сценарий маршрутизации</h2>
 	        <span id="routing-scenario-badge">—</span>
-	        <span id="routing-scenario-arrow">▼</span>
+	        <span id="routing-scenario-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-card-chevron') }}</span>
 	      </div>
 
 	      <div id="routing-scenario-body" style="display:none;">
@@ -256,7 +256,7 @@
 	    <section class="card routing-side-card routing-side-card--outbounds" data-routing-pane="outbounds">
       <div class="commands-header" id="outbounds-header" role="button" tabindex="0" aria-controls="outbounds-body" aria-expanded="false">
         <h2>Прокси-серверы</h2>
-        <span id="outbounds-arrow">▼</span>
+        <span id="outbounds-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-card-chevron') }}</span>
       </div>
 
       <div id="outbounds-body" style="display:none;">
@@ -402,7 +402,7 @@
     <section class="card routing-side-card routing-side-card--help" data-routing-pane="config">
       <div class="commands-header" id="routing-help-header" role="button" tabindex="0" aria-controls="routing-help-body" aria-expanded="false">
         <h2>Справка и ссылки</h2>
-          <span id="routing-help-arrow">▼</span>
+          <span id="routing-help-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-card-chevron') }}</span>
       </div>
       <div id="routing-help-body" style="display:none;">
         <ul class="links">
@@ -441,7 +441,7 @@
         <section id="routing-rules-card" class="card routing-rules-card xk-only-routing" data-focus-role="gui" data-routing-pane="rules">
           <div class="commands-header" id="routing-rules-header" role="button" tabindex="0" aria-controls="routing-rules-body" aria-expanded="false">
             <h2>Правила маршрутизации</h2>
-            <span id="routing-rules-arrow">▼</span>
+            <span id="routing-rules-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-card-chevron') }}</span>
           </div>
 
           <div id="routing-rules-body" style="display:none;">
@@ -494,7 +494,7 @@
         <!-- Сворачиваемый блок routing -->
 
         <section id="routing-editor-card" class="card" data-focus-role="raw" data-routing-pane="config">
-          <div class="commands-header" id="routing-header" role="button" tabindex="0">
+          <div class="commands-header" id="routing-header" role="button" tabindex="0" aria-controls="routing-body" aria-expanded="true">
             <h2>
               Редактор конфигурации Xray
               {# Show Xray profile badge only for Hysteria2 configs. #}
@@ -502,7 +502,7 @@
                 <span class="xray-profile-badge" data-profile="{{ xray_profile|e }}">Хистерия2</span>
               {% endif %}
             </h2>
-            <span id="routing-arrow">▼</span>
+            <span id="routing-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-card-chevron') }}</span>
           </div>
 
           <div id="routing-body">

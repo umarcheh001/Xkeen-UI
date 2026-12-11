@@ -6,6 +6,7 @@
 // migration.
 
 import '../ui/sections.js';
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 import '../ui/last_activity.js';
 import '../ui/xk_brand.js';
 import {
@@ -790,9 +791,8 @@ import { initPanelTouchMotion } from './panel_touch_motion.js';
       } catch (error) {}
     }
 
-    function apply() {
-      try { body.style.display = open ? '' : 'none'; } catch (error) {}
-      try { arrow.textContent = open ? '▲' : '▼'; } catch (error) {}
+    function apply(animate) {
+      setDisclosureDisplay(body, header, open, { animate, openDisplay: '' });
       try { header.setAttribute('aria-expanded', open ? 'true' : 'false'); } catch (error) {}
       try {
         if (header.dataset) {
@@ -806,7 +806,7 @@ import { initPanelTouchMotion } from './panel_touch_motion.js';
     }
 
     function sync(openReason) {
-      apply();
+      apply(openReason === 'toggle');
       if (open) runRoutingCardOpenCallback(onOpenKind || openReason || '');
     }
 

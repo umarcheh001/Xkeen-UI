@@ -241,7 +241,7 @@ test('reduced motion and interrupted gestures leave no displaced content', async
   await expect.poll(() => page.locator('.fm-panel[data-side="right"] .fm-list').evaluate(node => node.getAnimations().length)).toBe(0);
 });
 
-test('elastic log edges preserve virtual rows and the last event', async ({ page }) => {
+test('one short swipe up the log history leaves the newest edge', async ({ page }) => {
   const lines = Array.from({ length: 800 }, (_, i) => `2026/12/05 10:00:01 from 192.168.1.34:53122 accepted tcp:motion${i}.example.test:443 [redirect-in -> proxy]`);
   await page.route('**/api/xray-logs?**', route => route.fulfill({ json: { mode: 'full', cursor: 'motion', lines } }));
   await page.route('**/api/ws-token', route => route.fulfill({ status: 503, json: { ok: false } }));
@@ -252,11 +252,28 @@ test('elastic log edges preserve virtual rows and the last event', async ({ page
   await expect(output).toContainText('motion799.example.test');
   const before = await output.evaluate(node => node.scrollTop);
   const edge = await pull(page, '#xray-log-output', 0, -160);
-  expect(edge.animations).toBe(1);
-  await settleAnimations(output);
+  expect(edge).toMatchObject({ animations: 0, translation: 'none' });
   expect(await output.evaluate(node => node.scrollTop)).toBe(before);
   await expect(output).toContainText('motion799.example.test');
-  expect(await output.evaluate(node => getComputedStyle(node).translate)).toBe('none');
+  const box = await output.boundingBox();
+  const x = Math.round(box.x + box.width / 2);
+  const y = Math.round(box.y + box.height / 2);
+  const client = await page.context().newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (const delta of [12, 24, 36, 48]) {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => output.evaluate(node => node.scrollTop)).toBeLessThan(before - 1);
+  const jump = page.locator('#xray-log-scroll-bottom');
+  await expect(jump).toBeVisible();
+  const jumpBox = await jump.boundingBox();
+  const modeBox = await page.locator('#xray-log-mode').boundingBox();
+  expect(jumpBox.y + jumpBox.height + 6).toBeLessThanOrEqual(modeBox.y);
+  await jump.tap();
+  await expect.poll(() => output.evaluate(node => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThanOrEqual(1);
+  await expect(jump).toBeHidden();
+  await expect(output.locator('.tr:not([hidden])').filter({ hasText: 'motion799.example.test' })).toBeInViewport();
   await output.evaluate(node => node.scrollTop = 0);
   await expect(output).toContainText('motion0.example.test');
   const selection = output.locator('.tr [role="checkbox"]').first();

@@ -4673,6 +4673,28 @@ body.panel-page #mihomo-import-modal .xk-mi-footer-actions {
   margin-left: auto;
   order: 1;
 }
+
+@keyframes xk-mi-review-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: translateY(0);
+  }
+  12%, 34% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--op-accent) 22%, transparent);
+    transform: translateY(-1px);
+  }
+  48% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.panel-page #mihomo-import-modal #mihomo-import-review-btn.xk-mi-review-attention:not(:disabled):not(.hidden) {
+    animation: xk-mi-review-pulse 2.4s ease-in-out 2;
+  }
+}
+
 body.panel-page #mihomo-import-modal :is(
   #mihomo-import-preview,
   #mihomo-import-preview-monaco,
@@ -7677,7 +7699,7 @@ body.panel-page .xk-mihomo-egress {
   border-radius: var(--op-radius);
   background: var(--op-surface-2);
 }
-body.panel-page .xk-mihomo-egress[hidden] { display: none !important; }
+body.panel-page .xk-mihomo-egress[hidden] { display: none; }
 body.panel-page .xk-mihomo-egress-head {
   display: flex;
   align-items: center;
@@ -10960,6 +10982,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page .xk-mihomo-picker-heading > .xk-mihomo-group-icon { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 2px; }
   body.panel-page #view-mihomo .xk-mihomo-picker-heading > button { --op-touch-target: 32px; display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 0; width: 32px; min-width: 32px; padding: 0; }
   body.panel-page #view-mihomo .xk-mihomo-picker-heading > button .xk-action-icon { margin: 0; }
+  body.panel-page #view-mihomo .xk-mihomo-picker-test[data-mihomo-delay-testing="true"] > .xk-action-icon { display: none; }
   body.panel-page #view-mihomo .xk-mihomo-picker-heading :is(.xk-mihomo-group-smart-flush, .xk-mihomo-group-unfix) > span { display: none; }
   body.panel-page #view-mihomo [data-mihomo-picker-close] { flex: none; padding: 0; border: 1px solid var(--op-border) !important; border-radius: 8px; background: var(--op-surface-2) !important; }
   body.panel-page #view-mihomo [data-mihomo-picker-close] .xk-action-icon { width: 14px; height: 14px; }

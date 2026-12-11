@@ -160,6 +160,18 @@ test.describe('phone subscriptions', () => {
     await page.route('**/api/xray/subscriptions/other/nodes/ping', route => route.fulfill({
       json: { ok: true, entry: { status: 'ok', delay_ms: 42, checked_at: Math.floor(Date.now() / 1000) } },
     }));
+    const batches = [];
+    await page.route('**/api/xray/subscriptions/*/nodes/ping-bulk', route => {
+      const id = new URL(route.request().url()).pathname.split('/').at(-3);
+      batches.push({ id, ...route.request().postDataJSON() });
+      return route.fulfill({ json: {
+        ok: true, ok_count: 1, failed_count: 0, requested: 1,
+        results: [{
+          node_key: first.key,
+          entry: { status: 'ok', delay_ms: id === primary.id ? 65 : 85, checked_at: Math.floor(Date.now() / 1000) },
+        }],
+      } });
+    });
     await openSubscriptionsModal(page);
     await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
     const modal = page.getByRole('dialog', { name: 'Подписки Xray' });
@@ -173,7 +185,8 @@ test.describe('phone subscriptions', () => {
     const allServers = modal.getByRole('button', { name: 'Все серверы' });
 
     await nav.getByRole('button', { name: 'Серверы' }).click();
-    await expect(modal.locator('#outbounds-subscriptions-nodes-pingall')).toBeHidden();
+    const pingAll = modal.getByRole('button', { name: 'Пинг всех серверов', exact: true });
+    await expect(pingAll).toBeEnabled();
     await expect(firstGroup.locator('.xk-sub-node-item')).toHaveCount(2);
     await expect(firstGroup.getByText('не добавлен в файл узлов')).toBeVisible();
     await expect(secondGroup.locator('.xk-sub-node-item')).toHaveCount(1);
@@ -182,6 +195,13 @@ test.describe('phone subscriptions', () => {
     await secondGroup.getByRole('button', { name: /Проверить задержку/ }).click();
     expect((await pingRequest).postDataJSON()).toEqual({ node_key: first.key, mode: 'tcp' });
     await expect(secondGroup.locator('.xk-sub-node-ping')).toHaveText('42 мс');
+    await pingAll.click();
+    await expect(firstGroup.locator('.xk-sub-node-ping').first()).toHaveText('65 мс');
+    await expect(secondGroup.locator('.xk-sub-node-ping')).toHaveText('85 мс');
+    await expect(pingAll).toBeEnabled();
+    expect(batches).toEqual([primary.id, secondary.id].map(id => ({
+      id, node_keys: [first.key], mode: 'tcp', async: true,
+    })));
     await modal.screenshot({ path: testInfo.outputPath('phone-all-servers.png') });
 
     const listTab = nav.getByRole('button', { name: 'Подписки', exact: true });
@@ -254,7 +274,15 @@ test.describe('phone subscriptions', () => {
     const nodes = buildDemoNodes();
     const now = Math.floor(Date.now() / 1000);
     const subscription = buildDemoSubscription(nodes, { last_update_ts: now - 900, next_update_ts: now + 2700 });
-    await page.route('**/api/xray/subscriptions', route => route.fulfill({ json: { ok: true, subscriptions: [subscription] } }));
+    const savedSubscriptions = [subscription];
+    await page.route('**/api/xray/subscriptions', async (route) => {
+      if (route.request().method() === 'POST') {
+        const saved = buildDemoSubscription([], { ...route.request().postDataJSON(), id: 'new-sub', name: 'Новая сохранённая подписка' });
+        savedSubscriptions.push(saved);
+        return route.fulfill({ json: { ok: true, subscription: saved } });
+      }
+      return route.fulfill({ json: { ok: true, subscriptions: savedSubscriptions } });
+    });
     await page.route('**/api/xray/subscriptions/preview', route => route.fulfill({ json: {
       ok: true, nodes: nodes.slice(0, 4), count: 4, source_count: 4,
     } }));
@@ -385,6 +413,20 @@ test.describe('phone subscriptions', () => {
     }
     await settings.click();
     await expect(url).toHaveValue('https://provider.example/preview');
+    const refreshNow = modal.locator('#outbounds-subscriptions-refresh-now');
+    await refreshNow.evaluate(input => { input.checked = false; });
+    await servers.click();
+    const excludedKey = await cards.first().locator('.xk-sub-node-toggle').getAttribute('data-node-key');
+    await cards.first().locator('.xk-sub-node-toggle').click();
+    const save = modal.getByRole('button', { name: 'Сохранить', exact: true });
+    await expect(save).toBeInViewport();
+    const request = page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname === '/api/xray/subscriptions');
+    await save.click();
+    expect((await request).postDataJSON()).toMatchObject({
+      url: 'https://provider.example/preview', excluded_node_keys: [excludedKey],
+    });
+    await expect(list).toHaveAttribute('aria-pressed', 'true');
+    await expect(modal.getByRole('button', { name: 'Серверы подписки Новая сохранённая подписка' })).toBeVisible();
   });
 });
 

@@ -23,11 +23,13 @@
             <button id="xray-log-filter-clear" type="button" class="xk-xlog-search-clear" title="Очистить поиск" aria-label="Очистить поиск" hidden>{{ op_icon('close') }}</button>
             <kbd class="xk-xlog-kbd" aria-hidden="true">/</kbd>
           </div>
+          <button type="button" class="btn-secondary xk-xlog-icon-btn" id="xray-log-mobile-search" aria-label="Поиск по логам" aria-controls="xray-log-filter" aria-expanded="false">{{ op_icon('search') }}</button>
           <details class="dt-log-menu xk-xlog-menu" id="xray-log-more">
             <summary class="btn-secondary xk-xlog-icon-btn" title="Ещё" aria-label="Ещё">{{ op_icon('more') }}</summary>
             <div class="dt-log-menu-panel xk-xlog-menu-panel" role="menu" aria-label="Дополнительные действия">
               <div class="xk-header-popover-heading"><strong>Действия с логами</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню логов">{{ op_icon('close') }}</button></div>
               <div class="xk-xlog-menu-scroll">
+                <div class="xk-xlog-mobile-run"></div>
                 <div class="xk-xlog-menu-title">Вид</div>
                 <button type="button" class="xk-xlog-menu-item" id="xray-log-mobile-tools" aria-expanded="false" aria-controls="xray-log-summary xray-log-chips">{{ op_icon('filter') }}<span>Фильтры и сводка</span></button>
                 <button type="button" class="btn-secondary xk-xlog-btn xk-xlog-menu-item" id="xray-log-privacy" aria-pressed="false">Скрыть устройства и узлы</button>
@@ -89,9 +91,11 @@
         </div>
 
         <div class="xk-xlog-box">
-          <div id="xray-log-output" class="xk-xlog-output is-table" role="grid" aria-label="Строки лога Xray" tabindex="0"></div>
-          <button type="button" id="xray-log-scroll-bottom" class="xk-xlog-float" title="Вернуться к новым строкам." aria-label="К новым строкам лога" hidden>К новым</button>
-          <button type="button" id="xray-log-new-lines" class="xk-xlog-float" title="Снять паузу и показать накопившиеся строки." hidden>{{ op_icon('move-down') }}<span data-xlog-new-label></span></button>
+          <div class="xk-xlog-viewport">
+            <div id="xray-log-output" class="xk-xlog-output is-table" role="grid" aria-label="Строки лога Xray" tabindex="0"></div>
+            <button type="button" id="xray-log-scroll-bottom" class="xk-xlog-float" title="Вернуться к новым строкам." aria-label="К новым строкам лога" hidden>К новым</button>
+            <button type="button" id="xray-log-new-lines" class="xk-xlog-float" title="Снять паузу и показать накопившиеся строки." hidden>{{ op_icon('move-down') }}<span data-xlog-new-label></span></button>
+          </div>
           <div class="xk-xlog-selbar" id="xray-log-selbar" role="toolbar" aria-label="Выбранные строки" hidden>
             <span>Выбрано <b data-xlog-selcount>0</b></span>
             <span class="hint">Shift+клик · Ctrl+A · Ctrl+C</span>

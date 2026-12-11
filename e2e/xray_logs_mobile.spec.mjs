@@ -46,6 +46,8 @@ for (const theme of ['dark', 'light']) {
       await page.locator('#xray-log-more > summary').tap();
       const menu = page.locator('#xray-log-more .xk-xlog-menu-panel');
       await expect(menu).toBeVisible();
+      await expect(menu.locator('#xray-log-disable-btn')).toBeVisible();
+      await expect(menu.locator('#xray-log-order')).toBeVisible();
       const menuItems = await menu.locator('.xk-xlog-menu-item:visible').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
       for (let i = 1; i < menuItems.length; i++) expect(menuItems[i].top - menuItems[i - 1].bottom).toBeGreaterThanOrEqual(5);
       const scrollArea = menu.locator('.xk-xlog-menu-scroll');
@@ -83,10 +85,10 @@ for (const theme of ['dark', 'light']) {
         };
       });
       expect(layout.overflow).toBe(false);
-      expect(layout.headHeight).toBeLessThanOrEqual(116);
+      expect(layout.headHeight).toBeLessThanOrEqual(42);
       expect(layout.cards.length).toBeGreaterThan(0);
       expect(layout.cards.length).toBeLessThan(35);
-      expect(layout.cards.every(row => row.height === 112 && row.fits && row.textFits && row.detailFits)).toBe(true);
+      expect(layout.cards.every(row => row.height === 70 && row.fits && row.textFits && row.detailFits)).toBe(true);
       await output.evaluate(el => el.scrollTop = 0);
       await expect(rows.first()).toContainText('host0.');
       await rows.first().locator('.dst').tap();
@@ -103,10 +105,10 @@ for (const theme of ['dark', 'light']) {
       await output.evaluate(el => { el.style.height = '1600px'; el.scrollTop = el.scrollHeight; });
       const last = rows.filter({ hasText: 'host799.' });
       await expect(last).toBeVisible();
-      const end = await output.evaluate(el => {
-        const box = el.getBoundingClientRect();
-        const last = [...el.shadowRoot.querySelectorAll('.tr')].at(-1).getBoundingClientRect();
-        return { box: box.toJSON(), last: last.toJSON(), foot: document.querySelector('#view-xray-logs .xk-xlog-foot').getBoundingClientRect().toJSON() };
+      const end = await last.evaluate(row => {
+        const box = row.getRootNode().host.getBoundingClientRect();
+        const foot = document.querySelector('#view-xray-logs .xk-xlog-foot').getBoundingClientRect();
+        return { box: box.toJSON(), last: row.getBoundingClientRect().toJSON(), foot: foot.toJSON() };
       });
       expect(end.last.bottom).toBeLessThanOrEqual(end.box.bottom + 1);
       expect(end.last.top).toBeGreaterThanOrEqual(end.box.top);
@@ -132,9 +134,15 @@ for (const theme of ['dark', 'light']) {
       await expect.poll(() => page.evaluate(() => window.__clipboard)).toContain('host799.');
       if (size.width === 393) await card.screenshot({ path: testInfo.outputPath(`xray-selection-${theme}.png`) });
       await bar.locator('[data-xlog-act="clear-selection"]').tap();
+      const search = page.locator('#xray-log-mobile-search');
+      await search.tap();
+      await expect(search).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#xray-log-filter')).toBeFocused();
       await page.locator('#xray-log-filter').fill('host799.');
       await expect(rows).toHaveCount(1);
       await page.locator('#xray-log-filter-clear').tap();
+      await search.tap();
+      await expect(page.locator('#xray-log-filter')).toBeHidden();
       await toggleTools(page);
       await expect(page.locator('#xray-log-chips')).toBeVisible();
       if (theme === 'light') {
@@ -165,6 +173,9 @@ for (const theme of ['dark', 'light']) {
       if (size.width === 393) await card.screenshot({ path: testInfo.outputPath(`xray-logs-${theme}.png`) });
     }
     await page.setViewportSize({ width: 1440, height: 960 });
+    await expect(page.locator('#xray-log-mobile-search')).toBeHidden();
+    await expect(card.locator('.xk-xlog-head #xray-log-disable-btn')).toBeVisible();
+    await expect(card.locator('.xk-xlog-head #xray-log-filter')).toBeVisible();
     await page.locator('#xray-log-more > summary').click();
     await expect(page.locator('#xray-log-more #xray-log-privacy')).toBeVisible();
     await expect(page.locator('#xray-log-mobile-tools')).toBeHidden();

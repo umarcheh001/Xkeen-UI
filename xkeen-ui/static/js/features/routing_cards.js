@@ -1,3 +1,4 @@
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 /*
   routing_cards.js — facade / entrypoint
 
@@ -333,9 +334,9 @@ let routingCardsModuleApi = null;
     try { localStorage.removeItem('xk.routing.focus-mode.v1'); } catch (e) {}
     try {
       const body = document.getElementById('routing-body');
-      const arrow = document.getElementById('routing-arrow');
-      if (body) body.style.display = 'block';
-      if (arrow) arrow.textContent = '▼';
+      const header = document.getElementById('routing-header');
+      if (body) setDisclosureDisplay(body, header, true, { animate: false });
+      header?.setAttribute('aria-expanded', 'true');
     } catch (e) {}
   }
 

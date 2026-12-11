@@ -95,6 +95,22 @@ export function animateModalEnter(element) {
   ], 380);
 }
 
+export function animateModalLayout(element, previous) {
+  if (!canAnimate(element)) return;
+  const next = element.getBoundingClientRect();
+  if (!previous.width || !previous.height || !next.width || !next.height) return;
+  const x = previous.left - next.left;
+  const y = previous.top - next.top;
+  const width = previous.width / next.width;
+  const height = previous.height / next.height;
+  if (Math.abs(x) + Math.abs(y) + Math.abs(previous.width - next.width)
+    + Math.abs(previous.height - next.height) < 1) return;
+  play(element, [
+    { transformOrigin: 'top left', translate: `${x}px ${y}px`, scale: `${width} ${height}` },
+    { transformOrigin: 'top left', translate: 'none', scale: 'none' },
+  ], 260);
+}
+
 export function animateMenuEnter(element) {
   play(element, [
     { opacity: 0, transform: 'translateY(-6px) scale(0.98)' },
@@ -109,6 +125,61 @@ export function animateDisclosureResize(element, previousHeight) {
     { height: `${previousHeight}px`, overflow: 'clip' },
     { height: `${height}px`, overflow: 'clip' },
   ], 260);
+}
+
+const collapsedBox = {
+  height: '0px',
+  paddingBlockStart: '0px',
+  paddingBlockEnd: '0px',
+  borderBlockStartWidth: '0px',
+  borderBlockEndWidth: '0px',
+  opacity: '0',
+};
+
+function disclosureBox(style) {
+  return Object.fromEntries(Object.keys(collapsedBox).map(property => [property, style[property]]));
+}
+
+export function setDisclosureDisplay(body, header, open, { animate = true, openDisplay = 'block' } = {}) {
+  const changed = (body.style.display !== 'none') !== open;
+  const update = () => {
+    if (!open && body.contains(document.activeElement)) header?.focus({ preventScroll: true });
+    body.inert = !open;
+    body.style.display = open ? openDisplay : 'none';
+  };
+  if (changed && animate) {
+    return animateDisclosureChange(body, update);
+  }
+  if (changed) cancelAnimation(body);
+  update();
+}
+
+export function animateDisclosureChange(body, update) {
+  if (!canAnimate(body)) {
+    cancelAnimation(body);
+    update();
+    return;
+  }
+  const before = getComputedStyle(body);
+  const previousDisplay = before.display;
+  const from = previousDisplay === 'none' ? collapsedBox : disclosureBox(before);
+  cancelAnimation(body);
+  update();
+  const after = getComputedStyle(body);
+  const open = after.display !== 'none';
+  const display = open ? after.display : previousDisplay;
+  if (display === 'none') return;
+  const to = open ? disclosureBox(after) : collapsedBox;
+  const distance = Math.abs(parseFloat(to.height) - parseFloat(from.height));
+  if (!(distance > 0)) return;
+  if (open && CSS.supports('height', 'calc-size(auto, size)')) {
+    to.height = 'calc-size(auto, size)';
+  }
+
+  // Paint the closing frames after the disclosure has switched to its closed state.
+  const visible = { display, overflow: 'clip' };
+  const duration = (open ? 230 : 150) + Math.min(80, distance / 8);
+  return play(body, [{ ...from, ...visible }, { ...to, ...visible }], duration);
 }
 
 export async function animatePickerLeave(element, origin) {

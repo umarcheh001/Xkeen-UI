@@ -14,8 +14,10 @@
 import { parseXrayAccessLine, parseXrayErrorLine, xrayRegistrableDomain } from './xray_log_parser.js';
 import { countryFlag, nodeCountryCode, nodeDisplayName } from 'xk-core/js/ui/country_flags.js';
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
+import { animateDisclosureChange } from 'xk-core/js/pages/screen_motion.js';
 
 const ROW_H = 32;
+const MOBILE_ROW_H = 74;
 const HEAD_H = 30;
 const OVERSCAN = 6;
 const STATS_INTERVAL_MS = 1000;
@@ -124,22 +126,24 @@ const VIEW_CSS = `
 @media ${MOBILE_LAYOUT_QUERY} {
   .wrap, .wrap.is-error { min-width: 0; }
   .thead { display: none; }
-  .wrap .tr, .wrap.has-rules .tr { grid-template-columns: 18px minmax(0, 1fr) auto 24px; grid-template-rows: 16px 36px 24px; gap: 5px 6px; height: 112px; padding: 8px 10px; border: 1px solid var(--op-border); border-radius: 12px; background: var(--op-surface-2); }
-  .tr .lv { position: absolute; inset: 8px auto 8px 0; width: 3px; }
-  .tr > .cb { grid-column: 1; grid-row: 1; opacity: 1; width: 16px; height: 16px; }
+  .wrap .tr, .wrap.has-rules .tr, .wrap.is-error .tr { grid-template-columns: 22px minmax(0, 1fr) auto 30px; grid-template-rows: 18px 14px 18px; gap: 2px 6px; height: ${MOBILE_ROW_H - 4}px; padding: 4px 6px 4px 8px; border: 1px solid var(--op-border); border-radius: 8px; background: var(--op-surface-2); }
+  .wrap .tr.sel { background: var(--op-accent-soft); }
+  .tr .lv { position: absolute; inset: 5px auto 5px 0; width: 3px; }
+  .tr > .cb { grid-column: 1; grid-row: 1 / -1; opacity: 1; width: 16px; height: 16px; }
   .tr > .cb::before { content: ''; position: absolute; inset: -8px; }
-  .tr > .dev { grid-column: 2; grid-row: 1; color: var(--op-data-muted); font: 11px system-ui; }
-  .tr > .ts { grid-column: 3; grid-row: 1; color: var(--op-data-muted); font: 11px system-ui; }
-  .tr > .chev { grid-column: 4; grid-row: 1; width: 24px; height: 28px; margin-top: -6px; }
-  .tr > .dst { display: -webkit-box; grid-column: 1 / -1; grid-row: 2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font: 13px/18px system-ui; align-self: start; }
-  .tr > .rt { grid-column: 1 / -1; grid-row: 3; }
+  .tr > .dev { grid-column: 2; grid-row: 2; color: var(--op-data-muted); font: 11px system-ui; }
+  .tr > .ts { grid-column: 3; grid-row: 2; color: var(--op-data-muted); font: 11px system-ui; }
+  .tr > .chev { grid-column: 4; grid-row: 1 / -1; width: 30px; height: 36px; }
+  .tr > .dst { grid-column: 2 / 4; grid-row: 1; font: 13px/18px system-ui; }
+  .tr > .rt { grid-column: 2 / 4; grid-row: 3; }
   .tr > :is(.pp, .rule), .tr .dev small, .rt > :is(.pill.in, .arr, .grp), .rt .pill.proxy > .label { display: none; }
-  .rt .pill { max-width: 100%; font: 600 11.5px/20px system-ui; border-radius: 6px; }
-  .wrap.is-error .tr { grid-template-rows: 16px 16px 48px; }
+  .rt .pill { max-width: 100%; height: 18px; padding-inline: 5px; font: 600 11px/16px system-ui; border-radius: 5px; }
+  .wrap.is-error .tr { grid-template-rows: 14px 13px 28px; }
+  .wrap.is-error .tr > .ts { grid-row: 1; }
   .tr > .lvl { grid-column: 2; grid-row: 1; }
-  .tr > .mod { grid-column: 1 / -1; grid-row: 2; font-size: 11px; }
-  .tr > .msg { display: -webkit-box; grid-column: 1 / -1; grid-row: 3; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; font: 13px/16px system-ui; align-self: start; }
-  .tr.is-raw > .raw { display: -webkit-box; grid-column: 2 / -1; grid-row: 1 / -1; -webkit-box-orient: vertical; -webkit-line-clamp: 5; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/18px system-ui; }
+  .tr > .mod { grid-column: 2 / 4; grid-row: 2; font-size: 11px; }
+  .tr > .msg { display: -webkit-box; grid-column: 2 / 4; grid-row: 3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font: 12px/14px system-ui; align-self: start; }
+  .tr.is-raw > .raw { display: -webkit-box; grid-column: 2 / -1; grid-row: 1 / -1; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/16px system-ui; }
   .detail { padding: 10px; border: 1px solid var(--op-border); border-radius: 10px; }
   .detail dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .detail dd { display: block; overflow-wrap: anywhere; }
@@ -231,7 +235,7 @@ export function createXrayLogView(options) {
   const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
   const inlineStyle = adoptViewStyles(shadow);
   const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
-  let rowHeight = mobile.matches ? 120 : ROW_H;
+  let rowHeight = mobile.matches ? MOBILE_ROW_H : ROW_H;
   const headerHeight = () => mobile.matches ? 0 : HEAD_H;
 
   const state = {
@@ -765,8 +769,10 @@ export function createXrayLogView(options) {
 
   // The edge with the new rows: the bottom, or the top when the newest come first.
   function atNewEdge() {
-    if (newestFirst()) return state.scrollTop <= rowHeight;
-    return state.scrollTop + (state.viewH || 0) >= headerHeight() + contentHeight() - rowHeight;
+    // A short mobile swipe must release follow mode as soon as the viewport moves.
+    const tolerance = mobile.matches ? 1 : rowHeight;
+    if (newestFirst()) return state.scrollTop <= tolerance;
+    return state.scrollTop + (state.viewH || 0) >= headerHeight() + contentHeight() - tolerance;
   }
 
   // The scroll is read back from the element: a hidden screen does not scroll,
@@ -824,6 +830,7 @@ export function createXrayLogView(options) {
   }
 
   function onScroll() {
+    const wasStuck = state.stuck;
     state.scrollTop = host.scrollTop;
     // A hidden screen reports no height: its place is not the reader's choice.
     if (state.viewH > 0) {
@@ -831,6 +838,7 @@ export function createXrayLogView(options) {
       if (state.stuck) state.unseen = 0;
     }
     queueTableRender();
+    if (mobile.matches && wasStuck !== state.stuck) hooks.onChange?.(stats());
   }
 
   if (typeof ResizeObserver === 'function') {
@@ -846,7 +854,7 @@ export function createXrayLogView(options) {
 
   mobile.addEventListener('change', () => {
     const index = Math.floor(Math.max(0, state.scrollTop - (rowHeight === ROW_H ? HEAD_H : 0)) / rowHeight);
-    rowHeight = mobile.matches ? 120 : ROW_H;
+    rowHeight = mobile.matches ? MOBILE_ROW_H : ROW_H;
     state.rowsBySeq.forEach(row => { row._y = null; });
     if (dom.rows) dom.rows._base = null;
     if (dom.detail) dom.detail._v = null;
@@ -1442,15 +1450,20 @@ export function createXrayLogView(options) {
     if (!dom.summary) return;
     const body = dom.summary.querySelector('[data-xlog-summary-body]');
     const toggle = dom.summary.querySelector('[data-xlog-summary-toggle]');
-    if (body) body.hidden = !open;
-    dom.summary.classList.toggle('is-open', !!open);
-    if (toggle) {
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      const label = toggle.querySelector('[data-xlog-summary-toggle-label]');
-      if (label) label.textContent = open ? 'Свернуть' : 'Развернуть';
-    }
-    if (open && body) body._html = '';
-    renderSummary();
+    if (!body) return;
+    animateDisclosureChange(body, () => {
+      if (!open && body.contains(document.activeElement)) toggle?.focus({ preventScroll: true });
+      body.inert = !open;
+      body.hidden = !open;
+      dom.summary.classList.toggle('is-open', !!open);
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const label = toggle.querySelector('[data-xlog-summary-toggle-label]');
+        if (label) label.textContent = open ? 'Свернуть' : 'Развернуть';
+      }
+      if (open) body._html = '';
+      renderSummary();
+    });
   }
 
   function onSummaryClick(e) {

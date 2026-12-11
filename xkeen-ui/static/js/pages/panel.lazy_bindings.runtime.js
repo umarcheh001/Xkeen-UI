@@ -1,3 +1,4 @@
+import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 import {
   ensurePanelModule,
   getPanelModuleApi,
@@ -576,8 +577,7 @@ function toggleCardNow(name, storageKey) {
   const arrow = document.getElementById(`${name}-arrow`);
   if (!header || !body || !arrow) return false;
   const open = body.style.display === 'none';
-  body.style.display = open ? 'block' : 'none';
-  arrow.textContent = open ? '▲' : '▼';
+  setDisclosureDisplay(body, header, open);
   try {
     header.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (header.dataset) header.dataset.xkCollapseOpen = open ? '1' : '0';
