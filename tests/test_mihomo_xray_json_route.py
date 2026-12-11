@@ -143,6 +143,18 @@ def test_parse_xray_json_reports_structured_profile(client):
     assert response.get_json()["code"] == "requires_full_profile"
 
 
+def test_parse_xray_json_returns_standalone_nodes_alongside_structured_profile(client):
+    standalone = json.loads(_SAMPLE_XRAY_SUBSCRIPTION)[0]
+    balanced = {**standalone, "remarks": "Auto", "routing": {"balancers": [{"selector": ["proxy"]}]}}
+    response = client.post("/api/mihomo/parse/xray-json", json={"text": json.dumps([balanced, standalone])})
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert [proxy["proxy_name"] for proxy in result["proxies"]] == [standalone["remarks"]]
+    assert result["skipped"] == [{"name": "Auto", "reason": "requires_full_profile"}]
+    assert "Доступные узлы можно добавить в текущий конфиг" in result["warnings"][-1]
+
+
 def test_parse_xray_json_with_inline_text(client):
     r = client.post(
         "/api/mihomo/parse/xray-json", json={"text": _SAMPLE_XRAY_SUBSCRIPTION}

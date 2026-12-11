@@ -124,6 +124,7 @@ let mihomoImportModuleApi = null;
   let _previewGeneration = 0;
   let _parseOperation = null;
   let _hwidChoice = null;
+  let _fullProfileSource = '';
   let _selectedDestination = 'static';
   let _baseFileRevision = '';
   let _actionBusy = false;
@@ -140,6 +141,7 @@ let mihomoImportModuleApi = null;
 
   function invalidateImportUiResult() {
     _hwidChoice = null;
+    _fullProfileSource = '';
     $(IDS.hwidChoice)?.classList.add('hidden');
     invalidateMihomoImportResult(_importState);
     _lastResult = null;
@@ -581,21 +583,26 @@ let mihomoImportModuleApi = null;
   function syncImportActions() {
     const busy = !!(_parseOperation && isCurrentImportRequest(_parseOperation));
     const hasResult = !!_lastResult;
+    const directInsert = canInsertSubscriptionDraft();
     const parse = $(IDS.btnParse);
     const staticBtn = $(IDS.btnParseStatic);
     const insert = $(IDS.btnInsert);
     const save = $(IDS.btnSave);
     const apply = $(IDS.btnApply);
     if (parse) {
-      parse.disabled = busy;
+      parse.disabled = busy || _actionBusy;
       parse.classList.toggle('loading', busy);
       parse.classList.toggle('btn-primary', !hasResult);
       parse.classList.toggle('btn-secondary', hasResult);
     }
     if (insert) {
-      insert.hidden = !hasResult || !_reviewOpen;
+      insert.hidden = !hasResult || (!_reviewOpen && !directInsert);
       insert.classList.toggle('hidden', insert.hidden);
       insert.disabled = busy || _actionBusy || !hasResult;
+      insert.classList.toggle('btn-primary', !_reviewOpen && directInsert);
+      insert.classList.toggle('btn-secondary', _reviewOpen || !directInsert);
+      const label = insert.querySelector('.xk-action-label');
+      if (label) label.textContent = _reviewOpen ? 'В черновик' : 'Вставить в конфиг';
     }
     [save, apply].forEach((button) => {
       if (!button) return;
@@ -608,7 +615,12 @@ let mihomoImportModuleApi = null;
     parse?.classList.toggle('hidden', _reviewOpen);
     const review = $('mihomo-import-review-btn');
     review?.classList.toggle('hidden', !hasResult || _reviewOpen);
-    if (review) review.disabled = busy || _actionBusy || !hasResult;
+    if (review) {
+      review.disabled = busy || _actionBusy || !hasResult;
+      review.classList.toggle('btn-primary', !directInsert);
+      review.classList.toggle('btn-secondary', directInsert);
+    }
+    $('mihomo-import-profile-handoff')?.classList.toggle('hidden', busy || _reviewOpen || !_fullProfileSource);
     $('mihomo-import-review-back')?.classList.toggle('hidden', !_reviewOpen);
     $(IDS.btnCancel)?.classList.toggle('hidden', _reviewOpen);
     if (_reviewOpen && staticBtn) staticBtn.hidden = true;
@@ -1027,7 +1039,7 @@ let mihomoImportModuleApi = null;
     const messages = [];
     const payload = probe.provider_payload || null;
     if (payload?.requires_full_profile) {
-      messages.push('Импорт узлов возьмёт только список прокси. Для сохранения групп, правил и цепочек загрузите полный YAML в разделе «Профили Mihomo».');
+      messages.push('Доступные узлы можно добавить в текущий конфиг. Группы, правила и цепочки доступны при импорте полного профиля.');
     }
     const headerSources = [
       probe.hwid_response_headers,
@@ -1353,7 +1365,7 @@ let mihomoImportModuleApi = null;
       const subWord = pluralRu(groups.length, ['подписка', 'подписки', 'подписок']);
       const nodeWord = pluralRu(count, ['узел', 'узла', 'узлов']);
       if (hasManagedImport) {
-        note.textContent = `Будет создана запись автообновления: ${groups.length} ${subWord}, ${count} ${nodeWord}. Интервал сохранится при «Сохранить» или «Сохранить и применить». Для «В черновик» — после сохранения черновика в редакторе.`;
+        note.textContent = `После сохранения config.yaml включится автообновление: ${groups.length} ${subWord}, ${count} ${nodeWord}.`;
       } else if (managed.length) {
         const managedWord = pluralRu(managed.length, ['подписка уже управляется', 'подписки уже управляются', 'подписок уже управляется']);
         note.textContent = `${managed.length} ${managedWord}. Для существующей записи интервал меняется кнопкой сохранения.`;
@@ -2055,6 +2067,7 @@ let mihomoImportModuleApi = null;
     const manager = getMihomoModalApi();
     if (!show) {
       _hwidChoice = null;
+      _fullProfileSource = '';
       $(IDS.hwidChoice)?.classList.add('hidden');
       _reviewOpen = false;
       resetMihomoImportState(_importState);
@@ -3262,7 +3275,7 @@ let mihomoImportModuleApi = null;
       connectionOptions: connectionOptionsFromUi(),
       baseFileContent: _baseFileContent,
       registrations: importedRegistrationIntents(selectedOutputs, groups),
-      operationId: crypto.randomUUID(),
+      operationId: newImportOperationId(),
     };
     _lastCandidate = candidate;
     updateMihomoImportContext(_importState, {
@@ -3274,9 +3287,16 @@ let mihomoImportModuleApi = null;
     return candidate;
   }
 
+  function newImportOperationId() {
+    return Array.from(crypto.getRandomValues(new Uint32Array(4)), part => part.toString(16).padStart(8, '0')).join('');
+  }
+
+  function canInsertSubscriptionDraft() {
+    return _selectedDestination === 'static' && !!_lastResult?.outputs.some(output => output.xrayBulk || output.providerStaticBulk);
+  }
+
   async function draftCandidateToEditor() {
-    if (!_reviewOpen) return prepareImportReview();
-    const candidate = await checkedCandidate();
+    const candidate = _reviewOpen ? await checkedCandidate() : await buildImportCandidate();
     if (!candidate) return;
     _configOperations.addPending(candidate.registrations);
     setEditorText(candidate.content);
@@ -3481,7 +3501,7 @@ let mihomoImportModuleApi = null;
   }
 
   async function startSavedApply(op) {
-    const body = op.pendingApply || { base_revision: op.revision, operation_id: crypto.randomUUID() };
+    const body = op.pendingApply || { base_revision: op.revision, operation_id: newImportOperationId() };
     _configOperations.remember({ ...op, pendingApply: body, jobId: '', state: 'applying' });
     const data = await _importApi.requestJSON('/api/mihomo/import/apply', { method: 'POST', body });
     _configOperations.remember({ ..._configOperations.operation, pendingApply: null, jobId: data.restart_job_id, state: 'applying' });
@@ -3752,11 +3772,14 @@ let mihomoImportModuleApi = null;
 
     const proxies = Array.isArray(data.proxies) ? data.proxies : [];
     const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+    const hasFullProfile = data.source?.format === 'xray' ||
+      (Array.isArray(data.skipped) && data.skipped.some(item => item.reason === 'requires_full_profile'));
     return proxies.map((p) => ({
       type: 'proxy',
       proxy_name: String(p.proxy_name || '').trim(),
       content: String(p.proxy_yaml || '').trimEnd() + '\n',
       xrayBulk: true,
+      hasFullProfile,
       provider_warnings: warnings,
     }));
   }
@@ -3767,9 +3790,10 @@ let mihomoImportModuleApi = null;
   // ---------------------------------------------------------------------------
 
   async function parseInput(options = {}) {
-    if (_parseOperation && isCurrentImportRequest(_parseOperation)) return;
+    if (_actionBusy || (_parseOperation && isCurrentImportRequest(_parseOperation))) return;
     const token = beginMihomoImportRequest(_importState, 'parse');
     _parseOperation = token;
+    _fullProfileSource = '';
     syncImportActions();
     try {
       return await parseInputNow(options, token);
@@ -3901,8 +3925,7 @@ let mihomoImportModuleApi = null;
             continue;
           }
 
-          // Prefer a verified Mihomo provider; a URL can also serve Xray JSON
-          // to other clients, but Mihomo can refresh its provider directly.
+          // Prefer a verified native Mihomo provider when the probe did not convert Xray JSON.
           if (isBackendSubscriptionLink(line) && mode !== 'proxy') {
             setStatus(`Распознаю подписку ${line}…`, false, null, { busy: true });
             let providerProbe = line === staticChoiceUrl ? staticChoiceProbe : null;
@@ -3910,6 +3933,9 @@ let mihomoImportModuleApi = null;
               try { providerProbe = await probeRegularProvider(line); } catch (e) {}
             }
             if (!isCurrentImportRequest(requestToken)) return;
+            if (lines.length === 1 && providerProbe?.provider_payload?.requires_full_profile) {
+              _fullProfileSource = rawText.trim();
+            }
             if (lines.length === 1 && line !== staticChoiceUrl
               && (providerProbe?.hwid_supported || providerProbe?.provider_mode === 'hwid_adapter')) {
               _hwidChoice = { url: line, probe: providerProbe };
@@ -3919,12 +3945,14 @@ let mihomoImportModuleApi = null;
               return;
             }
             const providerReady = providerProbe?.provider_payload?.has_nodes
+              && !providerProbe.provider_payload.xray_json
               && providerProbe.provider_mode !== 'static_happ';
             if (line === staticChoiceUrl || !providerReady) {
               const existingNames = collectProxyNamesFromText(tmp);
               const xrayProxies = await parseXrayJsonViaApi(line, existingNames);
               if (!isCurrentImportRequest(requestToken)) return;
               if (xrayProxies && xrayProxies.length) {
+                if (lines.length === 1 && xrayProxies[0].hasFullProfile) _fullProfileSource = rawText.trim();
                 for (const p of xrayProxies) {
                   outputs.push({ ...p, uri: line });
                   tmp += '\n' + p.content;
@@ -3964,6 +3992,9 @@ let mihomoImportModuleApi = null;
           outputs.push({ ...out, uri: line });
           tmp += '\n' + out.content;
         } catch (e) {
+          if (lines.length === 1 && e?.code === 'requires_full_profile' && isCurrentImportRequest(requestToken)) {
+            _fullProfileSource = rawText.trim();
+          }
           errors.push({ line: lineIndex + 1, message: e && e.message ? e.message : 'ошибка' });
         }
       }
@@ -4094,7 +4125,7 @@ let mihomoImportModuleApi = null;
       setPreview(preview + '\n\n# Ошибки\n' + presentation.diagnostics.map((x) => '# ' + x).join('\n') + '\n');
     } else if (providerWarnings.length) {
       setStatus(
-        'Готово, но провайдер вернул предупреждение:\n' + providerWarnings.map((msg) => '• ' + msg).join('\n'),
+        'Источник распознан.\n' + providerWarnings.map((msg) => '• ' + msg).join('\n'),
         false,
         'warning',
       );
@@ -4119,21 +4150,20 @@ let mihomoImportModuleApi = null;
   }
 
   async function insertIntoEditor() {
-    if (_actionBusy) return;
+    if (_actionBusy || (_parseOperation && isCurrentImportRequest(_parseOperation))) return;
+    if (!_reviewOpen && !canInsertSubscriptionDraft()) return prepareImportReview();
+    _actionBusy = true;
+    syncImportActions();
     const btn = $(IDS.btnInsert);
-    if (btn) {
-      btn.disabled = true;
-      btn.classList.add('loading');
-    }
+    btn?.classList.add('loading');
     try {
       await draftCandidateToEditor();
     } catch (error) {
-      setStatus(error && error.message ? error.message : String(error || 'Ошибка подготовки черновика.'), true);
+      setActionStatus(redactMihomoImportDiagnostic(error.message), 'error');
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.classList.remove('loading');
-      }
+      btn?.classList.remove('loading');
+      _actionBusy = false;
+      syncImportActions();
     }
   }
 
@@ -4153,7 +4183,8 @@ let mihomoImportModuleApi = null;
 
     wireButton(IDS.btnOpen, () => showModal(true));
     wireButton('mihomo-import-full-profile', () => {
-      const value = String($(IDS.input)?.value || '').trim();
+      const value = _fullProfileSource;
+      if (!value || _actionBusy) return;
       showModal(false);
       document.dispatchEvent(new CustomEvent('xkeen:mihomo-profile-wizard', { detail: { value, opener: IDS.btnOpen } }));
     });

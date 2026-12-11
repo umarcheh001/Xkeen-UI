@@ -1,4 +1,4 @@
-import { test, expect, serveAdvancedEditorVariant } from './fixtures.mjs';
+import { test, expect, selectPanelView, serveAdvancedEditorVariant } from './fixtures.mjs';
 
 const VALID_ROUTING = [
   '{',
@@ -313,6 +313,65 @@ async function saveSchemaHoverEnabled(page, enabled) {
   }, enabled);
   await page.waitForTimeout(250);
 }
+
+test('Xray editor dialogs keep search and schema help inside the editor', async ({ page }) => {
+  await page.route('**/api/inbounds**', route => route.fulfill({
+    json: { file: '03_inbounds.json', text: '{\n  "inbounds": []\n}', config: { inbounds: [] } },
+  }));
+  await page.goto('/');
+  await selectPanelView(page, 'routing');
+  await waitForUiSettings(page);
+  await saveSchemaHoverEnabled(page, true);
+  await page.locator('#inbounds-header').click();
+  await page.locator('#inbounds-open-editor-btn').click();
+  const jsonModal = page.locator('#json-editor-modal');
+  const jsonHeader = jsonModal.locator('.modal-header');
+  await expect(jsonHeader.locator('#json-editor-engine-select')).toBeVisible();
+  await expect(jsonHeader.getByRole('button', { name: 'Сравнить' })).toBeVisible();
+  await jsonHeader.getByRole('button', { name: 'Поиск', exact: true }).click();
+  const search = jsonModal.locator('.cm-search');
+  const find = search.getByRole('textbox', { name: 'Найти', exact: true });
+  const replace = search.getByRole('textbox', { name: 'Заменить на', exact: true });
+  const close = search.getByRole('button', { name: 'Закрыть поиск' });
+  await expect(find).toBeFocused();
+  const [findBox, replaceBox, replaceButtonBox, closeBox] = await Promise.all([
+    find.boundingBox(), replace.boundingBox(), search.getByRole('button', { name: 'Заменить', exact: true }).boundingBox(), close.boundingBox(),
+  ]);
+  expect(closeBox.height).toBe(findBox.height);
+  expect(replaceBox.y).toBeGreaterThan(findBox.y);
+  expect(replaceBox.y).toBe(replaceButtonBox.y);
+  expect(replaceBox.x).toBe(findBox.x);
+
+  async function checkHover(modal, token) {
+    const property = modal.locator('.cm-content span').getByText(token, { exact: true }).first();
+    await property.hover();
+    const tooltip = modal.locator('.cm-tooltip-hover:has(.cm6-json-schema-hover)');
+    await expect(tooltip).toBeVisible();
+    await expect.poll(() => tooltip.evaluate(element => {
+      const tip = element.getBoundingClientRect();
+      const editor = element.closest('.cm-editor').querySelector('.cm-scroller').getBoundingClientRect();
+      return tip.top >= editor.top - 1 && tip.bottom <= editor.bottom + 1
+        && tip.left >= editor.left - 1 && tip.right <= editor.right + 1;
+    })).toBe(true);
+  }
+
+  await expect(jsonModal.locator('#json-editor-schema-status')).toContainText('Xray inbounds');
+  await checkHover(jsonModal, '"inbounds"');
+  const schemaHelp = jsonModal.locator('.cm6-json-schema-hover');
+  await schemaHelp.hover();
+  await page.mouse.wheel(0, 160);
+  await expect.poll(() => schemaHelp.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await close.click();
+  await expect(search).toBeHidden();
+  await expect(jsonModal).toBeVisible();
+  await jsonHeader.getByRole('button', { name: 'Закрыть', exact: true }).click();
+
+  await page.locator('#routing-import-template-btn').dispatchEvent('click');
+  const templates = page.locator('#routing-template-modal');
+  await templates.locator('.routing-template-item').first().click();
+  await expect(templates.locator('.modal-header #routing-template-preview-engine-select')).toBeVisible();
+  await checkHover(templates, '"rules"');
+});
 
 test('routing CodeMirror keeps JSONC diagnostics and exposes fragment schema help', async ({ page }) => {
   await page.goto('/');

@@ -32,7 +32,7 @@ test('calendar presets create a checked cron and expert input remains available'
   await expect(page.locator('#outbounds-subscriptions-interval')).toBeEnabled();
 });
 
-test('list explains schedule and age of failure without exposing raw timeout', async ({ page }) => {
+test('list shows schedule and last successful update with a readable error', async ({ page }) => {
   const now = Date.now() / 1000;
   const sub = buildDemoSubscription([], { id: 'cron-sub', name: 'Cron demo', tag: 'Cron demo',
     schedule_mode: 'cron', cron_expression: '0 4 * * *', last_ok: false,
@@ -44,12 +44,8 @@ test('list explains schedule and age of failure without exposing raw timeout', a
   await expect(row).toContainText('Ежедневно в 04:00');
   const reason = row.getByText('Сервер не ответил вовремя', { exact: true });
   await expect(reason).toBeVisible();
-  await row.getByRole('button', { name: 'Другие действия' }).click();
-  await row.getByText('Подробности', { exact: true }).click();
-  const details = row.locator('.xk-sub-action-details');
-  await expect(details.getByText('Не удаётся обновить 6 д')).toBeVisible();
-  await expect(details.getByText(/Первый сбой:/)).toBeVisible();
-  await expect(details.getByText(/Последняя успешная загрузка/)).toBeVisible();
+  await expect(reason).not.toHaveAttribute('data-tooltip');
+  await expect(row.locator('.xk-sub-status-cell .xk-sub-last-update')).toHaveText('обновлено 7 д назад');
   await expect(row).not.toContainText('<urlopen error timed out>');
 });
 

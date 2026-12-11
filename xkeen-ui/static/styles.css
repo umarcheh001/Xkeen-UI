@@ -10318,10 +10318,6 @@ html[data-theme="light"] .dt-env-help-table thead th {
   margin-bottom: 6px;
 }
 
-#json-editor-modal .xk-editor-toolbar {
-  margin: 0 0 6px;
-}
-
 #json-editor-modal .xk-editor-file-label {
   margin: 0;
   font-size: calc(12px * var(--xk-font-scale));
@@ -10343,7 +10339,6 @@ html[data-theme="light"] .dt-env-help-table thead th {
   gap: 6px;
 }
 
-#json-editor-modal .modal-body > .xk-editor-toolbar,
 #json-editor-modal .modal-body > #json-editor-error {
   flex: 0 0 auto;
 }
@@ -30193,17 +30188,6 @@ body.panel-page #view-xray-logs .log-card:not(.is-fullscreen) .xray-log-block {
   body.panel-page #json-editor-modal .modal-body,
   body.panel-page #fm-editor-modal .modal-body {
     gap: 6px;
-  }
-
-  body.panel-page #json-editor-modal .xk-editor-toolbar {
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 6px;
-  }
-
-  body.panel-page #json-editor-modal .xk-editor-engine {
-    flex: 1 1 100%;
-    max-width: none;
   }
 
   body.panel-page #json-editor-modal .modal-actions {

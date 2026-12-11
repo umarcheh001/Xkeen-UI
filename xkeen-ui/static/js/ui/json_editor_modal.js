@@ -1,6 +1,5 @@
 import { getRestartLogApi } from '../features/restart_log.js';
 import { loadModulePart } from '../features/module_parts.js';
-import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 import {
   attachXkeenEditorToolbar,
   getXkeenDiffApi,
@@ -43,22 +42,9 @@ import {
   let _viewStateStore = null;
   let _modalResizeWired = false;
   let _diffScopeRegistered = false;
-  const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
 
   function el(id) {
     return document.getElementById(id);
-  }
-
-  function placeToolbar() {
-    const modal = el('json-editor-modal');
-    const toolbar = el('json-editor-toolbar');
-    const editorToolbar = _cm?._xkeenToolbarEl;
-    if (mobileLayout.matches) {
-      modal.querySelector('.xk-modal-header-actions').prepend(toolbar);
-    } else {
-      modal.querySelector('.modal-body').insertBefore(toolbar, el('json-editor-file-label').nextSibling);
-    }
-    if (editorToolbar) toolbar.after(editorToolbar);
   }
 
   function getModalApi() {
@@ -861,8 +847,7 @@ import {
     try {
       const toolbarItems = getXkeenEditorToolbarMiniItems();
       if (Array.isArray(toolbarItems) && toolbarItems.length) {
-        attachXkeenEditorToolbar(_cm, toolbarItems);
-        placeToolbar();
+        attachXkeenEditorToolbar(_cm, toolbarItems, { toolbarHost: el('json-editor-toolbar') });
       }
     } catch (e) {}
 
@@ -997,10 +982,6 @@ import {
     const saveBtn = el('json-editor-save-btn');
     const formatBtn = el('json-editor-format-btn');
     const engineSel = el('json-editor-engine-select');
-    if (modal) {
-      mobileLayout.addEventListener('change', placeToolbar);
-      placeToolbar();
-    }
 
     const onClose = async (e) => {
       if (e && e.preventDefault) e.preventDefault();

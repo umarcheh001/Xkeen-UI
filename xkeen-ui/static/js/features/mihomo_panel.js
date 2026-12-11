@@ -3014,6 +3014,8 @@ let mihomoPanelModuleApi = null;
     const progress = $('mihomo-profile-wizard-progress');
     const preview = $('mihomo-profile-preview');
     const yamlInput = $('mihomo-profile-preview-yaml');
+    const previewEngine = $('mihomo-profile-preview-engine-select');
+    const monacoHost = $('mihomo-profile-preview-monaco');
     const description = $('mihomo-profile-source-description');
     const result = $('mihomo-profile-wizard-result');
     const controls = (name) => dialog.querySelector('[data-profile-wizard="' + name + '"]');
@@ -3023,6 +3025,7 @@ let mihomoPanelModuleApi = null;
     const steps = ['source', 'settings', 'review', 'done'];
     let step, opener, source, sourceKey, candidate, controller, saving, saved, applied, catalogIntent, items = [];
     let originalCandidate, originalValid, originalYaml, originalRouting, validatedYaml, previewEditor, previewEditable, reviewName, previewExpired;
+    let previewGeneration = 0;
     const remote = () => form.elements.profile_source.value === 'subscription';
     const pasted = () => form.elements.profile_source.value === 'paste';
     const nodeList = () => ['share-links', 'mihomo-nodes', 'xray-nodes', 'sing-box'].includes(source?.format);
@@ -3068,6 +3071,7 @@ let mihomoPanelModuleApi = null;
     function setYamlEditing(editing) {
       yamlInput.readOnly = !editing;
       previewEditor?.setOption?.('readOnly', !editing);
+      previewEditor?.updateOptions?.({ readOnly: !editing });
       $('mihomo-profile-preview-mode').hidden = !editing;
       controls('edit-yaml').hidden = !previewEditable || editing || previewExpired;
       controls('reset-yaml').hidden = !editing;
@@ -3081,27 +3085,63 @@ let mihomoPanelModuleApi = null;
       originalYaml = validatedYaml = '';
       previewEditable = false;
       previewExpired = false;
-      if (previewEditor?.dispose) previewEditor.dispose();
-      else previewEditor?.toTextArea?.();
+      previewGeneration += 1;
+      previewEditor?.dispose();
       previewEditor = null;
       yamlInput.value = '';
+      yamlInput.hidden = false;
+      monacoHost.hidden = true;
+      previewEngine.hidden = true;
       preview.hidden = true;
     }
 
-    async function mountPreviewEditor(token) {
-      const runtime = await ensureEditorRuntime('codemirror', { mode: 'yaml' });
-      if (!dialog.open || step !== 'review' || token !== originalCandidate || !runtime?.create) return;
+    async function mountPreviewEditor(engine, persist = false) {
+      const generation = ++previewGeneration;
+      const isCurrent = () => dialog.open && step === 'review' && generation === previewGeneration;
+      const monaco = engine === 'monaco';
+      const previous = previewEditor;
+      let editor;
+      previewEngine.disabled = true;
       try {
-        previewEditor = runtime.create(yamlInput, {
-          mode: 'yaml', theme: cmThemeFromPage(), readOnly: yamlInput.readOnly,
-          lineNumbers: true, lineWrapping: true, tabSize: 2, indentUnit: 2,
+        const runtime = await ensureEditorRuntime(engine, { mode: 'yaml' });
+        if (!isCurrent()) return;
+        const options = {
+          value: readYaml(), readOnly: yamlInput.readOnly, tabSize: 2,
           yamlAssist: getMihomoYamlAssistOptions(), quickFixProvider: getMihomoQuickFixProvider(),
-        });
-        previewEditor?.getWrapperElement?.()?.classList.add('xkeen-cm');
-        previewEditor?.on?.('change', onDraftInput);
+        };
+        if (monaco) {
+          editor = await runtime?.create?.(monacoHost, { ...options, language: 'yaml', wordWrap: 'on' });
+          if (!isCurrent()) { editor?.dispose(); return; }
+        } else {
+          editor = runtime?.create?.(yamlInput, {
+            ...options, mode: 'yaml', theme: cmThemeFromPage(), lineNumbers: true, lineWrapping: true, indentUnit: 2,
+          });
+        }
+        if (!editor) throw new Error('Editor unavailable');
+        if (monaco) {
+          editor.setValue(readYaml());
+          editor.updateOptions({ readOnly: yamlInput.readOnly });
+          editor.onDidChangeModelContent(onDraftInput);
+        } else {
+          editor.getWrapperElement().classList.add('xkeen-cm');
+          editor.on('change', onDraftInput);
+        }
+        previous?.dispose();
+        previewEditor = editor;
+        previewEngine.value = engine;
+        yamlInput.hidden = monaco;
+        monacoHost.hidden = !monaco;
+        editor.layout?.();
         if (!isMihomoExpertModeEnabled()) ensureMihomoSchemaDocument().catch(() => {});
+        if (persist) void getEngineHelper()?.set?.(engine);
       } catch (_) {
-        // The textarea remains usable if the enhanced editor is unavailable.
+        if (!isCurrent()) return;
+        if (editor && editor !== previewEditor) editor.dispose();
+        if (!previous && monaco) return mountPreviewEditor('codemirror');
+        previewEngine.value = previous?.onDidChangeModelContent ? 'monaco' : 'codemirror';
+        if (persist) toastXkeen('Не удалось загрузить выбранный редактор.', 'warning');
+      } finally {
+        if (isCurrent()) previewEngine.disabled = false;
       }
     }
 
@@ -3167,8 +3207,9 @@ let mihomoPanelModuleApi = null;
       if (error.field === 'draft') {
         report(message, 'error');
         const location = /Строка (\d+), столбец (\d+)/i.exec(error.hint || '');
-        if (location && previewEditor?.setCursor) {
-          previewEditor.setCursor({ line: +location[1] - 1, ch: +location[2] - 1 });
+        if (location) {
+          if (previewEditor?.setCursor) previewEditor.setCursor({ line: +location[1] - 1, ch: +location[2] - 1 });
+          else previewEditor?.setPosition?.({ lineNumber: +location[1], column: +location[2] });
         }
         (previewEditor || yamlInput).focus();
         return;
@@ -3245,6 +3286,7 @@ let mihomoPanelModuleApi = null;
     function showStep(next, focus = true) {
       if (next !== 'review') getXkeenModalApi()?.setExpanded?.(dialog, false);
       dialog.querySelector('[data-modal-expand]').hidden = next !== 'review' || preview.hidden;
+      previewEngine.hidden = next !== 'review' || preview.hidden;
       step = next;
       dialog.dataset.step = next;
       dialog.scrollTop = 0;
@@ -3481,7 +3523,10 @@ let mihomoPanelModuleApi = null;
         report();
         showStep('review');
         if (validationError) report([validationError.message, validationError.hint].filter(Boolean).join(' '), 'error');
-        if (originalYaml) void mountPreviewEditor(originalCandidate);
+        if (originalYaml) {
+          previewEngine.value = normalizeEngine(getEngineHelper()?.get?.());
+          void mountPreviewEditor(previewEngine.value);
+        }
       });
     }
 
@@ -3616,6 +3661,7 @@ let mihomoPanelModuleApi = null;
       openWizard({ trigger: catalogButton, catalogOnly: true });
     });
     controls('inspect').addEventListener('click', () => inspectSource(false));
+    previewEngine.addEventListener('change', () => void mountPreviewEditor(previewEngine.value, true));
     controls('edit-yaml').addEventListener('click', () => {
       setYamlEditing(true);
       (previewEditor || yamlInput).focus();

@@ -188,6 +188,39 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-desktop.png'), fullPage: true });
 });
 
+test('Mihomo Generator aligns subscription refresh actions on mobile', async ({ page }, testInfo) => {
+  const subscriptions = ['nl', 'pl'].map((region, index) => ({
+    id: region, tag: `xray-sub:cp.landing-${region}.example.test`,
+    interval_hours: 24, last_count: 2, next_update_ts: 1797000000 + 3600 * index,
+  }));
+  await page.route('**/api/mihomo/subscriptions', route => route.fulfill({ json: { ok: true, subscriptions } }));
+  await page.setViewportSize({ width: 393, height: 740 });
+  await page.goto('/mihomo_generator');
+  const block = page.locator('#mihomoManagedSubscriptionsBlock');
+  await expect(block).toBeVisible();
+  if (!await block.evaluate(element => element.open)) await block.locator('summary').click();
+  const item = block.locator('.mihomo-managed-sub-item').first();
+  const itemButtons = item.getByRole('button');
+  const bulk = block.locator('.generator-action-row');
+
+  for (const width of [320, 393, 540]) {
+    await page.setViewportSize({ width, height: 740 });
+    const controls = await itemButtons.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().toJSON()));
+    expect(controls).toHaveLength(3);
+    expect(controls.every(box => box.width === 36 && box.height === 36 && box.y === controls[0].y)).toBe(true);
+    const bounds = await bulk.boundingBox();
+    const [list, refresh, align] = await bulk.getByRole('button').evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().toJSON()));
+    expect(list.top).toBeCloseTo(refresh.top, 0);
+    expect(list.width).toBeCloseTo(refresh.width, 0);
+    expect(list.height).toBeCloseTo(refresh.height, 0);
+    expect(align.top).toBeGreaterThan(list.bottom);
+    expect(align.left).toBeCloseTo(bounds.x, 0);
+    expect(align.width).toBeCloseTo(bounds.width, 0);
+    expect(await block.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    if (width === 393) await block.screenshot({ path: testInfo.outputPath('mihomo-managed-subscriptions-phone.png') });
+  }
+});
+
 test('Mihomo Generator aligns desktop inputs and uses the full width of the log', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 950 });
   await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'dark'));

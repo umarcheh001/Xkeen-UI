@@ -37,7 +37,8 @@ export function initPanelOperatorHeader() {
     if (event.target.open && event.target.matches('details.xk-mihomo-menu, details.xk-xlog-menu')) {
       positionMobileMenu();
       const content = event.target.querySelector('.xk-mihomo-menu-panel, .xk-xlog-menu-panel');
-      if (content) content.scrollTop = 0;
+      const scrollArea = content?.querySelector('.xk-xlog-menu-scroll') || content;
+      if (scrollArea) scrollArea.scrollTop = 0;
     }
   }, true);
   document.addEventListener('click', (event) => {

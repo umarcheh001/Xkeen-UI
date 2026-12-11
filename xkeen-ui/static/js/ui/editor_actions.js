@@ -672,7 +672,7 @@
           const key = asString(name || '');
           if (key === 'fullScreen' || key === 'readOnly' || key === 'mode' || key === 'links') {
             if (key === 'mode') {
-              try { attachToolbar(raw, raw._xkeenToolbarItemsBase || effectiveItems, { force: true }); } catch (e) {}
+              try { attachToolbar(raw, raw._xkeenToolbarItemsBase || effectiveItems, { ...o, force: true }); } catch (e) {}
             } else {
               syncToolbarFullscreen(raw);
               syncToolbarReadonly(raw);

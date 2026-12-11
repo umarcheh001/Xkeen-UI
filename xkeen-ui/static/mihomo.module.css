@@ -3848,7 +3848,7 @@ body.panel-page #mihomo-profile-wizard[data-modal-expanded] :is([data-profile-st
   flex-direction: column;
 }
 
-body.panel-page #mihomo-profile-wizard[data-modal-expanded] .xk-mihomo-profile-preview > :is(textarea, .CodeMirror, .xkeen-cm6-host) {
+body.panel-page #mihomo-profile-wizard[data-modal-expanded] .xk-mihomo-profile-preview > :is(textarea, .CodeMirror, .xkeen-cm6-host, .xk-monaco-editor) {
   flex: 1 0 180px;
   height: auto;
 }
@@ -3871,7 +3871,7 @@ body.panel-page #mihomo-profile-wizard[data-modal-expanded] .xk-mihomo-profile-p
   font-weight: 600;
 }
 
-:where(body.panel-page) .xk-mihomo-profile-preview > :is(textarea, .CodeMirror, .xkeen-cm6-host) {
+:where(body.panel-page) .xk-mihomo-profile-preview > :is(textarea, .CodeMirror, .xkeen-cm6-host, .xk-monaco-editor) {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
@@ -4728,14 +4728,23 @@ body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList .mihomo-ma
 body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList :is(.mihomo-managed-sub-meta, .mihomo-managed-sub-interval-label) {
   color: var(--op-muted);
 }
-body.panel-page button.xk-mi-sub-action {
+body.panel-page button.xk-mi-sub-action,
+body.panel-page #mihomo-import-modal :is(.btn-compact, .btn-secondary, .modal-close) {
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 body.panel-page button.xk-mi-sub-action:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible),
-body.panel-page button.xk-mi-sub-action[aria-busy="true"] {
+body.panel-page button.xk-mi-sub-action[aria-busy="true"],
+body.panel-page #mihomo-import-modal button:is(.btn-compact, .btn-secondary, .modal-close):not(.btn-primary, :disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
   background: var(--op-accent-soft) !important;
   border-color: var(--op-accent-border) !important;
   color: var(--op-accent-hover) !important;
+}
+body.panel-page #mihomo-import-modal button.btn-primary:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+  background: var(--op-accent-hover) !important;
+  border-color: var(--op-accent-hover) !important;
+}
+body.panel-page #mihomo-import-modal button:is(.btn-compact, .btn-secondary, .modal-close):not(:disabled, [aria-disabled="true"]):active {
+  filter: brightness(.92);
 }
 body.panel-page button.xk-mi-sub-action:is(.mihomo-managed-sub-icon-btn--danger, .xk-mi-managed-btn--danger):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
   background: var(--op-danger-soft) !important;
@@ -4751,7 +4760,8 @@ body.panel-page button.xk-mi-sub-action[aria-busy="true"] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  body.panel-page button.xk-mi-sub-action {
+  body.panel-page button.xk-mi-sub-action,
+  body.panel-page #mihomo-import-modal :is(.btn-compact, .btn-secondary, .modal-close) {
     transition: none;
   }
 }
@@ -9595,8 +9605,20 @@ body.panel-page .xk-mihomo-migration-actions { align-items: stretch; flex-direct
   }
 
   body.panel-page .xk-mihomo-runtime-state-actions {
+    display: grid;
     grid-column: 1 / -1;
-    justify-content: flex-start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  body.panel-page .xk-mihomo-runtime-state-actions > button {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  body.panel-page .xk-mihomo-runtime-state-actions > [data-mihomo-clash-action="open-config"],
+  body.panel-page .xk-mihomo-runtime-state-actions:not(:has(> [data-mihomo-clash-action="setup-unix"]:not([hidden]))) > [data-mihomo-clash-action="retry"] {
+    grid-column: 1 / -1;
   }
 
   body.panel-page .xk-mihomo-groups-toolbar {
@@ -11600,6 +11622,16 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   :where(body.panel-page) #mihomo-own-rules .xk-mihomo-wizard-fields { grid-template-columns: minmax(0, 1fr); }
   :where(body.panel-page) #mihomo-own-rules [data-rules-status]:empty { display: none; }
   body.panel-page :is(#mihomo-profile-wizard, #mihomo-template-catalog) :is(header, footer) { padding: 6px 12px; }
+  body.panel-page #mihomo-profile-wizard header { gap: 4px; }
+  body.panel-page #mihomo-profile-wizard header h4 {
+    min-width: 0;
+    overflow: hidden;
+    font-size: calc(11px * var(--xk-font-scale, 1));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.panel-page #mihomo-profile-wizard .xk-mihomo-profile-title-core { display: none; }
+  body.panel-page #mihomo-profile-wizard header .xk-modal-header-actions { gap: 4px; }
   :where(body.panel-page) #mihomo-profile-wizard :is(header, footer) { margin: 0; }
   :where(body.panel-page) #mihomo-profile-wizard .xk-mihomo-wizard-steps {
     grid-template-columns: repeat(4, minmax(max-content, 1fr));
@@ -12053,6 +12085,57 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
   body.panel-page.mihomo-generator-page .generator-action-row > .btn {
     min-height: 34px !important;
     padding-inline: 7px !important;
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList .mihomo-managed-sub-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList .mihomo-managed-sub-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList .mihomo-managed-sub-actions {
+    --op-touch-target: 36px;
+    display: flex;
+    gap: 6px;
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList .mihomo-managed-sub-interval {
+    box-sizing: border-box;
+    height: var(--op-touch-target);
+    padding: 0 4px;
+    margin: 0;
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList .mihomo-managed-sub-interval-label {
+    margin-inline-end: auto;
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList .mihomo-managed-sub-icon-btn {
+    box-sizing: border-box;
+    flex: none;
+    width: var(--op-touch-target);
+    min-width: var(--op-touch-target);
+    height: var(--op-touch-target);
+    min-height: var(--op-touch-target);
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsList .mihomo-managed-sub-icon-btn > svg {
+    margin: 0;
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsBlock .generator-action-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 6px;
+  }
+  body.panel-page.mihomo-generator-page #mihomoManagedSubscriptionsBlock .generator-action-row > .btn {
+    align-self: stretch;
+    justify-content: center;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  body.panel-page.mihomo-generator-page #alignMihomoManagedScheduleBtn {
+    grid-column: 1 / -1;
   }
   body.panel-page.mihomo-generator-page .generator-action-block {
     --generator-node-gap: 8px;

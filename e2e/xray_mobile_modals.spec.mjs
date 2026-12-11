@@ -80,6 +80,7 @@ test('routing templates fit the phone and import the selected code into the edit
   const back = modal.getByRole('button', { name: 'К списку шаблонов' });
   const expand = modal.getByRole('button', { name: 'Развернуть редактор' });
   const close = modal.getByRole('button', { name: 'Закрыть', exact: true });
+  const engine = modal.locator('.modal-header').getByRole('combobox', { name: 'Выбор движка редактора' });
   const apply = modal.getByRole('button', { name: 'В редактор' });
 
   const menu = page.locator('.xk-routing-menu');
@@ -93,6 +94,7 @@ test('routing templates fit the phone and import the selected code into the edit
     await settleAnimations(modal);
     expect((await modal.locator('.modal-content').boundingBox()).y).toBeCloseTo(0, 0);
     await expect(preview).toBeHidden();
+    await expect(engine).toBeHidden();
     await expect(apply).toBeHidden();
     const cards = await items.evaluateAll(buttons => buttons.map(button => {
       const box = button.getBoundingClientRect();
@@ -113,6 +115,10 @@ test('routing templates fit the phone and import the selected code into the edit
     await expect(modal.locator('#routing-template-preview')).toHaveValue(/proxy-telegram-ip/);
     await expect(modal.locator('#routing-template-profile-field')).toBeHidden();
     await expect(modal.locator('#routing-template-view-field')).toBeHidden();
+    await expect(engine).toBeVisible();
+    const [engineBox, closeBox] = await Promise.all([engine.boundingBox(), close.boundingBox()]);
+    expect(engineBox.y).toBeCloseTo(closeBox.y, 0);
+    expect(engineBox.x + engineBox.width).toBeLessThan(closeBox.x);
     for (const button of [back, expand, close]) {
       await expect(button).toBeVisible();
       expect(await button.boundingBox()).toMatchObject({ width: 32, height: 32 });

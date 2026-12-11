@@ -644,6 +644,12 @@
           <button type="button" class="btn-secondary btn-icon routing-template-back" id="routing-template-back-btn" aria-label="К списку шаблонов">{{ op_icon('back') }}</button>
           <span class="modal-title"><span class="routing-template-list-title">Шаблоны роутинга</span><span class="routing-template-mobile-preview-title">Предпросмотр</span> <span id="routing-template-count" class="xk-count-badge">0</span></span>
           <div class="xk-modal-header-actions">
+            <div class="xk-editor-engine" id="routing-template-preview-engine">
+              <select id="routing-template-preview-engine-select" class="xk-editor-engine-select" data-tooltip="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" aria-label="Выбор движка редактора">
+                <option value="codemirror">CodeMirror</option>
+                <option value="monaco">Monaco</option>
+              </select>
+            </div>
             {{ modal_expand_button() }}
             {{ mobile_editor_expand_button('#routing-template-modal .routing-template-preview') }}
             <button type="button" class="modal-close" id="routing-template-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
@@ -661,13 +667,6 @@
                     <div class="routing-template-preview-desc" id="routing-template-desc">Выберите шаблон или откройте «Внешнюю маршрутизацию».</div>
                     <div id="routing-template-preview-counts" class="routing-template-preview-counts"></div>
                     <div class="routing-template-import-note" id="routing-template-import-note">«В редактор» заменит текст в редакторе. Сохранение выполняется отдельно.</div>
-                  </div>
-                  <div class="xk-editor-engine" id="routing-template-preview-engine">
-                    <span class="xk-editor-engine-label">Редактор</span>
-                    <select id="routing-template-preview-engine-select" class="xk-editor-engine-select" title="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" data-tooltip="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" aria-label="Выбор движка редактора">
-                      <option value="codemirror">CodeMirror</option>
-                      <option value="monaco">Monaco</option>
-                    </select>
                   </div>
                 </div>
               </div>

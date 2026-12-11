@@ -27,48 +27,50 @@
             <summary class="btn-secondary xk-xlog-icon-btn" title="Ещё" aria-label="Ещё">{{ op_icon('more') }}</summary>
             <div class="dt-log-menu-panel xk-xlog-menu-panel" role="menu" aria-label="Дополнительные действия">
               <div class="xk-header-popover-heading"><strong>Действия с логами</strong><button type="button" class="btn-secondary btn-icon" data-xk-menu-close aria-label="Закрыть меню логов">{{ op_icon('close') }}</button></div>
-              <div class="xk-xlog-menu-title">Вид</div>
-              <button type="button" class="xk-xlog-menu-item" id="xray-log-mobile-tools" aria-expanded="false" aria-controls="xray-log-summary xray-log-chips">{{ op_icon('filter') }}<span>Фильтры и сводка</span></button>
-              <button type="button" class="btn-secondary xk-xlog-btn xk-xlog-menu-item" id="xray-log-privacy" aria-pressed="false">Скрыть устройства и узлы</button>
-              <button type="button" class="btn-secondary xk-xlog-menu-item" id="xray-log-order" aria-pressed="false" title="Сейчас: старые сверху. Нажмите — новые сверху" aria-label="Порядок: старые сверху">{{ op_icon('sort') }}<span>Порядок: старые сверху</span></button>
-              <label class="xk-xlog-menu-item" id="xray-log-level-setting"><span>Уровень логирования</span>
-                <select id="xray-log-level" class="xray-log-select xk-xlog-level" aria-label="Уровень логирования" title="Уровень логирования Xray (loglevel). Это минимальный уровень: debug включает info/warning/error, info включает warning/error и т.д. Если логи уже включены, новый уровень применяется сразу." hidden>
-                  <option value="debug">debug</option>
-                  <option value="info">info</option>
-                  <option value="warning" selected>warning</option>
-                  <option value="error">error</option>
-                </select>
-              </label>
-              <label class="xk-xlog-menu-item" title="Показывать доменные имена рядом с IP-адресами.">{{ op_icon('dns') }}<span>Домены рядом с IP</span>
-                <span class="dt-switch"><input id="xray-log-toggle-domains" type="checkbox" /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
-              <label class="xk-xlog-menu-item" title="Сводка над таблицей access.log.">{{ op_icon('list-details') }}<span>Сводка над таблицей</span>
-                <span class="dt-switch"><input id="xray-log-show-summary" type="checkbox" checked /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
-              <label class="xk-xlog-menu-item" data-tooltip="Не удалось определить версию Xray.">{{ op_icon('settings') }}<span>Отладка маршрутизации</span>
-                <span class="dt-switch"><input id="xray-log-routing-debug" type="checkbox" disabled /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
-              <label class="xk-xlog-menu-item" title="Строки, которые панель не смогла разобрать, показываются целиком.">{{ op_icon('list-details') }}<span>Неразобранные строки</span>
-                <span class="dt-switch"><input id="xray-log-show-raw" type="checkbox" /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
-              <label class="xk-xlog-menu-item" title="Онлайн-режим: автообновление новых строк.">{{ op_icon('refresh') }}<span>Автообновление</span>
-                <span class="dt-switch"><input id="xray-log-live" type="checkbox" /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
-              <div class="xk-xlog-menu-item" title="Сколько строк держать в окне.">{{ op_icon('list-details') }}<span>Строк в окне</span>
-                <input id="xray-log-lines" class="dt-log-lines-input" type="number" min="50" max="5000" step="50" value="800" aria-label="Количество строк" /></div>
-              <div class="xk-xlog-menu-item" title="Интервал опроса, когда WebSocket недоступен.">{{ op_icon('refresh') }}<span>Опрос без WebSocket</span>
-                <select id="xray-log-interval" class="xray-log-select" aria-label="Интервал">
-                  <option value="1000">1 с</option>
-                  <option value="2000" selected>2 с</option>
-                  <option value="5000">5 с</option>
-                  <option value="10000">10 с</option>
-                  <option value="30000">30 с</option>
-                </select></div>
-              <div class="xk-xlog-menu-sep"></div>
-              <div class="xk-xlog-menu-title">Данные</div>
-              <button type="button" class="xk-xlog-menu-item" id="xray-log-copy-btn" role="menuitem" title="Скопировать строки, видимые после фильтров.">{{ op_icon('duplicate') }}<span>Копировать видимое</span><em data-xlog-visible-count></em></button>
-              <button type="button" class="xk-xlog-menu-item" id="xray-log-download" role="menuitem" title="Скачать текущий логфайл.">{{ op_icon('download') }}<span>Скачать <span data-xlog-file-name>access.log</span></span></button>
-              <button type="button" class="xk-xlog-menu-item" id="xray-log-load-more" role="menuitem" title="Подгрузить более старые строки (увеличить окно назад).">{{ op_icon('upload') }}<span>Загрузить более старые</span></button>
-              <button type="button" class="xk-xlog-menu-item" id="xray-log-view-btn" role="menuitem" title="Перечитать снимок файла с роутера.">{{ op_icon('refresh') }}<span>Обновить снимок</span></button>
-              <button type="button" class="xk-xlog-menu-item" id="xray-log-devices-btn" role="menuitem" title="Имена устройств">{{ op_icon('devices') }}<span>Имена устройств…</span></button>
-              <button type="button" class="xk-xlog-menu-item" id="xray-log-clear-screen-btn" role="menuitem" title="Очистить экран журнала" aria-label="Очистить отображение журнала">{{ op_icon('broom') }}<span>Очистить экран</span></button>
-              <div class="xk-xlog-menu-sep"></div>
-              <button type="button" class="xk-xlog-menu-item is-danger" id="xray-log-clear-files-btn" role="menuitem" title="Очистить логфайлы" aria-label="Очистить логфайлы">{{ op_icon('trash') }}<span>Очистить файлы логов…</span></button>
+              <div class="xk-xlog-menu-scroll">
+                <div class="xk-xlog-menu-title">Вид</div>
+                <button type="button" class="xk-xlog-menu-item" id="xray-log-mobile-tools" aria-expanded="false" aria-controls="xray-log-summary xray-log-chips">{{ op_icon('filter') }}<span>Фильтры и сводка</span></button>
+                <button type="button" class="btn-secondary xk-xlog-btn xk-xlog-menu-item" id="xray-log-privacy" aria-pressed="false">Скрыть устройства и узлы</button>
+                <button type="button" class="btn-secondary xk-xlog-menu-item" id="xray-log-order" aria-pressed="false" title="Сейчас: старые сверху. Нажмите — новые сверху" aria-label="Порядок: старые сверху">{{ op_icon('sort') }}<span>Порядок: старые сверху</span></button>
+                <label class="xk-xlog-menu-item" id="xray-log-level-setting"><span>Уровень логирования</span>
+                  <select id="xray-log-level" class="xray-log-select xk-xlog-level" aria-label="Уровень логирования" title="Уровень логирования Xray (loglevel). Это минимальный уровень: debug включает info/warning/error, info включает warning/error и т.д. Если логи уже включены, новый уровень применяется сразу." hidden>
+                    <option value="debug">debug</option>
+                    <option value="info">info</option>
+                    <option value="warning" selected>warning</option>
+                    <option value="error">error</option>
+                  </select>
+                </label>
+                <label class="xk-xlog-menu-item" title="Показывать доменные имена рядом с IP-адресами.">{{ op_icon('dns') }}<span>Домены рядом с IP</span>
+                  <span class="dt-switch"><input id="xray-log-toggle-domains" type="checkbox" /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
+                <label class="xk-xlog-menu-item" title="Сводка над таблицей access.log.">{{ op_icon('list-details') }}<span>Сводка над таблицей</span>
+                  <span class="dt-switch"><input id="xray-log-show-summary" type="checkbox" checked /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
+                <label class="xk-xlog-menu-item" data-tooltip="Не удалось определить версию Xray.">{{ op_icon('settings') }}<span>Отладка маршрутизации</span>
+                  <span class="dt-switch"><input id="xray-log-routing-debug" type="checkbox" disabled /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
+                <label class="xk-xlog-menu-item" title="Строки, которые панель не смогла разобрать, показываются целиком.">{{ op_icon('list-details') }}<span>Неразобранные строки</span>
+                  <span class="dt-switch"><input id="xray-log-show-raw" type="checkbox" /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
+                <label class="xk-xlog-menu-item" title="Онлайн-режим: автообновление новых строк.">{{ op_icon('refresh') }}<span>Автообновление</span>
+                  <span class="dt-switch"><input id="xray-log-live" type="checkbox" /><span class="dt-switch-slider" aria-hidden="true"></span></span></label>
+                <div class="xk-xlog-menu-item" title="Сколько строк держать в окне.">{{ op_icon('list-details') }}<span>Строк в окне</span>
+                  <input id="xray-log-lines" class="dt-log-lines-input" type="number" min="50" max="5000" step="50" value="800" aria-label="Количество строк" /></div>
+                <div class="xk-xlog-menu-item" title="Интервал опроса, когда WebSocket недоступен.">{{ op_icon('refresh') }}<span>Опрос без WebSocket</span>
+                  <select id="xray-log-interval" class="xray-log-select" aria-label="Интервал">
+                    <option value="1000">1 с</option>
+                    <option value="2000" selected>2 с</option>
+                    <option value="5000">5 с</option>
+                    <option value="10000">10 с</option>
+                    <option value="30000">30 с</option>
+                  </select></div>
+                <div class="xk-xlog-menu-sep"></div>
+                <div class="xk-xlog-menu-title">Данные</div>
+                <button type="button" class="xk-xlog-menu-item" id="xray-log-copy-btn" role="menuitem" title="Скопировать строки, видимые после фильтров.">{{ op_icon('duplicate') }}<span>Копировать видимое</span><em data-xlog-visible-count></em></button>
+                <button type="button" class="xk-xlog-menu-item" id="xray-log-download" role="menuitem" title="Скачать текущий логфайл.">{{ op_icon('download') }}<span>Скачать <span data-xlog-file-name>access.log</span></span></button>
+                <button type="button" class="xk-xlog-menu-item" id="xray-log-load-more" role="menuitem" title="Подгрузить более старые строки (увеличить окно назад).">{{ op_icon('upload') }}<span>Загрузить более старые</span></button>
+                <button type="button" class="xk-xlog-menu-item" id="xray-log-view-btn" role="menuitem" title="Перечитать снимок файла с роутера.">{{ op_icon('refresh') }}<span>Обновить снимок</span></button>
+                <button type="button" class="xk-xlog-menu-item" id="xray-log-devices-btn" role="menuitem" title="Имена устройств">{{ op_icon('devices') }}<span>Имена устройств…</span></button>
+                <button type="button" class="xk-xlog-menu-item" id="xray-log-clear-screen-btn" role="menuitem" title="Очистить экран журнала" aria-label="Очистить отображение журнала">{{ op_icon('broom') }}<span>Очистить экран</span></button>
+                <div class="xk-xlog-menu-sep"></div>
+                <button type="button" class="xk-xlog-menu-item is-danger" id="xray-log-clear-files-btn" role="menuitem" title="Очистить логфайлы" aria-label="Очистить логфайлы">{{ op_icon('trash') }}<span>Очистить файлы логов…</span></button>
+              </div>
             </div>
           </details>
           <button type="button" class="btn-secondary xk-xlog-icon-btn" id="xray-log-fullscreen" title="Полный экран" aria-label="Полный экран">{{ op_icon('fullscreen') }}</button>

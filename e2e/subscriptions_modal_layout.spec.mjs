@@ -103,7 +103,7 @@ test('source fields share one row when the subscriptions form is wide enough', a
 test.describe('phone subscriptions', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
 
-  test('keeps the server controls inside the panel when hidden nodes are available', async ({ page }) => {
+  test('fills the phone width with server controls when hidden nodes are available', async ({ page }, testInfo) => {
     const nodes = buildDemoNodes();
     const subscription = buildDemoSubscription(nodes, {
       excluded_node_keys: [nodes[0].key, nodes[1].key],
@@ -117,7 +117,7 @@ test.describe('phone subscriptions', () => {
     const toolbar = modal.locator('#outbounds-subscriptions-nodes-panel .xk-sub-nodes-head-actions');
     await expect(modal.locator('#outbounds-subscriptions-nodes-show-hidden')).toBeVisible();
 
-    for (const width of [320, 393]) {
+    for (const width of [320, 393, 540]) {
       await page.setViewportSize({ width, height: 700 });
       const layout = await toolbar.evaluate((element) => {
         const panel = element.closest('.xk-sub-panelhead');
@@ -125,12 +125,27 @@ test.describe('phone subscriptions', () => {
         const panelRect = panel.getBoundingClientRect();
         return {
           fits: toolbarRect.left >= panelRect.left - 1 && toolbarRect.right <= panelRect.right + 1,
+          leftGap: toolbarRect.left - panelRect.left,
+          rightGap: panelRect.right - toolbarRect.right,
+          controls: [...element.children].filter(child => child.getClientRects().length)
+            .map(child => child.getBoundingClientRect().toJSON()),
           scrollWidth: element.scrollWidth,
           clientWidth: element.clientWidth,
         };
       });
       expect(layout.fits, `toolbar overflows at ${width}px`).toBe(true);
       expect(layout.scrollWidth, `toolbar scrolls at ${width}px`).toBeLessThanOrEqual(layout.clientWidth + 1);
+      expect(layout.leftGap).toBeCloseTo(0, 0);
+      expect(layout.rightGap).toBeCloseTo(0, 0);
+      expect(layout.controls).toHaveLength(4);
+      const [hidden, probe, ping, count] = layout.controls;
+      expect(hidden.width).toBeCloseTo(probe.width, 0);
+      expect(count.right - hidden.left).toBeCloseTo(layout.clientWidth, 0);
+      for (const item of [probe, ping, count]) {
+        expect(item.top).toBeCloseTo(hidden.top, 0);
+        expect(item.height).toBeCloseTo(hidden.height, 0);
+      }
+      if (width === 393) await modal.screenshot({ path: testInfo.outputPath('phone-servers-hidden.png') });
     }
   });
 
@@ -350,6 +365,24 @@ test.describe('phone subscriptions', () => {
     await expect(servers).toHaveAttribute('aria-pressed', 'true');
     await expect(cards).toHaveCount(4);
     await expect(cards.first()).toBeInViewport();
+    await expect(modal.locator('.xk-sub-list-head-actions')).toBeHidden();
+    await expect(url).toBeHidden();
+    for (const width of [320, 393, 540]) {
+      await page.setViewportSize({ width, height: 700 });
+      const draftLayout = await cards.first().evaluate(card => {
+        const main = card.querySelector('.xk-sub-node-main').getBoundingClientRect();
+        const actions = card.querySelector('.xk-sub-node-actions').getBoundingClientRect();
+        const header = card.closest('.xk-sub-node-panel').querySelector('.xk-sub-panelhead');
+        const toolbar = header.querySelector('.xk-sub-nodes-head-actions');
+        return {
+          actionsFit: actions.left >= main.right && actions.top < main.bottom,
+          fullWidth: Math.abs(toolbar.getBoundingClientRect().right - header.getBoundingClientRect().right) <= 1,
+        };
+      });
+      expect(draftLayout).toEqual({ actionsFit: true, fullWidth: true });
+      expect(await body.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      if (width === 393) await modal.screenshot({ path: testInfo.outputPath('phone-new-subscription-preview.png') });
+    }
     await settings.click();
     await expect(url).toHaveValue('https://provider.example/preview');
   });

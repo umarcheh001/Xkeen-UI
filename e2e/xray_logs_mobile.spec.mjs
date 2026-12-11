@@ -48,10 +48,24 @@ for (const theme of ['dark', 'light']) {
       await expect(menu).toBeVisible();
       const menuItems = await menu.locator('.xk-xlog-menu-item:visible').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
       for (let i = 1; i < menuItems.length; i++) expect(menuItems[i].top - menuItems[i - 1].bottom).toBeGreaterThanOrEqual(5);
-      await menu.evaluate(node => node.scrollTop = node.scrollHeight);
+      const scrollArea = menu.locator('.xk-xlog-menu-scroll');
+      const heading = menu.locator('.xk-header-popover-heading');
+      const headingTop = (await heading.boundingBox()).y;
+      await scrollArea.evaluate(node => { node.scrollTop = node.scrollHeight; });
+      expect(await scrollArea.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+      expect(await menu.evaluate(node => node.scrollTop)).toBe(0);
+      const headingBox = await heading.boundingBox();
+      const scrollBox = await scrollArea.boundingBox();
+      expect(headingBox.y).toBeCloseTo(headingTop, 0);
+      expect(scrollBox.y).toBeCloseTo(headingBox.y + headingBox.height, 0);
+      expect(await heading.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(box.left + 16, box.top + 1));
+      })).toBe(true);
       await menu.locator('[data-xk-menu-close]').tap();
       await expect(menu).toBeHidden();
       await page.locator('#xray-log-more > summary').tap();
+      await expect.poll(() => scrollArea.evaluate(node => node.scrollTop)).toBe(0);
       await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
       const layout = await output.evaluate(el => {
@@ -100,6 +114,12 @@ for (const theme of ['dark', 'light']) {
       await last.locator('.cb').tap();
       const bar = page.locator('#xray-log-selbar');
       await expect(bar).toBeVisible();
+      const copyLines = await bar.locator('[data-xlog-act="copy-selected"]').boundingBox();
+      const copyTable = await bar.locator('[data-xlog-act="copy-selected-tsv"]').boundingBox();
+      expect(copyTable.y).toBeGreaterThanOrEqual(copyLines.y + copyLines.height);
+      expect(copyTable.x).toBeCloseTo(copyLines.x, 0);
+      expect(copyTable.width).toBeCloseTo(copyLines.width, 0);
+      expect(copyTable.height).toBeCloseTo(copyLines.height, 0);
       const actions = await bar.locator('button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
       for (const button of actions) {
         expect(button.left).toBeGreaterThanOrEqual(0);

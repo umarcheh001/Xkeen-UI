@@ -1,5 +1,5 @@
 import { EditorState, Compartment, EditorSelection, Prec, RangeSetBuilder } from '@codemirror/state';
-import { EditorView, keymap, Decoration, ViewPlugin, MatchDecorator, hoverTooltip } from '@codemirror/view';
+import { EditorView, keymap, Decoration, ViewPlugin, MatchDecorator, hoverTooltip, tooltips } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 import { json, jsonLanguage } from '@codemirror/lang-json';
 import { yaml } from '@codemirror/lang-yaml';
@@ -1499,6 +1499,34 @@ function mobileEditingExtension(wrapLines) {
   ];
 }
 
+const jsonModalSearchPhrases = EditorState.phrases.of({
+  Find: 'Найти',
+  Replace: 'Заменить на',
+  next: 'Следующее',
+  previous: 'Предыдущее',
+  all: 'Выбрать все',
+  'match case': 'Учитывать регистр',
+  regexp: 'Регулярное выражение',
+  'by word': 'Целое слово',
+  replace: 'Заменить',
+  'replace all': 'Заменить все',
+  close: 'Закрыть поиск',
+});
+
+const modalEditorTooltips = tooltips({
+  position: 'absolute',
+  tooltipSpace(view) {
+    const rect = view.scrollDOM.getBoundingClientRect();
+    const viewport = view.dom.ownerDocument.documentElement;
+    return {
+      top: Math.max(0, rect.top),
+      bottom: Math.min(viewport.clientHeight, rect.bottom),
+      left: Math.max(0, rect.left) + 2,
+      right: Math.min(viewport.clientWidth, rect.right) - 2,
+    };
+  },
+});
+
 function buildState(ctx, options, value, selection) {
   const saveKeymap = keymap.of([{ key: 'Mod-s', run() { ctx.emitter.emit('save', null); return true; }, preventDefault: true }]);
   const updateListener = EditorView.updateListener.of((update) => {
@@ -1510,6 +1538,8 @@ function buildState(ctx, options, value, selection) {
     selection,
     extensions: [
       basicSetup,
+      ctx.modalEditor ? modalEditorTooltips : [],
+      ctx.jsonModal ? jsonModalSearchPhrases : [],
       mobileEditingExtension(options.mobileLineWrapping),
       indentationMarkers(),
       saveKeymap,
@@ -1970,6 +2000,8 @@ function createBridge(target, opts = {}) {
     emitter,
     host,
     textarea,
+    modalEditor: host.closest?.('#json-editor-modal, #routing-template-modal, #routing-template-edit-modal'),
+    jsonModal: host.closest?.('#json-editor-modal'),
     options: {
       mode: normalizeMode(opts.mode || opts.language || opts.mime),
       readOnly: !!opts.readOnly,

@@ -28,6 +28,34 @@ async function openPhone(page, payload) {
   await expect(page.locator('[data-group-name="YouTube"]')).toBeVisible();
 }
 
+test('phone controller setup actions fill the two-column grid', async ({ page }, testInfo) => {
+  await page.route('**/api/mihomo/clash/status', route => route.fulfill({ json: {
+    ...statusPayload(), state: 'controller_missing', capabilities: {}, security: { setup_required: true },
+  } }));
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  const card = page.locator('#mihomo-clash-control-state');
+  const actions = card.locator('.xk-mihomo-runtime-state-actions');
+  const retry = actions.getByRole('button', { name: 'Проверить снова' });
+  const setup = actions.getByRole('button', { name: 'Добавить Unix socket' });
+  const config = actions.getByRole('button', { name: 'Открыть конфигурацию' });
+  await expect(setup).toBeVisible();
+
+  for (const width of [320, 360, 393, 430]) {
+    await page.setViewportSize({ width, height: 700 });
+    const [grid, left, right, full] = await Promise.all([actions, retry, setup, config].map(el => el.boundingBox()));
+    expect(left.y).toBeCloseTo(right.y, 0);
+    expect(left.width).toBeCloseTo(right.width, 0);
+    expect(left.height).toBeCloseTo(right.height, 0);
+    expect(left.x).toBeCloseTo(grid.x, 0);
+    expect(right.x + right.width).toBeCloseTo(grid.x + grid.width, 0);
+    expect(full.y).toBeGreaterThan(left.y + left.height);
+    expect(full.x).toBeCloseTo(grid.x, 0);
+    expect(full.width).toBeCloseTo(grid.width, 0);
+    if (width === 393) await card.screenshot({ path: testInfo.outputPath('mihomo-controller-actions-phone.png') });
+  }
+});
+
 test('phone header stays above controls after scrolling and Smart keeps the same card height', async ({ page }) => {
   await openPhone(page, phoneGroups());
   await expect(page.locator('link[href*="panel-operator.css"]')).toHaveAttribute('href', /v=\d{10,}$/);

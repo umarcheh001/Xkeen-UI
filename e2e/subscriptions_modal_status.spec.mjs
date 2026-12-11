@@ -7,8 +7,7 @@ import {
 // saving, clearing and the refresh-due button behave.
 
 // Колонка состояния говорит словами. Раньше там стояло «OK · 2»: слово не
-// по-русски, число без подписи, а «due» и «обновлено N назад» дублировались
-// отдельными бейджами рядом.
+// по-русски и число без подписи. Время загрузки показывается рядом с расписанием.
 async function routeSubscriptions(page, subscriptions) {
   await page.route('**/api/xray/subscriptions', async (route) => {
     if (route.request().method() !== 'GET') {
@@ -35,7 +34,7 @@ async function readState(page, subId) {
       word: String(state?.querySelector('b')?.textContent || '').trim(),
       hasDot: !!state?.querySelector('i'),
       count: row.querySelector('.xk-sub-count')?.textContent,
-      updated: row.querySelector('.xk-sub-count')?.getAttribute('data-tooltip'),
+      updated: row.querySelector('.xk-sub-status-cell .xk-sub-last-update')?.textContent ?? null,
       detail: row.querySelector('.xk-sub-state-detail')?.textContent,
       next: row.querySelector('.xk-sub-next')?.textContent,
       cadence: row.querySelector('.xk-sub-cadence')?.textContent,
@@ -64,7 +63,13 @@ test('subscription title and secondary labels align with schedule and traffic', 
   await expect(row.getByText('Пн и Чт в 09:00', { exact: true })).toBeVisible();
   await expect(row.getByText('10.12 в 09:00', { exact: true })).toBeVisible();
   await expect(row.getByText('Осталось 7 из 10 Гб', { exact: true })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Открыть файл узлов' })).toHaveAttribute('data-file', '04_outbounds.europe.json');
+  const json = row.getByRole('button', { name: 'Открыть файл узлов' });
+  const remove = row.getByRole('button', { name: 'Удалить подписку' });
+  await expect(json).toHaveAttribute('data-file', '04_outbounds.europe.json');
+  await expect(remove).toBeVisible();
+  await expect(row.locator('.xk-sub-open-nodes')).not.toHaveAttribute('data-tooltip');
+  await expect(row.getByRole('button', { name: 'Другие действия' })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Дублировать подписку' })).toHaveCount(0);
   await expect(row.getByText('europe', { exact: true }).last()).toBeVisible();
   const boxes = async (...items) => Promise.all(items.map(item => item.boundingBox()));
   const count = row.getByText('3 узла', { exact: true });
@@ -83,33 +88,30 @@ test('subscription title and secondary labels align with schedule and traffic', 
   expect(a.y).toBeCloseTo(b.y, 0);
   expect(c.y).toBeCloseTo(b.y, 0);
   expect(d.y).toBeGreaterThanOrEqual(c.y + c.height);
+  const [jsonDesktop, removeDesktop] = await boxes(json, remove);
+  expect(removeDesktop.x).toBeGreaterThan(jsonDesktop.x);
+  expect(removeDesktop.y).toBeCloseTo(jsonDesktop.y, 0);
   await page.screenshot({ path: testInfo.outputPath('subscription-aligned-desktop.png') });
 
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     const tab = page.getByRole('navigation', { name: 'Разделы подписок' }).getByRole('button', { name: 'Подписки', exact: true });
     await tab.click();
-    const menu = row.getByRole('button', { name: 'Другие действия' });
     const [titleBox, stateBox] = await boxes(other.locator('.xk-sub-display-title'), other.locator('.xk-sub-state'));
     expect(titleBox.y).toBeCloseTo(stateBox.y, 0);
-    const [mobileRule, mobileExpiry, mobileMeter, menuBox, tabBox] = await boxes(rule, expiry, meter, menu, tab);
+    const [mobileRule, mobileExpiry, mobileMeter, jsonBox, removeBox, tabBox] = await boxes(rule, expiry, meter, json, remove, tab);
     expect(mobileRule.y).toBeCloseTo(mobileExpiry.y, 0);
     expect(mobileMeter.y).toBeGreaterThanOrEqual(mobileExpiry.y + mobileExpiry.height);
-    expect(menuBox.height).toBeCloseTo(tabBox.height, 0);
+    expect(removeBox.height).toBeCloseTo(tabBox.height, 0);
+    expect(removeBox.x).toBeGreaterThan(jsonBox.x);
+    expect(removeBox.y).toBeCloseTo(jsonBox.y, 0);
     expect(await row.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
-    await menu.click();
-    await expect(row.getByRole('button', { name: 'Дублировать подписку' })).toBeVisible();
-    await expect(row.getByRole('button', { name: 'Удалить подписку' })).toBeVisible();
-    await row.getByText('Подробности', { exact: true }).click();
-    await expect(row.locator('.xk-sub-action-details').getByText(name, { exact: true })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(row.getByRole('button', { name: 'Удалить подписку' })).toBeHidden();
     if (width === 390) await page.screenshot({ path: testInfo.outputPath('subscription-aligned-phone.png') });
   }
-  await row.getByRole('button', { name: 'Другие действия' }).click();
-  await row.getByRole('button', { name: 'Дублировать подписку' }).click();
-  await expect(page.locator('#outbounds-subscriptions-name')).toHaveValue(`${name} · копия`);
-  await expect(page.locator('#outbounds-subscriptions-tag')).toHaveValue('europe-copy');
+  await remove.click();
+  await expect(page.locator('#confirm-modal-title')).toHaveText('Удалить подписку?');
+  await page.locator('#confirm-modal-close-btn').click();
+  await expect(row).toBeVisible();
 });
 
 test('a working subscription shows status and highlighted usage with a single mobile title', async ({ page }, testInfo) => {
@@ -138,8 +140,6 @@ test('a working subscription shows status and highlighted usage with a single mo
   expect(seen.hasDot).toBe(true);
   expect(seen.count).toBe('5 узлов из 7');
   expect(seen.updated).toBe('обновлено 5 мин назад');
-  // Слово состояния и время обновления переехали из бейджей: дублировать их
-  // рядом больше незачем, «скрыто N» остаётся.
   expect(seen.badges).toEqual(['скрыто 2']);
 
   for (const width of [1440, 390]) {
@@ -147,6 +147,7 @@ test('a working subscription shows status and highlighted usage with a single mo
     if (width === 390) await page.getByRole('navigation', { name: 'Разделы подписок' }).getByRole('button', { name: 'Подписки', exact: true }).click();
     await expect(title).toHaveText('Моя подписка');
     await expect(row.locator('.xk-sub-prefix')).toHaveText('cdn.pecan.run');
+    await expect(row.locator('.xk-sub-status-cell .xk-sub-last-update')).toBeVisible();
     for (const theme of ['dark', 'light']) {
       await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
       await expect(usage).toBeVisible();

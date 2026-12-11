@@ -4034,6 +4034,12 @@ def create_mihomo_blueprint(
                 skipped=skipped,
             )
 
+        warnings = list(source.warnings)
+        if structured_profiles:
+            warnings.append(
+                "Доступные узлы можно добавить в текущий конфиг. "
+                "Отдельные профили с балансировкой, резервированием или цепочками прокси пропущены."
+            )
         return jsonify({
             "ok": True,
             "count": len(proxies),
@@ -4042,7 +4048,7 @@ def create_mihomo_blueprint(
             "skipped": skipped,
             "source_format": source_format,
             "source": source.public(),
-            "warnings": [*source.warnings, *([STRUCTURED_PROFILE_MESSAGE] if structured_profiles else [])],
+            "warnings": warnings,
         }), 200
 
 

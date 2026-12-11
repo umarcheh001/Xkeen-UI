@@ -4655,24 +4655,6 @@ let outboundsModuleApi = null;
       return raw.slice(0, SUB_TAG_PREFIX_MAX_LEN).replace(/^[_.:-]+|[_.:-]+$/g, '') || 'sub';
     }
 
-    function subsUniqueTagPrefix(base) {
-      const used = new Set(
-        (_subscriptions || [])
-          .map((item) => String((item && (item.tag || item.id)) || '').trim())
-          .filter(Boolean)
-      );
-      const candidate = subsCleanTagPrefix(base || 'sub-copy', 'sub-copy');
-      if (!used.has(candidate)) return candidate;
-      const root = candidate.slice(0, Math.max(1, SUB_TAG_PREFIX_MAX_LEN - 4)).replace(/^[_.:-]+|[_.:-]+$/g, '') || 'sub';
-      let idx = 2;
-      while (idx < 1000) {
-        const next = subsCleanTagPrefix(`${root}-${idx}`, root);
-        if (!used.has(next)) return next;
-        idx += 1;
-      }
-      return subsCleanTagPrefix(`${root}-${Date.now()}`, root);
-    }
-
     function subsNormalizeBalancerTags(value) {
       const items = Array.isArray(value) ? value : [];
       const known = new Set((_subscriptionRoutingBalancers || []).map((item) => String(item && item.tag || '').trim()).filter(Boolean));
@@ -6249,7 +6231,6 @@ let outboundsModuleApi = null;
 
     function subsShowMobileView(view, focus = false) {
       const modal = $(SUB_IDS.modal);
-      subsCloseRowActions(subsActiveRowActions(modal), false);
       modal.dataset.subView = view;
       for (const button of modal.querySelectorAll('.xk-sub-mobile-nav button')) {
         const selected = button.dataset.subView === view;
@@ -6265,7 +6246,6 @@ let outboundsModuleApi = null;
       if (!modal) return;
       if (!show) {
         xrayHideDelayHistory();
-        subsCloseRowActions(subsActiveRowActions(modal), false);
       }
       try {
         if (show) modal.classList.remove('hidden');
@@ -6934,18 +6914,6 @@ let outboundsModuleApi = null;
       return 'скрыт фильтром';
     }
 
-    function subsFilterSummary(sub) {
-      const s = sub && typeof sub === 'object' ? sub : {};
-      const parts = [];
-      const nameFilter = String(s.name_filter || '').trim();
-      const typeFilter = String(s.type_filter || '').trim();
-      const transportFilter = String(s.transport_filter || '').trim();
-      if (nameFilter) parts.push('имя~' + nameFilter);
-      if (typeFilter) parts.push('тип~' + typeFilter);
-      if (transportFilter) parts.push('transport~' + transportFilter);
-      return parts.join(' · ');
-    }
-
     function subsIntervalSummary(sub) {
       const s = sub && typeof sub === 'object' ? sub : {};
       if (s.schedule_mode === 'cron') return describeSchedule(s.cron_expression);
@@ -7354,7 +7322,7 @@ let outboundsModuleApi = null;
       const nowTs = subsNowTs();
       tbody.innerHTML = '';
 
-      items.forEach((item, index) => {
+      items.forEach((item) => {
         const sub = subsPlainObject(item);
         const tr = document.createElement('tr');
         try {
@@ -7367,19 +7335,9 @@ let outboundsModuleApi = null;
         const state = subsStateOf(sub, nowTs);
         const schedule = subsNextUpdateSummary(sub, nowTs);
         const cadence = subsIntervalSummary(sub);
-        const failureSince = subsTimestamp(sub && sub.first_scheduled_failure_ts);
-        const lastSuccess = subsTimestamp(sub && sub.last_success_ts);
-        const failureAge = failureSince ? Math.max(0, Math.floor((nowTs - failureSince) / 86400)) : null;
-        const failureDetail = sub && sub.last_ok === false ? [
-          failureAge !== null ? (failureAge ? `Не удаётся обновить ${failureAge} д` : 'Не удаётся обновить меньше дня') : '',
-          failureSince ? `Первый сбой: ${subsFormatTime(failureSince)}` : '',
-          lastSuccess ? `Последняя успешная загрузка: ${subsFormatTime(lastSuccess)}` : '',
-        ].filter(Boolean) : [];
         const titleRaw = String(sub.name || sub.tag || sub.id || '');
         const title = escapeHtml(titleRaw);
         const tag = sub.tag && sub.tag !== titleRaw ? escapeHtml(sub.tag) : '';
-        const sourceDetails = [titleRaw, subsShortUrl(sub.url), subsFilterSummary(sub)].filter(Boolean);
-        const source = escapeHtml(sourceDetails.join('\n'));
         const usage = formatSubscriptionUsageParts(sub.subscription_usage, { compactUnits: true });
         const traffic = escapeHtml(usage.traffic).replace(/^(Осталось|Использовано|Лимит) (.+)$/, '$1 <strong>$2</strong>');
         const expiry = usage.expiry.replace(/^Действует до /, 'До ');
@@ -7388,8 +7346,6 @@ let outboundsModuleApi = null;
         const shortFile = escapeHtml(fileRaw.replace(/^04_outbounds\.(.+)\.json$/i, '$1'));
         const filePath = escapeHtml(subsGeneratedFilePath(fileRaw));
         const id = escapeHtml(String(sub && sub.id ? sub.id : ''));
-        const menuId = `outbounds-sub-actions-${index}`;
-        const details = [...sourceDetails, state.updated, ...failureDetail].filter(Boolean);
         const badges = subsBuildStatusBadges(sub, nowTs);
         const badgesHtml = badges.map((badge) => {
           const label = escapeHtml(String(badge && badge.label ? badge.label : ''));
@@ -7399,22 +7355,23 @@ let outboundsModuleApi = null;
         }).join('');
         tr.innerHTML = `
           <td class="xk-sub-name-cell" role="cell">
-            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title}" data-tooltip="${source}" data-tooltip-multiline>
+            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title}">
               <span class="xk-sub-display-title">${title}</span>
             </button>
             <div class="xk-sub-state-row"${state.hint ? ` data-tooltip="${escapeHtml(state.hint)}"` : ''}>
               <div class="xk-sub-state" data-state="${state.tone}"><i aria-hidden="true"></i><b>${escapeHtml(state.word)}</b></div>
-              ${state.nodes ? `<span class="xk-sub-count xk-sub-list-secondary"${state.updated ? ` data-tooltip="${escapeHtml(state.updated)}"` : ''}>${escapeHtml(state.nodes)}</span>` : ''}
+              ${state.nodes ? `<span class="xk-sub-count xk-sub-list-secondary">${escapeHtml(state.nodes)}</span>` : ''}
             </div>
             ${tag || badgesHtml || state.detail ? `<div class="xk-sub-row-details xk-sub-list-secondary">
               ${tag ? `<code class="xk-sub-prefix" data-tooltip="Префикс тегов">${tag}</code>` : ''}
-              ${state.detail ? `<span class="xk-sub-state-detail"${failureDetail.length ? ` data-tooltip-multiline data-tooltip="${escapeHtml(failureDetail.join('\n'))}"` : ''}>${escapeHtml(state.detail)}</span>` : ''}
+              ${state.detail ? `<span class="xk-sub-state-detail">${escapeHtml(state.detail)}</span>` : ''}
               ${badgesHtml}
             </div>` : ''}
           </td>
           <td class="xk-sub-status-cell" role="cell">
             <div class="xk-sub-next"${schedule.title ? ` data-tooltip="${escapeHtml(schedule.title)}"` : ''}>${escapeHtml(schedule.text)}</div>
             <div class="xk-sub-cadence xk-sub-list-secondary">${escapeHtml(cadence)}</div>
+            ${state.updated ? `<div class="xk-sub-last-update xk-sub-list-secondary">${escapeHtml(state.updated)}</div>` : ''}
           </td>
           <td class="xk-sub-traffic-cell" role="cell"${usage.traffic || expiry ? '' : ' data-empty'}>
             <div class="xk-sub-traffic">${traffic || (expiry ? '' : '—')}</div>
@@ -7439,35 +7396,10 @@ let outboundsModuleApi = null;
                 data-file="${file}" ${file ? '' : 'disabled'} data-tooltip="${filePath || file}" aria-label="Открыть файл узлов">
                 <span class="xk-sub-file-action-label">JSON</span><span class="xk-sub-card-action-label">Открыть JSON</span>
               </button>
-              <button type="button" class="btn-secondary btn-compact xk-sub-list-action xk-sub-more" aria-label="Другие действия" popovertarget="${menuId}">⋯</button>
+              <button type="button" class="btn-secondary btn-compact xk-sub-list-action xk-sub-delete"
+                data-id="${id}" data-tooltip="Удалить подписку и её файл узлов." aria-label="Удалить подписку">${iconHtml('trash')}</button>
             </div>
             ${shortFile ? `<code class="xk-sub-short-file xk-sub-list-secondary" data-tooltip="${filePath || file}">${shortFile}</code>` : ''}
-            <div class="xk-sub-action-menu" id="${menuId}" popover="auto">
-              <button
-                type="button"
-                class="btn-secondary btn-compact xk-sub-duplicate"
-                data-id="${id}"
-                title="Дублировать"
-                data-tooltip="Создать новый черновик с тем же URL и фильтрами, но с отдельным префиксом тегов."
-                aria-label="Дублировать подписку"
-              >
-                Дублировать
-              </button>
-              <button
-                type="button"
-                class="btn-danger btn-compact xk-sub-delete"
-                data-id="${id}"
-                title="Удалить"
-                data-tooltip="Удалить подписку и её файл узлов."
-                aria-label="Удалить подписку"
-              >
-                Удалить
-              </button>
-              ${details.length ? `<details class="xk-sub-action-details">
-                <summary>Подробности</summary>
-                ${details.map(line => `<div>${escapeHtml(line)}</div>`).join('')}
-              </details>` : ''}
-            </div>
           </td>
         `;
         tbody.appendChild(tr);
@@ -7500,24 +7432,6 @@ let outboundsModuleApi = null;
       } catch (eCount) {}
       try { subsRenderPauseState(); } catch (ePause) {}
 
-      tbody.querySelectorAll('.xk-sub-more').forEach((button) => {
-        const menu = $(button.getAttribute('popovertarget'));
-        button.addEventListener('click', () => {
-          const rect = button.getBoundingClientRect();
-          const openAbove = window.innerHeight - rect.bottom < 150 && rect.top > window.innerHeight - rect.bottom;
-          const space = openAbove ? rect.top : window.innerHeight - rect.bottom;
-          menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
-          menu.style.top = openAbove ? 'auto' : `${rect.bottom + 4}px`;
-          menu.style.bottom = openAbove ? `${window.innerHeight - rect.top + 4}px` : 'auto';
-          menu.style.maxHeight = `${Math.max(0, space - 12)}px`;
-          if (!menu.showPopover) {
-            const active = menu.classList.contains('is-open');
-            subsCloseRowActions(tbody.querySelector('.xk-sub-action-menu.is-open'), false);
-            menu.classList.toggle('is-open', !active);
-            button.setAttribute('aria-expanded', String(!active));
-          }
-        });
-      });
       Array.from(tbody.querySelectorAll('.xk-sub-file-link')).forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -7530,17 +7444,9 @@ let outboundsModuleApi = null;
           subsRefresh(btn.getAttribute('data-id') || '');
         });
       });
-      Array.from(tbody.querySelectorAll('.xk-sub-duplicate')).forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          subsCloseRowActions(btn.closest('.xk-sub-action-menu'));
-          subsDuplicate(btn.getAttribute('data-id') || '');
-        });
-      });
       Array.from(tbody.querySelectorAll('.xk-sub-delete')).forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
-          subsCloseRowActions(btn.closest('.xk-sub-action-menu'));
           subsDelete(btn.getAttribute('data-id') || '');
         });
       });
@@ -7548,7 +7454,7 @@ let outboundsModuleApi = null;
       Array.from(tbody.querySelectorAll('tr[data-sub-id]')).forEach((row) => {
         row.addEventListener('click', async (e) => {
           const target = e && e.target ? e.target : null;
-          if (target?.closest('button:not(.xk-sub-open-nodes), .xk-sub-action-menu')) return;
+          if (target?.closest('button:not(.xk-sub-open-nodes)')) return;
           const id = row.getAttribute('data-sub-id') || '';
           const sub = _subscriptions.find((item) => String(item && item.id || '') === id);
           const isCurrent = id === String(_subscriptionEditId || '');
@@ -7575,21 +7481,6 @@ let outboundsModuleApi = null;
       });
 
       try { subsRenderNodeList(); } catch (e) {}
-    }
-
-    function subsActiveRowActions(modal) {
-      return modal.querySelector(HTMLElement.prototype.hidePopover
-        ? '.xk-sub-action-menu:popover-open'
-        : '.xk-sub-action-menu.is-open');
-    }
-
-    function subsCloseRowActions(menu, restoreFocus = true) {
-      if (!menu) return;
-      menu.hidePopover?.();
-      menu.classList.remove('is-open');
-      const button = menu.parentElement.querySelector('.xk-sub-more');
-      if (!menu.hidePopover) button?.setAttribute('aria-expanded', 'false');
-      if (restoreFocus) button?.focus({ preventScroll: true });
     }
 
     function subsScrollNodesIntoView() {
@@ -7627,51 +7518,6 @@ let outboundsModuleApi = null;
       } catch (e3) {
         try { body.scrollTop = body.scrollTop + delta; } catch (e4) {}
       }
-      return true;
-    }
-
-    async function subsDuplicate(id) {
-      const sub = subsFindById(id);
-      if (!sub) {
-        subsSetStatus('Подписка не найдена. Обнови список и попробуй снова.', true);
-        return false;
-      }
-      const ok = await subsConfirmDiscardDraft({
-        message: 'Создать черновик копии и потерять текущие несохранённые правки?',
-        okText: 'Дублировать',
-        cancelText: 'Остаться',
-        restore: false,
-      });
-      if (!ok) return false;
-
-      const sourceTag = String(sub.tag || sub.id || 'sub').trim();
-      const copyTag = subsUniqueTagPrefix(`${sourceTag}-copy`);
-      const sourceName = String(sub.name || sub.tag || sub.id || 'Подписка').trim();
-      const copyName = `${sourceName} · копия`;
-      const draft = {
-        id: '',
-        name: copyName,
-        tag: copyTag,
-        url: String(sub.url || '').trim(),
-        name_filter: String(sub.name_filter || '').trim(),
-        type_filter: String(sub.type_filter || '').trim(),
-        transport_filter: String(sub.transport_filter || '').trim(),
-        excluded_node_keys: Array.isArray(sub.excluded_node_keys) ? sub.excluded_node_keys.slice() : [],
-        schedule_mode: sub.schedule_mode || "interval",
-        cron_expression: sub.cron_expression || "",
-        interval_hours: sub.interval_hours || SUB_DEFAULT_INTERVAL_HOURS,
-        enabled: sub.enabled !== false,
-        ping_enabled: sub.ping_enabled !== false,
-        routing_mode: String(sub.routing_mode || 'safe-fallback') || 'safe-fallback',
-        routing_auto_rule: sub.routing_auto_rule !== false,
-        routing_balancer_tags: Array.isArray(sub.routing_balancer_tags) ? sub.routing_balancer_tags.slice() : [],
-      };
-      subsFillForm(draft, { focus: false, keepRefreshNow: true });
-      if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) subsShowMobileView('form', true);
-      try { $(SUB_IDS.refreshNow).checked = true; } catch (e) {}
-      try { $(SUB_IDS.nameFilter).focus(); } catch (e2) {}
-      subsSetStatus('Черновик копии создан. Измени фильтр или префикс тегов и нажми «Сохранить».', false, true);
-      try { toastXkeen('Черновик копии подписки создан.', 'info'); } catch (e3) {}
       return true;
     }
 
@@ -9797,17 +9643,6 @@ let outboundsModuleApi = null;
       const modal = modalEl || $(SUB_IDS.modal);
       if (!modal || (modal.dataset && modal.dataset.xkWired === '1')) return;
 
-      modal.addEventListener('scroll', (event) => {
-        const menu = subsActiveRowActions(modal);
-        if (menu && !menu.contains(event.target)) subsCloseRowActions(menu, false);
-      }, true);
-      if (!HTMLElement.prototype.showPopover) {
-        modal.addEventListener('pointerdown', (event) => {
-          if (!event.target.closest('.xk-sub-action-menu, .xk-sub-more')) {
-            subsCloseRowActions(subsActiveRowActions(modal), false);
-          }
-        });
-      }
       modal.querySelector('.xk-sub-mobile-nav').addEventListener('click', (event) => {
         const button = event.target.closest('button[data-sub-view]');
         if (button && modal.dataset.subView !== button.dataset.subView) subsShowMobileView(button.dataset.subView);
@@ -10093,12 +9928,6 @@ let outboundsModuleApi = null;
         }
         const m = $(SUB_IDS.modal);
         if (!m || m.classList.contains('hidden')) return;
-        const menu = subsActiveRowActions(m);
-        if (menu) {
-          e.preventDefault();
-          subsCloseRowActions(menu);
-          return;
-        }
         void subsClose();
       });
 

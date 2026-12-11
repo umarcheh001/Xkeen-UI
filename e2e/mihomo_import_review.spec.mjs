@@ -219,8 +219,7 @@ test('draft defers registration until toolbar saves the matching nodes', async (
     return route.fulfill({ json: { ok: true, saved: true, revision: 'saved' } });
   });
   await setup(page, 'https://sub.example/subscription');
-  await expect(page.locator('#mihomo-import-xray-refresh-note')).toContainText('«В черновик»');
-  await expect(page.locator('#mihomo-import-xray-refresh-note')).not.toContainText('Вставить в конфиг');
+  await expect(page.locator('#mihomo-import-xray-refresh-note')).toContainText('После сохранения config.yaml');
   await page.locator('#mihomo-import-xray-interval').fill('12');
   await page.locator('#mihomo-import-xray-interval').dispatchEvent('change');
   await expect(page.locator('#mihomo-import-status')).toContainText('каждые 12 ч после сохранения');
@@ -233,6 +232,44 @@ test('draft defers registration until toolbar saves the matching nodes', async (
     await getMihomoPanelApi().saveConfig();
   });
   expect(registrations).toBe(1);
+});
+
+test('Xray JSON nodes can be inserted into the current config over HTTP', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window.crypto, 'randomUUID', { value: undefined }));
+  await page.route('**/api/mihomo/provider/probe', route => route.fulfill({ json: {
+    ok: true, provider_mode: 'adapter', provider_payload: { has_nodes: true, xray_json: true },
+  } }));
+  await page.route('**/api/mihomo/parse/xray-json', route => route.fulfill({ json: {
+    ok: true,
+    proxies: [{ proxy_name: 'Subscription', proxy_yaml: '- name: Subscription\n  type: direct\n' }],
+    skipped: [{ name: 'Auto', reason: 'requires_full_profile' }],
+    warnings: ['Доступные узлы можно добавить в текущий конфиг.'],
+  } }));
+  const writes = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && /\/import\/commit|\/subscriptions\/imported-xray|\/api\/mihomo-config/.test(request.url())) {
+      writes.push(request.url());
+    }
+  });
+
+  await setup(page, 'https://sub.example/subscription');
+  const modal = page.getByRole('dialog', { name: 'Добавить узлы в Mihomo' });
+  await expect(modal.getByRole('button', { name: 'Импортировать полный профиль' })).toBeVisible();
+  await modal.locator('#mihomo-import-groups-block > summary').click();
+  await modal.locator('#mihomo-import-groups input[data-group="Main"]').check();
+  const insert = modal.getByRole('button', { name: 'Вставить в конфиг', exact: true });
+  await insert.hover();
+  const tooltip = page.locator('#xk-tooltip-portal');
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('в текущий config.yaml');
+  await insert.click();
+
+  await expect(modal).toBeHidden();
+  const updated = yaml.load(await editor(page));
+  expect(updated.proxies).toEqual([{ name: 'Subscription', type: 'direct' }]);
+  expect(updated['proxy-groups'][0].proxies).toEqual(['DIRECT', 'Subscription']);
+  expect(updated.rules).toEqual(yaml.load(CONFIG).rules);
+  expect(writes).toEqual([]);
 });
 
 test('save marks the imported snapshot clean and does not repeat insertion on another save', async ({ page }) => {

@@ -2,8 +2,12 @@
 <dialog id="mihomo-profile-wizard" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-profile-wizard-title" data-keyboard-tooltips>
   <form id="mihomo-profile-create-form" class="xk-mihomo-profile-create" novalidate>
     <header>
-      <h4 id="mihomo-profile-wizard-title">Новый профиль Mihomo</h4>
+      <h4 id="mihomo-profile-wizard-title" aria-label="Новый профиль Mihomo">Новый профиль<span class="xk-mihomo-profile-title-core"> Mihomo</span></h4>
       <div class="xk-modal-header-actions">
+        <select id="mihomo-profile-preview-engine-select" class="xk-editor-engine-select" aria-label="Выбор движка редактора" hidden>
+          <option value="codemirror">CodeMirror</option>
+          <option value="monaco">Monaco</option>
+        </select>
         {{ modal_expand_button() }}
         {{ mobile_editor_expand_button('#mihomo-profile-preview') }}
         <button type="button" class="modal-close" data-profile-wizard="close" aria-label="Закрыть мастер" data-tooltip-silent="1" autofocus>{{ op_icon('close') }}</button>
@@ -165,6 +169,7 @@
           </div>
           <p id="mihomo-profile-preview-mode" class="xk-op-field-hint" hidden>Изменённый YAML сохранится как отдельный профиль без автообновления подписки.</p>
           <textarea id="mihomo-profile-preview-yaml" class="xkeen-input" spellcheck="false" readonly></textarea>
+          <div id="mihomo-profile-preview-monaco" class="xk-monaco-editor" hidden></div>
         </div>
       </section>
       <section data-profile-step="done" hidden>

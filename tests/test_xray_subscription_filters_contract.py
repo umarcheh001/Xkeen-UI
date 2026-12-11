@@ -51,7 +51,6 @@ def test_xray_subscription_form_exposes_regex_filters_and_payload_fields():
     assert "sockopt_mark_255: !!state.sockopt_mark_255," in outbounds_src
     assert "routing_balancer_tags: subsSelectedBalancerTags()," in outbounds_src
     assert "function subsApplySubscriptionCopy(formState) {" in outbounds_src
-    assert "function subsFilterSummary(sub) {" in outbounds_src
     assert "data.filtered_out_count" in outbounds_src
     assert '.dt-switch.xk-sub-check > input[type="checkbox"]' in operator_styles_src
     assert '.xk-sub-balancer-check > input[type="checkbox"]' in operator_styles_src
@@ -426,12 +425,10 @@ def test_xray_subscription_modal_exposes_transport_preview_and_manual_exclusions
     assert "function subsPingAllTooltipText(sub, hasPingable) {" in outbounds_src
     assert 'class="xk-sub-file-action-label">JSON</span>' in outbounds_src
     assert "xk-sub-list-action xk-sub-list-action-refresh xk-sub-refresh" in outbounds_src
-    assert 'class="btn-secondary btn-compact xk-sub-duplicate"' in outbounds_src
-    assert "function subsDuplicate(id) {" in outbounds_src
-    assert 'class="btn-danger btn-compact xk-sub-delete"' in outbounds_src
-    assert 'class="xk-sub-action-menu" id="${menuId}" popover="auto"' in outbounds_src
+    assert 'class="btn-secondary btn-compact xk-sub-list-action xk-sub-delete"' in outbounds_src
+    assert 'aria-label="Удалить подписку">${iconHtml(\'trash\')}</button>' in outbounds_src
     assert "Array.from(tbody.querySelectorAll('.xk-sub-file-link')).forEach((btn) => {" in outbounds_src
-    assert "Array.from(tbody.querySelectorAll('.xk-sub-duplicate')).forEach((btn) => {" in outbounds_src
+    assert "Array.from(tbody.querySelectorAll('.xk-sub-delete')).forEach((btn) => {" in outbounds_src
     assert "restoreFragmentSelection($(IDS.fragmentSelect), name, _fragmentDir, _fragmentItems);" in outbounds_src
     assert 'class="xk-sub-main xk-sub-open-nodes"' in outbounds_src
     assert "button:not(.xk-sub-open-nodes)" in outbounds_src

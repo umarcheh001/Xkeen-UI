@@ -303,9 +303,9 @@ https://..."></textarea>
                 </label>
               </div>
               <p id="mihomo-import-input-hint" class="modal-hint">Можно вставить несколько ссылок — по одной на строку. Распознавание не сохраняет config.yaml и не перезапускает ядро.</p>
-              <div class="xk-mihomo-profile-handoff">
-                <span>Для подписки с группами и правилами</span>
-                <button type="button" id="mihomo-import-full-profile" class="btn-secondary" aria-haspopup="dialog">{{ op_icon('file-add') }} Импортировать полный профиль</button>
+              <div id="mihomo-import-profile-handoff" class="xk-mihomo-profile-handoff hidden">
+                <span>Группы и правила подписки</span>
+                <button type="button" id="mihomo-import-full-profile" class="btn-secondary" aria-haspopup="dialog" data-tooltip="Открыть мастер импорта отдельного профиля из этой подписки.">{{ op_icon('file-add') }} Импортировать полный профиль</button>
               </div>
               <p id="mihomo-import-amnezia-premium-hint" class="modal-hint xk-mi-target hidden">
                 Ключ будет однократно отправлен в Amnezia для выпуска AmneziaWG-конфига. В Xkeen ключ не сохраняется.
@@ -330,12 +330,12 @@ https://..."></textarea>
                 <div class="xk-mi-section-title">Подписка поддерживает HWID</div>
                 <p>Выберите способ добавления. HWID-provider будет обновляться через Mihomo; статический разбор добавит текущие узлы в <code>proxies</code>.</p>
                 <div class="xk-mi-hwid-choice-actions">
-                  <button type="button" id="mihomo-import-use-hwid-btn" class="btn-primary btn-compact">{{ op_icon('hwid') }}<span>Настроить HWID</span></button>
-                  <button type="button" id="mihomo-import-parse-static-btn" class="btn-secondary btn-compact">{{ op_icon('format') }}<span>Разобрать на узлы</span></button>
+                  <button type="button" id="mihomo-import-use-hwid-btn" class="btn-primary btn-compact" data-tooltip="Открыть настройки HWID для этой подписки.">{{ op_icon('hwid') }}<span>Настроить HWID</span></button>
+                  <button type="button" id="mihomo-import-parse-static-btn" class="btn-secondary btn-compact" data-tooltip="Извлечь узлы для секции proxies текущего конфига.">{{ op_icon('format') }}<span>Разобрать на узлы</span></button>
                 </div>
               </section>
               <p id="mihomo-import-target-hint" class="modal-hint xk-mi-target hidden"></p>
-              <button type="button" id="mihomo-import-preview-toggle" class="btn-secondary btn-compact hidden" aria-expanded="false" aria-controls="mihomo-import-preview-panel">Показать YAML</button>
+              <button type="button" id="mihomo-import-preview-toggle" class="btn-secondary btn-compact hidden" aria-expanded="false" aria-controls="mihomo-import-preview-panel" data-tooltip="Показать или скрыть фрагмент YAML для вставки.">Показать YAML</button>
 
               <section id="mihomo-import-destination-block" class="xk-mi-groups-card xk-mi-destination hidden" aria-labelledby="mihomo-import-destination-title">
                 <div class="xk-mi-section-head">
@@ -435,14 +435,14 @@ https://..."></textarea>
         </div>
         <div class="modal-actions xk-mi-footer">
           <div class="xk-mi-footer-actions">
-            <button type="button" id="mihomo-import-review-back" class="btn-secondary btn-compact hidden">Назад</button>
-            <button type="button" id="mihomo-import-review-btn" class="btn-primary btn-compact hidden">{{ op_icon('check') }}<span class="xk-action-label">Проверить изменение</span></button>
+            <button type="button" id="mihomo-import-review-back" class="btn-secondary btn-compact hidden" data-tooltip="Вернуться к распознанному источнику и настройкам импорта.">Назад</button>
+            <button type="button" id="mihomo-import-review-btn" class="btn-primary btn-compact hidden" data-tooltip="Посмотреть итоговые изменения перед сохранением.">{{ op_icon('check') }}<span class="xk-action-label">Проверить изменение</span></button>
             <button type="button" id="mihomo-import-parse-btn" class="btn-primary btn-compact xk-mi-primary-action" data-tooltip="Распознать источник без сохранения и перезапуска.">{{ op_icon('format') }}<span class="xk-action-label">Распознать</span></button>
-            <button type="button" id="mihomo-import-insert-btn" class="btn-secondary btn-compact xk-mi-primary-action" data-tooltip="Открыть подготовленный конфиг в главном редакторе без сохранения файла." disabled>{{ op_icon('add-node') }}<span class="xk-action-label">В черновик</span></button>
+            <button type="button" id="mihomo-import-insert-btn" class="btn-secondary btn-compact xk-mi-primary-action hidden" data-tooltip="Вставить узлы в текущий config.yaml в редакторе без сохранения файла." disabled>{{ op_icon('add-node') }}<span class="xk-action-label">В черновик</span></button>
             <button type="button" id="mihomo-import-save-btn" class="btn-secondary btn-compact xk-mi-primary-action hidden" data-tooltip="Проверить подготовленный конфиг, создать резервную копию и сохранить без перезапуска." disabled>{{ op_icon('save') }}<span class="xk-action-label">Сохранить</span></button>
             <button type="button" id="mihomo-import-apply-btn" class="btn-primary btn-compact xk-mi-primary-action hidden" data-tooltip="Проверить и сохранить подготовленный конфиг, затем перезапустить ядро." disabled>{{ op_icon('play') }}<span class="xk-action-label">Сохранить и применить</span></button>
           </div>
-          <button type="button" id="mihomo-import-cancel-btn" class="btn-secondary btn-compact">Отмена</button>
+          <button type="button" id="mihomo-import-cancel-btn" class="btn-secondary btn-compact" data-tooltip="Закрыть окно импорта.">Отмена</button>
         </div>
       </div>
     </div>

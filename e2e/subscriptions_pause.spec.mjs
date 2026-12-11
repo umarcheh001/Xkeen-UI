@@ -558,7 +558,6 @@ async function mockSingleDelete(page, onDelete) {
 async function deleteFirstSubscription(page) {
   await expect(page.locator('#outbounds-subscriptions-tbody tr')).toHaveCount(2);
   const row = page.locator('#outbounds-subscriptions-tbody tr').first();
-  await row.getByRole('button', { name: 'Другие действия' }).click();
   await row.getByRole('button', { name: 'Удалить подписку' }).click();
   await expect(page.locator('#confirm-modal-title')).toHaveText('Удалить подписку?');
   await expect(confirmText(page)).toHaveCSS('font-size', '13px');

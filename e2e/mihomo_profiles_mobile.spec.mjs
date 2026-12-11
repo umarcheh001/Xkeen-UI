@@ -518,8 +518,21 @@ test('full profiles are discoverable in the editor and Node import forwards a si
   await wizard.getByRole('button', { name: 'Закрыть мастер' }).click();
   await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
   const url = 'https://provider.example/subscription';
-  await page.locator('#mihomo-import-input').fill(url);
-  await page.getByRole('button', { name: 'Импортировать полный профиль' }).click();
+  await page.route('**/api/mihomo/provider/probe', route => route.fulfill({ json: { ok: true } }));
+  await page.route('**/api/mihomo/parse/xray-json', route => route.fulfill({ status: 422, json: {
+    ok: false, code: 'requires_full_profile', error: 'Источник содержит только полный профиль.',
+  } }));
+  const input = page.locator('#mihomo-import-input');
+  const fullProfile = page.getByRole('button', { name: 'Импортировать полный профиль' });
+  await input.fill(url);
+  await expect(fullProfile).toBeHidden();
+  await page.locator('#mihomo-import-parse-btn').click();
+  await expect(fullProfile).toBeVisible();
+  await input.fill('vless://11111111-1111-1111-1111-111111111111@example.com:443#Node');
+  await expect(fullProfile).toBeHidden();
+  await input.fill(url);
+  await page.locator('#mihomo-import-parse-btn').click();
+  await fullProfile.click();
   await expect(page.locator('#mihomo-import-modal')).toBeHidden();
   await expect(wizard.getByLabel('Ссылка подписки', { exact: true })).toHaveValue(url);
   await wizard.getByText('Дополнительные настройки').click();
@@ -627,6 +640,7 @@ test('profile wizard highlights required fields and returns directly to the conv
 });
 
 test('profile wizard lets a phone recover from a failed core check by editing and rechecking YAML', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   const generated = 'rules:\n  - MATCH,MissingGroup\n';
   const corrected = 'rules:\n  - MATCH,DIRECT\n';
   await page.route('**/api/mihomo/subscription/wizard/**', async route => {
@@ -662,6 +676,8 @@ test('profile wizard lets a phone recover from a failed core check by editing an
   await openMihomoConfig(page);
   await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
   const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  const engine = wizard.locator('header').getByRole('combobox', { name: 'Выбор движка редактора' });
+  await expect(engine).toBeHidden();
   await wizard.getByLabel('Ссылка подписки', { exact: true }).fill('https://provider.example/full');
   await wizard.getByRole('button', { name: 'Продолжить' }).click();
   const profiles = wizard.getByLabel('Профиль Xray', { exact: true });
@@ -676,6 +692,14 @@ test('profile wizard lets a phone recover from a failed core check by editing an
   await editor.press('ControlOrMeta+a');
   await page.keyboard.insertText('rules: [');
   await expect(wizard.locator('#mihomo-profile-review')).toContainText('Требуется проверка YAML');
+  await expect(engine).toHaveValue('codemirror');
+  await engine.selectOption('monaco');
+  const monaco = wizard.locator('#mihomo-profile-preview-monaco');
+  await expect(monaco.locator('.view-lines')).toContainText(/rules:\s*\[/);
+  await expect(engine).toBeEnabled();
+  await engine.selectOption('codemirror');
+  await expect(editor).toHaveText('rules: [');
+  await expect(monaco).toBeHidden();
   await wizard.getByRole('button', { name: 'Проверить правки' }).click();
   await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
   const feedback = wizard.locator('#mihomo-profile-wizard-feedback');
@@ -698,6 +722,17 @@ test('profile wizard lets a phone recover from a failed core check by editing an
     expect(backBox.height).toBeGreaterThanOrEqual(44);
     expect(resetBox.x).toBeGreaterThan(labelBox.x + labelBox.width);
     expect(stepsBox.y).toBeCloseTo(headerBox.y + headerBox.height, 0);
+    const [engineBox, closeBox] = await Promise.all([engine.boundingBox(), wizard.getByRole('button', { name: 'Закрыть мастер' }).boundingBox()]);
+    expect(engineBox.x + engineBox.width).toBeLessThan(closeBox.x);
+    expect(engineBox.y).toBeCloseTo(closeBox.y, 0);
+    const title = wizard.locator('#mihomo-profile-wizard-title');
+    await expect(title.locator('.xk-mihomo-profile-title-core')).toBeHidden();
+    const titleOverflow = await title.evaluate(el => {
+      const text = document.createRange();
+      text.selectNodeContents(el.firstChild);
+      return text.getBoundingClientRect().right - el.getBoundingClientRect().right;
+    });
+    expect(titleOverflow).toBeLessThanOrEqual(0.25);
     expect(footerBox.y).toBeCloseTo(contentBox.y + contentBox.height, 0);
     expect(await wizard.locator('.xk-mihomo-wizard-steps').evaluate(steps => steps.scrollWidth <= steps.clientWidth)).toBe(true);
     expect(await wizard.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
@@ -718,6 +753,7 @@ test('profile wizard lets a phone recover from a failed core check by editing an
   await wizard.getByRole('button', { name: 'Сохранить профиль', exact: true }).click();
   await expect(wizard.getByText('Сохранён профиль «fixed.yaml».', { exact: false })).toBeVisible();
   await expect(wizard.getByRole('button', { name: 'Активировать', exact: true })).toBeVisible();
+  await expect(engine).toBeHidden();
 });
 
 test('expired Mihomo checks return to the pasted source and preserve edited YAML for copying', async ({ page }) => {

@@ -5,6 +5,14 @@
         <div class="modal-header">
           <span class="modal-title" id="json-editor-title">Редактор JSON</span>
           <div class="xk-modal-header-actions">
+            <div id="json-editor-toolbar">
+              <div class="xk-editor-engine" id="json-editor-engine">
+                <select id="json-editor-engine-select" class="xk-editor-engine-select" data-tooltip="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" aria-label="Выбор движка редактора">
+                  <option value="codemirror">CodeMirror</option>
+                  <option value="monaco">Monaco</option>
+                </select>
+              </div>
+            </div>
             {{ mobile_editor_expand_button('#json-editor-modal .modal-body') }}
             <button type="button" class="modal-close" id="json-editor-close-btn" aria-label="Закрыть" title="Закрыть">{{ op_icon('close') }}</button>
           </div>
@@ -17,18 +25,6 @@
             Keep the element for backward-compat (JS can still set text), but hide it by default.
           #}
           <p id="json-editor-file-label" class="xk-editor-file-label hidden"></p>
-
-          <div class="xk-editor-toolbar xk-editor-workbench-toolbar" id="json-editor-toolbar">
-            <!-- Engine toggle (CodeMirror / Monaco) -->
-            <div class="xk-editor-engine" id="json-editor-engine">
-              <span class="xk-editor-engine-label">Редактор</span>
-              <select id="json-editor-engine-select" class="xk-editor-engine-select" title="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" data-tooltip="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" aria-label="Выбор движка редактора">
-                <option value="codemirror">CodeMirror</option>
-                <option value="monaco">Monaco</option>
-              </select>
-            </div>
-
-          </div>
 
           <textarea id="json-editor-textarea" spellcheck="false"></textarea>
           <div id="json-editor-monaco" class="xk-monaco-editor xk-monaco-editor--modal hidden" aria-label="Monaco editor host"></div>
