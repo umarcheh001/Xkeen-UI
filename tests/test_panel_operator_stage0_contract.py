@@ -128,7 +128,12 @@ def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_pat
     engines = payload["editor_engines"]
     assert set(engines["valid"]) == EXPECTED_ENGINES
     assert engines["default"] == "codemirror"
-    assert len(engines["selectors"]) == 8
+    assert len(engines["selectors"]) == 9
+    assert {
+        "id": "mihomo-profile-preview-engine-select",
+        "default": "codemirror",
+        "valid_values": ["codemirror", "monaco"],
+    } in engines["selectors"]
 
     modal_inventory = payload["modal_inventory"]
     assert modal_inventory["count"] == 53
@@ -207,8 +212,8 @@ def test_operator_stylesheet_is_last_owned_and_fully_scoped():
         if "body.panel-page" in prelude:
             legacy_blocks.append(f"{prelude}{{{declarations}}}")
     legacy_digest = hashlib.sha256(("\n".join(legacy_blocks) + "\n").encode("utf-8")).hexdigest()
-    assert len(legacy_blocks) == 720
-    assert legacy_digest == "1e5b54c104fd8680d26a917b24fb13ef596a6269c76fe6b666eefbff924ae91a"
+    assert len(legacy_blocks) == 718
+    assert legacy_digest == "874eafa4a335d9a203fe413981b70dd973d10393c82780c821918daae7e89230"
 
     without_comments = re.sub(r"/\*.*?\*/", "", operator_css, flags=re.DOTALL)
     # Animation steps are not selectors. Scope is enforced on the rule that

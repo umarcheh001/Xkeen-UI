@@ -574,6 +574,7 @@ def test_file_manager_monaco_modal_tracks_modal_resize_and_fills_available_heigh
 def test_json_editor_modal_tracks_modal_resize_and_stretches_monaco_and_cm6_hosts():
     styles = read_style_source(Path('xkeen-ui/static/styles.css'))
     editor = Path('xkeen-ui/static/js/ui/json_editor_modal.js').read_text(encoding='utf-8')
+    template = Path('xkeen-ui/templates/panel/modals/editor.html').read_text(encoding='utf-8')
 
     monaco_block = styles.split('#json-editor-modal #json-editor-monaco {', 1)[1].split('}', 1)[0]
     cm6_block = styles.split('#json-editor-modal .xkeen-cm6-host,\n#fm-editor-modal .xkeen-cm6-host {', 1)[1].split('}', 1)[0]
@@ -583,7 +584,9 @@ def test_json_editor_modal_tracks_modal_resize_and_stretches_monaco_and_cm6_host
     assert 'height: 100%;' in monaco_block
     assert 'max-height: none;' in monaco_block
 
-    assert '#json-editor-modal .modal-body > .xk-editor-toolbar,' in styles
+    header = template.split('<div class="modal-header">', 1)[1].split('<div class="modal-body">', 1)[0]
+    assert 'id="json-editor-toolbar"' in header
+    assert "attachXkeenEditorToolbar(_cm, toolbarItems, { toolbarHost: el('json-editor-toolbar') });" in editor
     assert '#json-editor-modal .xkeen-cm6-host,' in styles
     assert '#json-editor-modal .xkeen-cm6-host .cm-scroller,' in styles
     assert 'flex: 1 1 auto;' in cm6_block
@@ -1839,6 +1842,7 @@ def test_panel_mobile_usability_pass_uses_scrollable_tabs_and_compact_editor_too
 
 def test_panel_mobile_second_wave_compacts_file_manager_and_modal_shells():
     styles = read_style_source(Path('xkeen-ui/static/styles.css'))
+    operator_styles = read_style_source(Path('xkeen-ui/static/panel-operator.css'))
 
     assert 'Panel page: mobile second wave (file manager + modal ergonomics).' in styles
     assert 'body.panel-page .modal-content {' in styles
@@ -1848,7 +1852,7 @@ def test_panel_mobile_second_wave_compacts_file_manager_and_modal_shells():
     assert 'body.panel-page .fm-row,' in styles
     assert 'body.panel-page .fm-panel.is-trash .fm-row {' in styles
     assert 'min-width: 560px;' in styles
-    assert 'body.panel-page #json-editor-modal .xk-editor-toolbar {' in styles
+    assert 'body.panel-page #json-editor-modal .xk-modal-header-actions { gap: 4px; }' in operator_styles
     assert 'body.panel-page #json-editor-modal .modal-actions {' in styles
     assert 'body.panel-page #fm-editor-modal .modal-actions {' in styles
     assert 'body.panel-page #routing-dat-contents-modal .xk-dat-modal-content {' in styles
