@@ -318,7 +318,7 @@ def test_outbounds_pool_nodes_relayout_after_card_open_and_async_load():
     # The card may be opened before the module arrives (the lazy-click guard
     # toggles it at once), so the relayout hangs on the state, not on the click.
     assert "if (body.style.display !== 'none') {\n        scheduleOutboundsNodeListLayout();" in outbounds_src
-    assert "applyCollapseState(willOpen);\n      syncCardState();" in outbounds_src
+    assert "applyCollapseState(willOpen, true);\n      syncCardState();" in outbounds_src
     assert "setTimeout(rerunLayout, 120);" in outbounds_src
     assert "setTimeout(rerunLayout, 260);" in outbounds_src
     assert "onShow," in outbounds_src
@@ -422,7 +422,7 @@ def test_xray_subscription_modal_exposes_transport_preview_and_manual_exclusions
     assert ".xk-sub-probe-mode" in styles_src
     assert "subsSetStatus(msg, false, false, { warning: true });" in outbounds_src
     assert ".xk-sub-status.is-warning" in styles_src
-    assert "function subsPingAllTooltipText(sub, hasPingable) {" in outbounds_src
+    assert "subsPingAllTooltipText(sub, hasPingable, grouped)" in outbounds_src
     assert 'class="xk-sub-file-action-label">JSON</span>' in outbounds_src
     assert "xk-sub-list-action xk-sub-list-action-refresh xk-sub-refresh" in outbounds_src
     assert 'class="btn-secondary btn-compact xk-sub-list-action xk-sub-delete"' in outbounds_src
@@ -457,7 +457,7 @@ def test_xray_subscription_modal_exposes_transport_preview_and_manual_exclusions
     assert "btn.setAttribute('data-tooltip', tooltip);" in outbounds_src
     assert "btn.setAttribute('aria-busy', 'true');" in outbounds_src
     assert "btn.removeAttribute('aria-busy');" in outbounds_src
-    assert "btn.disabled = !hasPingable;" in outbounds_src
+    assert "btn.disabled = _subscriptionPingAllBusy || !hasPingable;" in outbounds_src
     assert "В файле узлов нет активных узлов." in outbounds_src
     assert '<span class="xk-pool-fieldlabel">Префикс тегов</span>' in outbounds_src
     assert "По нему балансировщики и замер находят узлы подписки." in outbounds_src

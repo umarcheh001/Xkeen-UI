@@ -107,7 +107,7 @@ def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_pat
     assert all(item["states"] for item in views)
 
     accordions = payload["accordions"]
-    assert len(accordions) == 28
+    assert len(accordions) == 29
     assert {
         "commands-cores-content", "mihomo-hwid-diag-body", "mihomo-hwid-preview-body",
         "mihomo-profiles-panel", "routing-dat-contents-items-pane", "routing-dat-contents-tags-pane",
@@ -119,6 +119,9 @@ def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_pat
     assert log_tools["target_id"].split() == ["mihomo-log-summary", "mihomo-log-chips"]
     xray_tools = next(item for item in accordions if item["control_id"] == "xray-log-mobile-tools")
     assert xray_tools["target_id"].split() == ["xray-log-summary", "xray-log-chips"]
+    xray_search = next(item for item in accordions if item["control_id"] == "xray-log-mobile-search")
+    assert xray_search["target_id"] == "xray-log-filter"
+    assert xray_search["initial_expanded"] is False
     # the diagnostics window's menu replaced the old DNS guidance disclosure
     more_menu = next(item for item in accordions if item["control_id"] == "xk-resource-more")
     assert more_menu["target_id"] == "xk-resource-more-menu"
