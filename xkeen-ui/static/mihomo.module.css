@@ -2565,17 +2565,7 @@ body.panel-page #mihomo-body textarea#mihomo-editor {
 
 body.panel-page #view-mihomo .xk-mihomo-operator-actions { display: flex; align-items: center; gap: 8px; margin: 0; }
 body.panel-page #view-mihomo .xk-mihomo-operator-actions[hidden] { display: none; }
-body.panel-page #view-mihomo #mihomo-clash-tab-config {
-  position: static;
-  margin: 0;
-  border: 1px solid var(--op-border) !important;
-  border-radius: var(--op-control-radius) !important;
-}
-body.panel-page #view-mihomo #mihomo-clash-tab-config.is-active {
-  border-color: var(--op-accent) !important;
-  background: var(--op-accent-soft) !important;
-  color: var(--op-text-strong) !important;
-}
+body.panel-page #view-mihomo #mihomo-clash-tab-config[hidden] { display: none; }
 body.panel-page #view-mihomo .xk-mihomo-workspace-head {
   flex-wrap: wrap;
   padding: 0 18px;
@@ -2598,7 +2588,7 @@ body.panel-page #view-mihomo .xk-mihomo-workspace-tabs {
   gap: 18px;
   background: transparent;
 }
-body.panel-page #view-mihomo .xk-mihomo-workspace-tab:not(#mihomo-clash-tab-config) {
+body.panel-page #view-mihomo .xk-mihomo-workspace-tabs > .xk-mihomo-workspace-tab {
   min-height: 39px;
   padding: 0 0 2px;
   border: 0 !important;
@@ -2608,7 +2598,7 @@ body.panel-page #view-mihomo .xk-mihomo-workspace-tab:not(#mihomo-clash-tab-conf
   font-size: 13px;
   font-weight: 400;
 }
-body.panel-page #view-mihomo .xk-mihomo-workspace-tab.is-active:not(#mihomo-clash-tab-config) {
+body.panel-page #view-mihomo .xk-mihomo-workspace-tabs > .xk-mihomo-workspace-tab.is-active {
   border-bottom-color: var(--op-accent) !important;
   color: var(--op-text-strong) !important;
 }
@@ -4669,22 +4659,22 @@ body.panel-page #mihomo-import-modal .xk-mi-footer-actions {
 }
 
 @keyframes xk-mi-review-pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 transparent;
-    transform: translateY(0);
-  }
-  12%, 34% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--op-accent) 22%, transparent);
-    transform: translateY(-1px);
-  }
-  48% {
-    box-shadow: 0 0 0 0 transparent;
-    transform: translateY(0);
-  }
+  0%, 58%, 100% { opacity: 0; }
+  22%, 40% { opacity: 1; }
 }
 
+body.panel-page #mihomo-import-modal .xk-mi-review-ring { display: none; }
+
 @media (prefers-reduced-motion: no-preference) {
-  body.panel-page #mihomo-import-modal #mihomo-import-review-btn.xk-mi-review-attention:not(:disabled):not(.hidden) {
+  body.panel-page #mihomo-import-modal #mihomo-import-review-btn { position: relative; }
+  body.panel-page #mihomo-import-modal #mihomo-import-review-btn.xk-mi-review-attention:not(:disabled):not(.hidden) > .xk-mi-review-ring {
+    display: block;
+    position: absolute;
+    inset: -2px;
+    border: 2px solid color-mix(in srgb, var(--op-accent) 70%, transparent);
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
     animation: xk-mi-review-pulse 2.4s ease-in-out 2;
   }
 }
@@ -6644,7 +6634,6 @@ body.panel-page .xk-mihomo-diagnostics-toolbar { align-items: stretch; flex-dire
 }
 @media (max-width: 720px) {
   body.panel-page #view-mihomo .xk-mihomo-operator-actions { margin: 0; flex: 0 0 auto; }
-  body.panel-page #view-mihomo #mihomo-clash-tab-config { position: static; margin: 0; }
   body.panel-page #view-mihomo .xk-mihomo-workspace-head { padding: 0 10px 8px; }
   body.panel-page #view-mihomo .xk-mihomo-workspace-tabs { gap: 12px; flex-wrap: wrap; flex: 1 1 100%; }
   body.panel-page #view-mihomo .xk-mihomo-groups-toolbar { padding-inline: 10px; }
@@ -9987,10 +9976,8 @@ body.panel-page #view-mihomo .xk-mihomo-workspace-tabs {
 }
 body.panel-page #view-mihomo .xk-mihomo-workspace-tabs > #mihomo-clash-tab-config {
   margin-inline: auto;
-  min-height: 26px;
-  padding-inline: 8px;
 }
-body.panel-page #view-mihomo .xk-mihomo-workspace-tabs:has(> #mihomo-clash-tab-config) > #mihomo-clash-tab-diagnostics {
+body.panel-page #view-mihomo .xk-mihomo-workspace-tabs:has(> #mihomo-clash-tab-config:not([hidden])) > #mihomo-clash-tab-diagnostics {
   margin-inline-start: 0;
 }
 body.panel-page #view-mihomo .xk-mihomo-workspace-head > .xk-mihomo-groups-toolbar {
@@ -11728,6 +11715,7 @@ body.panel-page #view-mihomo .xk-mihomo-select-field > .xk-disclosure-chevron { 
     overscroll-behavior-y: contain;
   }
   body.panel-page #view-mihomo .xk-mihomo-workspace-tabs.xk-motion-tabs > .xk-mihomo-workspace-tab.is-active:not(#mihomo-clash-tab-config) { background: transparent !important; }
+  body.panel-page #view-mihomo .xk-mihomo-workspace-tabs:not(:has(> [aria-selected="true"]))::before { display: none; }
   @media (prefers-reduced-motion: no-preference) {
     @supports not (-webkit-touch-callout: none) {
       body.panel-page :is(#mihomo-clash-logs-list, .xk-mihomo-connections-table-wrap) { overscroll-behavior-y: none; }

@@ -436,7 +436,10 @@ https://..."></textarea>
         <div class="modal-actions xk-mi-footer">
           <div class="xk-mi-footer-actions">
             <button type="button" id="mihomo-import-review-back" class="btn-secondary btn-compact hidden" data-tooltip="Вернуться к распознанному источнику и настройкам импорта.">Назад</button>
-            <button type="button" id="mihomo-import-review-btn" class="btn-primary btn-compact hidden" data-tooltip="Посмотреть итоговые изменения перед сохранением.">{{ op_icon('check') }}<span class="xk-action-label">Проверить изменение</span></button>
+            <button type="button" id="mihomo-import-review-btn" class="btn-primary btn-compact hidden" data-tooltip="Посмотреть итоговые изменения перед сохранением.">
+              {{ op_icon('check') }}<span class="xk-action-label">Проверить изменение</span>
+              <span class="xk-mi-review-ring" aria-hidden="true"></span>
+            </button>
             <button type="button" id="mihomo-import-parse-btn" class="btn-primary btn-compact xk-mi-primary-action" data-tooltip="Распознать источник без сохранения и перезапуска.">{{ op_icon('format') }}<span class="xk-action-label">Распознать</span></button>
             <button type="button" id="mihomo-import-insert-btn" class="btn-secondary btn-compact xk-mi-primary-action hidden" data-tooltip="Вставить узлы в текущий config.yaml в редакторе без сохранения файла." disabled>{{ op_icon('add-node') }}<span class="xk-action-label">В черновик</span></button>
             <button type="button" id="mihomo-import-save-btn" class="btn-secondary btn-compact xk-mi-primary-action hidden" data-tooltip="Проверить подготовленный конфиг, создать резервную копию и сохранить без перезапуска." disabled>{{ op_icon('save') }}<span class="xk-action-label">Сохранить</span></button>

@@ -12472,13 +12472,13 @@ html[data-theme="light"] .xkeen-cm ::selection {
   flex: 0 0 auto;
   min-width: 0;
   white-space: nowrap;
-  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 
 .routing-template-external-actions [type="submit"]:not(:disabled):is(:hover, :focus-visible) {
-  background: var(--op-accent-hover) !important;
-  border-color: var(--op-accent-hover) !important;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--op-accent) 28%, transparent);
+  background: var(--op-accent-soft) !important;
+  border-color: var(--op-accent-border) !important;
+  color: var(--op-accent-hover) !important;
 }
 
 .routing-template-feedback {

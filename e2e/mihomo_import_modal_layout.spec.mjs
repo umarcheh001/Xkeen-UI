@@ -156,7 +156,7 @@ test('Mihomo import opens as a compact source form and expands into the Operator
   await expect(page.locator('#mihomo-import-review-btn')).toBeEnabled();
   const reviewButton = page.locator('#mihomo-import-review-btn');
   await expect(reviewButton).toHaveClass(/xk-mi-review-attention/);
-  await expect.poll(() => reviewButton.evaluate(button => getComputedStyle(button).animationName)).toBe('xk-mi-review-pulse');
+  await expect(reviewButton.locator('.xk-mi-review-ring')).toHaveCSS('animation-name', 'xk-mi-review-pulse');
   await expect(page.locator('#mihomo-import-modal .modal-resizer')).toBeHidden();
   await expect(page.locator('#mihomo-import-groups-block')).toBeVisible();
   await expect(page.locator('#mihomo-import-modal .xk-mi-panel--preview')).toBeHidden();

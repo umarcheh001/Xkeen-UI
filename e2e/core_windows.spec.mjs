@@ -327,13 +327,16 @@ test('core download shows measured bytes and speed and distributes five steps', 
   } finally { release(); releaseThird(); }
 });
 
-test('active Xray update uses seven full-width steps and stays readable on mobile', async ({ page }) => {
+test('active Xray update uses seven full-width steps and stays readable on mobile', async ({ page }, testInfo) => {
   await serveCores(page, { cores: ['xray', 'mihomo'] });
   await page.route('**/api/xray/core-profiles', route => route.fulfill({ json: { ok: true, data: {
     state: { selected_profile_id: 'official', detected_version: '26.9.9', last_status: 'idle' },
     profiles: [{ profile_id: 'official', display_name: 'Official', release: { installable: true, stable: { tag: 'v26.11.9' } } }], platform: {},
   } } }));
-  await page.route('**/api/xray/core-install/prepare', route => route.fulfill({ json: { ok: true, confirmation: { confirmation_id: 'update', first_install: false, profile: {}, release: {} } } }));
+  await page.route('**/api/xray/core-install/prepare', route => route.fulfill({ json: { ok: true, confirmation: {
+    confirmation_id: 'update', first_install: false, profile: { display_name: 'Официальный Xray' },
+    release: { stable: { tag: 'v26.11.9' }, asset: { name: 'Xray-linux-arm64-v26.11.9.zip' }, checksum: { sha256: '0123456789abcdef'.repeat(4) } },
+  } } }));
   await page.route('**/api/xray/core-install/apply', route => route.fulfill({ json: { ok: true, operation: { operation_id: 'update-op', status: 'running', phase: 'download', progress: 8 } } }));
   await page.route('**/api/xray/core-install/status?*', route => route.fulfill({ json: { ok: true, operation: { operation_id: 'update-op', status: 'running', phase: 'download', progress: 12, downloaded_bytes: 1048576, total_bytes: 0 } } }));
   await page.goto('/');
@@ -341,14 +344,39 @@ test('active Xray update uses seven full-width steps and stays readable on mobil
   await engineSwitch(menu, 'xray').click();
   await page.locator('#core-modal [data-core-source][data-core-engine="xray"] [data-core-source-action="prepare"]').click();
   const dialog = page.locator('#xray-core-install-modal');
+  const footer = dialog.locator('.modal-actions');
+  const checkMobileFooter = async () => {
+    const [cancel, apply] = await Promise.all([
+      footer.locator('[data-core-source-action="close-confirm"]').boundingBox(),
+      footer.locator('[data-core-source-action="apply"]').boundingBox(),
+    ]);
+    expect(cancel.y).toBeCloseTo(apply.y, 0);
+    expect(cancel.width).toBeCloseTo(apply.width, 0);
+    expect(cancel.height).toBeGreaterThanOrEqual(44);
+    await expect(footer).toBeInViewport({ ratio: 1 });
+  };
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  await page.setViewportSize({ width: 390, height: 650 });
+  await checkMobileFooter();
+  await dialog.locator('.modal-content').screenshot({ path: testInfo.outputPath('mobile-confirm-install.png') });
   await dialog.getByRole('button', { name: 'Установить', exact: true }).click();
   await expect(dialog.locator('[data-core-install-progress-note]')).toHaveText('1,0 МБ');
+  await page.setViewportSize({ width: 1440, height: 900 });
   const geometry = await dialog.locator('[data-core-install-steps]').evaluate(el => ({ box: el.getBoundingClientRect().width, steps: [...el.children].map(node => node.getBoundingClientRect().width) }));
   expect(geometry.steps).toHaveLength(7);
   expect(geometry.steps.reduce((a, b) => a + b, 0)).toBeGreaterThan(geometry.box * 0.9);
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 390, height: 650 });
+  await checkMobileFooter();
+  await dialog.locator('.modal-content').screenshot({ path: testInfo.outputPath('mobile-install-progress.png') });
+  await page.setViewportSize({ width: 320, height: 400 });
+  await checkMobileFooter();
   const overflow = await dialog.locator('[data-core-install-progress]').evaluate(el => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+  const body = dialog.locator('.modal-body');
+  expect(await body.evaluate(element => element.scrollHeight)).toBeGreaterThan(await body.evaluate(element => element.clientHeight));
+  await dialog.locator('.xk-core-install-steps li').last().scrollIntoViewIfNeeded();
+  await expect(dialog.locator('.xk-core-install-steps li').last()).toBeInViewport();
+  await expect(footer).toBeInViewport({ ratio: 1 });
 });
 
 test('first Xray installation also restarts the panel once and reloads it', async ({ page }) => {

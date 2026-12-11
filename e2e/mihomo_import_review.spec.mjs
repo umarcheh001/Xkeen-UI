@@ -235,6 +235,7 @@ test('draft defers registration until toolbar saves the matching nodes', async (
 });
 
 test('Xray JSON nodes can be inserted into the current config over HTTP', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => Object.defineProperty(window.crypto, 'randomUUID', { value: undefined }));
   await page.route('**/api/mihomo/provider/probe', route => route.fulfill({ json: {
     ok: true, provider_mode: 'adapter', provider_payload: { has_nodes: true, xray_json: true },
@@ -255,6 +256,16 @@ test('Xray JSON nodes can be inserted into the current config over HTTP', async 
   await setup(page, 'https://sub.example/subscription');
   const modal = page.getByRole('dialog', { name: 'Добавить узлы в Mihomo' });
   await expect(modal.getByRole('button', { name: 'Импортировать полный профиль' })).toBeVisible();
+  const review = modal.getByRole('button', { name: 'Проверить изменение' });
+  await expect(review).toBeEnabled();
+  await expect(review).toHaveClass(/btn-secondary/);
+  const ring = review.locator('.xk-mi-review-ring');
+  await expect(ring).toBeVisible();
+  await expect(ring).toHaveCSS('border-top-width', '2px');
+  await expect.poll(() => ring.evaluate(element => Number(getComputedStyle(element).opacity)),
+    { intervals: [100], timeout: 3500 }).toBeGreaterThan(0.8);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(ring).toBeHidden();
   await modal.locator('#mihomo-import-groups-block > summary').click();
   await modal.locator('#mihomo-import-groups input[data-group="Main"]').check();
   const insert = modal.getByRole('button', { name: 'Вставить в конфиг', exact: true });

@@ -152,9 +152,9 @@ export function initPanelOperatorHeader() {
   }
   shellMove(header.querySelector('.header-tabs'), sections.content);
   shellMove(header.querySelector('.header-actions'), panel.content);
+  shellMove(header.querySelector('.header-center'), service.content);
   shellMove(header.querySelector('.xkeen-ctrl-group-main'), service.content);
   shellMove(header.querySelector('.global-toggle-right'), service.content);
-  shellMove(header.querySelector('.header-center'), service.content);
   shellMove(byId('last-load'), panel.content);
   byId('last-load')?.append(create('span', 'xk-last-activity-menu-label', 'Последняя операция'));
 
@@ -308,13 +308,14 @@ export function initPanelOperatorHeader() {
         const rules = byId('mihomo-clash-tab-rules')?.getAttribute('aria-selected') === 'true';
         const logs = byId('mihomo-clash-tab-logs')?.getAttribute('aria-selected') === 'true';
         if (config && tabs) {
+          config.hidden = configuration;
           if (mobile.matches && config.parentElement !== params.content) menuConfig.after(config);
           else if (!mobile.matches && config.parentElement !== tabs) configHome.after(config);
           config.classList.toggle('xk-mihomo-menu-action', mobile.matches);
           if (mobile.matches) tabs.setAttribute('aria-owns', config.id);
           else tabs.removeAttribute('aria-owns');
         }
-        menuConfig.hidden = mobile.matches;
+        menuConfig.hidden = mobile.matches || configuration;
         summaryToggle.hidden = !summary || !connections;
         let toolbarHost = workspaceHead;
         if (mobile.matches && connections) toolbarHost = byId('mihomo-clash-connections')?.querySelector('.xk-mihomo-connections-view-tabs');
@@ -336,7 +337,7 @@ export function initPanelOperatorHeader() {
         if (mobile.matches && titleActions.parentElement !== params.content) params.content.append(titleActions);
         else if (!mobile.matches && titleActions.parentElement !== workspaceHead) actionsAnchor.after(titleActions);
         if (configuration) {
-          byId('mihomo-clash-tab-control').tabIndex = mobile.matches ? 0 : -1;
+          byId('mihomo-clash-tab-control').tabIndex = 0;
           if (subviewChanged) mihomoView.querySelector('[data-xk-toggle="mihomo-card"]')?.focus({ preventScroll: true });
         }
         if (subviewChanged && mobile.matches) window.scrollTo(0, 0);

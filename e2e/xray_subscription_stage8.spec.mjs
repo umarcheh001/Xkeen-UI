@@ -142,11 +142,22 @@ test('external Xray rules are previewed and transferred to the routing editor', 
   const modal = page.locator('#routing-template-modal');
   await expect(modal).toBeVisible();
   await modal.getByText('Внешняя маршрутизация', { exact: true }).click();
+  const submit = modal.getByRole('button', { name: 'Показать правила Xray' });
+  const { background, border } = await submit.evaluate(button => {
+    const style = getComputedStyle(button);
+    return {
+      background: style.getPropertyValue('--op-accent-soft').trim(),
+      border: style.getPropertyValue('--op-accent-border').trim(),
+    };
+  });
+  await submit.hover();
+  await expect(submit).toHaveCSS('background-color', background);
+  await expect(submit).toHaveCSS('border-top-color', border);
   await modal.getByLabel('Ссылка или JSON маршрутизации').fill(JSON.stringify({
     ProxySites: ['full:video.example'], DirectIp: ['192.0.2.0/24'], RemoteDns: 'https://dns.example/dns-query',
   }));
   await modal.getByLabel('Прокси', { exact: true }).fill('exit');
-  await modal.getByRole('button', { name: 'Показать правила Xray' }).click();
+  await submit.click();
   await expect(modal.locator('#routing-template-preview')).toHaveValue(/full:video\.example/);
   await expect(modal.locator('#routing-template-preview-counts')).toContainText('Правил — 3');
   await expect(modal.getByText('DNS задаётся отдельно', { exact: false })).toBeVisible();

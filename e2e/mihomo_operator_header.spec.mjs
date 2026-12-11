@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, settleAnimations } from './fixtures.mjs';
 
 test('Mihomo header preserves controls, service state and navigation in both themes', async ({ page }) => {
   // Спека обходит два оформления, три ширины и пять меню со скриншотами: на
@@ -77,9 +77,15 @@ test('Mihomo header preserves controls, service state and navigation in both the
   await expect(page.locator('#mihomo-clash-status-mode')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').click();
+  const configTab = page.locator('#mihomo-clash-tab-config');
+  const diagnosticsTab = page.locator('#mihomo-clash-tab-diagnostics');
+  await expect(configTab).toHaveCSS('font-size', await diagnosticsTab.evaluate(tab => getComputedStyle(tab).fontSize));
+  await expect(configTab).toHaveCSS('border-top-width', '0px');
+  await expect(configTab).toHaveCSS('border-left-width', '0px');
   await page.locator('#xk-mihomo-parameters-menu').getByRole('button', { name: 'Конфигурация', exact: true }).click();
   await expect(page.locator('#mihomo-clash-runtime')).toBeHidden();
-  await expect(page.locator('#mihomo-clash-tab-config')).toHaveAttribute('aria-selected', 'true');
+  await expect(configTab).toHaveAttribute('aria-selected', 'true');
+  await expect(configTab).toBeHidden();
   await expect(page.locator('.xk-mihomo-groups-toolbar')).toBeHidden();
   await expect(page.locator('#mihomo-clash-panel-config .commands-header h2')).toHaveText('Редактор конфигурации Mihomo');
   const editorHeader = page.locator('[data-xk-toggle="mihomo-card"]');
@@ -98,11 +104,13 @@ test('Mihomo header preserves controls, service state and navigation in both the
   await nodeImport.locator('#mihomo-import-close-btn').click();
   await expect(nodes).toBeFocused();
   await page.screenshot({ path: '.tmp/mihomo-header-config-fixed.png' });
+  await expect(page.locator('#mihomo-clash-tab-control')).toHaveAttribute('tabindex', '0');
   await page.locator('#mihomo-clash-tab-control').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#mihomo-clash-tab-diagnostics')).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
+  await expect(configTab).toBeVisible();
   await expect(page.locator('#mihomo-clash-status-strip')).toBeHidden();
 
   // Drive the existing status hook: no second service poller is introduced.
@@ -254,6 +262,11 @@ test('Mihomo header preserves controls, service state and navigation in both the
       }
     }
   }
+  await openMihomoConfig(page);
+  await expect(page.locator('#mihomo-clash-panel-config')).toBeVisible();
+  await expect(configTab).toBeHidden();
+  await page.locator('#mihomo-clash-tab-control').click();
+  await expect(page.locator('#mihomo-clash-panel-config')).toBeHidden();
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.locator('[aria-controls="xk-mihomo-sections-menu"]').click();
   await selectPanelView(page, 'routing');

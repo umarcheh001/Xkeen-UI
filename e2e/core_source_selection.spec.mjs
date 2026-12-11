@@ -170,21 +170,69 @@ test.describe('Curated core source selection', () => {
     await expect.poll(() => applied).toEqual({ confirmation_id: 'xray-confirm' });
   });
 
-  test('Mihomo owns its alternative source and has no mobile overflow', async ({ page }) => {
+  test('Mihomo owns its alternative source and has no mobile overflow', async ({ page }, testInfo) => {
     let saved = null;
     const payload = mihomoProfiles();
+    Object.assign(payload.data.state, { installed_profile_id: 'official', detected_version: '1.19.32' });
+    const official = payload.data.profiles[0];
+    payload.data.profiles.splice(1, 0, {
+      ...official,
+      profile_id: 'official-prerelease', channel_of: 'official',
+      release: { ...official.release, stable: { tag: 'alpha-a1b2c3d', prerelease: true } },
+    });
+    await page.route('**/api/xkeen/status', route => route.fulfill({ json: { ok: true, running: true, core: 'mihomo' } }));
+    await page.route('**/api/xkeen/core', route => route.fulfill({ json: { ok: true, cores: ['xray', 'mihomo'], currentCore: 'mihomo' } }));
+    await page.route('**/api/cores/versions', route => route.fulfill({ json: { ok: true, cores: {
+      xray: { installed: true, version: '26.11.10' },
+      mihomo: { installed: true, version: '1.19.32' },
+    } } }));
     await page.route('**/api/mihomo/core-profiles', async (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(payload) }));
     await page.route('**/api/mihomo/core-source', async (route) => {
       saved = route.request().postDataJSON();
       await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, state: { selected_profile_id: 'prizrak-core' } }) });
     });
 
-    await openView(page, 'mihomo', { width: 390, height: 844 });
-    await openCoreManagement(page, 'mihomo');
+    await openView(page, 'mihomo', { width: 390, height: 720 });
+    await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+    await page.locator('.xk-brand-service-trigger').click();
+    const service = page.locator('#xk-mihomo-service-menu');
+    const mihomo = service.locator('[data-xk-svc-core][data-core="mihomo"]');
+    await expect(mihomo).not.toHaveAttribute('aria-disabled', 'true');
+    const heading = await service.locator('.xk-header-popover-heading').boundingBox();
+    expect(heading.y + heading.height).toBeLessThan((await mihomo.boundingBox()).y);
+    expect((await service.locator('.global-toggle-right').boundingBox()).y).toBeGreaterThan((await mihomo.boundingBox()).y);
+    await service.screenshot({ path: testInfo.outputPath('mobile-service.png') });
+    await mihomo.click();
     const card = page.locator('[data-core-source][data-core-engine="mihomo"]');
+    await expect(card.locator('[data-core-source-version]')).toHaveText('1.19.32');
+    const [label, value, first, second] = await Promise.all([
+      card.locator('dt').first(), card.locator('dd').first(),
+      card.locator('[data-core-source-action="open"]'), card.locator('[data-core-source-action="prepare"]'),
+    ].map(locator => locator.boundingBox()));
+    expect(label.y).toBeCloseTo(value.y, 0);
+    expect(label.x).toBeLessThan(value.x);
+    expect(first.y).toBeCloseTo(second.y, 0);
+    expect(first.width).toBeCloseTo(second.width, 0);
+    await page.locator('#core-modal').locator('.modal-content').screenshot({ path: testInfo.outputPath('mobile-core.png') });
     await card.getByRole('button', { name: 'Источник' }).click();
     const modal = page.locator('#mihomo-core-source-modal');
+    await page.setViewportSize({ width: 320, height: 580 });
     await modal.locator('input[value="prizrak-core"]').check();
+    const [save, install, channels, description] = await Promise.all([
+      modal.locator('[data-core-source-action="save"]'), modal.locator('[data-core-source-action="choose-install"]'),
+      modal.locator('.xk-core-source-channels'), modal.locator('.xk-core-source-profile-desc').first(),
+    ].map(locator => locator.boundingBox()));
+    expect(save.y).toBeCloseTo(install.y, 0);
+    expect(save.width).toBeCloseTo(install.width, 0);
+    expect(save.height).toBeGreaterThanOrEqual(44);
+    expect(channels.x).toBeCloseTo(description.x, 0);
+    expect(channels.width).toBeCloseTo(description.width, 0);
+    for (const label of await modal.locator('.modal-actions [data-core-source-button-label]').all()) {
+      expect(await label.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    const body = modal.locator('.modal-body');
+    expect(await body.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    await modal.locator('.modal-content').screenshot({ path: testInfo.outputPath('mobile-core-source.png') });
     await modal.getByRole('button', { name: 'Запомнить без установки' }).click();
 
     await expect.poll(() => saved).toEqual({ profile_id: 'prizrak-core' });
