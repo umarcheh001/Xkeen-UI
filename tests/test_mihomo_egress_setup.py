@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 from flask import Flask
 
 
@@ -65,6 +66,23 @@ def test_egress_setup_reuses_existing_global_or_private_proxy_port():
     private_preview = build_mihomo_egress_setup(private)
     assert private_preview.port == 17890
     assert private_preview.changes == ()
+
+
+@pytest.mark.parametrize("preamble", ("", "# Config\r\n--- # active profile\r\n"))
+def test_egress_setup_keeps_multiline_profile_at_top_level(preamble):
+    profile = "profile:\n  store-selected: true\nmode: rule\n"
+    if preamble:
+        profile = profile.replace("\n", "\r\n")
+    source = preamble + profile
+
+    preview = build_mihomo_egress_setup(source)
+
+    assert preview.content.startswith(preamble + "listeners:")
+    assert preview.content.endswith(profile)
+    contents = yaml.safe_load(preview.content)
+    assert contents.pop("listeners")[0]["name"] == LISTENER_NAME
+    assert contents == yaml.safe_load(source)
+    assert configured_egress_proxy_port(preview.content) == 17890
 
 
 @pytest.mark.parametrize(

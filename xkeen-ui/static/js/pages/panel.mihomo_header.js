@@ -182,12 +182,12 @@ export function initPanelOperatorHeader() {
     const workspaceHead = mihomoView.querySelector('.xk-mihomo-workspace-head');
     const diagnosticsTabs = byId('mihomo-clash-diagnostics-tabs');
     tabs?.after(titleActions);
-    // Config remains a workspace tab, now owned across the shared toolbar.
-    if (tabs && config) tabs.setAttribute('aria-owns', config.id);
+    const configHome = document.createComment('desktop configuration tab');
+    config?.before(configHome);
     const toolbar = mihomoView.querySelector('.xk-mihomo-groups-toolbar');
     const controlContent = byId('mihomo-clash-control-content');
-      const mode = byId('mihomo-clash-mode-switch');
-      const strip = byId('mihomo-clash-status-strip');
+    const mode = byId('mihomo-clash-mode-switch');
+    const strip = byId('mihomo-clash-status-strip');
     const params = disclosure('Параметры', 'xk-mihomo-parameters-menu');
     params.container.classList.add('xk-mihomo-parameters', 'xk-mihomo-groups-menu');
     setIcon(params.trigger, 'more');
@@ -243,54 +243,34 @@ export function initPanelOperatorHeader() {
       const modeField = create('div', 'xk-mihomo-toolbar-field xk-mihomo-mode-field');
       modeField.append(create('span', '', 'Режим'));
       if (mode) modeField.append(mode);
-      toolbar.prepend(modeField, order);
       wrapSelect(sort);
-      const menuTitle = (label, controlOnly = false) => {
-        const title = create('div', 'xk-mihomo-menu-title', label);
-        if (controlOnly) title.classList.add('xk-mihomo-menu-control-only');
-        params.content.append(title);
-        return title;
-      };
-      const menuSeparator = (controlOnly = false) => {
-        const separator = create('div', 'xk-mihomo-menu-sep');
-        if (controlOnly) separator.classList.add('xk-mihomo-menu-control-only');
-        params.content.append(separator);
-        return separator;
-      };
-      const searchTitle = menuTitle('Поиск', true);
       const search = toolbar.querySelector('.xk-mihomo-groups-search');
       if (search) {
         search.classList.add('xk-mihomo-menu-control-only');
         params.content.append(search);
       }
-      const searchDivider = menuSeparator();
-      menuTitle('Вид');
       const latencyPreset = byId('mihomo-clash-latency-preset');
       const hiddenToggle = toolbar.querySelector('.xk-mihomo-groups-hidden-toggle');
       const disconnectToggle = toolbar.querySelector('.xk-mihomo-groups-disconnect-toggle');
       order.classList.add('xk-mihomo-menu-control-only');
       params.content.append(modeField, order);
-      if (hiddenToggle) {
-        hiddenToggle.classList.add('xk-mihomo-menu-control-only');
-        params.content.append(hiddenToggle);
-      }
-      menuSeparator(true);
-      menuTitle('Проверка', true);
       if (latencyPreset) {
+        const latency = create('label', 'xk-mihomo-toolbar-field xk-mihomo-menu-control-only');
+        latency.append(create('span', '', 'Задержка'), latencyPreset);
         wrapSelect(latencyPreset);
-        latencyPreset.parentElement.classList.add('xk-mihomo-menu-control-only');
-        params.content.append(latencyPreset.parentElement);
+        params.content.append(latency);
       }
-      if (disconnectToggle) {
-        disconnectToggle.classList.add('xk-mihomo-menu-control-only');
-        params.content.append(disconnectToggle);
+      for (const toggle of [hiddenToggle, disconnectToggle]) {
+        if (!toggle) continue;
+        toggle.classList.add('xk-mihomo-menu-control-only');
+        params.content.append(toggle);
       }
-      menuSeparator();
-      menuTitle('Действия');
-      if (config) {
-        config.classList.add('xk-mihomo-menu-action');
-        params.content.append(config);
-      }
+      const menuConfig = create('button', 'xk-mihomo-menu-action');
+      menuConfig.type = 'button';
+      menuConfig.setAttribute('aria-controls', 'mihomo-clash-panel-config');
+      setIcon(menuConfig, 'settings', { label: 'Конфигурация' });
+      menuConfig.addEventListener('click', () => config?.click());
+      params.content.append(menuConfig);
       if (strip) params.content.append(strip);
       const searchInput = byId('mihomo-clash-groups-filter');
       if (searchInput) searchInput.placeholder = 'Группа, узел или IP';
@@ -327,6 +307,14 @@ export function initPanelOperatorHeader() {
         const connections = byId('mihomo-clash-tab-connections')?.getAttribute('aria-selected') === 'true';
         const rules = byId('mihomo-clash-tab-rules')?.getAttribute('aria-selected') === 'true';
         const logs = byId('mihomo-clash-tab-logs')?.getAttribute('aria-selected') === 'true';
+        if (config && tabs) {
+          if (mobile.matches && config.parentElement !== params.content) menuConfig.after(config);
+          else if (!mobile.matches && config.parentElement !== tabs) configHome.after(config);
+          config.classList.toggle('xk-mihomo-menu-action', mobile.matches);
+          if (mobile.matches) tabs.setAttribute('aria-owns', config.id);
+          else tabs.removeAttribute('aria-owns');
+        }
+        menuConfig.hidden = mobile.matches;
         summaryToggle.hidden = !summary || !connections;
         let toolbarHost = workspaceHead;
         if (mobile.matches && connections) toolbarHost = byId('mihomo-clash-connections')?.querySelector('.xk-mihomo-connections-view-tabs');
@@ -345,14 +333,11 @@ export function initPanelOperatorHeader() {
         const inlineSearch = mobile.matches && control;
         if (inlineSearch && search?.parentElement !== toolbar) toolbar.prepend(search);
         else if (!inlineSearch && search && search.parentElement !== params.content) searchAnchor.after(search);
-        searchTitle.hidden = inlineSearch;
-        searchDivider.hidden = inlineSearch;
         if (mobile.matches && titleActions.parentElement !== params.content) params.content.append(titleActions);
         else if (!mobile.matches && titleActions.parentElement !== workspaceHead) actionsAnchor.after(titleActions);
         if (configuration) {
-          // Keep a visible entry point in the tablist while its selected tab is hidden.
-          byId('mihomo-clash-tab-control').tabIndex = 0;
-          mihomoView.querySelector('[data-xk-toggle="mihomo-card"]')?.focus({ preventScroll: true });
+          byId('mihomo-clash-tab-control').tabIndex = mobile.matches ? 0 : -1;
+          if (subviewChanged) mihomoView.querySelector('[data-xk-toggle="mihomo-card"]')?.focus({ preventScroll: true });
         }
         if (subviewChanged && mobile.matches) window.scrollTo(0, 0);
       }

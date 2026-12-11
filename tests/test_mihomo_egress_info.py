@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from unittest.mock import MagicMock, call
+
 import pytest
 
 from services.mihomo_egress_info import (
+    MAX_RESPONSE_BYTES,
     MihomoEgressInfoError,
     get_mihomo_egress_info,
     reset_mihomo_egress_info_cache,
@@ -82,3 +85,52 @@ def test_egress_info_rejects_missing_proxy_port(port):
 def test_egress_info_rejects_invalid_upstream_payload(payload):
     with pytest.raises(MihomoEgressInfoError):
         get_mihomo_egress_info(7890, fetcher=lambda *_args: payload)
+
+
+@pytest.mark.parametrize("retry_after", ("30", "Thu, 01 Jan 1970 00:17:10 GMT"))
+def test_egress_info_uses_same_listener_and_caches_fallback_until_retry_after(monkeypatch, retry_after):
+    primary = MagicMock(status=429)
+    primary.getheader.return_value = retry_after
+    fallback = MagicMock(status=200)
+    fallback.getheader.return_value = "application/json"
+    fallback.read.return_value = b'{"ip":"203.0.113.8"}'
+    primary_recovered = MagicMock(status=200)
+    primary_recovered.getheader.return_value = "application/json"
+    primary_recovered.read.return_value = b'{"ip":"203.0.113.9","country_code":"FI"}'
+    connection = MagicMock()
+    connection.getresponse.side_effect = [
+        response_context(response)
+        for response in (primary, fallback, fallback, primary_recovered)
+    ]
+    connect = MagicMock(return_value=connection)
+    monkeypatch.setattr("services.mihomo_egress_info.http.client.HTTPSConnection", connect)
+    monkeypatch.setenv("NO_PROXY", "*")
+
+    result = get_mihomo_egress_info(7890, clock=lambda: 100, wall_clock=lambda: 1000)
+    cached = get_mihomo_egress_info(7890, clock=lambda: 105)
+    early = get_mihomo_egress_info(7890, force_refresh=True, clock=lambda: 110)
+    recovered = get_mihomo_egress_info(7890, force_refresh=True, clock=lambda: 130)
+
+    assert result["ip"] == "203.0.113.8"
+    assert result["lookup_host"] == "api.ipify.org"
+    assert result["geo_available"] is False
+    assert result["primary_rate_limited"] is True
+    assert result["country_code"] == ""
+    assert cached == {**result, "cached": True, "cache_age_seconds": 5}
+    assert early["lookup_host"] == "api.ipify.org"
+    assert recovered["lookup_host"] == "ipapi.co"
+    assert recovered["country_code"] == "FI"
+    assert connect.call_args_list == [call("127.0.0.1", 7890, timeout=7.0)] * 4
+    assert connection.set_tunnel.call_args_list == [
+        call("ipapi.co", 443),
+        call("api.ipify.org", 443),
+        call("api.ipify.org", 443),
+        call("ipapi.co", 443),
+    ]
+    fallback.read.assert_called_with(MAX_RESPONSE_BYTES + 1)
+
+
+def response_context(response):
+    context = MagicMock()
+    context.__enter__.return_value = response
+    return context

@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import json
+import math
 import threading
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable, Mapping
+from contextlib import closing
+from email.utils import parsedate_to_datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 
 IP_LOOKUP_URL = "https://ipapi.co/json/"
+IP_LOOKUP_FALLBACK_URL = "https://api.ipify.org?format=json"
+DEFAULT_RETRY_AFTER_SECONDS = 60
 DEFAULT_CACHE_TTL_SECONDS = 300.0
 MIN_FORCE_REFRESH_SECONDS = 10.0
 MAX_RESPONSE_BYTES = 64 * 1024
@@ -20,18 +25,24 @@ DEFAULT_TIMEOUT_SECONDS = 7.0
 
 _LOCK = threading.Lock()
 _CACHE: dict[int, dict[str, Any]] = {}
+_COOLDOWNS: dict[tuple[int, str], tuple[int, int]] = {}
 
 
 class MihomoEgressInfoError(RuntimeError):
-    def __init__(self, message: str, *, code: str, status: int = 502):
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str,
+        status: int = 502,
+        upstream_status: int | None = None,
+        retry_after_seconds: int | None = None,
+    ):
         super().__init__(message)
-        self.code = str(code)
-        self.status = int(status)
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
-        return None
+        self.code = code
+        self.status = status
+        self.upstream_status = upstream_status
+        self.retry_after_seconds = retry_after_seconds
 
 
 def _text(value: Any, limit: int = 256) -> str:
@@ -75,42 +86,64 @@ def _normalize_payload(raw: Any) -> dict[str, Any]:
     }
 
 
-def _fetch_via_mihomo(proxy_port: int, timeout: float) -> Mapping[str, Any]:
-    proxy_url = f"http://127.0.0.1:{int(proxy_port)}"
-    opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url}),
-        _NoRedirect(),
-    )
-    request = urllib.request.Request(
-        IP_LOOKUP_URL,
-        headers={
-            "Accept": "application/json",
-            "Connection": "close",
-            "User-Agent": "Xkeen-UI egress-check/1",
-        },
-        method="GET",
-    )
+def _retry_after(value: str, wall_clock: Callable[[], float]) -> int | None:
+    value = value.strip()
     try:
-        with opener.open(request, timeout=float(timeout)) as response:  # noqa: S310 - fixed HTTPS destination
-            status = int(getattr(response, "status", 200) or 200)
-            content_type = str(response.headers.get("Content-Type") or "").lower()
-            body = response.read(MAX_RESPONSE_BYTES + 1)
-    except urllib.error.HTTPError as exc:
-        raise MihomoEgressInfoError(
-            "Сервис определения IP временно недоступен.",
-            code="egress_lookup_upstream_error",
-        ) from exc
-    except Exception as exc:
+        # RFC Retry-After allows a delay in seconds or a date in GMT.
+        if value.isascii() and value.isdecimal():
+            return max(1, int(value))
+        date = parsedate_to_datetime(value)
+        if date.tzinfo is not None:
+            return max(1, math.ceil(date.timestamp() - wall_clock()))
+    except (ValueError, OverflowError, OSError):
+        pass
+    return None
+
+
+def _upstream_error(status: int, retry_after: int | None = None) -> MihomoEgressInfoError:
+    if status == 429:
+        return MihomoEgressInfoError(
+            "Внешний сервис определения IP ограничил частоту запросов.",
+            code="egress_lookup_rate_limited",
+            upstream_status=status,
+            retry_after_seconds=retry_after or DEFAULT_RETRY_AFTER_SECONDS,
+        )
+    return MihomoEgressInfoError(
+        "Сервис определения IP временно недоступен.",
+        code="egress_lookup_upstream_error",
+        upstream_status=status,
+        retry_after_seconds=retry_after,
+    )
+
+
+def _fetch_via_mihomo(
+    proxy_port: int, timeout: float, url: str, wall_clock: Callable[[], float],
+) -> Mapping[str, Any]:
+    source = urlsplit(url)
+    target = source.path or "/"
+    if source.query:
+        target += f"?{source.query}"
+    try:
+        # CONNECT keeps both fixed HTTPS requests on the same Mihomo listener.
+        with closing(http.client.HTTPSConnection("127.0.0.1", proxy_port, timeout=timeout)) as conn:
+            conn.set_tunnel(source.hostname, 443)
+            conn.request("GET", target, headers={
+                "Accept": "application/json",
+                "Connection": "close",
+                "User-Agent": "Xkeen-UI egress-check/1",
+            })
+            with conn.getresponse() as response:
+                if response.status != 200:
+                    retry_after = response.getheader("Retry-After", "") if response.status in (429, 503) else ""
+                    raise _upstream_error(response.status, _retry_after(retry_after, wall_clock))
+                content_type = (response.getheader("Content-Type") or "").lower()
+                body = response.read(MAX_RESPONSE_BYTES + 1)
+    except (OSError, http.client.HTTPException) as exc:
         raise MihomoEgressInfoError(
             "Не удалось проверить IP через Mihomo.",
             code="egress_lookup_unreachable",
         ) from exc
 
-    if status != 200:
-        raise MihomoEgressInfoError(
-            "Сервис определения IP временно недоступен.",
-            code="egress_lookup_upstream_error",
-        )
     if "json" not in content_type:
         raise MihomoEgressInfoError(
             "Сервис определения IP вернул неожиданный ответ.",
@@ -131,6 +164,52 @@ def _fetch_via_mihomo(proxy_port: int, timeout: float) -> Mapping[str, Any]:
     return decoded if isinstance(decoded, Mapping) else {}
 
 
+def _fetch_source(
+    port: int, timeout: float, url: str, clock: Callable[[], float], wall_clock: Callable[[], float],
+) -> Mapping[str, Any]:
+    key = (port, url)
+    deadline, status = _COOLDOWNS.get(key, (0, 0))
+    remaining = deadline - math.floor(clock())
+    if remaining > 0:
+        raise _upstream_error(status, remaining)
+
+    _COOLDOWNS.pop(key, None)
+    try:
+        return _fetch_via_mihomo(port, timeout, url, wall_clock)
+    except MihomoEgressInfoError as exc:
+        if exc.upstream_status and exc.retry_after_seconds is not None:
+            _COOLDOWNS[key] = (math.ceil(clock()) + exc.retry_after_seconds, exc.upstream_status)
+        raise
+
+
+def _lookup_via_mihomo(
+    port: int, timeout: float, clock: Callable[[], float], wall_clock: Callable[[], float],
+) -> dict[str, Any]:
+    try:
+        raw = _fetch_source(port, timeout, IP_LOOKUP_URL, clock, wall_clock)
+    except MihomoEgressInfoError as exc:
+        status = exc.upstream_status or 0
+        if exc.code != "egress_lookup_unreachable" and status not in (408, 429) and status < 500:
+            raise
+        primary_error = exc
+    else:
+        return {**_normalize_payload(raw), "lookup_host": urlsplit(IP_LOOKUP_URL).hostname}
+
+    try:
+        raw = _fetch_source(port, timeout, IP_LOOKUP_FALLBACK_URL, clock, wall_clock)
+        result = _normalize_payload({"ip": raw.get("ip")})
+    except MihomoEgressInfoError as exc:
+        if primary_error.upstream_status == 429 and exc.upstream_status != 429:
+            raise primary_error from exc
+        raise
+    return {
+        **result,
+        "lookup_host": urlsplit(IP_LOOKUP_FALLBACK_URL).hostname,
+        "geo_available": False,
+        "primary_rate_limited": primary_error.upstream_status == 429,
+    }
+
+
 def get_mihomo_egress_info(
     proxy_port: int,
     *,
@@ -140,7 +219,7 @@ def get_mihomo_egress_info(
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     clock: Callable[[], float] = time.monotonic,
     wall_clock: Callable[[], float] = time.time,
-    fetcher: Callable[[int, float], Mapping[str, Any]] = _fetch_via_mihomo,
+    fetcher: Callable[[int, float], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Return a bounded lookup, cached per local Mihomo proxy port."""
 
@@ -159,10 +238,10 @@ def get_mihomo_egress_info(
             status=409,
         )
 
-    now = float(clock())
     ttl = max(10.0, float(ttl_seconds))
     minimum_refresh = max(1.0, float(minimum_refresh_seconds))
     with _LOCK:
+        now = float(clock())
         cached = _CACHE.get(port)
         age = now - float(cached.get("cached_at", 0.0)) if cached else float("inf")
         if cached and ((age < ttl and not force_refresh) or age < minimum_refresh):
@@ -172,15 +251,20 @@ def get_mihomo_egress_info(
                 "cache_age_seconds": max(0, int(age)),
             }
 
-        normalized = _normalize_payload(fetcher(port, float(timeout_seconds)))
+        timeout = float(timeout_seconds)
+        normalized = (
+            _lookup_via_mihomo(port, timeout, clock, wall_clock)
+            if fetcher is None else _normalize_payload(fetcher(port, timeout))
+        )
         normalized["checked_at"] = max(0, int(wall_clock()))
-        _CACHE[port] = {"cached_at": now, "payload": dict(normalized)}
+        _CACHE[port] = {"cached_at": clock(), "payload": dict(normalized)}
         return {**normalized, "cached": False, "cache_age_seconds": 0}
 
 
 def reset_mihomo_egress_info_cache() -> None:
     with _LOCK:
         _CACHE.clear()
+        _COOLDOWNS.clear()
 
 
 __all__ = [

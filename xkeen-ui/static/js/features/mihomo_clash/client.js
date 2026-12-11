@@ -199,7 +199,7 @@ export function fetchMihomoClashEgressInfo(options = {}) {
     method: 'GET',
     cache: 'no-store',
     credentials: 'same-origin',
-    timeoutMs: 10000,
+    timeoutMs: 20000,
     retry: 0,
     signal: options.signal,
   });

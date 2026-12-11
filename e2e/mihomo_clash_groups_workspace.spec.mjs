@@ -243,8 +243,17 @@ test('Mihomo egress card shows routed IP, refreshes and stays compact on mobile'
   await page.route('**/api/mihomo/clash/status', (route) => route.fulfill({ json: statusPayload() }));
   await page.route(/\/api\/mihomo\/clash\/proxy-groups(?:\/.*)?$/, (route) => route.fulfill({ json: groupsPayload() }));
   await page.route('**/api/mihomo/clash/egress-info*', (route) => {
-    egressRequests.push(route.request().url());
-    return route.fulfill({ json: egressPayload(egressRequests.length > 1) });
+    const url = route.request().url();
+    egressRequests.push(url);
+    return route.fulfill({ json: url.includes('refresh=1') ? {
+      ok: true,
+      ip: '203.0.113.8',
+      ip_version: 'IPv4',
+      lookup_host: 'api.ipify.org',
+      geo_available: false,
+      primary_rate_limited: true,
+      cached: true,
+    } : egressPayload() });
   });
 
   await page.goto('/');
@@ -281,6 +290,11 @@ test('Mihomo egress card shows routed IP, refreshes and stays compact on mobile'
   await page.locator('#mihomo-clash-egress-refresh').click();
   await expect.poll(() => egressRequests.filter((url) => url.includes('refresh=1')).length).toBe(1);
   await expect(page.locator('#mihomo-clash-egress-version')).toContainText('кэш');
+  await expect(page.locator('#mihomo-clash-egress-ip')).toHaveText('203.0.113.8');
+  await expect(page.locator('#mihomo-clash-egress-location')).toHaveText('—');
+  await expect(page.locator('#mihomo-clash-egress-country svg')).toHaveCount(0);
+  await expect(page.locator('#mihomo-clash-egress-notice')).toContainText('ipapi.co ограничил частоту запросов');
+  await expect(page.locator('#mihomo-clash-egress-notice')).toContainText('api.ipify.org. Геоданные недоступны');
 
   expect(await page.evaluate(() => localStorage.getItem('xkeen:mihomo-clash-egress-visible'))).toBe('1');
   await page.reload();

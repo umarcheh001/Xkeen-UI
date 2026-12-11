@@ -21331,22 +21331,17 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   }
   body.panel-page .routing-template-external[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   body.panel-page #routing-template-external-form {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     margin: 0;
-    padding: 8px 10px 10px;
+    padding: 0 10px 10px;
     border-top: 1px solid var(--op-border);
   }
-  body.panel-page #routing-template-external-form > label {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-width: 0;
-    gap: 4px;
-    color: var(--op-text);
-    font-size: calc(11px * var(--xk-font-scale, 1));
-    line-height: 1.3;
-    overflow-wrap: anywhere;
+  body.panel-page #routing-template-external-form > .routing-template-source-field {
+    padding-top: 8px;
+  }
+  body.panel-page #routing-template-external-form .routing-template-tag-fields {
+    gap: 6px;
   }
   body.panel-page #routing-template-external-form :is(input, textarea) {
     box-sizing: border-box;
@@ -21356,8 +21351,9 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
     font-size: 16px;
   }
   body.panel-page #routing-template-external-form textarea { min-height: 64px; resize: vertical; }
-  body.panel-page #routing-template-external-form button { min-height: 44px; white-space: normal; }
+  body.panel-page #routing-template-external-form button { min-height: 40px; white-space: normal; }
   body.panel-page #routing-template-external-form .routing-template-external-actions button { margin-top: 2px; }
+  body.panel-page #routing-template-modal .routing-template-external > summary small { display: none; }
   body.panel-page #routing-template-modal:not([data-template-selected]) :is(.routing-template-preview, #routing-template-preview-engine),
   body.panel-page #routing-template-modal[data-template-selected] :is(.routing-template-list, .routing-template-list-title, .routing-template-external, #routing-template-count, #routing-template-refresh-btn, #routing-template-save-btn) { display: none !important; }
   body.panel-page #routing-template-modal[data-template-selected] .routing-template-mobile-preview-title { display: inline; }

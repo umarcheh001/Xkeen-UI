@@ -31,7 +31,6 @@ test.describe('Module lifecycle review', () => {
         });
         await page.goto('/modules');
         await page.locator('[data-operation="panel-update"]').click();
-        if (conflictAt === 'apply') await page.getByRole('dialog').getByRole('button', { name: 'Обновить', exact: true }).click();
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await expect(page.locator('[data-operation="panel-update"]')).toBeDisabled();
         await expect.poll(() => statusCalls).toBeGreaterThan(1);
@@ -145,19 +144,12 @@ test.describe('Module lifecycle review', () => {
     await page.goto('/modules');
     const dialog = page.getByRole('dialog');
     await page.locator('[data-operation="panel-update"]').click();
-    await dialog.getByRole('button', { name: 'Обновить', exact: true }).click();
     await expect(dialog.getByRole('button', { name: 'Отменить операцию' })).toBeEnabled();
     status = { ...server.cancelled, operation_id: 'op-1' };
     await expect(dialog.locator('.modules-plan-progress-head strong')).toHaveText('Прервана');
     await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
     await expect(page.locator('[data-operation="panel-update"]')).toBeEnabled();
     await page.locator('[data-operation="panel-update"]').click();
-    const dismiss = dialog.getByRole('button', { name: 'Отмена', exact: true });
-    await expect(dismiss).toBeEnabled();
-    await dismiss.click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.locator('[data-operation="panel-update"]').click();
-    await dialog.getByRole('button', { name: 'Обновить', exact: true }).click();
     await dialog.getByRole('button', { name: 'Отменить операцию' }).click();
     expect(applyCalls).toBe(2);
     expect(cancelCalls).toBe(1);
@@ -373,7 +365,8 @@ test.describe('Module lifecycle review', () => {
       await page.goto('/modules');
       if (catalog) await page.getByRole('tab', { name: 'Доступные' }).click();
       await (catalog ? page.getByRole('button', { name: `Установить ${TERMINAL}` }) : page.locator('[data-operation="panel-update"]')).click();
-      await page.getByRole('dialog').getByRole('button', { name: catalog ? 'Установить' : 'Обновить', exact: true }).click();
+      if (catalog) await page.getByRole('dialog').getByRole('button', { name: 'Установить', exact: true }).click();
+      await expect.poll(() => bodies.length).toBe(1);
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.locator('#modules-error')).toContainText('План устарел');
       expect(bodies).toHaveLength(1);
@@ -401,6 +394,7 @@ test.describe('Module lifecycle review', () => {
   test('sets the update badge for an applicable newer panel plan', async ({ page }) => {
     await installIdleLifecycleRoutes(page);
     await routePlans(page, () => ({ json: panelUpdatePlan }));
+    await page.route('**/api/modules/operations/apply', (route) => route.abort());
     await page.goto('/modules');
     await page.locator('[data-operation="panel-update"]').click();
     await expect(page.getByRole('dialog', { name: 'Обновить панель до v2.11.0' })).toContainText('2.11.0');
@@ -443,7 +437,6 @@ test.describe('Module lifecycle review', () => {
     await expect.poll(() => installedLoads).toBe(2);
     await expect.poll(() => statusLoads).toBeGreaterThanOrEqual(3);
     await page.locator('[data-operation="panel-update"]').click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Обновить', exact: true }).click();
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Отменить операцию' })).toBeEnabled();
   });
 });

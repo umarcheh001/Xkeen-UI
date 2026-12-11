@@ -77,9 +77,9 @@ test('Mihomo header preserves controls, service state and navigation in both the
   await expect(page.locator('#mihomo-clash-status-mode')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').click();
-  await page.locator('#mihomo-clash-tab-config').click();
+  await page.locator('#xk-mihomo-parameters-menu').getByRole('button', { name: 'Конфигурация', exact: true }).click();
   await expect(page.locator('#mihomo-clash-runtime')).toBeHidden();
-  await expect(page.locator('#mihomo-clash-tab-config')).toBeHidden();
+  await expect(page.locator('#mihomo-clash-tab-config')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.xk-mihomo-groups-toolbar')).toBeHidden();
   await expect(page.locator('#mihomo-clash-panel-config .commands-header h2')).toHaveText('Редактор конфигурации Mihomo');
   const editorHeader = page.locator('[data-xk-toggle="mihomo-card"]');
@@ -91,12 +91,15 @@ test('Mihomo header preserves controls, service state and navigation in both the
   await editorHeader.press('Enter');
   await expect(page.locator('#mihomo-body')).toBeVisible();
   await expect(editorHeader).toHaveAttribute('aria-expanded', 'true');
+  const nodes = page.getByRole('button', { name: 'Узлы', exact: true });
+  await nodes.click();
+  const nodeImport = page.locator('#mihomo-import-modal');
+  await expect(nodeImport).toBeVisible();
+  await nodeImport.locator('#mihomo-import-close-btn').click();
+  await expect(nodes).toBeFocused();
   await page.screenshot({ path: '.tmp/mihomo-header-config-fixed.png' });
   await page.locator('#mihomo-clash-tab-control').focus();
   await page.keyboard.press('ArrowLeft');
-  // С первой вкладки стрелка влево заворачивается на последнюю видимую:
-  // вкладка конфигурации в этот момент спрятана (проверено выше), поэтому
-  // крайней стоит «Диагностика». Новая вкладка в шапке сдвигает эту точку.
   await expect(page.locator('#mihomo-clash-tab-diagnostics')).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
@@ -163,6 +166,9 @@ test('Mihomo header preserves controls, service state and navigation in both the
         expect(Math.abs(workspaceHead.width - header.width)).toBeLessThanOrEqual(1);
         expect(toolbar.y + toolbar.height - header.y).toBeLessThanOrEqual(215);
         const logs = await page.locator('#mihomo-clash-tab-logs').boundingBox();
+        const config = await page.locator('#mihomo-clash-tab-config').boundingBox();
+        const diagnostics = await page.locator('#mihomo-clash-tab-diagnostics').boundingBox();
+        expect(config.x - (logs.x + logs.width)).toBeCloseTo(diagnostics.x - (config.x + config.width), 0);
         const egress = await page.locator('#mihomo-clash-egress-toggle').boundingBox();
         const dns = await page.locator('#mihomo-clash-dns-toggle').boundingBox();
         const settings = await parameters.boundingBox();

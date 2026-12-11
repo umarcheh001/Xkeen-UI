@@ -26,13 +26,7 @@ _TOP_LEVEL_PROXY_PORT_RE = re.compile(
     r"^(?:mixed-port|port)[ \t]*:[ \t]*(?P<port>\d+)[ \t]*(?:#.*)?$",
     re.MULTILINE,
 )
-# Keep the generated private listener in the small top-level API/UI settings
-# block, rather than silently appending it after a potentially long rules list.
-_API_UI_SETTING_RE = re.compile(
-    r"^(?:external-controller-unix|external-controller|secret|external-ui|external-ui-url|profile)[ \t]*:.*$",
-    re.MULTILINE,
-)
-_RULES_RE = re.compile(r"^rules[ \t]*:.*$", re.MULTILINE)
+_YAML_PREAMBLE_RE = re.compile(r"\ufeff?(?:[ \t]*(?:#[^\n]*)?\r?\n|%[^\n]*\n|---[ \t]*(?:#[^\n]*)?\r?\n)*")
 
 
 class MihomoEgressSetupError(ValueError):
@@ -111,7 +105,8 @@ def configured_egress_proxy_port(
 
     # Router builds may omit PyYAML. Recognize the narrowly generated block
     # without attempting to interpret arbitrary YAML.
-    text_match = _XKEEN_ITEM_RE.search(str(text or ""))
+    scan_text = str(text or "").replace("\r\n", "\n")
+    text_match = _XKEEN_ITEM_RE.search(scan_text)
     if text_match:
         body = text_match.group("body") or ""
         type_match = re.search(r"^[ \t]+type[ \t]*:[ \t]*mixed[ \t]*(?:#.*)?$", body, re.MULTILINE | re.IGNORECASE)
@@ -127,7 +122,7 @@ def configured_egress_proxy_port(
             port = _valid_port(source.get(key))
             if port:
                 return port
-    text_port = _TOP_LEVEL_PROXY_PORT_RE.search(str(text or ""))
+    text_port = _TOP_LEVEL_PROXY_PORT_RE.search(scan_text)
     if text_port:
         return _valid_port(text_port.group("port"))
     return None
@@ -185,16 +180,11 @@ def _listener_yaml(port: int, *, indent: str = "") -> str:
 
 
 def _insert_listeners_block(text: str, block: str) -> str:
-    """Place a new listeners block after the active API/UI settings when known."""
-
-    matches = list(_API_UI_SETTING_RE.finditer(text))
-    if matches:
-        anchor = matches[-1]
-        return text[: anchor.end()] + "\n\n" + block + text[anchor.end() :]
-    rules = _RULES_RE.search(text)
-    if rules:
-        return text[: rules.start()].rstrip() + "\n\n" + block + "\n" + text[rules.start() :]
-    return text.rstrip() + "\n\n" + block
+    # Insert before the config body so multiline values and comments stay intact.
+    offset = _YAML_PREAMBLE_RE.match(text).end()
+    newline = "\r\n" if "\r\n" in text else "\n"
+    separator = newline if offset < len(text) else ""
+    return text[:offset] + block.replace("\n", newline) + separator + text[offset:]
 
 
 def build_mihomo_egress_setup(text: str) -> MihomoEgressSetupPreview:

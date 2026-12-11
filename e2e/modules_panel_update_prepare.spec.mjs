@@ -4,15 +4,14 @@ import {
   installPanelPrepareRoutes, prepareStep, prepareReady, PANEL_ARCHIVE_BYTES,
 } from './modules_manager_support.mjs';
 
-// «Обновить до …» prepares the update in the background: the window opens at
-// once and walks the first three of the seven steps of the operation, stops
-// on «3 из 7» with the plan and goes on along the same bar after «Обновить».
+// «Обновить до …» prepares the release and starts the operation from the verified plan.
 
 const downloading = (bytes) => prepareStep({ phase: 'downloading', downloaded_bytes: bytes, total_bytes: PANEL_ARCHIVE_BYTES });
 
 async function openModules(page) {
   await installIdleLifecycleRoutes(page);
   await page.route('**/api/modules/panel/update-check', (route) => route.fulfill({ json: server.update_check }));
+  await page.route('**/api/modules/operations/apply', (route) => route.abort());
   await page.goto('/modules');
 }
 
@@ -35,19 +34,54 @@ test('окно открывается сразу и показывает заг�
   expect(calls.starts).toBe(1);
 });
 
-test('остановка на подтверждении', async ({ page }) => {
-  await installPanelPrepareRoutes(page, { steps: [downloading(1048576), prepareReady()] });
+test('одно нажатие запускает установку проверенного выпуска', async ({ page }) => {
+  const { plan_id } = panelUpdatePlan;
+  const calls = await installPanelPrepareRoutes(page, { steps: [downloading(1048576), prepareReady()] });
   await openModules(page);
+  let releaseApply;
+  const held = new Promise((resolve) => { releaseApply = resolve; });
+  const requests = [];
+  const running = { ...runningStatus, operation: 'panel-update', scope: 'panel', module_id: null, version: '2.11.0', step: 'applying' };
+  await page.route('**/api/modules/operations/status', (route) => route.fulfill({ json: requests.length ? running : server.status_none }));
+  await page.route('**/api/modules/operations/apply', async (route) => {
+    requests.push(route.request().postDataJSON());
+    await held;
+    return route.fulfill({ status: 202, json: { ok: true, operation_id: running.operation_id, status: running } });
+  });
   await updateButton(page).click();
 
   await expect(updateDialog(page)).toContainText('2.10.0 → 2.11.0');
-  await expect(progressBox(page)).toContainText('Готово к обновлению');
-  await expect(progressBox(page)).toContainText('Выпуск скачан и проверен за 27 с. Файлы панели пока не тронуты.');
+  await expect(progressBox(page)).toContainText('Запускаем обновление');
+  await expect(progressBox(page)).toContainText('Выпуск скачан и проверен за 27 с.');
   await expect(progressBox(page).locator('output')).toHaveText('3 из 7');
-  await expect(progressBox(page)).toHaveClass(/is-run/);
   await expect(progressBox(page).locator('li[data-state="done"]')).toHaveCount(3);
-  await expect(page.locator('#modules-plan-apply')).toHaveText('Обновить');
-  await expect(page.locator('#modules-plan-apply')).toBeEnabled();
+  await expect(page.locator('#modules-plan-apply')).toHaveText('Обновление…');
+  await expect(page.locator('#modules-plan-apply')).toBeDisabled();
+  await expect.poll(() => requests).toEqual([{ operation: 'panel-update', plan_id }]);
+  releaseApply();
+  await expect(progressBox(page).locator('output')).toHaveText('4 из 7');
+  expect(calls.starts).toBe(1);
+  expect(requests).toHaveLength(1);
+});
+
+test('другая версия требует подтверждения', async ({ page }) => {
+  const plan = { ...panelUpdatePlan, target_version: '2.12.0' };
+  await installPanelPrepareRoutes(page, { steps: [prepareReady(plan)] });
+  await openModules(page);
+  const requests = [];
+  await page.route('**/api/modules/operations/apply', (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ status: 409, json: { ok: false, code: 'operation_plan_stale' } });
+  });
+  await updateButton(page).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Обновить панель до v2.12.0' });
+  await expect(dialog).toContainText('Версия выпуска изменилась.');
+  const apply = dialog.getByRole('button', { name: 'Обновить', exact: true });
+  await expect(apply).toBeEnabled();
+  expect(requests).toHaveLength(0);
+  await apply.click();
+  await expect.poll(() => requests).toEqual([{ operation: 'panel-update', plan_id: plan.plan_id }]);
 });
 
 test('новый модуль диагностики назван понятно в плане обновления', async ({ page }) => {
@@ -71,6 +105,7 @@ test('архив из кэша', async ({ page }) => {
   await updateButton(page).click();
 
   await expect(progressBox(page)).toContainText('Выпуск уже был скачан и проверен. Файлы панели пока не тронуты.');
+  await expect(updateDialog(page)).toContainText('План не применён.');
 });
 
 test('Отмена зовёт отмену и закрывает окно', async ({ page }) => {
@@ -205,9 +240,6 @@ test('операция не откатывается ниже 4 из 7', async (
   await page.unroute('**/api/modules/operations/status');
   await page.route('**/api/modules/operations/status', (route) => route.fulfill({ json: running }));
   await updateButton(page).click();
-  await expect(progressBox(page)).toContainText('Готово к обновлению');
-
-  await page.locator('#modules-plan-apply').click();
 
   await expect(progressBox(page).locator('output')).toHaveText('4 из 7');
   await expect(progressBox(page).locator('li[data-state="done"]')).toHaveCount(3);
@@ -244,8 +276,6 @@ test('повисший запрос статуса во время переза�
     return route.fulfill({ json: committed });
   });
   await updateButton(page).click();
-  await expect(progressBox(page)).toContainText('Готово к обновлению');
-  await page.locator('#modules-plan-apply').click();
 
   await expect(page.getByRole('dialog', { name: 'Панель обновлена до v2.11.0' })).toBeVisible({ timeout: 40_000 });
   expect(hung).toBe(1);
@@ -262,8 +292,6 @@ test('сорванное на сверке обновление не откат�
   await page.unroute('**/api/modules/operations/status');
   await page.route('**/api/modules/operations/status', (route) => route.fulfill({ json: current }));
   await updateButton(page).click();
-  await expect(progressBox(page)).toContainText('Готово к обновлению');
-  await page.locator('#modules-plan-apply').click();
   await expect(progressBox(page).locator('output')).toHaveText('4 из 7');
 
   current = {

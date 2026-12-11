@@ -12391,37 +12391,94 @@ html[data-theme="light"] .xkeen-cm ::selection {
 
 .routing-template-external {
   min-width: 0;
-  padding: 10px 12px;
+  padding: 0;
   border: 1px solid var(--op-border);
   border-radius: var(--op-radius-sm, 8px);
   background: var(--op-surface-2);
 }
 
 .routing-template-external > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
   cursor: pointer;
   font-weight: 600;
+}
+
+.routing-template-external > summary small {
+  margin-left: auto;
+  color: var(--op-muted);
+  font-size: calc(11px * var(--xk-font-scale, 1));
+  font-weight: 400;
 }
 
 .routing-template-external form {
   container: routing-template-source / inline-size;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: 10px;
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--op-border);
 }
 
-.routing-template-external :is(label[for], textarea, .routing-template-external-actions, .routing-template-feedback) {
-  grid-column: 1 / -1;
+.routing-template-source-field,
+.routing-template-tag-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--op-text);
+  font-size: calc(11px * var(--xk-font-scale, 1));
+  line-height: 1.3;
+}
+
+.routing-template-source-field {
+  padding-top: 10px;
+}
+
+.routing-template-source-field > span,
+.routing-template-tag-field > span {
+  color: var(--op-muted);
+  font-weight: 600;
+}
+
+.routing-template-tag-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.routing-template-external :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+
+.routing-template-external :is(input, textarea):is(:hover, :focus-visible) {
+  border-color: var(--op-accent-border) !important;
+  background: var(--op-surface-3) !important;
+  box-shadow: 0 0 0 3px var(--op-accent-soft);
 }
 
 .routing-template-external-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  align-items: center;
+  padding-top: 2px;
 }
 
 .routing-template-external-actions [type="submit"] {
-  flex: 1;
+  flex: 0 0 auto;
+  min-width: 0;
+  white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.routing-template-external-actions [type="submit"]:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--op-accent-hover) !important;
+  border-color: var(--op-accent-hover) !important;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--op-accent) 28%, transparent);
 }
 
 .routing-template-feedback {

@@ -14,11 +14,11 @@
       <button type="button" class="xk-mihomo-workspace-tab" id="mihomo-clash-tab-logs" data-mihomo-clash-subview="logs" role="tab" aria-selected="false" aria-controls="mihomo-clash-panel-logs">
         {{ op_icon('terminal') }}<span>Логи</span>
       </button>
-      <button type="button" class="xk-mihomo-workspace-tab" id="mihomo-clash-tab-diagnostics" data-mihomo-clash-subview="diagnostics" role="tab" aria-selected="false" aria-controls="mihomo-clash-panel-diagnostics">
-        {{ op_icon('tools') }}<span>Диагностика</span>
-      </button>
       <button type="button" class="xk-mihomo-workspace-tab" id="mihomo-clash-tab-config" data-mihomo-clash-subview="config" role="tab" aria-selected="false" aria-controls="mihomo-clash-panel-config">
         {{ op_icon('settings') }}<span>Конфигурация</span>
+      </button>
+      <button type="button" class="xk-mihomo-workspace-tab" id="mihomo-clash-tab-diagnostics" data-mihomo-clash-subview="diagnostics" role="tab" aria-selected="false" aria-controls="mihomo-clash-panel-diagnostics">
+        {{ op_icon('tools') }}<span>Диагностика</span>
       </button>
     </div>
   </div>
@@ -126,7 +126,7 @@
             </dl>
           </div>
           <div class="xk-mihomo-egress-footer">
-            <p id="mihomo-clash-egress-notice" class="xk-mihomo-egress-notice" role="status" aria-live="polite">Это публичный IP после маршрутизации и NAT. Проверено через ipapi.co; для других доменов маршрут может отличаться.</p>
+            <p id="mihomo-clash-egress-notice" class="xk-mihomo-egress-notice" role="status" aria-live="polite">Для других доменов маршрут может отличаться.</p>
             <button type="button" id="mihomo-clash-egress-setup" class="btn-secondary" data-mihomo-clash-action="egress-setup" hidden>{{ op_icon('tools') }}<span>Настроить автоматически</span></button>
           </div>
         </section>
@@ -551,6 +551,11 @@
           {{ op_icon('dns') }}<span class="xk-action-label">DNS</span><span id="mihomo-dns-dot" class="routing-dns-over-vless-dot" aria-hidden="true"></span>
         </button>
 
+        <button id="mihomo-import-node-toolbar-btn" type="button" class="terminal-tool-btn"
+                data-mihomo-node-import-open aria-label="Узлы" aria-haspopup="dialog" data-tooltip="Узлы в текущий конфиг">
+          {{ op_icon('add-node') }}<span class="xk-action-label">Узлы</span>
+        </button>
+
         {% for server_diagnostics_mihomo_partial in page_context.server_diagnostics_mihomo_partials %}{% include server_diagnostics_mihomo_partial %}{% endfor %}
 
         <button id="mihomo-fullscreen-btn" type="button" class="terminal-tool-btn xk-editor-fullscreen-btn" aria-label="Полный экран" data-tooltip="Полный экран">{{ op_icon('fullscreen') }}</button>
@@ -616,7 +621,7 @@
             </div>
             <div class="terminal-menu-section" role="group" aria-label="Расширенные инструменты">
               <div class="terminal-menu-title">Расширенные инструменты</div>
-              <button id="mihomo-import-node-btn" type="button" class="terminal-tool-btn"
+              <button id="mihomo-import-node-btn" type="button" class="terminal-tool-btn" data-mihomo-node-import-open
                       data-tooltip="Вставка или замена отдельных узлов в текущем YAML">
                 {{ op_icon('add-node') }}<span>Узлы в текущий конфиг</span>
               </button>

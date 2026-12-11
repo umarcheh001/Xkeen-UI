@@ -728,7 +728,7 @@ export function wirePanelLazyFeatureClicks() {
       return;
     }
 
-    const mihomoImportBtn = raw.closest('#mihomo-import-node-btn');
+    const mihomoImportBtn = raw.closest('[data-mihomo-node-import-open]');
     if (mihomoImportBtn && !isPanelLazyFeatureReady('mihomoImport')) {
       event.preventDefault();
       event.stopImmediatePropagation();

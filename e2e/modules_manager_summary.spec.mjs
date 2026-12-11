@@ -91,10 +91,11 @@ test.describe('Modules panel update surface', () => {
     await expect(page.getByRole('button', { name: /^Обновить/ })).toHaveCount(0);
   });
 
-  test('checks the signed catalog before offering a panel update plan', async ({ page }) => {
+  test('checks the signed catalog before starting a panel update', async ({ page }) => {
     await installIdleLifecycleRoutes(page);
     await page.route('**/api/modules/panel/update-check', (route) => route.fulfill({ json: server.update_check }));
     await routePlans(page, () => ({ json: panelUpdatePlan }));
+    await page.route('**/api/modules/operations/apply', (route) => route.abort());
 
     await page.goto('/modules');
     const summary = page.locator('.modules-summary');

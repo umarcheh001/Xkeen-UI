@@ -2070,7 +2070,10 @@ let mihomoImportModuleApi = null;
     refreshSharedMihomoEditor();
   }
 
-  function showModal(show) {
+  let importOpener = null;
+
+  function showModal(show, opener = null) {
+    if (show) importOpener = opener;
     const modal = $(IDS.modal);
     if (!modal) return;
     const manager = getMihomoModalApi();
@@ -2165,7 +2168,7 @@ let mihomoImportModuleApi = null;
     } else {
       requestAnimationFrame(() => {
         if (modalOpen() || document.querySelector('.modal:not(.hidden)')) return;
-        const trigger = $(IDS.btnOpen);
+        const trigger = importOpener || $(IDS.btnOpen);
         const fallback = document.querySelector('.xk-mihomo-menu summary');
         try {
           trigger?.focus({ preventScroll: true });
@@ -4190,12 +4193,14 @@ let mihomoImportModuleApi = null;
     if (modal.dataset) modal.dataset.xkMihomoImportInited = '1';
     initMihomoImportCustomSelects(modal);
 
-    wireButton(IDS.btnOpen, () => showModal(true));
+    for (const button of document.querySelectorAll('[data-mihomo-node-import-open]')) {
+      wireButton(button.id, () => showModal(true, button));
+    }
     wireButton('mihomo-import-full-profile', () => {
       const value = _fullProfileSource;
       if (!value || _actionBusy) return;
       showModal(false);
-      document.dispatchEvent(new CustomEvent('xkeen:mihomo-profile-wizard', { detail: { value, opener: IDS.btnOpen } }));
+      document.dispatchEvent(new CustomEvent('xkeen:mihomo-profile-wizard', { detail: { value, opener: importOpener?.id || IDS.btnOpen } }));
     });
     wireButton(IDS.btnClose, () => showModal(false));
     wireButton(IDS.btnCancel, () => showModal(false));

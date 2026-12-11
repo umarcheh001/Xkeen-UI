@@ -97,7 +97,7 @@ export function createModuleManagerController({ root, api, pollMs, reload = () =
   let dialogMode = null;
   // The preparation the window watches. A closed window stops watching; the
   // router goes on, and the next click finds the same preparation.
-  const prepare = { id: null, running: false, cancelPending: false, generation: 0, timer: null, failures: 0, sample: null, last: null };
+  const prepare = { id: null, version: '', running: false, cancelPending: false, generation: 0, timer: null, failures: 0, sample: null, last: null };
   let dialogOperationId = null;
   // Closed in this page even when the browser keeps no storage.
   let dismissedId = null;
@@ -406,6 +406,7 @@ export function createModuleManagerController({ root, api, pollMs, reload = () =
     dialogMode = 'prepare';
     dialogEditorChange = null;
     prepare.id = null;
+    prepare.version = state.update?.target_version || '';
     prepare.cancelPending = false;
     prepare.failures = 0;
     prepare.sample = null;
@@ -429,7 +430,7 @@ export function createModuleManagerController({ root, api, pollMs, reload = () =
   }
 
   function drawPrepare(snapshot, options = {}) {
-    renderPrepareDialog(dialog, snapshot, { version: state.update?.target_version || '', ...options });
+    renderPrepareDialog(dialog, snapshot, { version: prepare.version, ...options });
   }
 
   function failPrepare(error) {
@@ -465,8 +466,13 @@ export function createModuleManagerController({ root, api, pollMs, reload = () =
       drawPrepare(snapshot, { speed: downloadSpeed(snapshot) });
       schedulePreparePoll(generation);
     } else if (snapshot.state === 'ready' && snapshot.plan) {
+      const plan = snapshot.plan;
+      const versionChanged = Boolean(prepare.version && prepare.version !== plan.target_version);
+      const applying = plan.operation === 'panel-update' && plan.applicable === true
+        && Boolean(plan.plan_id) && !versionChanged && !mutationsLocked();
       const seconds = Number(snapshot.finished_at) - Number(snapshot.started_at);
-      showPlan(snapshot.plan, { seconds: Number.isFinite(seconds) ? seconds : 0, cached: snapshot.cached === true });
+      const prepared = { seconds: Number.isFinite(seconds) ? seconds : 0, cached: snapshot.cached === true, applying, versionChanged };
+      if (showPlan(plan, prepared) && applying) void applyReviewedPlan(prepared);
     } else if (snapshot.state === 'failed') {
       if (snapshot.error?.code === 'operation_in_progress') failPrepare(snapshot.error);
       else drawPrepare(snapshot);
@@ -717,7 +723,7 @@ export function createModuleManagerController({ root, api, pollMs, reload = () =
     }, retryDelay(wait.probes));
   }
 
-  async function applyReviewedPlan() {
+  async function applyReviewedPlan(prepared = null) {
     const plan = state.plan;
     if (!plan?.applicable || !plan.plan_id || mutationsLocked()) return;
     busy = true;
@@ -738,8 +744,12 @@ export function createModuleManagerController({ root, api, pollMs, reload = () =
           closePlan({ force: true });
           showError(error);
         } else {
-          dialog.querySelector('#modules-plan-apply').disabled = false;
-          dialog.querySelector('#modules-plan-cancel').disabled = false;
+          if (prepared) {
+            renderPlan(dialog, plan, moduleNames(), { prepared: { ...prepared, applying: false } });
+          } else {
+            dialog.querySelector('#modules-plan-apply').disabled = false;
+            dialog.querySelector('#modules-plan-cancel').disabled = false;
+          }
           // The plan is still open and covers the page: the refusal is said inside it.
           renderPlanError(dialog, error);
         }

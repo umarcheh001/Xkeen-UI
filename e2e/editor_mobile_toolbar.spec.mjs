@@ -99,7 +99,8 @@ for (const view of ['routing', 'mihomo']) {
             };
           });
           expect(layout.height).toBe(32);
-          expect(layout.controls).toHaveLength(view === 'mihomo' ? 7 : 6);
+          const nodesInToolbar = view === 'mihomo' && viewport.width > 350;
+          expect(layout.controls).toHaveLength(view === 'mihomo' ? 7 + Number(nodesInToolbar) : 6);
           expect(new Set(layout.controls.map(control => control.top)).size).toBe(1);
           expect(layout.controls.every(control => control.height === 32 && control.name)).toBe(true);
           expect(layout.overflow).toBe(false);
@@ -109,6 +110,7 @@ for (const view of ['routing', 'mihomo']) {
             await expect(toolbar.locator('selectedcontent')).toContainText('05_');
             await expect(toolbar.locator('#routing-reset-btn')).toBeVisible();
           } else {
+            if (nodesInToolbar) await expect(toolbar.getByRole('button', { name: 'Узлы', exact: true })).toBeVisible();
             for (const id of ['mihomo-profile-menu-btn', 'mihomo-validate-btn']) await expect(toolbar.locator(`#${id}`)).toBeVisible();
             const restart = toolbar.locator('#mihomo-save-btn + #mihomo-save-restart-btn');
             await expect(restart).toHaveAccessibleName('Сохранить и перезапустить Mihomo');

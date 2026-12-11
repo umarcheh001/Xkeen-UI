@@ -217,6 +217,38 @@ proxy-providers:
     assert "secret" not in json.dumps(xray + mihomo_targets)
 
 
+def test_saved_mihomo_loads_flow_style_providers_and_preserves_nodes_sharing_an_endpoint(tmp_path):
+    pytest.importorskip("yaml")
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        """proxies:
+  - {name: Local, type: vless, server: edge.example, port: 443, uuid: local-secret}
+proxy-providers:
+  first:
+    {type: file, path: ./first.yaml, interval: 3600}
+  second: {type: file, path: ./second.yaml}
+""",
+        encoding="utf-8",
+    )
+    for filename, names in (("first.yaml", ("One", "Two")), ("second.yaml", ("Three",))):
+        (tmp_path / filename).write_text(
+            "proxies:\n" + "".join(
+                f"  - {{name: {name}, type: vless, server: edge.example, port: 443, uuid: {name}-secret}}\n"
+                for name in names
+            ),
+            encoding="utf-8",
+        )
+
+    contexts = []
+    targets = current_mihomo_targets(str(config), probe_proxies=contexts)
+
+    assert [(item["name"], item["source"]) for item in targets] == [
+        ("Local", "config.yaml"), ("One", "first.yaml"), ("Two", "first.yaml"), ("Three", "second.yaml"),
+    ]
+    assert [entry["proxy"]["uuid"] for entry in contexts] == ["local-secret", "One-secret", "Two-secret", "Three-secret"]
+    assert "secret" not in json.dumps(targets)
+
+
 def test_saved_xray_targets_include_all_files_after_first_24(tmp_path):
     configs = tmp_path / "xray"
     configs.mkdir()

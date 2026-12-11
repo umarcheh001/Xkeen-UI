@@ -63,6 +63,13 @@ function locationCopy(info) {
   return [info.city, info.region, info.country].filter(Boolean).join(', ') || '—';
 }
 
+function lookupNotice(info) {
+  const source = info.lookup_host || 'ipapi.co';
+  const rateLimit = info.primary_rate_limited ? 'ipapi.co ограничил частоту запросов. ' : '';
+  const geo = info.geo_available === false ? ' Геоданные недоступны.' : '';
+  return `${rateLimit}IP проверен через ${source}.${geo} Для других доменов маршрут может отличаться.`;
+}
+
 function storedVisibility() {
   try {
     return window.localStorage.getItem(VISIBILITY_STORAGE_KEY) === '1';
@@ -122,10 +129,7 @@ function render(info = payload) {
   setText('mihomo-clash-egress-provider', info.organization || '—');
   setText('mihomo-clash-egress-asn', info.asn || '—');
   setText('mihomo-clash-egress-timezone', info.timezone || '—');
-  setText(
-    'mihomo-clash-egress-notice',
-    'Это публичный IP после маршрутизации и NAT. Проверено через ipapi.co; для других доменов маршрут может отличаться.',
-  );
+  setText('mihomo-clash-egress-notice', lookupNotice(info));
 }
 
 function abortRequest() {

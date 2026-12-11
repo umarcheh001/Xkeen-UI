@@ -126,9 +126,12 @@ def make_target(host: object, port: object, *, name: object = "", protocol: obje
     }
 
 
-def _add(targets: list[dict], target: dict, *, limit: int = MAX_TARGETS) -> None:
+def _add(targets: list[dict], target: dict, *, limit: int = MAX_TARGETS, keep_duplicates: bool = False) -> None:
     key = (target["host"], target["port"], target["network"], target["tls_mode"], target["sni"], target["verify_tls"])
-    if len(targets) < limit and not any((item["host"], item["port"], item["network"], item["tls_mode"], item["sni"], item["verify_tls"]) == key for item in targets):
+    if len(targets) < limit and (keep_duplicates or not any(
+        (item["host"], item["port"], item["network"], item["tls_mode"], item["sni"], item["verify_tls"]) == key
+        for item in targets
+    )):
         targets.append(target)
 
 
@@ -291,7 +294,7 @@ def _mihomo_proxy_yaml_blocks(text: str) -> list[str]:
     return blocks
 
 
-def mihomo_text_targets(text: str, *, source: str = "config.yaml", probe_proxies: list[dict | None] | None = None) -> list[dict]:
+def _read_mihomo_source(text: str) -> tuple[list, list[dict], list[str] | None]:
     obj = None
     if text.lstrip().startswith(("{", "[")):
         try:
@@ -311,9 +314,20 @@ def mihomo_text_targets(text: str, *, source: str = "config.yaml", probe_proxies
         proxies = obj.get("proxies") if isinstance(obj.get("proxies"), list) else []
         raw_providers = obj.get("proxy-providers")
         providers = [{"name": name, **item} for name, item in raw_providers.items() if isinstance(item, dict)] if isinstance(raw_providers, dict) else []
-    else:
-        proxies, providers = _mihomo_blocks(text)
-    raw_proxy_blocks = _mihomo_proxy_yaml_blocks(text) if not isinstance(obj, dict) else []
+        return proxies, providers, None
+    proxies, providers = _mihomo_blocks(text)
+    return proxies, providers, _mihomo_proxy_yaml_blocks(text)
+
+
+def _mihomo_targets(
+    proxies: list,
+    providers: list[dict],
+    raw_proxy_blocks: list[str] | None,
+    *,
+    source: str,
+    probe_proxies: list[dict | None] | None,
+    keep_proxies: bool = False,
+) -> list[dict]:
     targets: list[dict] = []
     for proxy_index, item in enumerate(proxies):
         if not isinstance(item, dict):
@@ -328,8 +342,8 @@ def mihomo_text_targets(text: str, *, source: str = "config.yaml", probe_proxies
         tls_mode = "reality" if reality else "standard" if tls_enabled else "none"
         try:
             previous_count = len(targets)
-            _add(targets, make_target(item.get("server"), item.get("port"), name=item.get("name"), protocol=protocol, network=network, tls_mode=tls_mode, sni=item.get("servername") or item.get("sni") or "", verify_tls=str(item.get("skip-cert-verify") or "").lower() != "true", source=source))
-            if probe_proxies is not None and len(targets) > previous_count and isinstance(obj, dict):
+            _add(targets, make_target(item.get("server"), item.get("port"), name=item.get("name"), protocol=protocol, network=network, tls_mode=tls_mode, sni=item.get("servername") or item.get("sni") or "", verify_tls=str(item.get("skip-cert-verify") or "").lower() != "true", source=source), keep_duplicates=keep_proxies)
+            if probe_proxies is not None and len(targets) > previous_count and raw_proxy_blocks is None:
                 probe_proxies.append({"_diagnostics_engine": "mihomo", "proxy": item})
             elif probe_proxies is not None and len(targets) > previous_count:
                 raw_block = raw_proxy_blocks[proxy_index] if proxy_index < len(raw_proxy_blocks) else ""
@@ -350,16 +364,23 @@ def mihomo_text_targets(text: str, *, source: str = "config.yaml", probe_proxies
     return targets
 
 
+def mihomo_text_targets(text: str, *, source: str = "config.yaml", probe_proxies: list[dict | None] | None = None) -> list[dict]:
+    return _mihomo_targets(*_read_mihomo_source(text), source=source, probe_proxies=probe_proxies)
+
+
 def current_mihomo_targets(config_file: str, *, probe_proxies: list[dict | None] | None = None) -> list[dict]:
     path = Path(config_file)
     try:
         if path.stat().st_size > 2_000_000:
             return []
-        text = path.read_text(encoding="utf-8-sig")
-        targets = mihomo_text_targets(text, source=path.name, probe_proxies=probe_proxies)
+        proxies, providers, raw_blocks = _read_mihomo_source(path.read_text(encoding="utf-8-sig"))
+        targets = _mihomo_targets(
+            proxies, providers, raw_blocks, source=path.name, probe_proxies=probe_proxies, keep_proxies=True,
+        )
         root = path.parent.resolve()
-        _, providers = _mihomo_blocks(text)
         for provider in providers[:20]:
+            if len(targets) >= MAX_TARGETS:
+                break
             cached = str(provider.get("path") or "").strip()
             if not cached:
                 continue
@@ -368,11 +389,15 @@ def current_mihomo_targets(config_file: str, *, probe_proxies: list[dict | None]
                 if not provider_file.is_relative_to(root) or not provider_file.is_file() or provider_file.stat().st_size > 2_000_000:
                     continue
                 cached_proxies: list[dict | None] = []
-                for index, item in enumerate(mihomo_text_targets(provider_file.read_text(encoding="utf-8-sig"), source=provider_file.name, probe_proxies=cached_proxies)):
-                    previous_count = len(targets)
-                    _add(targets, item)
-                    if probe_proxies is not None and len(targets) > previous_count:
-                        probe_proxies.append(cached_proxies[index] if index < len(cached_proxies) else None)
+                found = _mihomo_targets(
+                    *_read_mihomo_source(provider_file.read_text(encoding="utf-8-sig")),
+                    source=provider_file.name, probe_proxies=cached_proxies if probe_proxies is not None else None,
+                    keep_proxies=True,
+                )
+                remaining = MAX_TARGETS - len(targets)
+                targets.extend(found[:remaining])
+                if probe_proxies is not None:
+                    probe_proxies.extend(cached_proxies[:remaining])
             except (OSError, UnicodeError):
                 continue
         return targets

@@ -934,19 +934,22 @@ function planFacts(plan, names, blockers, editorChange = null) {
   return facts;
 }
 
-// prepared is { seconds, cached } for a panel update prepared in the
-// background: the bar of the preparation stays under the plan on «3 из 7».
+// Keep the first three completed steps visible until the runner reports progress.
 export function renderPlan(dialog, plan, names = null, { editorChange = null, prepared = null } = {}) {
   const summary = dialog.querySelector('#modules-plan-summary');
   const progress = dialog.querySelector('#modules-plan-progress');
   const blockers = Array.isArray(plan.blockers) ? plan.blockers : [];
   const applicable = plan.applicable === true && Boolean(plan.plan_id);
+  const applying = prepared?.applying === true;
   dialog.dataset.mode = 'plan';
   setDialogHead(dialog, dialogTitle(plan, names, editorChange), applicable ? keepHint(plan, plan.installed_version) : 'План проверен на роутере, но применить его сейчас нельзя.');
   summary.replaceChildren(planFacts(plan, names, blockers, editorChange));
   // A plan that cannot be applied restarts nothing: only its refusal is said.
   if (applicable && plan.restart_required) {
     summary.append(alertLine('modules-warning', 'Панель перезапустится.', 'Страница переподключится сама, это займёт около минуты.'));
+  }
+  if (applicable && prepared?.versionChanged) {
+    summary.append(alertLine('modules-warning', 'Версия выпуска изменилась.', 'Подтвердите обновление до версии, указанной в этом окне.'));
   }
   for (const blocker of blockers) summary.append(describeBlocker(blocker, names));
   if (prepared && applicable && plan.operation === 'panel-update') {
@@ -956,11 +959,15 @@ export function renderPlan(dialog, plan, names = null, { editorChange = null, pr
     progress.hidden = true;
     progress.replaceChildren();
   }
+  const applyLabel = editorChange ? TRANSITION_EDITOR_LABEL : APPLY_LABELS[plan.operation] || 'Применить';
   setDialogButtons(dialog, {
     abort: null,
-    cancel: { label: applicable ? 'Отмена' : 'Закрыть' },
+    cancel: { label: applicable ? 'Отмена' : 'Закрыть', disabled: applying },
     recheck: applicable ? null : {},
-    apply: applicable ? { label: editorChange ? TRANSITION_EDITOR_LABEL : APPLY_LABELS[plan.operation] || 'Применить' } : null,
+    apply: applicable ? {
+      label: applying ? RUNNING_LABELS['panel-update'] : applyLabel,
+      disabled: applying,
+    } : null,
   });
 }
 
@@ -1065,7 +1072,7 @@ function progressBox(status, notice, speed = null) {
   });
 }
 
-const PREPARE_HINT = 'Роутер скачивает выпуск с GitHub и проверяет его. Окно можно закрыть, подготовка продолжится.';
+const PREPARE_HINT = 'Роутер скачивает выпуск с GitHub и проверяет его. После проверки начнётся установка и панель перезапустится. Если закрыть окно, роутер завершит подготовку.';
 const PREPARE_PHASE_STEPS = { catalog: 0, downloading: 1, verifying: 2 };
 
 function megabytes(bytes) {
@@ -1087,11 +1094,12 @@ function downloadNote(done, total, speed) {
 }
 
 function preparedBox(prepared) {
+  const verified = prepared.cached
+    ? 'Выпуск уже был скачан и проверен.'
+    : `Выпуск скачан и проверен за ${Math.max(Math.round(Number(prepared.seconds) || 0), 1)} с.`;
   return stepsBox({
-    phase: 'Готово к обновлению',
-    note: prepared.cached
-      ? 'Выпуск уже был скачан и проверен. Файлы панели пока не тронуты.'
-      : `Выпуск скачан и проверен за ${Math.max(Math.round(Number(prepared.seconds) || 0), 1)} с. Файлы панели пока не тронуты.`,
+    phase: prepared.applying ? 'Запускаем обновление' : 'Готово к обновлению',
+    note: prepared.applying ? verified : `${verified} Файлы панели пока не тронуты.`,
     tone: 'run',
     count: PREPARED_STEPS,
     share: PREPARED_STEPS / PROGRESS_STEPS.length,
@@ -1100,7 +1108,7 @@ function preparedBox(prepared) {
 }
 
 // The window while the router downloads and checks the release: the first
-// three steps of the operation, before there is a plan to confirm.
+// three steps of the operation, before the prepared plan can be applied.
 // snapshot is the answer of /api/modules/panel/prepare; speed is in bytes a second.
 export function renderPrepareDialog(dialog, snapshot, { version = '', speed = null, error = null } = {}) {
   const summary = dialog.querySelector('#modules-plan-summary');

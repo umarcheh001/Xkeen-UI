@@ -687,15 +687,28 @@
           </div>
 
           <details class="routing-template-external">
-            <summary>Внешняя маршрутизация</summary>
+            <summary>
+              <span>Внешняя маршрутизация</span>
+              <small>Подставьте готовые правила Xray из ссылки или JSON</small>
+            </summary>
             <form id="routing-template-external-form" autocomplete="off" spellcheck="false" autocapitalize="off">
-              <label for="routing-template-external-source">Ссылка или JSON маршрутизации</label>
-              <textarea id="routing-template-external-source" name="source" class="xkeen-input" placeholder="HTTPS, happ://crypt… или JSON/JSONC" required></textarea>
-              <label>Прямой выход <input name="direct" class="xkeen-input" value="direct" required></label>
-              <label>Блокировка <input name="block" class="xkeen-input" value="block" required></label>
-              <label>Прокси <input name="proxy" class="xkeen-input" value="proxy" required></label>
+              <label class="routing-template-source-field" for="routing-template-external-source" aria-label="Ссылка или JSON маршрутизации" data-tooltip="Ссылка на правила маршрутизации или JSON/JSONC с объектом Xray. Панель преобразует источник в правила для предпросмотра.">
+                <span>Источник маршрутизации</span>
+                <textarea id="routing-template-external-source" name="source" class="xkeen-input" placeholder="HTTPS, happ://crypt… или JSON/JSONC" required></textarea>
+              </label>
+              <div class="routing-template-tag-fields" role="group" aria-label="Теги выходов Xray">
+                <label class="routing-template-tag-field" data-tooltip="Тег Xray для прямого соединения. Обычно это direct.">
+                  <span>Прямой выход</span><input name="direct" class="xkeen-input" value="direct" required>
+                </label>
+                <label class="routing-template-tag-field" data-tooltip="Тег Xray для заблокированного трафика. Обычно это block.">
+                  <span>Блокировка</span><input name="block" class="xkeen-input" value="block" required>
+                </label>
+                <label class="routing-template-tag-field" data-tooltip="Тег Xray для проксируемого трафика. Укажите outbound, через который должен идти трафик.">
+                  <span>Прокси</span><input name="proxy" class="xkeen-input" value="proxy" required>
+                </label>
+              </div>
               <div class="routing-template-external-actions">
-                <button type="submit" class="btn-primary">Показать правила Xray</button>
+                <button type="submit" class="btn-primary" data-tooltip="Проверить источник и показать сгенерированные правила Xray">Показать правила Xray</button>
                 <button type="button" id="routing-template-external-cancel" class="btn-secondary" hidden>Отменить запрос</button>
               </div>
               <div class="routing-template-feedback" id="routing-template-feedback">

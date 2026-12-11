@@ -176,6 +176,9 @@ test('external routing keeps all three Xray tags on one phone row', async ({ pag
   const tags = ['Прямой выход', 'Блокировка', 'Прокси'].map(name => modal.getByLabel(name, { exact: true }));
   await expect(modal.locator('.routing-template-item')).toHaveCount(3);
   await disclosure.click();
+  for (const field of await modal.locator('.routing-template-tag-field').all()) await expect(field).toHaveAttribute('data-tooltip', /Тег Xray/);
+  await expect(source).toHaveAttribute('aria-label', 'Ссылка или JSON маршрутизации');
+  await expect(submit).toHaveAttribute('data-tooltip', /сгенерированные правила Xray/);
 
   for (const size of sizes) {
     await page.setViewportSize(size);
@@ -188,7 +191,7 @@ test('external routing keeps all three Xray tags on one phone row', async ({ pag
     expect(first.x).toBeCloseTo(sourceBox.x, 0);
     expect(third.x + third.width).toBeCloseTo(sourceBox.x + sourceBox.width, 0);
     expect(submitBox.y).toBeGreaterThan(third.y + third.height);
-    expect(submitBox.width).toBeCloseTo(sourceBox.width, 0);
+    expect(submitBox.width).toBeLessThan(sourceBox.width);
     expect(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     expect((await footer.boundingBox()).y).toBeGreaterThanOrEqual(submitBox.y + submitBox.height - 1);
     if (size.width === 393) await modal.screenshot({ path: testInfo.outputPath('routing-templates-external-mobile.png') });

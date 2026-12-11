@@ -1570,18 +1570,28 @@ def create_mihomo_clash_blueprint(
             info = dict(egress_info_factory(proxy_port, force_refresh=force_refresh))
         except MihomoEgressInfoError as exc:
             setup_available = exc.code == "mihomo_proxy_port_unavailable"
-            return error_response(
+            extra = {
+                "setup_available": setup_available,
+                "setup_endpoint": (
+                    "/api/mihomo/security/egress-listener-preview"
+                    if setup_available else None
+                ),
+            }
+            if exc.upstream_status is not None:
+                extra["upstream_status"] = exc.upstream_status
+            if exc.retry_after_seconds is not None:
+                extra["retry_after_seconds"] = exc.retry_after_seconds
+            response = error_response(
                 str(exc),
                 exc.status,
                 ok=False,
                 code=exc.code,
                 retryable=exc.status >= 500,
-                setup_available=setup_available,
-                setup_endpoint=(
-                    "/api/mihomo/security/egress-listener-preview"
-                    if setup_available else None
-                ),
+                **extra,
             )
+            if exc.retry_after_seconds:
+                response[0].headers["Retry-After"] = str(exc.retry_after_seconds)
+            return response
         except MihomoClashClientError as exc:
             return _safe_client_error(exc)
         except Exception:
