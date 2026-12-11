@@ -31,7 +31,7 @@ def test_source_result_and_preview_share_one_bounded_shell():
 
 
 def test_runtime_has_no_eager_open_and_guards_async_preview_creation():
-    opening = JS[JS.index('function showModal(show)'):JS.index('function wireButton')]
+    opening = JS[JS.index('function showModal('):JS.index('function wireButton')]
     assert 'scheduleEngineSync' not in opening
     assert 'disposePreviewMonaco' in opening
     assert 'disposeCodeMirrorEditor' in opening

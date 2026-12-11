@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4769496,
+      "size_bytes": 4769491,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -19164,7 +19164,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_import_stage3_contract.py",
-      "size_bytes": 2998,
+      "size_bytes": 2993,
       "depends_on": [
         "core",
         "tool.editor"
