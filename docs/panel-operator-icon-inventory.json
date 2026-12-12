@@ -3060,7 +3060,7 @@
           "accessible_label": "Пауза"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L8672",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L8671",
           "control_type": "runtime-action",
           "accessible_label": "Пауза"
         },
@@ -3295,7 +3295,7 @@
           "accessible_label": "Предпросмотр"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L7800",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L7799",
           "control_type": "runtime-action",
           "accessible_label": "Предпросмотр"
         },
@@ -3711,7 +3711,7 @@
           "accessible_label": "Восстановить"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L7669",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L7668",
           "control_type": "runtime-action",
           "accessible_label": "Восстановить"
         },
@@ -3985,7 +3985,7 @@
           "accessible_label": "Настройки"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L9980",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L9979",
           "control_type": "runtime-action",
           "accessible_label": "Настройки"
         },
@@ -4462,7 +4462,7 @@
           "accessible_label": "Удалить"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L7412",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L7411",
           "control_type": "runtime-action",
           "accessible_label": "Удалить"
         },
@@ -4655,7 +4655,7 @@
           "accessible_label": "Исключить"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L7669",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L7668",
           "control_type": "runtime-action",
           "accessible_label": "Исключить"
         },

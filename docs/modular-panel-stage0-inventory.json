@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 173,
-      "size_bytes": 4540261,
+      "size_bytes": 4540156,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -24733,7 +24733,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/outbounds.js",
-      "size_bytes": 490920,
+      "size_bytes": 490815,
       "depends_on": [
         "core",
         "tool.editor",

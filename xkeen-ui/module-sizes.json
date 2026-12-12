@@ -3,7 +3,7 @@
   "generated_from": "docs/modular-panel-stage0-inventory.json",
   "modules": {
     "core": 5438224,
-    "engine.xray": 3296874,
+    "engine.xray": 3296769,
     "engine.mihomo": 3478323,
     "tool.editor": 843286,
     "tool.terminal": 487654,
