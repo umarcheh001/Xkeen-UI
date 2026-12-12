@@ -175,6 +175,52 @@ test('keeps native routing by default and asks which group the external template
   await expect(wizard).toHaveCSS('width', '980px');
 });
 
+test('adds the first own rule using the profile API choices at a short viewport', async ({ page }, testInfo) => {
+  let finishSave;
+  const saving = new Promise(resolve => { finishSave = resolve; });
+  await page.setViewportSize({ width: 704, height: 384 });
+  await page.route('**/api/mihomo/profiles/default.yaml/own-rules', async route => {
+    if (route.request().method() === 'GET') return route.continue();
+    expect(route.request().postDataJSON()).toMatchObject({
+      rules: [{ type: 'DOMAIN-SUFFIX', value: 'example.net', target: 'DIRECT' }],
+    });
+    await saving;
+    return route.fulfill({ json: { ok: true, changed: true } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await page.locator('#mihomo-profiles-link').click();
+  await page.locator('tr[data-name="default.yaml"]').getByRole('button', { name: 'Свои правила' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Свои правила · default.yaml' });
+  const download = dialog.getByRole('link', { name: 'Скачать YAML' });
+  const save = dialog.getByRole('button', { name: 'Сохранить правила' });
+  await expect(dialog.getByText('Своих правил пока нет.')).toBeVisible();
+  const downloadEvent = page.waitForEvent('download');
+  await download.click();
+  expect((await downloadEvent).suggestedFilename()).toBe('default.yaml');
+
+  await dialog.getByRole('button', { name: 'Добавить правило' }).click();
+  await dialog.getByLabel('Тип').selectOption('DOMAIN-SUFFIX');
+  await expect(dialog.getByLabel('Значение')).toBeFocused();
+  await dialog.getByLabel('Значение').fill('example.net');
+  await dialog.getByLabel('Цель').selectOption('DIRECT');
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect(download).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole('button', { name: 'Удалить' }).scrollIntoViewIfNeeded();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await dialog.screenshot({ path: testInfo.outputPath('mihomo-own-rules-short.png'), animations: 'disabled' });
+  await save.click();
+  try {
+    await expect(save).toBeDisabled();
+    await expect(save).toHaveAttribute('aria-busy', 'true');
+    await expect(dialog.getByRole('status')).toHaveText('Проверяем правила…');
+  } finally {
+    finishSave();
+  }
+  await expect(dialog).toBeHidden();
+});
+
 test('repairs a subscription rule conflict on a phone', async ({ page }) => {
   const profile = { name: 'remote.yaml', is_active: false, subscription: { subscription_usage: { expire: 1704067200 } } };
   const rule = { id: 'a'.repeat(32), type: 'DOMAIN', value: 'test.example', target: 'VPN', enabled: true,
@@ -210,6 +256,7 @@ test('repairs a subscription rule conflict on a phone', async ({ page }) => {
   await expect(dialog.getByRole('link', { name: 'Скачать YAML' })).toHaveAttribute('href', '/api/mihomo/profiles/remote.yaml?download=1');
   const enabled = dialog.getByLabel('Включено');
   const save = dialog.getByRole('button', { name: 'Сохранить и обновить' });
+  await expect(save).toBeInViewport({ ratio: 1 });
   await enabled.uncheck();
   await save.click();
   await expect(dialog.getByLabel(/Разрешить отключение защиты/)).toBeVisible();

@@ -154,7 +154,7 @@ def _choices(config):
 
 
 def choices(content):
-    return _choices(_config(content))
+    return {"types": MATCH_TYPES, **_choices(_config(content))}
 
 
 def normalize(items, previous=(), *, allow_disable=False):

@@ -3867,9 +3867,11 @@ let mihomoPanelModuleApi = null;
     const form = dialog.querySelector('form');
     const get = key => dialog.querySelector('[data-rules-' + key + ']');
     const list = get('list');
+    const empty = get('empty');
     const note = get('status');
     const add = get('add');
     const save = get('save');
+    const saveLabel = get('save-label');
     const close = get('close');
     const copy = get('copy');
     const copySave = get('copy-save');
@@ -3888,17 +3890,19 @@ let mihomoPanelModuleApi = null;
       if (!res.ok) throw Object.assign(new Error([data.error, data.hint].filter(Boolean).join(' ') || 'Не удалось выполнить запрос.'), data);
       return data;
     }
-    function setBusy(value) {
+    function setBusy(value, action) {
       busy = value;
-      form.setAttribute('aria-busy', String(value));
+      save.setAttribute('aria-busy', String(value && action === save));
+      copySave.setAttribute('aria-busy', String(value && action === copySave));
       close.disabled = copySave.disabled = value;
       add.disabled = value || items.length >= 128;
       save.disabled = value || !loaded;
       list.inert = value;
     }
-    function showStatus(message, focus = false) {
+    function showStatus(message, error = false) {
       note.textContent = message;
-      if (focus) note.focus();
+      note.toggleAttribute('data-error', error);
+      if (error) note.focus();
     }
     function options(values, selected) {
       return [...new Set([...(selected ? [selected] : []), ...values])].map(value =>
@@ -3906,14 +3910,16 @@ let mihomoPanelModuleApi = null;
         escapeHtml(value) + (values.includes(value) ? '' : ' · отсутствует') + '</option>'
       ).join('');
     }
-    function render() {
+    function render(changedIndex) {
       const choices = loaded.conflict || loaded;
+      empty.hidden = items.length > 0;
       list.innerHTML = items.map((item, index) => {
         const inputClass = ' class="xkeen-input xk-mihomo-profile-input"';
         const option = (value, label, selected) =>
           '<option value="' + value + '"' + (selected ? ' selected' : '') + '>' + label + '</option>';
         const provider = item.type === 'RULE-SET';
-        return '<fieldset data-index="' + index + '"' + (item.id && item.id === loaded.conflict?.id ? ' data-conflict' : '') + '>' +
+        return '<fieldset data-index="' + index + '"' + (index === changedIndex ? ' data-rule-changed' : '') +
+          (item.id && item.id === loaded.conflict?.id ? ' data-conflict' : '') + '>' +
           '<legend>Правило ' + (index + 1) + '</legend><div class="xk-mihomo-wizard-fields">' +
           '<label class="xk-mihomo-profile-field">Тип<select data-key="type"' + inputClass + '>' +
           options(loaded.types, item.type) + '</select></label>' +
@@ -3927,7 +3933,7 @@ let mihomoPanelModuleApi = null;
           option('before-final', 'Перед финальным правилом', item.placement === 'before-final') +
           option('override-local', 'Переопределить локальные маршруты', item.override_local) + '</select></label>' +
           '</div><div class="xk-mihomo-wizard-actions">' +
-          '<label><input type="checkbox" data-key="enabled"' + (item.enabled ? ' checked' : '') + '> Включено</label>' +
+          '<label class="xk-mihomo-wizard-check"><input type="checkbox" data-key="enabled"' + (item.enabled ? ' checked' : '') + '> Включено</label>' +
           '<button type="button" class="btn-secondary" data-move="-1"' + (index === 0 ? ' disabled' : '') + '>Выше</button>' +
           '<button type="button" class="btn-secondary" data-move="1"' + (index === items.length - 1 ? ' disabled' : '') + '>Ниже</button>' +
           '<button type="button" class="btn-secondary" data-remove>Удалить</button></div></fieldset>';
@@ -3953,26 +3959,28 @@ let mihomoPanelModuleApi = null;
       }
     };
     list.onclick = event => {
-      const button = event.target.closest('button');
-      if (!button) return;
+      const button = event.target.closest('button:not(:disabled)');
+      if (busy || !button) return;
       const index = Number(button.closest('fieldset').dataset.index);
       const next = index + Number(button.dataset.move || 0);
       if (button.hasAttribute('data-remove')) items.splice(index, 1);
       else [items[index], items[next]] = [items[next], items[index]];
-      render();
-      (list.querySelectorAll('fieldset')[Math.min(next, items.length - 1)]?.querySelector('[data-key="type"]') || add).focus();
+      const focusIndex = Math.min(next, items.length - 1);
+      render(focusIndex);
+      (list.querySelectorAll('fieldset')[focusIndex]?.querySelector('[data-key="type"]') || add).focus();
     };
     close.onclick = () => dialog.close();
     dialog.oncancel = event => { if (busy) event.preventDefault(); };
     dialog.onclose = () => (opener.isConnected ? opener : $(IDS.profilesHeader))?.focus();
     add.onclick = () => {
       items.push({ type: 'DOMAIN', value: '', target: 'REJECT', enabled: true, placement: 'before-provider', override_local: false });
-      render();
+      render(items.length - 1);
       list.lastElementChild.querySelector('[data-key="value"]').focus();
     };
     copySave.onclick = async () => {
       if (!copyName.value.trim()) { copyName.focus(); return; }
-      setBusy(true);
+      setBusy(true, copySave);
+      showStatus('Сохраняем локальную копию…');
       try {
         await request('/local-copy', 'POST', { name: copyName.value.trim() });
         dialog.close();
@@ -3987,7 +3995,7 @@ let mihomoPanelModuleApi = null;
     form.onsubmit = async event => {
       event.preventDefault();
       if (busy || !loaded) return;
-      setBusy(true);
+      setBusy(true, save);
       const retryUpdate = !!loaded.conflict && !loaded.conflict.template;
       showStatus(retryUpdate ? 'Проверяем обновление подписки…' : 'Проверяем правила…');
       try {
@@ -4014,16 +4022,16 @@ let mihomoPanelModuleApi = null;
     $('mihomo-own-rules-title').textContent = 'Свои правила · ' + name;
     get('export').href = url + '?download=1';
     list.replaceChildren();
-    copy.hidden = confirmation.hidden = add.hidden = true;
+    copy.hidden = confirmation.hidden = add.hidden = empty.hidden = true;
     allowDisable.checked = false;
-    save.textContent = 'Сохранить правила';
+    saveLabel.textContent = 'Сохранить правила';
     showStatus('Загружаем правила…');
     setBusy(true);
     dialog.showModal();
     try {
       loaded = await request('/own-rules');
       items = loaded.rules;
-      if (loaded.conflict && !loaded.conflict.template) save.textContent = 'Сохранить и обновить';
+      if (loaded.conflict && !loaded.conflict.template) saveLabel.textContent = 'Сохранить и обновить';
       showStatus(loaded.conflict ? loaded.conflict.message + ' Выберите новую цель или отключите правило.' : '');
       add.hidden = false;
       render();
