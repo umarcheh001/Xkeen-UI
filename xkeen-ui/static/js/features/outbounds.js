@@ -7348,6 +7348,7 @@ let outboundsModuleApi = null;
         const cadence = subsIntervalSummary(sub);
         const titleRaw = String(sub.name || sub.tag || sub.id || '');
         const title = escapeHtml(titleRaw);
+        const urlHint = escapeHtml(subsShortUrl(sub.url));
         const tag = sub.tag && sub.tag !== titleRaw ? escapeHtml(sub.tag) : '';
         const usage = formatSubscriptionUsageParts(sub.subscription_usage, { compactUnits: true });
         const traffic = escapeHtml(usage.traffic).replace(/^(Осталось|Использовано|Лимит) (.+)$/, '$1 <strong>$2</strong>');
@@ -7366,7 +7367,7 @@ let outboundsModuleApi = null;
         }).join('');
         tr.innerHTML = `
           <td class="xk-sub-name-cell" role="cell">
-            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title}">
+            <button type="button" class="xk-sub-main xk-sub-open-nodes" aria-label="Серверы подписки ${title}"${urlHint ? ` data-tooltip="${urlHint}"` : ''}>
               <span class="xk-sub-display-title">${title}</span>
             </button>
             <div class="xk-sub-state-row"${state.hint ? ` data-tooltip="${escapeHtml(state.hint)}"` : ''}>

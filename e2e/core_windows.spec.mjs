@@ -374,7 +374,7 @@ test('active Xray update uses seven full-width steps and stays readable on mobil
   expect(overflow).toBeLessThanOrEqual(1);
   const body = dialog.locator('.modal-body');
   expect(await body.evaluate(element => element.scrollHeight)).toBeGreaterThan(await body.evaluate(element => element.clientHeight));
-  await dialog.locator('.xk-core-install-steps li').last().scrollIntoViewIfNeeded();
+  await body.evaluate(element => { element.scrollTop = element.scrollHeight; });
   await expect(dialog.locator('.xk-core-install-steps li').last()).toBeInViewport();
   await expect(footer).toBeInViewport({ ratio: 1 });
 });

@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9639525,
+      "size_bytes": 9639521,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 173,
-      "size_bytes": 4540156,
+      "size_bytes": 4540261,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4770918,
+      "size_bytes": 4771070,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -13773,7 +13773,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/core_windows.spec.mjs",
-      "size_bytes": 57685,
+      "size_bytes": 57681,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -21469,7 +21469,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_import_source_lifecycle.spec.mjs",
-      "size_bytes": 31285,
+      "size_bytes": 31437,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24733,7 +24733,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/outbounds.js",
-      "size_bytes": 490815,
+      "size_bytes": 490920,
       "depends_on": [
         "core",
         "tool.editor",

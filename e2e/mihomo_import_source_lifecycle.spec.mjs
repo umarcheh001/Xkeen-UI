@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction, settleAnimations } from './fixtures.mjs';
 
 const MODAL = '#mihomo-import-modal';
 const LINK = 'vless://11111111-1111-1111-1111-111111111111@example.com:443?encryption=none&type=tcp#Stage3';
@@ -152,8 +152,10 @@ test('old and new workbench geometry never inflate source; expanded geometry is 
   expect((await page.locator(`${MODAL} .modal-content`).boundingBox()).width).toBe(720);
   await parse(page);
   await page.locator('#mihomo-import-preview-toggle').click();
+  await settleAnimations(page.locator(`${MODAL} .modal-content`));
   expect((await page.locator(`${MODAL} .modal-content`).boundingBox()).width).toBe(1100);
   await page.locator('#mihomo-import-preview-toggle').click();
+  await settleAnimations(page.locator(`${MODAL} .modal-content`));
   expect((await page.locator(`${MODAL} .modal-content`).boundingBox()).width).toBe(720);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xk.modal.state.v1.mihomo-import-modal')).w)).toBe(1500);
 });
