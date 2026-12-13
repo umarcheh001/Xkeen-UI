@@ -3688,7 +3688,7 @@ body.panel-page #mihomo-profiles-panel :is(.xk-mihomo-row-actions button, .xk-mi
   font-size: calc(12px * var(--xk-font-scale, 1));
   overflow-wrap: anywhere;
 }
-:where(body.panel-page) .xk-mihomo-profile-options { display: flex; flex-wrap: wrap; gap: 0 12px; }
+:where(body.panel-page) .xk-mihomo-profile-options { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-block-start: 6px; }
 :where(body.panel-page) .xk-mihomo-profile-options [data-action="own-rules"] {
   display: inline-flex;
   align-items: center;
@@ -4038,6 +4038,20 @@ body.panel-page #mihomo-own-rules :is(.xk-mihomo-wizard-actions > button, footer
   text-align: center;
   text-decoration: none;
 }
+body.panel-page #mihomo-own-rules [data-rules-copy] {
+  --xk-copy-control-height: max(32px, var(--op-touch-target, 32px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+body.panel-page #mihomo-own-rules [data-rules-copy] :is(input, button) {
+  min-height: var(--xk-copy-control-height);
+}
+body.panel-page #mihomo-own-rules [data-rules-copy-save] {
+  min-width: 0;
+  white-space: normal;
+}
 body.panel-page #mihomo-own-rules .xk-mihomo-provider-node-picker { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 8px; padding: 8px; border: 1px solid var(--op-border); border-radius: 8px; background: var(--op-surface-2); }
 body.panel-page #mihomo-own-rules .xk-mihomo-provider-nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; max-height: 220px; overflow: auto; }
 body.panel-page #mihomo-own-rules [data-provider-node-row],
@@ -4123,6 +4137,39 @@ body.panel-page .xk-mihomo-catalog-row input { width: 84px; margin: 0; }
 :where(body.panel-page) .xk-mihomo-profile-field { align-content: start; gap: 4px; }
 :where(body.panel-page) .xk-mihomo-profile-wizard [hidden] { display: none !important; }
 body.panel-page .xk-mihomo-profile-input { width: 100%; min-width: 0; margin: 0 !important; }
+body.panel-page #mihomo-new-profile-file {
+  --xk-profile-file-button-height: 28px;
+  min-height: calc(var(--xk-profile-file-button-height) + 10px);
+  padding: 4px;
+  border-color: var(--op-border);
+  border-radius: var(--op-control-radius);
+  background: var(--op-surface-2);
+  color: var(--op-muted);
+  font-size: calc(12px * var(--xk-font-scale, 1));
+  cursor: pointer;
+}
+body.panel-page #mihomo-new-profile-file::file-selector-button {
+  min-height: var(--xk-profile-file-button-height);
+  margin-inline-end: 8px;
+  padding-inline: 10px;
+  border: 1px solid var(--op-border-strong);
+  border-radius: var(--op-control-radius);
+  background: var(--op-surface);
+  color: var(--op-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+body.panel-page #mihomo-new-profile-file:focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+body.panel-page #mihomo-new-profile-file:is(:hover, :focus-visible)::file-selector-button {
+  border-color: var(--op-accent-border);
+  background: var(--op-accent-soft);
+  color: var(--op-text-strong);
+}
 :where(body.panel-page) .xk-mihomo-wizard-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
@@ -11753,10 +11800,11 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     min-width: 0;
   }
   body.panel-page #mihomo-own-rules [data-rules-add-actions]:not(:has(> :not([hidden]))) { display: none; }
-  body.panel-page #mihomo-own-rules :is([data-rules-add-group], [data-rules-copy] > *),
+  body.panel-page #mihomo-own-rules [data-rules-add-group],
   body.panel-page #mihomo-own-rules [data-rules-add]:not(:has(~ button:not([hidden]))) {
     grid-column: 1 / -1;
   }
+  body.panel-page #mihomo-own-rules [data-rules-copy] { grid-template-columns: minmax(0, 1fr); }
   body.panel-page #mihomo-own-rules fieldset > .xk-mihomo-wizard-actions {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -11817,6 +11865,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   }
   :where(body.panel-page) .xk-mihomo-wizard-source input { flex: none; margin: 0; }
   body.panel-page #mihomo-profile-wizard .xk-mihomo-profile-input { min-height: 36px !important; }
+  body.panel-page #mihomo-profile-wizard #mihomo-new-profile-file { --xk-profile-file-button-height: 34px; min-height: 44px !important; }
   body.panel-page #mihomo-profile-wizard .xk-mihomo-profile-preview-tools {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

@@ -288,6 +288,52 @@ test('repairs a subscription rule conflict on a phone', async ({ page }) => {
   expect(attempts).toBe(2);
 });
 
+test('keeps local-copy controls aligned and gives the profile name room', async ({ page }) => {
+  const path = '**/api/mihomo/profiles/default.yaml';
+  let copy;
+  await page.route(path + '/own-rules', route => route.fulfill({ status: 409, json: {
+    code: 'profile_edited', error: 'Профиль изменён вручную.', hint: 'Сохраните текущий YAML как локальную копию.',
+  } }));
+  await page.route(path + '/local-copy', route => {
+    copy = route.request().postDataJSON();
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await page.locator('#mihomo-profiles-link').click();
+  const profile = page.locator('tr[data-name="default.yaml"]');
+  const opener = profile.getByRole('button', { name: 'Свои правила' });
+  const dialog = page.getByRole('dialog', { name: 'Свои правила · default.yaml' });
+  const filename = dialog.getByLabel('Имя локальной копии');
+  const save = dialog.getByRole('button', { name: 'Сохранить как локальную копию' });
+  for (const size of [{ width: 1440, height: 960 }, { width: 320, height: 650 }]) {
+    await page.setViewportSize(size);
+    await expect(opener).toBeVisible();
+    const nameBox = await profile.locator('.xk-mihomo-profile-identity').boundingBox();
+    const openerBox = await opener.boundingBox();
+    expect(openerBox.y - nameBox.y - nameBox.height).toBeGreaterThanOrEqual(5);
+    await opener.click();
+    await expect(filename).toHaveValue('default-local');
+    const [field, button] = await Promise.all([filename.boundingBox(), save.boundingBox()]);
+    if (size.width > 720) {
+      expect(field.y).toBeCloseTo(button.y, 0);
+      expect(field.height).toBeCloseTo(button.height, 0);
+      expect(button.x - field.x - field.width).toBeGreaterThanOrEqual(7);
+    } else {
+      expect(button.x).toBeCloseTo(field.x, 0);
+      expect(button.width).toBeCloseTo(field.width, 0);
+      expect(button.y - field.y - field.height).toBeGreaterThanOrEqual(7);
+    }
+    await dialog.getByRole('button', { name: 'Закрыть' }).click();
+  }
+  await opener.click();
+  await filename.fill('default-copy');
+  await save.click();
+  await expect(dialog).toBeHidden();
+  expect(copy).toEqual({ name: 'default-copy' });
+});
+
 test('excludes a provider node and creates a Smart group from profile choices', async ({ page }, testInfo) => {
   const excluded = 'FREE WhatsApp & Telegram';
   const node = { name: 'Stockholm', type: 'vless', provider: 'nodes' };
@@ -588,10 +634,24 @@ test('the common wizard cancels a stale download and adds a template to the cata
   await wizard.getByText('Вставить текст', { exact: true }).click();
   const template = "dns: {enable: true, nameserver: [1.1.1.1]}\n" +
     "proxy-groups: [{name: Route, type: select, proxies: [DIRECT]}]\nrules: ['MATCH,Route']";
-  await wizard.getByLabel('Или выберите файл').setInputFiles({
+  const file = wizard.getByLabel('Или выберите файл');
+  const text = wizard.getByLabel('Содержимое источника');
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    expect(await file.evaluate(element => {
+      const input = getComputedStyle(element);
+      const nativeButton = getComputedStyle(element, '::file-selector-button');
+      return {
+        panelField: input.backgroundColor === getComputedStyle(element.closest('[data-profile-paste]').querySelector('textarea')).backgroundColor,
+        panelButton: nativeButton.borderRadius === input.borderRadius && nativeButton.backgroundColor !== input.backgroundColor,
+        fits: element.scrollWidth <= element.clientWidth + 1,
+      };
+    })).toEqual({ panelField: true, panelButton: true, fits: true });
+  }
+  await file.setInputFiles({
     name: 'template.yaml', mimeType: 'application/x-yaml', buffer: Buffer.from(template),
   });
-  await expect(wizard.getByLabel('Содержимое источника')).toHaveValue(template);
+  await expect(text).toHaveValue(template);
   await wizard.getByRole('button', { name: 'Продолжить' }).click();
   await wizard.getByLabel('Имя записи').fill('Local template');
   await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
