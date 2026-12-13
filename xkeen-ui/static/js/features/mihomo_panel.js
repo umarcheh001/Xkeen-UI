@@ -3870,6 +3870,8 @@ let mihomoPanelModuleApi = null;
     const empty = get('empty');
     const note = get('status');
     const add = get('add');
+    const addProvider = get('add-provider');
+    const addGroup = get('add-group');
     const save = get('save');
     const saveLabel = get('save-label');
     const close = get('close');
@@ -3895,7 +3897,7 @@ let mihomoPanelModuleApi = null;
       save.setAttribute('aria-busy', String(value && action === save));
       copySave.setAttribute('aria-busy', String(value && action === copySave));
       close.disabled = copySave.disabled = value;
-      add.disabled = value || items.length >= 128;
+      add.disabled = addProvider.disabled = addGroup.disabled = value || items.length >= 128;
       save.disabled = value || !loaded;
       list.inert = value;
     }
@@ -3910,14 +3912,84 @@ let mihomoPanelModuleApi = null;
         escapeHtml(value) + (values.includes(value) ? '' : ' · отсутствует') + '</option>'
       ).join('');
     }
+    function targetOptions(values, selected, types) {
+      return [...new Set([...(selected ? [selected] : []), ...values])].map(value =>
+        '<option value="' + escapeHtml(value) + '"' + (value === selected ? ' selected' : '') + '>' +
+        escapeHtml(value + (types?.[value] ? ' · ' + types[value] : '')) + '</option>'
+      ).join('');
+    }
+    function ruleTargets(selected) {
+      const { targets = [], target_types: types } = loaded.conflict || loaded;
+      const groups = items.filter(item => item.type === 'PROXY-GROUP').map(item => item.value.trim()).filter(Boolean);
+      return targetOptions([...targets, ...groups], selected, { ...types, ...Object.fromEntries(groups.map(name => [name, 'smart'])) });
+    }
+    function regexMatches(pattern, value) {
+      if (!pattern) return false;
+      try { return new RegExp(pattern).test(value); } catch (error) { return false; }
+    }
+    function regexLiteral(value) {
+      return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    function providerNodePicker(item, choices) {
+      const provider = (choices.proxy_providers || []).find(row => row.name === item.value);
+      const nodes = Array.isArray(provider?.nodes) ? provider.nodes : [];
+      if (!nodes.length) return '<p class="xk-mihomo-provider-nodes-empty">Узлы провайдера пока недоступны. Обновите provider или задайте фильтр вручную.</p>';
+      const checks = nodes.map(node => {
+        const name = String(node.name || '');
+        const checked = regexMatches(item['exclude-filter'], name) || regexMatches(item.filter, name);
+        return '<label data-provider-node-row><input type="checkbox" data-provider-node value="' + escapeHtml(name) + '"' + (checked ? ' checked' : '') + '><span>' +
+          escapeHtml(name) + '</span><small>' + escapeHtml([node.type, node.server].filter(Boolean).join(' · ')) + '</small></label>';
+      }).join('');
+      return '<div class="xk-mihomo-provider-node-picker"><label class="xk-mihomo-profile-field">Поиск сервера<input data-provider-search maxlength="128" placeholder="Имя сервера"></label>' +
+        '<div class="xk-mihomo-provider-nodes" data-provider-nodes>' + checks + '</div>' +
+        '<div class="xk-mihomo-wizard-actions xk-mihomo-provider-node-actions">' +
+        '<button type="button" class="btn-secondary" data-provider-apply="filter">Оставить отмеченные</button>' +
+        '<button type="button" class="btn-secondary" data-provider-apply="exclude-filter">Исключить отмеченные</button></div></div>';
+    }
+    function smartGroupPicker(item, choices) {
+      const nodes = Array.isArray(choices.proxy_nodes) ? choices.proxy_nodes : [];
+      if (!nodes.length) return '<p class="xk-mihomo-provider-nodes-empty">В профиле пока нет серверов для Smart-группы. Добавьте proxy или provider с узлами.</p>';
+      const checks = nodes.map(node => {
+        const name = String(node.name || '');
+        return '<label data-smart-node-row><input type="checkbox" data-smart-node value="' + escapeHtml(name) + '"' + (item.nodes?.includes(name) ? ' checked' : '') + '><span>' + escapeHtml(name) + '</span><small>' + escapeHtml([node.provider, node.type, node.server].filter(Boolean).join(' · ')) + '</small></label>';
+      }).join('');
+      return '<div class="xk-mihomo-provider-node-picker"><label class="xk-mihomo-profile-field">Поиск сервера<input data-smart-search maxlength="128" placeholder="Имя сервера"></label>' +
+        '<div class="xk-mihomo-provider-nodes" data-smart-nodes>' + checks + '</div>' +
+        '<div class="xk-mihomo-wizard-fields xk-mihomo-smart-options">' +
+        '<label class="xk-mihomo-profile-field">URL проверки<input data-smart-key="url" maxlength="2048" value="' + escapeHtml(item.url || 'https://www.gstatic.com/generate_204') + '"></label>' +
+        '<label class="xk-mihomo-profile-field">Интервал, секунд<input data-smart-key="interval" inputmode="numeric" value="' + escapeHtml(item.interval ?? 300) + '"></label>' +
+        '<label class="xk-mihomo-profile-field">Допуск, мс<input data-smart-key="tolerance" inputmode="numeric" value="' + escapeHtml(item.tolerance ?? 0) + '"></label>' +
+        '<label class="xk-mihomo-wizard-check"><input type="checkbox" data-smart-key="uselightgbm"' + (item.uselightgbm ? ' checked' : '') + '> Использовать LightGBM</label></div>' +
+        '<p class="xk-mihomo-provider-nodes-hint">Smart будет проверять отмеченные серверы и выбирать лучший по весу.</p></div>';
+    }
     function render(changedIndex) {
-      const choices = loaded.conflict || loaded;
+      const choices = { ...loaded, ...(loaded.conflict || {}) };
       empty.hidden = items.length > 0;
       list.innerHTML = items.map((item, index) => {
         const inputClass = ' class="xkeen-input xk-mihomo-profile-input"';
         const option = (value, label, selected) =>
           '<option value="' + value + '"' + (selected ? ' selected' : '') + '>' + label + '</option>';
         const provider = item.type === 'RULE-SET';
+        const proxyProvider = item.type === 'PROXY-PROVIDER';
+        const proxyGroup = item.type === 'PROXY-GROUP';
+        if (proxyProvider) {
+          return '<fieldset data-index="' + index + '"' + (index === changedIndex ? ' data-rule-changed' : '') + '>' +
+            '<legend>Фильтр провайдера ' + (index + 1) + '</legend><div class="xk-mihomo-wizard-fields">' +
+            '<label class="xk-mihomo-profile-field">Провайдер<select data-key="value"' + inputClass + '><option value="">Выберите провайдер</option>' +
+            (choices.proxy_providers || []).map(row => '<option value="' + escapeHtml(row.name) + '"' + (row.name === item.value ? ' selected' : '') + '>' +
+              escapeHtml(row.name) + '</option>').join('') + '</select></label>' +
+            '<label class="xk-mihomo-profile-field">Фильтр (регулярное выражение)<input data-key="filter" maxlength="512" value="' + escapeHtml(item.filter || '') + '"' + inputClass + ' placeholder="(?i)ru|russia"></label>' +
+            '<label class="xk-mihomo-profile-field">Исключить по имени<input data-key="exclude-filter" maxlength="512" value="' + escapeHtml(item["exclude-filter"] || '') + '"' + inputClass + ' placeholder="test|backup"></label>' +
+            '<label class="xk-mihomo-profile-field">Исключить по типу<input data-key="exclude-type" maxlength="512" value="' + escapeHtml(item["exclude-type"] || '') + '"' + inputClass + ' placeholder="ss|http"></label>' +
+            '</div>' + providerNodePicker(item, choices) +
+            '<div class="xk-mihomo-wizard-actions"><button type="button" class="btn-secondary" data-remove>Удалить</button></div></fieldset>';
+        }
+        if (proxyGroup) {
+          return '<fieldset data-index="' + index + '" data-smart-group data-rule-changed="' + (index === changedIndex ? '1' : '') + '">' +
+            '<legend>Smart-группа ' + (index + 1) + '</legend><div class="xk-mihomo-wizard-fields">' +
+            '<label class="xk-mihomo-profile-field">Имя группы<input data-key="value" maxlength="128" value="' + escapeHtml(item.value || '') + '"' + inputClass + ' placeholder="Smart VPN"></label>' +
+            '</div>' + smartGroupPicker(item, choices) + '<div class="xk-mihomo-wizard-actions"><button type="button" class="btn-secondary" data-remove>Удалить</button></div></fieldset>';
+        }
         return '<fieldset data-index="' + index + '"' + (index === changedIndex ? ' data-rule-changed' : '') +
           (item.id && item.id === loaded.conflict?.id ? ' data-conflict' : '') + '>' +
           '<legend>Правило ' + (index + 1) + '</legend><div class="xk-mihomo-wizard-fields">' +
@@ -3927,7 +3999,7 @@ let mihomoPanelModuleApi = null;
             ? '<select data-key="value"' + inputClass + '><option value="">Выберите набор</option>' + options(choices.providers, item.value) + '</select>'
             : '<input data-key="value" maxlength="256" value="' + escapeHtml(item.value) + '"' + inputClass + '>') + '</label>' +
           '<label class="xk-mihomo-profile-field">Цель<select data-key="target"' + inputClass + '>' +
-          options(choices.targets, item.target) + '</select></label>' +
+          ruleTargets(item.target) + '</select></label>' +
           '<label class="xk-mihomo-profile-field">Место<select data-key="placement"' + inputClass + '>' +
           option('before-provider', 'До правил провайдера', !item.override_local && item.placement === 'before-provider') +
           option('before-final', 'Перед финальным правилом', item.placement === 'before-final') +
@@ -3938,18 +4010,50 @@ let mihomoPanelModuleApi = null;
           '<button type="button" class="btn-secondary" data-move="1"' + (index === items.length - 1 ? ' disabled' : '') + '>Ниже</button>' +
           '<button type="button" class="btn-secondary" data-remove>Удалить</button></div></fieldset>';
       }).join('');
-      add.disabled = busy || items.length >= 128;
+      add.disabled = addProvider.disabled = addGroup.disabled = busy || items.length >= 128;
     }
     list.oninput = event => {
+      if (event.target.matches('[data-provider-search]')) {
+        const needle = event.target.value.trim().toLowerCase();
+        event.target.closest('fieldset')?.querySelectorAll('[data-provider-node-row]').forEach(row => {
+          row.hidden = needle && !row.textContent.toLowerCase().includes(needle);
+        });
+        return;
+      }
+      if (event.target.matches('[data-smart-search]')) {
+        const needle = event.target.value.trim().toLowerCase();
+        event.target.closest('fieldset')?.querySelectorAll('[data-smart-node-row]').forEach(row => { row.hidden = needle && !row.textContent.toLowerCase().includes(needle); });
+        return;
+      }
+      if (event.target.matches('[data-smart-key]')) {
+        const item = items[event.target.closest('fieldset')?.dataset.index];
+        if (!item) return;
+        item[event.target.dataset.smartKey] = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+        return;
+      }
       const item = items[event.target.closest('fieldset')?.dataset.index];
       const key = event.target.dataset.key;
-      if (!item || !key) return;
+      if (!item) return;
+      if (event.target.matches('[data-smart-node]')) {
+        item.nodes = [...event.target.closest('fieldset').querySelectorAll('[data-smart-node]:checked')].map(input => input.value);
+        return;
+      }
+      if (!key) return;
       const { value, checked } = event.target;
       if (key === 'placement') {
         item.override_local = value === 'override-local';
         item.placement = item.override_local ? 'before-provider' : value;
       } else {
         item[key] = key === 'enabled' ? checked : value;
+        if (item.type === 'PROXY-GROUP' && key === 'value') {
+          list.querySelectorAll('[data-key="target"]').forEach(select => {
+            select.innerHTML = ruleTargets(items[select.closest('fieldset').dataset.index].target);
+          });
+        }
+        if (item.type === 'PROXY-PROVIDER' && key === 'value') {
+          render(Number(event.target.closest('fieldset').dataset.index));
+          return;
+        }
         if (key === 'type') {
           const index = event.target.closest('fieldset').dataset.index;
           item.value = '';
@@ -3961,7 +4065,17 @@ let mihomoPanelModuleApi = null;
     list.onclick = event => {
       const button = event.target.closest('button:not(:disabled)');
       if (busy || !button) return;
-      const index = Number(button.closest('fieldset').dataset.index);
+      let fieldset = button.closest('fieldset');
+      const index = Number(fieldset.dataset.index);
+      const applyFilter = button.dataset.providerApply;
+      if (applyFilter) {
+        const selected = [...fieldset.querySelectorAll('[data-provider-node]:checked')].map(input => input.value).filter(Boolean);
+        items[index][applyFilter] = selected.length ? '^(?:' + selected.map(regexLiteral).join('|') + ')$' : '';
+        render(index);
+        fieldset = list.querySelectorAll('fieldset')[index];
+        fieldset?.querySelector('[data-provider-apply="' + applyFilter + '"]')?.focus();
+        return;
+      }
       const next = index + Number(button.dataset.move || 0);
       if (button.hasAttribute('data-remove')) items.splice(index, 1);
       else [items[index], items[next]] = [items[next], items[index]];
@@ -3974,6 +4088,16 @@ let mihomoPanelModuleApi = null;
     dialog.onclose = () => (opener.isConnected ? opener : $(IDS.profilesHeader))?.focus();
     add.onclick = () => {
       items.push({ type: 'DOMAIN', value: '', target: 'REJECT', enabled: true, placement: 'before-provider', override_local: false });
+      render(items.length - 1);
+      list.lastElementChild.querySelector('[data-key="value"]').focus();
+    };
+    addProvider.onclick = () => {
+      items.push({ type: 'PROXY-PROVIDER', value: '', filter: '', 'exclude-filter': '', 'exclude-type': '', enabled: true });
+      render(items.length - 1);
+      list.lastElementChild.querySelector('[data-key="value"]').focus();
+    };
+    addGroup.onclick = () => {
+      items.push({ type: 'PROXY-GROUP', value: 'Smart VPN', nodes: [], provider: '', url: 'https://www.gstatic.com/generate_204', interval: 300, tolerance: 0, uselightgbm: false, enabled: true });
       render(items.length - 1);
       list.lastElementChild.querySelector('[data-key="value"]').focus();
     };
@@ -4022,7 +4146,7 @@ let mihomoPanelModuleApi = null;
     $('mihomo-own-rules-title').textContent = 'Свои правила · ' + name;
     get('export').href = url + '?download=1';
     list.replaceChildren();
-    copy.hidden = confirmation.hidden = add.hidden = empty.hidden = true;
+    copy.hidden = confirmation.hidden = add.hidden = addProvider.hidden = addGroup.hidden = empty.hidden = true;
     allowDisable.checked = false;
     saveLabel.textContent = 'Сохранить правила';
     showStatus('Загружаем правила…');
@@ -4034,6 +4158,8 @@ let mihomoPanelModuleApi = null;
       if (loaded.conflict && !loaded.conflict.template) saveLabel.textContent = 'Сохранить и обновить';
       showStatus(loaded.conflict ? loaded.conflict.message + ' Выберите новую цель или отключите правило.' : '');
       add.hidden = false;
+      addProvider.hidden = !(loaded.proxy_providers || []).length;
+      addGroup.hidden = !loaded.smart_supported;
       render();
     } catch (error) {
       if (error.code === 'profile_edited') {

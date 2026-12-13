@@ -3757,6 +3757,11 @@ body.panel-page .xk-mihomo-profile-wizard {
   color: var(--op-text);
   box-shadow: 0 16px 52px #0006;
 }
+body.panel-page #mihomo-own-rules {
+  width: min(860px, calc(100% - 24px));
+  inset: 5vh 0 auto;
+  margin: 0 auto;
+}
 :where(body.panel-page) .xk-mihomo-profile-wizard::backdrop { background: #05070ab8; }
 body.panel-page .xk-mihomo-profile-wizard .xk-mihomo-profile-create {
   margin: 0;
@@ -4025,7 +4030,7 @@ body.panel-page #mihomo-own-rules :is(.xk-mihomo-wizard-actions > button, footer
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: var(--op-touch-target, 32px);
+  min-height: 32px;
   max-width: 100%;
   padding: 5px 12px;
   font-size: calc(12px * var(--xk-font-scale, 1));
@@ -4033,6 +4038,18 @@ body.panel-page #mihomo-own-rules :is(.xk-mihomo-wizard-actions > button, footer
   text-align: center;
   text-decoration: none;
 }
+body.panel-page #mihomo-own-rules .xk-mihomo-provider-node-picker { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 8px; padding: 8px; border: 1px solid var(--op-border); border-radius: 8px; background: var(--op-surface-2); }
+body.panel-page #mihomo-own-rules .xk-mihomo-provider-nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; max-height: 220px; overflow: auto; }
+body.panel-page #mihomo-own-rules [data-provider-node-row],
+body.panel-page #mihomo-own-rules [data-smart-node-row] { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 5px; min-width: 0; padding: 4px 6px; border-radius: 5px; background: var(--op-surface); }
+body.panel-page #mihomo-own-rules [data-provider-node-row] span,
+body.panel-page #mihomo-own-rules [data-smart-node-row] span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.panel-page #mihomo-own-rules [data-provider-node-row] small,
+body.panel-page #mihomo-own-rules [data-smart-node-row] small { grid-column: 2; min-width: 0; overflow: hidden; color: var(--op-muted); text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+body.panel-page #mihomo-own-rules .xk-mihomo-provider-nodes-empty,
+body.panel-page #mihomo-own-rules .xk-mihomo-provider-nodes-hint { margin: 0; color: var(--op-muted); font-size: 11px; }
+body.panel-page #mihomo-own-rules .xk-mihomo-smart-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body.panel-page #mihomo-own-rules .xk-mihomo-smart-options .xk-mihomo-wizard-check { align-self: end; }
 :where(body.panel-page) #mihomo-own-rules :is(.xk-mihomo-wizard-actions, footer) .xk-action-icon {
   width: 14px;
   height: 14px;
@@ -11722,6 +11739,9 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     --op-touch-target: 36px;
     --xk-own-rules-height: var(--xk-mobile-dialog-height);
   }
+  body.panel-page #mihomo-own-rules { margin-top: 12px; }
+  body.panel-page #mihomo-own-rules .xk-mihomo-provider-nodes { grid-template-columns: minmax(0, 1fr); max-height: 180px; }
+  body.panel-page #mihomo-own-rules .xk-mihomo-smart-options { grid-template-columns: minmax(0, 1fr); }
   :where(body.panel-page) #mihomo-own-rules .xk-mihomo-wizard-fields { grid-template-columns: minmax(0, 1fr); }
   body.panel-page :is(#mihomo-profile-wizard, #mihomo-template-catalog) :is(header, footer) { padding: 6px 12px; }
   body.panel-page #mihomo-profile-wizard header { gap: 4px; }

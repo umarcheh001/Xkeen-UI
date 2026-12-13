@@ -667,6 +667,7 @@ function jsonSchemaSyntaxAwareHover(opts) {
 
 function schemaExtensionFor(schema, opts) {
   if (!schema || isEditorExpertModeEnabled(opts)) return [];
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
   const completionOpts = {
     snippetProvider: opts && opts.snippetProvider ? opts.snippetProvider : null,
     quickFixProvider: opts && opts.quickFixProvider ? opts.quickFixProvider : null,
@@ -674,10 +675,10 @@ function schemaExtensionFor(schema, opts) {
   };
   const extensions = [
     linter(jsonSchemaWithSyntaxLinter(opts), { needsRefresh: handleRefresh }),
-    jsonLanguage.data.of({ autocomplete: jsonCompletion(completionOpts) }),
     ...schemaStateExtensions(schema),
   ];
-  if (isSchemaHoverEnabled(opts)) {
+  if (!mobile) extensions.splice(1, 0, jsonLanguage.data.of({ autocomplete: jsonCompletion(completionOpts) }));
+  if (!mobile && isSchemaHoverEnabled(opts)) {
     extensions.splice(1, 0, hoverTooltip(jsonSchemaSyntaxAwareHover(opts)));
   }
   return extensions;
@@ -710,6 +711,7 @@ function buildYamlAssistTooltipContent(text) {
 function yamlAssistExtensionFor(opts) {
   const mode = normalizeMode(opts && (opts.mode || opts.language || opts.mime));
   if (mode !== 'text/yaml') return [];
+  if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return [];
   const getSchema = yamlAssistResolver(opts);
   if (!getSchema) return [];
 

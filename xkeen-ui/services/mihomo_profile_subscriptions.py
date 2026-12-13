@@ -469,10 +469,13 @@ def own_rules(state_dir, name, data=None, *, config_file):
         conflict = entry.get("own_rule_conflict")
         if data is None:
             return {"rules": previous if draft is None else draft, "revision": revision, "conflict": conflict,
-                    **rules.choices(clean)}
+                    "smart_supported": rules.smart_supported(state_dir),
+                    **rules.choices(clean, root=runtime.MIHOMO_ROOT)}
         if data.get("revision") != revision:
             raise SourceError("profile_edited", "Профиль изменился во время редактирования.", status=409)
         items = rules.normalize(data.get("rules"), previous, allow_disable=data.get("allow_disable") is True)
+        if any(item["type"] == rules.GROUP_ITEM_TYPE and item not in previous for item in items) and not rules.smart_supported(state_dir):
+            raise SourceError("smart_unsupported", "Установленное ядро не поддерживает Smart-группы.", field="rules")
         if conflict and conflict.get("template"):
             rules.check_references(items, conflict)
             state[name] = {**entry, "rule_draft": items}

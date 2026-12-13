@@ -20948,7 +20948,7 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
     max-height: none !important;
   }
   body.panel-page .xkeen-cm6-host .cm-editor {
-    font-size: max(16px, var(--xk-cm-editor-font-size, 15px));
+    font-size: max(13px, calc(var(--xk-cm-editor-font-size, 15px) * .9));
     line-height: 1.5;
   }
   body.panel-page .xkeen-cm6-host .cm-gutters { min-width: 0; }
@@ -20958,6 +20958,9 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page .xkeen-cm6-host :is(.cm-foldGutter, .cm-gutter-lint) .cm-gutterElement { padding: 0 2px; }
   body.panel-page .xkeen-cm6-host .cm-line { padding: 0 6px 0 4px; }
   body.panel-page .xkeen-cm6-host .cm-scroller { overscroll-behavior: contain; }
+  body.panel-page :is(.cm-tooltip-autocomplete, .suggest-widget, .suggest-details, .parameter-hints-widget) {
+    display: none !important;
+  }
   /* Panel modals live in the page container's stacking context. */
   body.panel-page:has(.modal:not(.hidden)):has(> .xk-editor-toolbar-mobile.is-editor-fullscreen) > :is(.CodeMirror-fullscreen, .xk-monaco-editor.is-fullscreen, .xk-editor-toolbar-mobile.is-editor-fullscreen, .xk-editor-mobile-status) { z-index: 0 !important; }
 }

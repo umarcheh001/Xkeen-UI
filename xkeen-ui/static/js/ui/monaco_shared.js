@@ -1187,8 +1187,10 @@ import {
   function _editorTypographyOpts(snapshot) {
     const typo = _typographyOpts();
     const fontScale = _getEditorFontScaleFromSettings(snapshot);
-    typo.fontSize = Math.max(window.matchMedia(MOBILE_LAYOUT_QUERY).matches ? 16 : 12, Math.round(typo.fontSize * (fontScale / 100)));
-    typo.lineHeight = Math.max(18, Math.round(typo.fontSize * 1.45));
+    const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
+    const baseSize = mobile ? typo.fontSize * 0.9 : typo.fontSize;
+    typo.fontSize = Math.max(mobile ? 13 : 12, Math.round(baseSize * (fontScale / 100)));
+    typo.lineHeight = Math.max(mobile ? 19 : 18, Math.round(typo.fontSize * (mobile ? 1.5 : 1.45)));
     return typo;
   }
 
@@ -2272,6 +2274,7 @@ import {
     monaco.languages.registerCompletionItemProvider('yaml', {
       triggerCharacters: [':', '-', ' '],
       provideCompletionItems(model, position) {
+        if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return { suggestions: [] };
         if (_isEditorExpertModeEnabled()) return { suggestions: [] };
         const assist = _getModelYamlAssist(model);
         const schema = _resolveYamlAssistSchema(assist);
@@ -2349,6 +2352,7 @@ import {
     const provider = {
       triggerCharacters: ['/', '"', ' ', ','],
       provideCompletionItems(model, position) {
+        if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return { suggestions: [] };
         if (_isEditorExpertModeEnabled()) return { suggestions: [] };
         if (!_supportsJsonSchemaOnModel(model) || !model || typeof model.getOffsetAt !== 'function') {
           return { suggestions: [] };
@@ -2594,6 +2598,9 @@ import {
           lineNumbersMinChars: mobile.matches ? 3 : 5,
           lineDecorationsWidth: mobile.matches ? 6 : 10,
           contextmenu: mobile.matches ? false : editorOptions.contextmenu,
+          quickSuggestions: mobile.matches ? false : editorOptions.quickSuggestions,
+          suggestOnTriggerCharacters: mobile.matches ? false : editorOptions.suggestOnTriggerCharacters,
+          parameterHints: { enabled: mobile.matches ? false : !perf.lite && !safari },
           hover: _resolveEditorHoverOptions(o),
           // Use the browser's textarea input path for the phone keyboard and selection.
           editContext: !mobile.matches,

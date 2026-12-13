@@ -268,6 +268,47 @@ test('repairs a subscription rule conflict on a phone', async ({ page }) => {
   expect(attempts).toBe(2);
 });
 
+test('excludes a provider node and creates a Smart group from profile choices', async ({ page }) => {
+  const excluded = 'FREE WhatsApp & Telegram';
+  const node = { name: 'Stockholm', type: 'vless', provider: 'nodes' };
+  let submitted;
+  await page.route('**/api/mihomo/profiles/default.yaml/own-rules', route => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({ json: {
+        ok: true, revision: 'old', rules: [], types: ['DOMAIN'], targets: ['REJECT'], providers: [],
+        smart_supported: true, proxy_nodes: [node], proxy_providers: [{ name: 'nodes', nodes: [{ name: excluded }, node] }],
+      } });
+    }
+    submitted = route.request().postDataJSON();
+    return route.fulfill({ json: { ok: true, changed: true } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await page.locator('#mihomo-profiles-link').click();
+  await page.locator('tr[data-name="default.yaml"]').getByRole('button', { name: 'Свои правила' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Свои правила · default.yaml' });
+  await dialog.getByRole('button', { name: 'Добавить правило' }).click();
+  await dialog.getByRole('button', { name: 'Добавить фильтр провайдера' }).click();
+  const filter = dialog.getByRole('group', { name: 'Фильтр провайдера 2' });
+  await filter.getByRole('combobox', { name: 'Провайдер', exact: true }).selectOption('nodes');
+  await filter.getByRole('checkbox', { name: excluded }).check();
+  await filter.getByRole('button', { name: 'Исключить отмеченные' }).click();
+  await expect(filter.getByLabel('Исключить по имени')).toHaveValue('^(?:FREE WhatsApp & Telegram)$');
+  await dialog.getByRole('button', { name: 'Создать Smart-группу' }).click();
+  const smart = dialog.getByRole('group', { name: 'Smart-группа 3' });
+  await smart.getByLabel('Имя группы').fill('Smart Sweden');
+  await smart.getByRole('checkbox', { name: /Stockholm/ }).check();
+  await expect(dialog.getByLabel('Цель').locator('option[value="Smart Sweden"]')).toHaveText('Smart Sweden · smart');
+  await dialog.getByRole('button', { name: 'Сохранить правила' }).click();
+  await expect(dialog).toBeHidden();
+  expect(submitted).toMatchObject({ rules: [
+    { type: 'DOMAIN', value: '' },
+    { type: 'PROXY-PROVIDER', value: 'nodes', 'exclude-filter': '^(?:FREE WhatsApp & Telegram)$' },
+    { type: 'PROXY-GROUP', value: 'Smart Sweden', nodes: ['Stockholm'] },
+  ] });
+});
+
 test('profiles and backups fit phones with long names and keep their actions reachable', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const longName = 'very-long-profile-name-without-spaces-for-home-network.yaml';

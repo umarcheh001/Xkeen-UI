@@ -387,3 +387,115 @@ def test_rules_yaml_export_can_be_imported_as_an_editable_profile(managed):
     imported_url = "/api/mihomo/profiles/imported.yaml"
     assert client.put(imported_url, data=exported.data).status_code == 200
     assert client.get(imported_url + "/own-rules").get_json()["rules"] == saved.get_json()["rules"]
+
+
+def test_own_rules_support_proxy_provider_filters_and_smart_groups(managed):
+    root, path, source, _ = managed
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    source["content"] = (
+        "mode: rule\n"
+        "prizrak-box: {}\n"
+        "proxies: [{name: A, type: direct}]\n"
+        "proxy-groups: [{name: Smart, type: smart, proxies: [A]}]\n"
+        "proxy-providers: {nodes: {type: inline, payload: [{name: A, type: direct}]}}\n"
+        "rules: ['MATCH,Smart']\n"
+    )
+    assert profiles.refresh(root, path.name, **options)["ok"]
+    initial = profiles.own_rules(root, path.name, **options)
+    assert initial["target_types"]["Smart"] == "smart"
+    assert initial["proxy_providers"][0]["name"] == "nodes"
+    items = [
+        {"type": "DOMAIN-REGEX", "value": "(?i)example,net", "target": "Smart"},
+        {"type": "PROXY-PROVIDER", "value": "nodes", "filter": "(?i)ru|russia",
+         "exclude-filter": "test", "exclude-type": "ss|http"},
+    ]
+    saved = profiles.own_rules(root, path.name, {"revision": initial["revision"], "rules": items}, **options)
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert config["rules"][0] == "DOMAIN-REGEX,(?i)example,net,Smart"
+    assert config["proxy-providers"]["nodes"]["exclude-type"] == "ss|http"
+    loaded = profiles.own_rules(root, path.name, **options)
+    assert loaded["rules"] == saved["rules"]
+
+
+def test_own_rules_save_provider_exclusion_with_an_empty_new_rule(managed):
+    from services import mihomo_own_rules
+
+    root, path, source, _ = managed
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    provider = "xk-managed-demo"
+    provider_file = root / "proxy_providers" / "xkeen" / "demo.yaml"
+    provider_file.parent.mkdir(parents=True)
+    provider_file.write_text(
+        "proxies: [{name: 'FREE WhatsApp & Telegram', type: direct}, {name: Stockholm, type: direct}]\n",
+        encoding="utf-8",
+    )
+    source["content"] += f"proxy-providers: {{{provider}: {{type: file, path: ./proxy_providers/xkeen/demo.yaml}}}}\n"
+    assert profiles.refresh(root, path.name, **options)["ok"]
+    initial = profiles.own_rules(root, path.name, **options)
+    pattern = "^(?:FREE WhatsApp & Telegram)$"
+    saved = profiles.own_rules(root, path.name, {
+        "revision": initial["revision"],
+        "rules": [
+            {"type": "DOMAIN", "value": "", "target": "REJECT", "enabled": True},
+            {"type": "PROXY-PROVIDER", "value": provider, "exclude-filter": pattern},
+            {"type": "DOMAIN", "value": "example.org", "target": "REJECT"},
+        ],
+    }, **options)
+
+    before = path.read_text(encoding="utf-8")
+    config = yaml.safe_load(before)
+    assert config["proxy-providers"][provider]["exclude-filter"] == pattern
+    assert config["rules"][0] == "DOMAIN,example.org,REJECT"
+    assert [item["type"] for item in saved["rules"]] == ["PROXY-PROVIDER", "DOMAIN"]
+    assert profiles.own_rules(root, path.name, **options)["rules"] == saved["rules"]
+    backup = runtime.create_backup_for_profile(path).path.read_text(encoding="utf-8")
+    clean_backup, backup_items = mihomo_own_rules.read(backup)
+    assert backup_items == saved["rules"]
+    assert yaml.safe_load(clean_backup)["proxy-providers"][provider]["type"] == "inline"
+
+    with pytest.raises(profiles.SourceError, match="Заполните значение правила 2"):
+        profiles.own_rules(root, path.name, {
+            "revision": saved["revision"],
+            "rules": [saved["rules"][0], {**saved["rules"][1], "value": " "}],
+        }, **options)
+    assert path.read_text(encoding="utf-8") == before
+
+
+def test_own_rules_create_smart_group_from_selected_nodes(managed):
+    from services.core_profile_state import CoreProfileStateStore
+
+    root, path, source, _ = managed
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    source["content"] = (
+        "mode: rule\n"
+        "proxies: [{name: DirectNode, type: direct}]\n"
+        "proxy-providers: {nodes: {type: inline, payload: [{name: RemoteNode, type: direct}]}}\n"
+        "proxy-groups: []\n"
+        "rules: ['MATCH,DIRECT']\n"
+    )
+    assert profiles.refresh(root, path.name, **options)["ok"]
+    core_state = CoreProfileStateStore(str(root))
+    core_state.set_installed("mihomo", profile_id="official", release_tag="v1.19.34", asset_name="mihomo")
+    core_state.set_selected("mihomo", "prizrak-core")
+    assert not profiles.own_rules(root, path.name, **options)["smart_supported"]
+    core_state.set_installed("mihomo", profile_id="prizrak-core", release_tag="v1.19.34-r4", asset_name="prizrak-core")
+    core_state.set_selected("mihomo", "official")
+    initial = profiles.own_rules(root, path.name, **options)
+    assert initial["smart_supported"]
+    assert {node["name"] for node in initial["proxy_nodes"]} == {"DirectNode", "RemoteNode"}
+    saved = profiles.own_rules(root, path.name, {
+        "revision": initial["revision"],
+        "rules": [
+            {"type": "PROXY-GROUP", "value": "Smart VPN", "nodes": ["DirectNode", "RemoteNode"]},
+            {"type": "DOMAIN", "value": "example.org", "target": "Smart VPN"},
+        ],
+    }, **options)
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert config["proxy-groups"] == [{
+        "name": "Smart VPN", "type": "smart", "proxies": ["DirectNode"], "use": ["nodes"], "filter": "^(?:RemoteNode)$",
+        "url": "https://www.gstatic.com/generate_204", "interval": 300,
+    }]
+    assert config["rules"][0] == "DOMAIN,example.org,Smart VPN"
+    assert profiles.own_rules(root, path.name, **options)["rules"] == saved["rules"]
+    assert "PROCESS-NAME" not in initial["types"]
+    assert "PROCESS-PATH" not in initial["types"]

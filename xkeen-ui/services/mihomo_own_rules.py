@@ -4,7 +4,9 @@ import hashlib
 import ipaddress
 import json
 import re
+import subprocess
 import uuid
+from pathlib import Path
 
 import yaml
 
@@ -13,7 +15,19 @@ from services.subscription_source import SourceError, load_subscription_yaml
 
 MARKER = "# xkeen-own-rules-v1 "
 ACTIONS = ("DIRECT", "REJECT", "REJECT-DROP", "PASS")
-MATCH_TYPES = ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "IP-CIDR", "IP-CIDR6", "RULE-SET")
+MATCH_TYPES = (
+    "DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "GEOSITE", "GEOIP",
+    "IP-CIDR", "IP-CIDR6", "IP-SUFFIX", "IP-ASN", "SRC-IP-CIDR", "SRC-IP-CIDR6",
+    "SRC-IP-SUFFIX", "SRC-IP-ASN", "SRC-PORT", "DST-PORT", "IN-PORT", "IN-TYPE",
+    "IN-USER", "IN-NAME", "NETWORK", "DSCP", "UID", "RULE-SET", "SUB-RULE",
+    "AND", "OR", "NOT",
+)
+LEGACY_MATCH_TYPES = ("PROCESS-NAME", "PROCESS-NAME-REGEX", "PROCESS-PATH", "PROCESS-PATH-REGEX")
+ALL_MATCH_TYPES = (*MATCH_TYPES, *LEGACY_MATCH_TYPES)
+PROVIDER_ITEM_TYPE = "PROXY-PROVIDER"
+GROUP_ITEM_TYPE = "PROXY-GROUP"
+PROVIDER_FILTER_KEYS = ("filter", "exclude-filter", "exclude-type")
+PROVIDER_NODE_LIMIT = 512
 _LOCAL_NETWORKS = tuple(ipaddress.ip_network(network) for network in (
     "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16",
     "::1/128", "fc00::/7", "fe80::/10",
@@ -44,7 +58,8 @@ class RuleConflict(SourceError):
                          f"Правило «{item['value']}» ссылается на отсутствующую цель «{missing}».",
                          field="rules", hint="Перепривяжите правило или явно отключите его.", status=409)
         self.details = {"id": item["id"], "message": str(self),
-                        "targets": available["targets"], "providers": available["providers"]}
+                        "targets": available["targets"], "providers": available["providers"],
+                        "proxy_providers": available.get("proxy_providers", [])}
 
 
 def _digest(rules):
@@ -104,6 +119,56 @@ def _replace_rules(content, rules):
     return updated
 
 
+def _replace_proxy_providers(content, providers):
+    """Replace only the top-level proxy-providers value, preserving other YAML."""
+    tree = yaml.compose(content)
+    if tree is None or not isinstance(tree, yaml.MappingNode):
+        raise _conflict("Ожидалась конфигурация Mihomo.")
+    entries = [(key, value) for key, value in tree.value if key.value == "proxy-providers"]
+    encoded = yaml.safe_dump(providers, allow_unicode=True, sort_keys=False, default_flow_style=False).rstrip()
+    if not entries:
+        suffix = "\nproxy-providers:\n" + "\n".join("  " + line if line else line for line in encoded.splitlines()) + "\n"
+        return content.rstrip() + suffix
+    if len(entries) != 1:
+        raise _conflict("В конфигурации должен быть один раздел proxy-providers.")
+    key, value = entries[0]
+    colon = content.find(":", key.end_mark.index, value.start_mark.index + 1)
+    if colon < 0:
+        raise _conflict("Разверните ссылку YAML в разделе proxy-providers.")
+    updated = content[:colon + 1] + "\n" + "\n".join(
+        "  " + line if line else line for line in encoded.splitlines()
+    ) + "\n" + content[value.end_mark.index:]
+    before, after = _config(content), _config(updated)
+    before.pop("proxy-providers", None)
+    after.pop("proxy-providers", None)
+    if before != after:
+        raise _conflict("Раздел proxy-providers связан с другими секциями YAML.")
+    return updated
+
+
+def _replace_proxy_groups(content, groups):
+    tree = yaml.compose(content)
+    if tree is None or not isinstance(tree, yaml.MappingNode):
+        raise _conflict("Ожидалась конфигурация Mihomo.")
+    entries = [(key, value) for key, value in tree.value if key.value == "proxy-groups"]
+    encoded = yaml.safe_dump(groups, allow_unicode=True, sort_keys=False, default_flow_style=False).rstrip()
+    if not entries:
+        return content.rstrip() + "\nproxy-groups:\n" + "\n".join("  " + line for line in encoded.splitlines()) + "\n"
+    if len(entries) != 1:
+        raise _conflict("В конфигурации должен быть один раздел proxy-groups.")
+    key, value = entries[0]
+    colon = content.find(":", key.end_mark.index, value.start_mark.index + 1)
+    if colon < 0:
+        raise _conflict("Разверните ссылку YAML в разделе proxy-groups.")
+    updated = content[:colon + 1] + "\n" + "\n".join("  " + line for line in encoded.splitlines()) + "\n" + content[value.end_mark.index:]
+    before, after = _config(content), _config(updated)
+    before.pop("proxy-groups", None)
+    after.pop("proxy-groups", None)
+    if before != after:
+        raise _conflict("Раздел proxy-groups связан с другими секциями YAML.")
+    return updated
+
+
 def edited_error():
     return SourceError("profile_edited", "Профиль изменён вручную.", status=409,
                        hint="Сохраните текущий YAML как локальную копию.")
@@ -115,13 +180,14 @@ def without_marker(content):
     return content
 
 
-def read(content):
+def _read_record(content):
     header = content.split("\n", 1)[0]
     if not header.startswith(MARKER):
-        return content, []
+        return content, [], []
     try:
         record = json.loads(header[len(MARKER):])
-        effective = _rule_list(_config(content))
+        config = _config(content)
+        effective = _rule_list(config)
         rules = list(effective)
         for offset, count in reversed(record["insertions"]):
             if offset < 0 or count < 1 or offset + count > len(rules):
@@ -134,14 +200,117 @@ def read(content):
         clean = content[len(header) + 1:]
         if record["insertions"]:
             clean = _replace_rules(clean, rules)
-        if _assemble(_config(clean), items)[0] != effective:
+        provider_items = [item for item in items if item.get("type") == PROVIDER_ITEM_TYPE]
+        group_items = [item for item in items if item.get("type") == GROUP_ITEM_TYPE]
+        provider_base = record.get("provider_base") or {}
+        provider_effective = record.get("provider_effective") or {}
+        if provider_items:
+            current_providers = dict(config.get("proxy-providers") or {})
+            for item in provider_items:
+                name = item["value"]
+                spec = dict(current_providers[name])
+                # Export and backup may turn a file provider into an inline snapshot.
+                for key in PROVIDER_FILTER_KEYS:
+                    if spec.get(key) != provider_effective[name].get(key):
+                        raise ValueError
+                    spec.pop(key, None)
+                    if key in provider_base[name]:
+                        spec[key] = provider_base[name][key]
+                current_providers[name] = spec
+            clean = _replace_proxy_providers(clean, current_providers)
+        if group_items:
+            group_base = record.get("group_base") or []
+            group_effective = record.get("group_effective") or []
+            if (_config(clean).get("proxy-groups") or []) != group_effective:
+                raise ValueError
+            clean = _replace_proxy_groups(clean, group_base)
+        if _assemble({**config, "rules": rules}, items)[0] != effective:
             raise ValueError
     except (TypeError, ValueError, KeyError) as exc:
         raise edited_error() from exc
+    return clean, items, [*provider_items, *group_items]
+
+
+def read(content):
+    clean, items, _ = _read_record(content)
     return clean, items
 
 
-def _choices(config):
+def _provider_nodes(config, root=None):
+    providers = config.get("proxy-providers")
+    if not isinstance(providers, dict):
+        return {}
+    if root is None:
+        try:
+            from services import mihomo_runtime as runtime
+            root = runtime.MIHOMO_ROOT
+        except Exception:
+            root = "/opt/etc/mihomo"
+    root_path = Path(root).expanduser().resolve()
+    result = {}
+
+    def add(provider_name, payload):
+        rows = payload.get("proxies") if isinstance(payload, dict) else payload
+        if isinstance(rows, str):
+            try:
+                rows = yaml.safe_load(rows)
+            except yaml.YAMLError:
+                rows = []
+            rows = rows.get("proxies") if isinstance(rows, dict) else rows
+        if not isinstance(rows, list):
+            return
+        output = []
+        for raw in rows[:PROVIDER_NODE_LIMIT]:
+            if isinstance(raw, dict) and isinstance(raw.get("name"), str) and raw["name"].strip():
+                output.append({
+                    "name": raw["name"].strip(),
+                    "type": str(raw.get("type") or "").strip(),
+                    "server": str(raw.get("server") or "").strip(),
+                })
+        if output:
+            result[str(provider_name)] = output
+
+    for name, spec in providers.items():
+        if not isinstance(spec, dict):
+            continue
+        if isinstance(spec.get("payload"), (list, dict, str)):
+            add(name, spec["payload"])
+            continue
+        raw_path = str(spec.get("path") or "").strip()
+        if not raw_path:
+            continue
+        path = Path(raw_path).expanduser()
+        if not path.is_absolute():
+            path = root_path / path
+        try:
+            path = path.resolve(strict=True)
+            path.relative_to(root_path)
+            if path.stat().st_size > 4 * 1024 * 1024:
+                continue
+            add(name, yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        except (OSError, ValueError, yaml.YAMLError):
+            continue
+    return result
+
+
+def smart_supported(state_dir):
+    from services.core_profile_state import CoreProfileStateStore
+    from services import mihomo_runtime as runtime
+
+    installed = CoreProfileStateStore(str(state_dir or "/opt/etc/xkeen-ui")).get("mihomo")["installed_profile_id"]
+    if installed:
+        return installed in {"prizrak-core", "vernesong"}
+    try:
+        binary = runtime._mihomo_binary()
+        if not binary:
+            return False
+        result = subprocess.run([binary, "-v"], capture_output=True, timeout=2, check=False)
+        return b"prizrak" in (result.stdout + result.stderr).lower()
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _choices(config, *, root=None):
     targets = set()
     for section in ("proxies", "proxy-groups"):
         entries = config.get(section)
@@ -149,30 +318,107 @@ def _choices(config):
             targets.update(item["name"] for item in entries
                            if isinstance(item, dict) and isinstance(item.get("name"), str))
     providers = config.get("rule-providers")
+    proxy_providers = config.get("proxy-providers")
+    provider_nodes = _provider_nodes(config, root)
+    proxy_provider_rows = []
+    if isinstance(proxy_providers, dict):
+        for name, spec in proxy_providers.items():
+            if isinstance(name, str) and isinstance(spec, dict):
+                proxy_provider_rows.append({"name": name, "nodes": provider_nodes.get(name, []), **{
+                    key: spec.get(key, "") if isinstance(spec.get(key, ""), str) else ""
+                    for key in PROVIDER_FILTER_KEYS
+                }})
+    groups = config.get("proxy-groups")
+    group_types = {
+        item.get("name"): item.get("type") for item in groups or []
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
+    }
+    proxy_nodes = [
+        {"name": item["name"], "type": item.get("type", ""), "server": item.get("server", ""), "provider": ""}
+        for item in config.get("proxies") or []
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
+    ]
+    for provider in proxy_provider_rows:
+        proxy_nodes.extend({**node, "provider": provider["name"]} for node in provider.get("nodes", []))
+    unique_nodes = []
+    seen_nodes = set()
+    for node in proxy_nodes:
+        if node["name"] in seen_nodes:
+            continue
+        seen_nodes.add(node["name"])
+        unique_nodes.append(node)
     return {"targets": [*ACTIONS, *sorted(targets.difference(ACTIONS))],
-            "providers": sorted(name for name in providers if isinstance(name, str)) if isinstance(providers, dict) else []}
+            "target_types": {name: group_types[name] for name in group_types if name in targets},
+            "providers": sorted(name for name in providers if isinstance(name, str)) if isinstance(providers, dict) else [],
+            "proxy_providers": sorted(proxy_provider_rows, key=lambda item: item["name"]),
+            "proxy_nodes": unique_nodes}
 
 
-def choices(content):
-    return {"types": MATCH_TYPES, **_choices(_config(content))}
+def choices(content, *, root=None):
+    return {"types": MATCH_TYPES, **_choices(_config(content), root=root)}
 
 
 def normalize(items, previous=(), *, allow_disable=False):
     if not isinstance(items, list) or len(items) > 128:
         raise _conflict("Укажите до 128 собственных правил.")
-    result, ids = [], set()
-    for item in items:
+    result, ids, provider_names, group_names = [], set(), set(), set()
+    for index, item in enumerate(items, start=1):
         if not isinstance(item, dict):
             raise _conflict("Каждое правило должно быть объектом.")
+        kind, argument, target = (item.get(field) for field in ("type", "value", "target"))
+        if kind in ALL_MATCH_TYPES and isinstance(argument, str) and not argument.strip():
+            if "id" not in item:
+                continue
+            raise _conflict(f"Заполните значение правила {index} или удалите его.")
         key = item.get("id") or uuid.uuid4().hex
         if not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{32}", key) or key in ids:
             raise _conflict("Недопустимый идентификатор правила.")
         ids.add(key)
-        kind, argument, target = (item.get(field) for field in ("type", "value", "target"))
-        if kind not in MATCH_TYPES or not all(
-            isinstance(field, str) and 0 < len(field.strip()) <= 256 and not re.search(r"[,\r\n\x00-\x1f]", field)
-            for field in (argument, target)
-        ):
+        if kind == PROVIDER_ITEM_TYPE:
+            fields = {key: item.get(key, "") for key in PROVIDER_FILTER_KEYS}
+            if not isinstance(argument, str) or not argument.strip() or any(
+                not isinstance(value, str) or len(value) > 512 or re.search(r"[\r\n\x00-\x1f]", value)
+                for value in fields.values()
+            ):
+                raise _conflict("Проверьте имя и фильтры proxy-provider.")
+            if argument.strip() in provider_names:
+                raise _conflict("Для каждого proxy-provider укажите только один набор фильтров.")
+            provider_names.add(argument.strip())
+            result.append(dict(
+                id=key, type=kind, value=argument.strip(), target="", enabled=True,
+                placement="before-provider", override_local=False, **{
+                    name: fields[name].strip() for name in PROVIDER_FILTER_KEYS
+                },
+            ))
+            continue
+        if kind == GROUP_ITEM_TYPE:
+            nodes = item.get("nodes")
+            if not isinstance(argument, str) or not argument.strip() or not isinstance(nodes, list) or not nodes or len(nodes) > PROVIDER_NODE_LIMIT \
+                    or any(not isinstance(node, str) or not node.strip() or len(node.strip()) > 256 for node in nodes):
+                raise _conflict("Укажите имя Smart-группы и хотя бы один сервер.")
+            group_name = argument.strip()
+            if group_name in group_names or re.search(r"[,\r\n\x00-\x1f]", group_name):
+                raise _conflict("Укажите уникальное имя Smart-группы без запятых и переносов строк.")
+            group_names.add(group_name)
+            url = str(item.get("url") or "https://www.gstatic.com/generate_204").strip()
+            try:
+                interval = max(0, min(86400, int(item.get("interval", 300))))
+                tolerance = max(0, min(60000, int(item.get("tolerance", 0))))
+            except (TypeError, ValueError) as exc:
+                raise _conflict("Проверьте интервал и допуск Smart-группы.") from exc
+            if not url or len(url) > 2048 or re.search(r"[\r\n\x00-\x1f]", url):
+                raise _conflict("Укажите корректный URL проверки Smart-группы.")
+            result.append(dict(
+                id=key, type=kind, value=group_name, target="", enabled=True,
+                placement="before-provider", override_local=False, group_type="smart",
+                provider=str(item.get("provider") or "").strip(),
+                nodes=list(dict.fromkeys(node.strip() for node in nodes)), url=url,
+                interval=interval, tolerance=tolerance, uselightgbm=item.get("uselightgbm") is True,
+            ))
+            continue
+        if kind not in ALL_MATCH_TYPES or not isinstance(argument, str) or not isinstance(target, str) \
+                or not 0 < len(argument.strip()) <= 1024 or not 0 < len(target.strip()) <= 256 \
+                or re.search(r"[\r\n\x00-\x1f]", argument) or re.search(r"[,\r\n\x00-\x1f]", target):
             raise _conflict("Проверьте тип, значение и действие правила.")
         if kind in ("IP-CIDR", "IP-CIDR6"):
             try:
@@ -192,7 +438,7 @@ def normalize(items, previous=(), *, allow_disable=False):
                            override_local=item.get("override_local") is True))
     by_id = {item["id"]: item for item in result if item["enabled"]}
     if not allow_disable and any(
-        old["enabled"] and old["target"] not in ("DIRECT", "PASS") and
+        old.get("type") not in (PROVIDER_ITEM_TYPE, GROUP_ITEM_TYPE) and old["enabled"] and old["target"] not in ("DIRECT", "PASS") and
         (old["id"] not in by_id or by_id[old["id"]]["target"] in ("DIRECT", "PASS"))
         for old in previous
     ):
@@ -207,17 +453,88 @@ def apply(content, items):
         return content
     config = _config(content)
     base = _rule_list(config)
-    rules, insertions = _assemble(config, items)
-    record = {"items": items, "insertions": insertions, "base": _digest(base), "effective": _digest(rules)}
-    output = _replace_rules(content, rules) if insertions else content
+    provider_items = [item for item in items if item.get("type") == PROVIDER_ITEM_TYPE]
+    group_items = [item for item in items if item.get("type") == GROUP_ITEM_TYPE]
+    provider_base = {}
+    provider_effective = {}
+    group_base = []
+    group_effective = []
+    output = content
+    if provider_items:
+        current = config.get("proxy-providers") or {}
+        updated = {name: dict(spec) for name, spec in current.items()}
+        for item in provider_items:
+            name = item["value"]
+            if name not in updated:
+                raise _conflict(f"Proxy-provider «{name}» не найден.")
+            provider_base[name] = dict(updated[name])
+            for key in PROVIDER_FILTER_KEYS:
+                value = item[key]
+                if value:
+                    updated[name][key] = value
+                else:
+                    updated[name].pop(key, None)
+            provider_effective[name] = dict(updated[name])
+        output = _replace_proxy_providers(output, updated)
+    if group_items:
+        current_groups = list(config.get("proxy-groups") or [])
+        group_base = [dict(group) for group in current_groups if isinstance(group, dict)]
+        updated_groups = [dict(group) for group in group_base]
+        available = _choices(config)
+        node_index = {node["name"]: node for node in available["proxy_nodes"]}
+        for item in group_items:
+            name = item["value"]
+            if name in available["targets"]:
+                raise _conflict(f"Имя «{name}» уже занято в профиле.")
+            local, providers, names = [], [], []
+            for node_name in item["nodes"]:
+                node = node_index.get(node_name)
+                if node is None:
+                    raise _conflict(f"Сервер «{node_name}» недоступен для группы «{name}».")
+                provider = node["provider"]
+                if not provider:
+                    local.append(node_name)
+                    continue
+                providers.append(provider)
+                override = config["proxy-providers"][provider].get("override") or {}
+                effective_name = f"{override.get('additional-prefix', '')}{node_name}{override.get('additional-suffix', '')}"
+                names.append(re.escape(effective_name).replace("`", r"\x60"))
+            spec = {"name": name, "type": "smart", "url": item["url"], "interval": item["interval"]}
+            if local:
+                spec["proxies"] = local
+            if providers:
+                spec["use"] = list(dict.fromkeys(providers))
+                spec["filter"] = "^(?:" + "|".join(names) + ")$"
+            if item["tolerance"]:
+                spec["tolerance"] = item["tolerance"]
+            if item["uselightgbm"]:
+                spec["uselightgbm"] = True
+            updated_groups.append(spec)
+        group_effective = updated_groups
+        output = _replace_proxy_groups(output, updated_groups)
+    rules, insertions = _assemble(_config(output), items)
+    if insertions:
+        output = _replace_rules(output, rules)
+    record = {"items": items, "insertions": insertions, "base": _digest(base), "effective": _digest(rules),
+              "provider_base": provider_base, "provider_effective": provider_effective,
+              "group_base": group_base, "group_effective": group_effective}
     return MARKER + json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n" + output
 
 
 def check_references(items, available):
+    targets = set(available["targets"])
+    targets.update(item["value"] for item in items if item["type"] == GROUP_ITEM_TYPE)
+    proxy_providers = {row["name"] for row in available.get("proxy_providers", [])}
     for item in items:
+        if item["type"] == PROVIDER_ITEM_TYPE:
+            if item["value"] not in proxy_providers:
+                raise RuleConflict(item, item["value"], available)
+            continue
+        if item["type"] == GROUP_ITEM_TYPE:
+            continue
         if not item["enabled"]:
             continue
-        if item["target"] not in available["targets"]:
+        if item["target"] not in targets:
             raise RuleConflict(item, item["target"], available)
         if item["type"] == "RULE-SET" and item["value"] not in available["providers"]:
             raise RuleConflict(item, item["value"], available)
@@ -226,11 +543,13 @@ def check_references(items, available):
 def _assemble(config, items):
     available = _choices(config)
     rules = _rule_list(config)
-    if any(item["enabled"] for item in items) and str(config.get("mode", "rule")).lower() != "rule":
+    if any(item["enabled"] and item["type"] not in (PROVIDER_ITEM_TYPE, GROUP_ITEM_TYPE) for item in items) and str(config.get("mode", "rule")).lower() != "rule":
         raise _conflict("Свои правила требуют режима rule в профиле.")
     check_references(items, available)
     early, before, late = [], [], []
     for item in items:
+        if item["type"] in (PROVIDER_ITEM_TYPE, GROUP_ITEM_TYPE):
+            continue
         if not item["enabled"]:
             continue
         target, kind, argument = item["target"], item["type"], item["value"]

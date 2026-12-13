@@ -47,9 +47,12 @@ for (const scope of ['routing', 'mihomo']) {
       await expect.poll(readText).toBe(text);
 
       if (engine === 'codemirror') {
-        expect(await canvas.locator('.cm-editor').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+        expect(await canvas.locator('.cm-editor').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(16);
+        await expect(page.locator('.cm-tooltip-autocomplete')).toBeHidden();
         expect((await canvas.locator('.cm-gutters').boundingBox()).width).toBeLessThan(65);
       }
+      await input.press('Control+Space');
+      await expect(page.locator('.cm-tooltip-autocomplete, .suggest-widget.visible')).toBeHidden();
       await toolbar.locator('.xk-editor-fullscreen-btn').click();
       await expect(toolbar).toHaveClass(/is-editor-fullscreen/);
       const footer = page.locator('body > .xk-editor-mobile-status');
