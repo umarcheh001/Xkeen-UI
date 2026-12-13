@@ -122,16 +122,24 @@ for (const view of ['routing', 'mihomo']) {
             const heading = element.querySelector('.xk-header-popover-heading');
             const close = heading.querySelector('[data-xk-menu-close]');
             const box = element.getBoundingClientRect(), head = heading.getBoundingClientRect(), button = close.getBoundingClientRect();
-            const picker = heading.querySelector('.xk-editor-engine-select').getBoundingClientRect();
+            const select = heading.querySelector('.xk-editor-engine-select');
+            const picker = select.getBoundingClientRect();
+            const label = getComputedStyle(select);
+            const reference = getComputedStyle(document.getElementById('json-editor-engine-select'));
             return { surface: getComputedStyle(element).backgroundColor, heading: getComputedStyle(heading).backgroundColor,
               inset: head.left - box.left, closeWidth: button.width, closeHeight: button.height,
-              pickerBesideClose: picker.right <= button.left && Math.abs(picker.top - button.top) <= 1 };
+              pickerBesideClose: picker.right <= button.left && Math.abs(picker.top - button.top) <= 1,
+              pickerAlignment: label.alignItems, pickerUsesFlex: label.display.endsWith('flex'),
+              pickerMatchesModal: label.fontSize === reference.fontSize && label.lineHeight === reference.lineHeight };
           });
           expect(headingStyle.heading).toBe(headingStyle.surface);
           expect(headingStyle.inset).toBeLessThanOrEqual(1);
           expect(headingStyle.closeWidth).toBeCloseTo(32, 0);
           expect(headingStyle.closeHeight).toBeCloseTo(32, 0);
           expect(headingStyle.pickerBesideClose).toBe(true);
+          expect(headingStyle.pickerUsesFlex).toBe(true);
+          expect(headingStyle.pickerAlignment).toBe('center');
+          expect(headingStyle.pickerMatchesModal).toBe(true);
           const bounds = await menu.boundingBox();
           expect(bounds.x).toBeGreaterThanOrEqual(0);
           expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);

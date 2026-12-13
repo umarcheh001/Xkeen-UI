@@ -20758,9 +20758,11 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page #json-editor-modal .xk-modal-header-actions { gap: 4px; }
   body.panel-page #json-editor-toolbar { gap: 4px; }
   body.panel-page :is(#json-editor-modal, #fm-editor-modal) .xk-editor-engine { --op-control-h: 32px; padding: 0; }
-  body.panel-page :is(#json-editor-modal, #fm-editor-modal) .xk-editor-engine-select {
+  body.panel-page :is(#json-editor-modal, #fm-editor-modal, .xk-editor-toolbar-mobile .xk-header-popover-heading) .xk-editor-engine-select {
+    display: inline-flex;
+    align-items: center;
     box-sizing: border-box;
-    height: 32px;
+    height: 32px !important;
     min-height: 32px !important;
     padding-block: 0 !important;
     font-size: 12px !important;
@@ -20912,13 +20914,6 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page .xk-editor-toolbar-mobile [data-tooltip]:not(.xkeen-cm-tool)::after { display: none; }
   body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-tool::before { display: none; }
   body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading .xk-editor-engine { --op-control-h: 32px; }
-  body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading .xk-editor-engine-select {
-    display: block;
-    height: 32px !important;
-    min-height: 32px !important;
-    padding-block: 0 !important;
-    font-size: 16px !important;
-  }
   body.panel-page .xkeen-cm-toolbar [data-action-id="compare"],
   body.panel-page #fm-context-menu [data-action="compare"] { display: none !important; }
   body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-toolbar.is-fullscreen .xkeen-cm-tool:not([data-action-id="compare"], [style*="display: none"]) { display: inline-flex !important; }
