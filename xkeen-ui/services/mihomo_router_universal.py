@@ -425,8 +425,11 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
     items = profiles.rules_for_rebuild(ui_state_dir, path, base)
     state["_xk_collect_warnings"] = True
     content, sources = build_universal(state, original, template_text=template_text)
-    if override.strip() and override.rstrip() != content.rstrip():
-        edited = _profile_yaml(rules.read(override)[0])
+    preview = profiles.apply_template_rules(ui_state_dir, path, base, content, items)
+    if override.strip() and override.rstrip() not in {content.rstrip(), rules.without_marker(preview).rstrip()}:
+        # Read metadata from a portable export or the matching generated preview.
+        _, preview_rows = rules.storage_parts(preview)
+        edited = _profile_yaml(rules.read(override, rows=preview_rows)[0])
         generated = _profile_yaml(content)
         if not isinstance(edited, dict) or edited.get("proxy-providers") != generated["proxy-providers"]:
             raise SourceError("source_changed", "Состав узлов изменился. Обновите предпросмотр и повторите применение.")
@@ -455,11 +458,14 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
                 config["dns"] = original_dns["dns"]
             restored = _dump_generator_yaml(config)
         content, restored = rules.apply(content, items), rules.apply(restored, items)
+        content, rows = rules.storage_parts(content)
         config_before = path.read_text(encoding="utf-8") if path.is_file() else None
         snapshots = {file: Path(file).read_text(encoding="utf-8") if Path(file).is_file() else None for file in updates}
         previous_state = subscriptions.load_subscription_state(ui_state_dir)
+        previous_rows = rules.load_records(path)
         try:
             save_config(content, provider_updates=updates)
+            rules.save_records(path, rows or [])
             subscriptions.sync_universal_sources(ui_state_dir, str(path), entries, content)
             profiles.commit_template_rules(ui_state_dir, config_file, path, restored, content, items,
                                            with_dns=dns_base is not None)
@@ -468,6 +474,7 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
                 path.unlink(missing_ok=True)
             else:
                 _atomic_write_text(str(path), config_before)
+            rules.save_records(path, previous_rows)
             for file, previous in snapshots.items():
                 if previous is None:
                     Path(file).unlink(missing_ok=True)

@@ -1412,6 +1412,7 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                   template_work=None, template_only=(), templates_dir=None, address_action=None):
     import contextlib
     import sys
+    from pathlib import Path
 
     from services import mihomo_dns, mihomo_profile_subscriptions as profiles
     from services import mihomo_own_rules as rules, mihomo_template_updates as templates
@@ -1423,6 +1424,8 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
         state = copy.deepcopy(previous)
         original = load_text(mihomo_config_file, default='') or ''
         content = original
+        profile_path = Path(mihomo_config_file).resolve()
+        initial_rows = rules.load_records(profile_path) if template_work else []
         now_ts = _now()
         active_apply = bool(restart and restart_xkeen is not None)
         client = None
@@ -1460,7 +1463,7 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                     migrate=client is not None, template_work=template_work.get(sub_id), source_due=sub_id not in template_only,
                     **({"address_action": address_action} if address_action else {}))
                 if sub_id in template_work and item["entry"].get("node_template", {}).get("template") != sub["node_template"]["template"]:
-                    _, items = rules.read(before)
+                    _, items = rules.read(before, rows=initial_rows)
                     item["content"] = rules.apply(item["content"], items)
                     item["entry"].pop("template_retry_ts", None)
                 item["template_changed"] = rebuilding
@@ -1497,6 +1500,7 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
         resources = contextlib.ExitStack()
         attempted_reload = False
         wrote_config = False
+        wrote_rows = False
         try:
             if dns_base is not None and template_changed:
                 content = mihomo_dns.preserve_profile_dns(original, content)
@@ -1515,23 +1519,34 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                     resources.enter_context(install_geodata(assets))
                 else:
                     profiles._validate(content)
-            for item in changed_files:
-                path = item['cache_path']
-                snapshots[path] = path.read_text(encoding='utf-8') if path.exists() else None
-            # One save creates one backup, including provider snapshots, before
-            # any cache is overwritten. Provider-only updates do not reload YAML.
-            if config_changed or changed_files:
-                if _hash_text(load_text(mihomo_config_file, default='') or '') != _hash_text(original):
-                    raise RuntimeError('active_config_changed')
-                wrote_config = True
-                if save_callback is not None:
-                    from services.mihomo_runtime import save_config
-                    if save_callback is save_config:
-                        save_callback(content, provider_updates={str(item['cache_path']): item['payload'] for item in changed_files})
-                    else:
-                        save_callback(content)
-                elif config_changed:
-                    _atomic_write_text(os.path.realpath(mihomo_config_file), content + '\n')
+            rows = None
+            if template_changed:
+                content, rows = rules.storage_parts(content)
+                restored = rules.without_marker(restored)
+                config_changed = _hash_text(content) != _hash_text(original)
+            with profiles.runtime.CONFIG_LOCK:
+                for item in changed_files:
+                    path = item['cache_path']
+                    snapshots[path] = path.read_text(encoding='utf-8') if path.exists() else None
+                # Snapshot the old providers before updating the active YAML or cache.
+                if config_changed or changed_files or rows is not None:
+                    if _hash_text(load_text(mihomo_config_file, default='') or '') != _hash_text(original):
+                        raise RuntimeError('active_config_changed')
+                    if rows is not None and rules.load_records(profile_path) != initial_rows:
+                        raise RuntimeError('active_config_changed')
+                if config_changed or changed_files:
+                    wrote_config = True
+                    if save_callback is not None:
+                        from services.mihomo_runtime import save_config
+                        if save_callback is save_config:
+                            save_callback(content, provider_updates={str(item['cache_path']): item['payload'] for item in changed_files})
+                        else:
+                            save_callback(content)
+                    elif config_changed:
+                        _atomic_write_text(os.path.realpath(mihomo_config_file), content)
+                if rows is not None:
+                    rules.save_records(profile_path, rows)
+                    wrote_rows = True
             for item in changed_files:
                 path = item['cache_path']
                 if path.exists() and path.read_text(encoding='utf-8') == item['payload']:
@@ -1562,7 +1577,12 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
             state['last_config_hash'] = _hash_text(content)
             state['last_synced_ts'] = now_ts
             _write_state(ui_state_dir, state)
-            if dns_base is not None and template_changed:
+            if template_changed and rows is not None:
+                items = rules.read_profile(profile_path, restored)[1]
+                with profiles.runtime.CONFIG_LOCK:
+                    profiles.commit_template_rules(ui_state_dir, mihomo_config_file, profile_path, restored, content, items,
+                                                   with_dns=dns_base is not None)
+            elif dns_base is not None and template_changed:
                 mihomo_dns.update_profile_dns_snapshot(restored, content, config_file=mihomo_config_file, ui_state_dir=ui_state_dir)
         except Exception as exc:
             resources.__exit__(*sys.exc_info())
@@ -1573,6 +1593,8 @@ def _refresh_many(ui_state_dir, ids, *, mihomo_config_file, restart_xkeen, resta
                     _atomic_write_text(str(path), text, mode=0o600)
             if config_changed and wrote_config:
                 _atomic_write_text(os.path.realpath(mihomo_config_file), original)
+            if wrote_rows:
+                rules.save_records(profile_path, initial_rows)
             recovery_failed = False
             if client is not None:
                 try:

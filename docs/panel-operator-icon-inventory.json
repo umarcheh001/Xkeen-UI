@@ -2156,7 +2156,7 @@
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/static/js/ui/editor_toolbar_menu.js:L191",
+          "location": "xkeen-ui/static/js/ui/editor_toolbar_menu.js:L195",
           "control_type": "runtime-action",
           "accessible_label": "Полный экран"
         },

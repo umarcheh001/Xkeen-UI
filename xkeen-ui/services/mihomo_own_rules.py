@@ -13,7 +13,8 @@ import yaml
 from services.subscription_source import SourceError, load_subscription_yaml
 
 
-MARKER = "# xkeen-own-rules-v1 "
+_LEGACY_MARKER = "# xkeen-own-rules-v1 "
+_MARKER = "# xkeen-own-rules-v2 "
 ACTIONS = ("DIRECT", "REJECT", "REJECT-DROP", "PASS")
 MATCH_TYPES = (
     "DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "GEOSITE", "GEOIP",
@@ -62,8 +63,21 @@ class RuleConflict(SourceError):
                         "proxy_providers": available.get("proxy_providers", [])}
 
 
-def _digest(rules):
+def _legacy_digest(rules):
     return hashlib.sha256(json.dumps(rules, ensure_ascii=False).encode()).hexdigest()
+
+
+def _record_json(value, *, sort_keys=False):
+    encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=sort_keys)
+    return encoded.replace("\x85", r"\u0085").replace("\u2028", r"\u2028").replace("\u2029", r"\u2029")
+
+
+def _compact_digest(value):
+    return hashlib.blake2s(_record_json(value, sort_keys=True).encode(), digest_size=12).hexdigest()
+
+
+def _provider_filters(spec):
+    return {key: spec[key] for key in PROVIDER_FILTER_KEYS if key in spec}
 
 
 def _conflict(message):
@@ -119,26 +133,88 @@ def _replace_rules(content, rules):
     return updated
 
 
+def _patch_provider_filters(content, mapping, before, after):
+    """Patch scalar fields without rewriting provider nodes."""
+    edits = []
+    for name_key, spec in mapping.value:
+        name = name_key.value
+        previous = _provider_filters(before[name])
+        current = _provider_filters(after[name])
+        if previous == current:
+            continue
+        if not isinstance(spec, yaml.MappingNode) or spec.start_mark.index < name_key.end_mark.index:
+            return None
+        if spec.flow_style:
+            if spec.start_mark.line != spec.end_mark.line or any(
+                value.start_mark.index < key.end_mark.index for key, value in spec.value
+            ):
+                return None
+            # Retain the original spelling of unrelated entries, including inline payloads.
+            fields = {
+                key.value: content[key.start_mark.index:value.end_mark.index]
+                for key, value in spec.value if key.value not in previous or key.value in current
+            }
+            for field, value in current.items():
+                if field not in previous or previous[field] != value:
+                    scalar = yaml.safe_dump({field: value}, allow_unicode=True, width=10**9, default_flow_style=True).strip()
+                    fields[field] = scalar[1:-1]
+            edits.append((spec.start_mark.index, spec.end_mark.index, "{" + ", ".join(fields.values()) + "}"))
+            continue
+        fields = {key.value: (key, value) for key, value in spec.value}
+        for field in previous:
+            if field in current and previous[field] == current[field]:
+                continue
+            if field not in fields:
+                return None
+            key, node = fields[field]
+            if node.start_mark.index < key.end_mark.index or node.end_mark.line != key.start_mark.line:
+                return None
+            if field in current:
+                scalar = yaml.safe_dump({field: current[field]}, allow_unicode=True, width=10**9).rstrip("\n")
+                edits.append((key.start_mark.index, node.end_mark.index, scalar))
+            else:
+                start = key.start_mark.index - key.start_mark.column
+                end = content.find("\n", node.end_mark.index)
+                edits.append((start, end + 1 if end != -1 else len(content), ""))
+        added = {field: value for field, value in current.items() if field not in previous}
+        if added:
+            first = spec.value[0][0].start_mark
+            start = first.index - first.column
+            encoded = yaml.safe_dump(added, allow_unicode=True, width=10**9, sort_keys=False)
+            edits.append((start, start, "".join(" " * first.column + line for line in encoded.splitlines(keepends=True))))
+    for start, end, replacement in sorted(edits, reverse=True):
+        content = content[:start] + replacement + content[end:]
+    return content
+
+
 def _replace_proxy_providers(content, providers):
     """Replace only the top-level proxy-providers value, preserving other YAML."""
     tree = yaml.compose(content)
     if tree is None or not isinstance(tree, yaml.MappingNode):
         raise _conflict("Ожидалась конфигурация Mihomo.")
     entries = [(key, value) for key, value in tree.value if key.value == "proxy-providers"]
-    encoded = yaml.safe_dump(providers, allow_unicode=True, sort_keys=False, default_flow_style=False).rstrip()
     if not entries:
-        suffix = "\nproxy-providers:\n" + "\n".join("  " + line if line else line for line in encoded.splitlines()) + "\n"
-        return content.rstrip() + suffix
+        raise _conflict("В конфигурации нет раздела proxy-providers.")
     if len(entries) != 1:
         raise _conflict("В конфигурации должен быть один раздел proxy-providers.")
     key, value = entries[0]
+    before = _config(content)
+    if isinstance(value, yaml.MappingNode):
+        updated = _patch_provider_filters(content, value, before["proxy-providers"], providers)
+        if updated is not None:
+            try:
+                if _config(updated) == {**before, "proxy-providers": providers}:
+                    return updated
+            except SourceError:
+                pass
     colon = content.find(":", key.end_mark.index, value.start_mark.index + 1)
     if colon < 0:
         raise _conflict("Разверните ссылку YAML в разделе proxy-providers.")
+    encoded = yaml.safe_dump(providers, allow_unicode=True, sort_keys=False, default_flow_style=False).rstrip()
     updated = content[:colon + 1] + "\n" + "\n".join(
         "  " + line if line else line for line in encoded.splitlines()
     ) + "\n" + content[value.end_mark.index:]
-    before, after = _config(content), _config(updated)
+    after = _config(updated)
     before.pop("proxy-providers", None)
     after.pop("proxy-providers", None)
     if before != after:
@@ -174,30 +250,132 @@ def edited_error():
                        hint="Сохраните текущий YAML как локальную копию.")
 
 
+def has_marker(content):
+    return content.startswith((_MARKER, _LEGACY_MARKER))
+
+
+def has_legacy_marker(content):
+    return content.startswith(_LEGACY_MARKER)
+
+
 def without_marker(content):
-    while content.startswith(MARKER):
+    while has_marker(content):
         content = content.partition("\n")[2]
     return content
 
 
-def _read_record(content):
-    header = content.split("\n", 1)[0]
-    if not header.startswith(MARKER):
-        return content, [], []
+def _pack(content, rows):
+    return "".join(_MARKER + _record_json(row) + "\n" for row in rows) + content
+
+
+def _unpack(content):
+    rows = []
     try:
-        record = json.loads(header[len(MARKER):])
-        config = _config(content)
-        effective = _rule_list(config)
-        rules = list(effective)
-        for offset, count in reversed(record["insertions"]):
-            if offset < 0 or count < 1 or offset + count > len(rules):
+        while content.startswith(_MARKER):
+            line, _, content = content.partition("\n")
+            row = json.loads(line[len(_MARKER):])
+            if not isinstance(row, dict):
                 raise ValueError
-            del rules[offset:offset + count]
+            rows.append(row)
+    except ValueError as exc:
+        raise edited_error() from exc
+    return content, rows
+
+
+def records_path(path):
+    return path.with_suffix(".own-rules.json")
+
+
+def load_records(path):
+    try:
+        rows = json.loads(records_path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except ValueError as exc:
+        raise edited_error() from exc
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise edited_error()
+    return rows
+
+
+def save_records(path, rows):
+    from services.io.atomic import _atomic_write_json
+
+    if rows:
+        _atomic_write_json(str(records_path(path)), rows, mode=0o600)
+    else:
+        records_path(path).unlink(missing_ok=True)
+
+
+def read_profile(path, content):
+    return read(content) if has_marker(content) else read(content, rows=load_records(path))
+
+
+def export_profile(path, content):
+    """Attach editable rule data to an explicit portable export."""
+    effective, rows = storage_parts(content)
+    if rows is None:
+        rows = load_records(path)
+        if rows:
+            try:
+                _read_compact(effective, rows)
+            except SourceError:
+                # Manual edits can invalidate the saved overlay. Keep the YAML export usable.
+                return effective
+    return _pack(effective, rows)
+
+
+def storage_parts(content):
+    """Split portable rule data from the effective Mihomo configuration."""
+    if content.startswith(_MARKER):
+        return _unpack(content)
+    if has_legacy_marker(content):
+        clean, items = _read_legacy(content)
+        effective = without_marker(content)
+        config = _config(effective)
+        legacy = json.loads(content.partition("\n")[0][len(_LEGACY_MARKER):])
+        return effective, _records(_config(clean), config, items, legacy["insertions"])
+    return content, None
+
+
+def write_profile(path, content, *, rows=None):
+    """Write the effective configuration, keeping panel data out of the YAML."""
+    from services.io.atomic import _atomic_write_text
+
+    content, embedded = storage_parts(content)
+    rows = embedded if rows is None else rows
+    if rows is None:
+        _atomic_write_text(str(path), content)
+        return
+    previous = load_records(path)
+    save_records(path, rows or [])
+    try:
+        _atomic_write_text(str(path), content)
+    except Exception:
+        save_records(path, previous)
+        raise
+
+
+def _remove_insertions(effective, insertions):
+    rules = list(effective)
+    for offset, count in reversed(insertions):
+        if offset < 0 or count < 1 or offset + count > len(rules):
+            raise ValueError
+        del rules[offset:offset + count]
+    return rules
+
+
+def _read_legacy(content):
+    header, _, clean = content.partition("\n")
+    try:
+        record = json.loads(header[len(_LEGACY_MARKER):])
+        config = _config(clean)
+        effective = _rule_list(config)
+        rules = _remove_insertions(effective, record["insertions"])
         items = record["items"]
-        if (_digest(effective) != record["effective"] or _digest(rules) != record["base"]
+        if (_legacy_digest(effective) != record["effective"] or _legacy_digest(rules) != record["base"]
                 or not items or normalize(items) != items):
             raise ValueError
-        clean = content[len(header) + 1:]
         if record["insertions"]:
             clean = _replace_rules(clean, rules)
         provider_items = [item for item in items if item.get("type") == PROVIDER_ITEM_TYPE]
@@ -228,12 +406,78 @@ def _read_record(content):
             raise ValueError
     except (TypeError, ValueError, KeyError) as exc:
         raise edited_error() from exc
-    return clean, items, [*provider_items, *group_items]
-
-
-def read(content):
-    clean, items, _ = _read_record(content)
     return clean, items
+
+
+def _read_compact(content, rows):
+    """Recover editable items from the YAML and the overrides needed to undo them."""
+    try:
+        summary, rows = (rows[0], rows[1:]) if "id" not in rows[0] else ({}, rows)
+        if not rows or has_marker(content):
+            raise ValueError
+
+        config = _config(content)
+        effective = _rule_list(config)
+        insertions = summary.get("insertions", [])
+        if insertions and _compact_digest(effective) != summary["rules"]:
+            raise ValueError
+        rules = _remove_insertions(effective, insertions)
+        clean = _replace_rules(content, rules) if insertions else content
+
+        group_names = [row["value"] for row in rows if row.get("type") == GROUP_ITEM_TYPE]
+        groups = {}
+        if group_names:
+            current_groups = config["proxy-groups"]
+            base, owned = current_groups[:-len(group_names)], current_groups[-len(group_names):]
+            if [group["name"] for group in owned] != group_names or _compact_digest(current_groups) != summary["groups"]:
+                raise ValueError
+            groups = {group["name"]: group for group in owned}
+            clean = _replace_proxy_groups(clean, base)
+
+        providers = dict(config.get("proxy-providers") or {})
+        items = []
+        for row in rows:
+            if "type" not in row:
+                name = row["provider"]
+                spec = providers[name]
+                filters = _provider_filters(spec)
+                before = row.get("before", {})
+                if (_compact_digest(filters) != row["check"] or not isinstance(before, dict)
+                        or before.keys() - set(PROVIDER_FILTER_KEYS)):
+                    raise ValueError
+                if before != filters:
+                    providers[name] = {key: value for key, value in spec.items() if key not in PROVIDER_FILTER_KEYS}
+                    providers[name].update(before)
+                items.append(dict(id=row["id"], type=PROVIDER_ITEM_TYPE, value=name, **filters))
+            elif row["type"] == GROUP_ITEM_TYPE:
+                group = groups[row["value"]]
+                items.append({**row, **{key: group[key] for key in ("url", "interval", "tolerance", "uselightgbm")
+                                        if key in group}})
+            else:
+                items.append(row)
+        if providers != (config.get("proxy-providers") or {}):
+            clean = _replace_proxy_providers(clean, providers)
+        if any(not item.get("id") for item in items):
+            raise ValueError
+        normalized = normalize(items)
+        if len(normalized) != len(items):
+            raise ValueError
+        items = normalized
+        if _assemble({**config, "rules": rules}, items) != (effective, insertions):
+            raise ValueError
+    except (TypeError, ValueError, KeyError) as exc:
+        raise edited_error() from exc
+    return clean, items
+
+
+def read(content, *, rows=None):
+    if content.startswith(_MARKER):
+        return _read_compact(*_unpack(content))
+    if has_legacy_marker(content):
+        return _read_legacy(content)
+    if rows:
+        return _read_compact(content, rows)
+    return content, []
 
 
 def _provider_nodes(config, root=None):
@@ -358,6 +602,19 @@ def choices(content, *, root=None):
     return {"types": MATCH_TYPES, **_choices(_config(content), root=root)}
 
 
+def discard_empty_provider_filters(content, items):
+    if not any(item["type"] == PROVIDER_ITEM_TYPE and not any(item[key] for key in PROVIDER_FILTER_KEYS)
+               for item in items):
+        return items
+    providers = _config(content).get("proxy-providers") or {}
+    return [
+        item for item in items
+        if item["type"] != PROVIDER_ITEM_TYPE
+        or any(item[key] for key in PROVIDER_FILTER_KEYS)
+        or any(key in providers.get(item["value"], {}) for key in PROVIDER_FILTER_KEYS)
+    ]
+
+
 def normalize(items, previous=(), *, allow_disable=False):
     if not isinstance(items, list) or len(items) > 128:
         raise _conflict("Укажите до 128 собственных правил.")
@@ -452,13 +709,8 @@ def apply(content, items):
     if not items:
         return content
     config = _config(content)
-    base = _rule_list(config)
     provider_items = [item for item in items if item.get("type") == PROVIDER_ITEM_TYPE]
     group_items = [item for item in items if item.get("type") == GROUP_ITEM_TYPE]
-    provider_base = {}
-    provider_effective = {}
-    group_base = []
-    group_effective = []
     output = content
     if provider_items:
         current = config.get("proxy-providers") or {}
@@ -467,19 +719,17 @@ def apply(content, items):
             name = item["value"]
             if name not in updated:
                 raise _conflict(f"Proxy-provider «{name}» не найден.")
-            provider_base[name] = dict(updated[name])
             for key in PROVIDER_FILTER_KEYS:
                 value = item[key]
                 if value:
                     updated[name][key] = value
                 else:
                     updated[name].pop(key, None)
-            provider_effective[name] = dict(updated[name])
-        output = _replace_proxy_providers(output, updated)
+        if updated != current:
+            output = _replace_proxy_providers(output, updated)
     if group_items:
         current_groups = list(config.get("proxy-groups") or [])
-        group_base = [dict(group) for group in current_groups if isinstance(group, dict)]
-        updated_groups = [dict(group) for group in group_base]
+        updated_groups = [dict(group) for group in current_groups if isinstance(group, dict)]
         available = _choices(config)
         node_index = {node["name"]: node for node in available["proxy_nodes"]}
         for item in group_items:
@@ -510,15 +760,39 @@ def apply(content, items):
             if item["uselightgbm"]:
                 spec["uselightgbm"] = True
             updated_groups.append(spec)
-        group_effective = updated_groups
         output = _replace_proxy_groups(output, updated_groups)
     rules, insertions = _assemble(_config(output), items)
     if insertions:
         output = _replace_rules(output, rules)
-    record = {"items": items, "insertions": insertions, "base": _digest(base), "effective": _digest(rules),
-              "provider_base": provider_base, "provider_effective": provider_effective,
-              "group_base": group_base, "group_effective": group_effective}
-    return MARKER + json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n" + output
+    return _pack(output, _records(config, _config(output), items, insertions))
+
+
+def _records(base, effective, items, insertions):
+    summary = {}
+    if any(item["type"] == GROUP_ITEM_TYPE for item in items):
+        summary["groups"] = _compact_digest(effective["proxy-groups"])
+    if insertions:
+        summary.update(insertions=insertions, rules=_compact_digest(_rule_list(effective)))
+    records = [summary] if summary else []
+    for item in items:
+        if item["type"] == PROVIDER_ITEM_TYPE:
+            name = item["value"]
+            before = _provider_filters(base["proxy-providers"][name])
+            after = _provider_filters(effective["proxy-providers"][name])
+            record = {"provider": name, "id": item["id"], "check": _compact_digest(after)}
+            if before:
+                record["before"] = before
+        elif item["type"] == GROUP_ITEM_TYPE:
+            record = {key: item[key] for key in ("id", "type", "value", "nodes")}
+            if item["provider"]:
+                record["provider"] = item["provider"]
+        else:
+            record = {key: item[key] for key in ("id", "type", "value", "target")}
+            for key, default in (("enabled", True), ("placement", "before-provider"), ("override_local", False)):
+                if item[key] != default:
+                    record[key] = item[key]
+        records.append(record)
+    return records
 
 
 def check_references(items, available):

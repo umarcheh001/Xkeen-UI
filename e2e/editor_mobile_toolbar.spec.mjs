@@ -120,15 +120,18 @@ for (const view of ['routing', 'mihomo']) {
           await settleAnimations(menu);
           const headingStyle = await menu.evaluate(element => {
             const heading = element.querySelector('.xk-header-popover-heading');
-            const close = heading.querySelector('button');
+            const close = heading.querySelector('[data-xk-menu-close]');
             const box = element.getBoundingClientRect(), head = heading.getBoundingClientRect(), button = close.getBoundingClientRect();
+            const picker = heading.querySelector('.xk-editor-engine-select').getBoundingClientRect();
             return { surface: getComputedStyle(element).backgroundColor, heading: getComputedStyle(heading).backgroundColor,
-              inset: head.left - box.left, closeWidth: button.width, closeHeight: button.height };
+              inset: head.left - box.left, closeWidth: button.width, closeHeight: button.height,
+              pickerBesideClose: picker.right <= button.left && Math.abs(picker.top - button.top) <= 1 };
           });
           expect(headingStyle.heading).toBe(headingStyle.surface);
           expect(headingStyle.inset).toBeLessThanOrEqual(1);
           expect(headingStyle.closeWidth).toBeCloseTo(32, 0);
           expect(headingStyle.closeHeight).toBeCloseTo(32, 0);
+          expect(headingStyle.pickerBesideClose).toBe(true);
           const bounds = await menu.boundingBox();
           expect(bounds.x).toBeGreaterThanOrEqual(0);
           expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
@@ -147,8 +150,6 @@ for (const view of ['routing', 'mihomo']) {
             expect(catalog.height).toBeCloseTo(picker.height, 0);
           }
           await expect(page.locator('[data-action-id="compare"]:visible')).toHaveCount(0);
-          const fieldWidth = (await engine.boundingBox()).width;
-          expect(fieldWidth).toBeGreaterThan(bounds.width - 50);
           if (nextEngine === 'codemirror') {
             const find = menu.locator('[data-command="findPersistent"]:visible');
             const label = await find.evaluate(el => {
@@ -160,27 +161,25 @@ for (const view of ['routing', 'mihomo']) {
             expect(label.lineHeight).toBeGreaterThan(0);
             expect(label.zIndex).toBe('auto');
             const actionWidth = (await find.boundingBox()).width;
-            expect(actionWidth).toBeGreaterThan(fieldWidth * 0.4);
-            expect(actionWidth).toBeLessThan(fieldWidth * 0.55);
+            expect(actionWidth).toBeGreaterThan(bounds.width * 0.4);
+            expect(actionWidth).toBeLessThan(bounds.width * 0.55);
+            const comment = await menu.locator('[data-action-id="comment"]:visible').boundingBox();
+            const servers = await menu.locator('[data-provider-check-core]').boundingBox();
+            expect(servers.y).toBeCloseTo(comment.y, 0);
+            expect(servers.x).toBeGreaterThan(comment.x + comment.width);
           }
           if (viewport.height <= 580) {
-            const heading = menu.locator('.xk-header-popover-heading');
-            const before = await heading.screenshot({ animations: 'disabled' });
             const headerAfterScroll = await menu.evaluate(element => {
               const heading = element.querySelector('.xk-header-popover-heading');
               element.scrollTop = element.scrollHeight;
               const box = heading.getBoundingClientRect();
               const top = element.getBoundingClientRect().top + element.clientTop;
-              return { scrolled: element.scrollTop > 0, coversTop: Math.abs(box.top - top) <= 1,
-                aboveContent: heading.contains(document.elementFromPoint(box.left + 16, top + 2)) };
+              const aboveContent = [0.1, 0.5, 0.9].every(fraction =>
+                [top + 2, top + box.height / 2, box.bottom - 2].every(y =>
+                  heading.contains(document.elementFromPoint(box.left + box.width * fraction, y))));
+              return { scrolled: element.scrollTop > 0, coversTop: Math.abs(box.top - top) <= 1, aboveContent };
             });
             expect(headerAfterScroll).toEqual({ scrolled: true, coversTop: true, aboveContent: true });
-            const after = await heading.screenshot({ animations: 'disabled' });
-            if (!after.equals(before)) {
-              await testInfo.attach('heading-before-scroll', { body: before, contentType: 'image/png' });
-              await testInfo.attach('heading-after-scroll', { body: after, contentType: 'image/png' });
-            }
-            expect(after.equals(before), 'button labels must stay behind the heading during scroll').toBe(true);
           }
           await page.keyboard.press('Escape');
           await expect(toolbar.locator('details')).not.toHaveAttribute('open');

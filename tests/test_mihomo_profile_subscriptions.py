@@ -387,6 +387,7 @@ def test_rules_yaml_export_can_be_imported_as_an_editable_profile(managed):
     imported_url = "/api/mihomo/profiles/imported.yaml"
     assert client.put(imported_url, data=exported.data).status_code == 200
     assert client.get(imported_url + "/own-rules").get_json()["rules"] == saved.get_json()["rules"]
+    assert b"xkeen-own-rules-" not in client.get(imported_url).data
 
 
 def test_own_rules_support_proxy_provider_filters_and_smart_groups(managed):
@@ -417,7 +418,7 @@ def test_own_rules_support_proxy_provider_filters_and_smart_groups(managed):
     assert loaded["rules"] == saved["rules"]
 
 
-def test_own_rules_save_provider_exclusion_with_an_empty_new_rule(managed):
+def test_own_rules_save_provider_exclusion_with_an_empty_new_rule(managed, monkeypatch):
     from services import mihomo_own_rules
 
     root, path, source, _ = managed
@@ -444,12 +445,16 @@ def test_own_rules_save_provider_exclusion_with_an_empty_new_rule(managed):
 
     before = path.read_text(encoding="utf-8")
     config = yaml.safe_load(before)
+    assert "xkeen-own-rules-" not in before
+    assert before.count(pattern) == 1
     assert config["proxy-providers"][provider]["exclude-filter"] == pattern
     assert config["rules"][0] == "DOMAIN,example.org,REJECT"
     assert [item["type"] for item in saved["rules"]] == ["PROXY-PROVIDER", "DOMAIN"]
     assert profiles.own_rules(root, path.name, **options)["rules"] == saved["rules"]
-    backup = runtime.create_backup_for_profile(path).path.read_text(encoding="utf-8")
-    clean_backup, backup_items = mihomo_own_rules.read(backup)
+    backup = runtime.create_backup_for_profile(path).path
+    backup_text = backup.read_text(encoding="utf-8")
+    assert "xkeen-own-rules-" not in backup_text
+    clean_backup, backup_items = mihomo_own_rules.read_profile(backup, backup_text)
     assert backup_items == saved["rules"]
     assert yaml.safe_load(clean_backup)["proxy-providers"][provider]["type"] == "inline"
 
@@ -459,6 +464,142 @@ def test_own_rules_save_provider_exclusion_with_an_empty_new_rule(managed):
             "rules": [saved["rules"][0], {**saved["rules"][1], "value": " "}],
         }, **options)
     assert path.read_text(encoding="utf-8") == before
+    monkeypatch.setattr(runtime, "_active_profile_path", lambda: path)
+    profiles.restore_backup(root, backup.name, config_file=str(path))
+    assert profiles.own_rules(root, path.name, **options)["rules"] == saved["rules"]
+    assert "xkeen-own-rules-" not in path.read_text(encoding="utf-8")
+    runtime.delete_backup(backup.name)
+    assert not mihomo_own_rules.records_path(backup).exists()
+
+
+def test_saving_legacy_provider_filter_replaces_header_without_changing_config(managed):
+    import hashlib
+
+    from services import mihomo_own_rules
+
+    root, _, _, _ = managed
+    provider = "xk-managed-0be019d510e308a6"
+    pattern = "^(?:FREE WhatsApp & Telegram)$"
+    item = mihomo_own_rules.normalize([{
+        "id": "19ce9abc84a4485685082011f5b890b4", "type": "PROXY-PROVIDER", "value": provider,
+        "exclude-filter": pattern,
+    }])[0]
+    original_provider = {"type": "inline", "payload": [{"name": "Stockholm", "type": "direct"}]}
+    effective_provider = {**original_provider, "exclude-filter": pattern}
+    routing = ["MATCH,DIRECT"]
+    digest = hashlib.sha256(json.dumps(routing).encode()).hexdigest()
+    legacy = {"items": [item], "insertions": [], "base": digest, "effective": digest,
+              "provider_base": {provider: original_provider}, "provider_effective": {provider: effective_provider},
+              "group_base": [], "group_effective": []}
+    config = {"mode": "rule", "proxy-providers": {provider: effective_provider}, "rules": routing}
+    content = "# xkeen-own-rules-v1 " + json.dumps(legacy) + "\n" + yaml.safe_dump(config, sort_keys=False)
+    path = runtime.PROFILES_DIR / "legacy.yaml"
+    path.write_text(content, encoding="utf-8")
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    view = profiles.own_rules(root, "legacy", **options)
+    assert view["rules"] == [item]
+
+    assert profiles.own_rules(root, "legacy", view, **options)["changed"]
+    saved = path.read_text(encoding="utf-8")
+    assert saved.startswith("mode: rule\n")
+    assert saved.count(pattern) == 1
+    assert yaml.safe_load(saved) == config
+    rows_text = mihomo_own_rules.records_path(path).read_text(encoding="utf-8")
+    assert all(value not in rows_text for value in ("Stockholm", "payload", pattern))
+    assert profiles.own_rules(root, "legacy", **options)["rules"] == [item]
+    with pytest.raises(profiles.SourceError, match="Профиль изменён вручную"):
+        mihomo_own_rules.read_profile(path, saved.replace(pattern, ".*"))
+
+    clean, items = mihomo_own_rules.read_profile(path, saved)
+    assert yaml.safe_load(clean)["proxy-providers"][provider] == original_provider
+    assert mihomo_own_rules.without_marker(mihomo_own_rules.apply(clean, items)) == saved
+
+
+def test_own_rules_restore_original_provider_filters():
+    from services import mihomo_own_rules
+
+    original = {
+        "proxy-providers": {
+            "nodes": {"type": "inline", "payload": [{"name": "A", "type": "direct"}],
+                      "filter": "allow", "exclude-type": "ss"},
+        },
+        "rules": ["MATCH,DIRECT"],
+    }
+    items = mihomo_own_rules.normalize([{"type": "PROXY-PROVIDER", "value": "nodes", "exclude-filter": "^A$"}])
+    content = mihomo_own_rules.apply(yaml.safe_dump(original), items)
+    assert yaml.safe_load(content)["proxy-providers"]["nodes"] == {
+        "type": "inline", "payload": [{"name": "A", "type": "direct"}], "exclude-filter": "^A$",
+    }
+    clean, recovered = mihomo_own_rules.read(content)
+    assert recovered == items
+    assert yaml.safe_load(clean) == original
+
+
+@pytest.mark.parametrize(("provider_body", "filter_text"), [
+    (
+        "\n    type: inline\n    payload: [{name: 'FREE WhatsApp & Telegram', type: direct}] # original nodes\n",
+        "    exclude-filter: ^(?:FREE WhatsApp & Telegram)$\n",
+    ),
+    (
+        " {type: inline, payload: [{name: 'FREE WhatsApp & Telegram', type: direct}]} # original nodes\n",
+        ", exclude-filter: '^(?:FREE WhatsApp & Telegram)$'",
+    ),
+])
+def test_own_rules_preserve_inline_payload_formatting(managed, provider_body, filter_text):
+    root, path, source, _ = managed
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    source["content"] += "proxy-providers:\n  nodes:" + provider_body
+    assert profiles.refresh(root, path.name, **options)["ok"]
+    initial = profiles.own_rules(root, path.name, **options)
+    original = path.read_text(encoding="utf-8")
+    saved = profiles.own_rules(root, path.name, {
+        "revision": initial["revision"], "rules": [
+            {"type": "PROXY-PROVIDER", "value": "nodes", "exclude-filter": "^(?:FREE WhatsApp & Telegram)$"},
+        ],
+    }, **options)
+    candidate = path.read_text(encoding="utf-8")
+    assert candidate.replace(filter_text, "") == original
+    profiles.own_rules(root, path.name, {"revision": saved["revision"], "rules": []}, **options)
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_empty_provider_filter_leaves_yaml_and_panel_state_unchanged(managed):
+    from services import mihomo_own_rules
+
+    root, path, source, _ = managed
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    source["content"] += (
+        "# Provider comment\n"
+        "proxy-providers:\n"
+        "  nodes: {type: inline, payload: [{name: Example, type: direct}]}\n"
+    )
+    assert profiles.refresh(root, path.name, **options)["ok"]
+    initial = profiles.own_rules(root, path.name, **options)
+    original = path.read_text(encoding="utf-8")
+    saved = profiles.own_rules(root, path.name, {
+        "revision": initial["revision"], "rules": [{"type": "PROXY-PROVIDER", "value": "nodes"}],
+    }, **options)
+    assert path.read_text(encoding="utf-8") == original
+    assert saved["rules"] == []
+    assert not saved["changed"]
+    assert saved["revision"] == initial["revision"]
+    assert not mihomo_own_rules.records_path(path).exists()
+
+
+def test_own_rules_revision_changes_without_yaml_edit(managed):
+    root, path, _, _ = managed
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    initial = profiles.own_rules(root, path.name, **options)
+    original = path.read_text(encoding="utf-8")
+    saved = profiles.own_rules(root, path.name, {
+        "revision": initial["revision"], "rules": [
+            {"type": "DOMAIN", "value": "example.net", "target": "DIRECT", "enabled": False},
+        ],
+    }, **options)
+    assert path.read_text(encoding="utf-8") == original
+    assert saved["revision"] != initial["revision"]
+    with pytest.raises(profiles.SourceError, match="Профиль изменился во время редактирования"):
+        profiles.own_rules(root, path.name, initial, **options)
 
 
 def test_own_rules_create_smart_group_from_selected_nodes(managed):

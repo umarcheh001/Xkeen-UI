@@ -169,10 +169,12 @@ def test_generator_preview_apply_and_hot_refresh(tmp_path, monkeypatch):
     ])
     config_file.write_text(own_rules.apply(original, items), encoding="utf-8")
     new_preview = client.post("/api/mihomo/preview", json={"state": state}).get_json()["content"]
+    assert "xkeen-own-rules-" not in new_preview
     response = client.post("/api/mihomo/generate_apply", json={"state": state, "configOverride": new_preview})
     assert response.status_code == 202, response.get_json()
     rebuilt = config_file.read_text(encoding="utf-8")
-    assert own_rules.read(rebuilt)[1] == items
+    assert "xkeen-own-rules-" not in rebuilt
+    assert own_rules.read_profile(config_file, rebuilt)[1] == items
     rules = yaml.safe_load(rebuilt)["rules"]
     assert rules.index("RULE-SET,private@domain,DIRECT") < rules.index("DOMAIN,blocked.example,REJECT")
     assert rules[-2:] == ["DOMAIN,local.example,DIRECT", "MATCH,Остальное"]

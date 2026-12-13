@@ -68,13 +68,16 @@ export function initEditorToolbarMenu(name) {
   toolbar.dataset.menuWired = '1';
   const menu = toolbar.querySelector('details');
   const panel = menu.querySelector('.dt-log-menu-panel');
+  const close = panel.querySelector('[data-xk-menu-close]');
+  const editorHost = document.getElementById(`${name}-toolbar-host`);
+  const engine = document.getElementById(`${name}-editor-engine-select`)?.closest('.xk-editor-engine');
   const section = document.createElement('div');
   section.className = 'terminal-menu-section xk-editor-tools-section';
   section.innerHTML = '<div class="terminal-menu-title">Редактор</div>';
   panel.insertBefore(section, panel.querySelector('.terminal-menu-section'));
   const moved = [
-    document.getElementById(`${name}-editor-engine`),
-    document.getElementById(`${name}-toolbar-host`),
+    engine,
+    editorHost,
     toolbar.querySelector('[data-provider-check-core]'),
     name === 'mihomo' ? toolbar.closest('.xk-routing-topbar')?.querySelector('.xk-routing-fileblock') : null,
   ].filter(Boolean).map(node => {
@@ -111,8 +114,9 @@ export function initEditorToolbarMenu(name) {
   }
   function sync() {
     for (const { node, marker } of moved) {
-      if (media.matches) section.appendChild(node);
-      else marker.after(node);
+      if (!media.matches) marker.after(node);
+      else if (node === engine) close.before(node);
+      else section.appendChild(node);
     }
     for (const { node, marker } of quickActions) {
       if (media.matches) toolbar.insertBefore(node, toolbar.querySelector('.routing-dns-over-vless-toolbar-btn, .mihomo-dns-btn'));

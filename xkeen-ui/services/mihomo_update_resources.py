@@ -172,10 +172,10 @@ def _cache(root):
     return path
 
 
-def prepare_rules(content):
+def prepare_rules(content, *, rows=None):
     from services import mihomo_own_rules as rules, mihomo_runtime as runtime
 
-    clean, own = rules.read(content)
+    clean, own = rules.read(content, rows=rows)
     config = load_subscription_yaml(clean)
     if not isinstance(config, dict):
         return content

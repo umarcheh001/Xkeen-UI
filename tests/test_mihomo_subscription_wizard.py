@@ -583,9 +583,11 @@ def test_subscription_address_migration_is_opt_in_and_restorable(wizard, monkeyp
 
 
 def test_advanced_node_template_refresh_uses_cached_nodes_in_the_existing_batch(wizard, monkeypatch):
+    from services import mihomo_own_rules as rules
     from services import mihomo_template_updates as updates
 
     post, _, client, config, templates, _ = wizard
+    monkeypatch.setattr(runtime, "MIHOMO_ROOT", config.parent)
     feed, template_url = "https://feed.example/nodes", "https://rules.example/template"
     template = "proxy-groups: [{name: VPN, type: select, include-all: true}]\nrules: ['MATCH,VPN']\n"
     bodies = {feed: "proxies: [{name: Node, type: direct}]\n", template_url: template}
@@ -607,6 +609,10 @@ def test_advanced_node_template_refresh_uses_cached_nodes_in_the_existing_batch(
     assert post("save", candidate=token).status_code == 200
     path = runtime.PROFILES_DIR / "nodes-track.yaml"
     original = path.read_text(encoding="utf-8")
+    local_rules = profiles.own_rules(str(config.parent), path.name, config_file=str(config))
+    saved = profiles.own_rules(str(config.parent), path.name, {"revision": local_rules["revision"], "rules": [
+        {"type": "DOMAIN", "value": "blocked.example", "target": "REJECT"},
+    ]}, config_file=str(config))
     bodies[template_url] = template.replace("MATCH,VPN", "MATCH,REJECT")
     meta = updates.catalog_state(templates, {"file": row["name"], "id": row["id"]})
     updates.update_catalog(templates, row["name"], now=meta["next_update_ts"] + 1)
@@ -616,8 +622,11 @@ def test_advanced_node_template_refresh_uses_cached_nodes_in_the_existing_batch(
     result, = subscriptions.refresh_due_subscriptions(str(config.parent), **options)
     assert result["ok"], result
     assert calls == ["apply"] and requested.count(feed) == 1
-    cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert cfg["rules"] == ["MATCH,REJECT"]
+    content = path.read_text(encoding="utf-8")
+    assert not rules.has_marker(content)
+    assert profiles.own_rules(str(config.parent), path.name, config_file=str(config))["rules"] == saved["rules"]
+    cfg = yaml.safe_load(content)
+    assert cfg["rules"] == ["DOMAIN,blocked.example,REJECT", "MATCH,REJECT"]
     assert cfg["proxy-providers"] == yaml.safe_load(original)["proxy-providers"]
     assert subscriptions.refresh_due_subscriptions(str(config.parent), **options) == []
 

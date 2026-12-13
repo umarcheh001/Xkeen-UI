@@ -857,7 +857,7 @@ def create_mihomo_blueprint(
     def _universal_config(state, template, *, preview=False):
         from services.mihomo_router_universal import build_universal
         from services.mihomo_profile_subscriptions import apply_template_rules, rules_for_rebuild
-        from services import mihomo_dns
+        from services import mihomo_dns, mihomo_own_rules as rules
 
         base = load_text(MIHOMO_CONFIG_FILE, default="") or ""
         state["_xk_collect_warnings"] = True
@@ -865,7 +865,8 @@ def create_mihomo_blueprint(
         content = build_universal(state, base, template_text=template, preview=preview)[0]
         path = Path(MIHOMO_CONFIG_FILE).resolve()
         items = rules_for_rebuild(ui_state_dir, path, original)
-        return apply_template_rules(ui_state_dir, path, original, content, items), state.get("_xk_warnings", [])
+        candidate = apply_template_rules(ui_state_dir, path, original, content, items)
+        return rules.without_marker(candidate), state.get("_xk_warnings", [])
 
     def _save_universal(state, template, *, override=""):
         from services.mihomo_router_universal import save_universal
@@ -4424,14 +4425,15 @@ def create_mihomo_blueprint(
         """Return raw YAML content of the given Mihomo profile."""
         try:
             content = _mh_get_profile_content_for_api(name)
+            from services import mihomo_own_rules as rules, mihomo_runtime as runtime
+
             if request.args.get("download") == "1":
-                from services import mihomo_runtime as runtime
                 from services.mihomo_subscription_providers import freeze_for_backup
 
-                content = freeze_for_backup(content, runtime.MIHOMO_ROOT)
+                content = freeze_for_backup(rules.export_profile(runtime.PROFILES_DIR / name, content), runtime.MIHOMO_ROOT)
                 return send_file(BytesIO(content.encode("utf-8")), mimetype="application/x-yaml",
                                  as_attachment=True, download_name=name)
-            return current_app.response_class(content, mimetype="text/plain; charset=utf-8")
+            return current_app.response_class(rules.without_marker(content), mimetype="text/plain; charset=utf-8")
         except FileNotFoundError:
             return _api_error("profile not found", 404, ok=False)
         except Exception as e:
@@ -4591,7 +4593,7 @@ def create_mihomo_blueprint(
     def api_mihomo_profiles_activate(name: str):
         "Activate given Mihomo profile and restart xkeen."
         from services.io.atomic import _atomic_write_text
-        from services import mihomo_profile_subscriptions as profiles
+        from services import mihomo_own_rules as rules, mihomo_profile_subscriptions as profiles
         from services.mihomo_update_resources import geodata_candidate, install_geodata, prepare_rules, validation_home
 
         data = request.get_json(silent=True)
@@ -4617,6 +4619,7 @@ def create_mihomo_blueprint(
                 assets = {}
                 candidate = None
                 previous = None
+                previous_rows = []
                 previous_config = None
                 if switching:
                     if mihomo_dns_is_enabled(config_file=MIHOMO_CONFIG_FILE, ui_state_dir=ui_state_dir):
@@ -4624,7 +4627,8 @@ def create_mihomo_blueprint(
                                              409, code="profile_dns_in_use")
                     if managed or node_managed:
                         previous = candidate_path.read_text(encoding="utf-8")
-                        candidate = prepare_rules(previous)
+                        previous_rows = rules.load_records(candidate_path)
+                        candidate = prepare_rules(previous, rows=previous_rows)
                         original = load_text(MIHOMO_CONFIG_FILE, default="") or ""
                         assets = geodata_candidate(candidate, original)
                         if assets:
@@ -4640,7 +4644,7 @@ def create_mihomo_blueprint(
                 try:
                     with install_geodata(assets):
                         if candidate is not None and candidate != previous:
-                            _atomic_write_text(str(candidate_path), candidate)
+                            rules.write_profile(candidate_path, candidate)
                             candidate_written = True
                         if switching:
                             switch_started = True
@@ -4650,7 +4654,7 @@ def create_mihomo_blueprint(
                             raise ValueError("Ядро не запустилось с выбранным профилем.")
                         if managed and candidate_written:
                             state = profiles._read(ui_state_dir)
-                            state[profile_name]["revision"] = profiles._hash(candidate)
+                            state[profile_name]["revision"] = profiles._hash(rules.without_marker(candidate))
                             profiles._write(ui_state_dir, state)
                 except Exception as exc:
                     if not switch_started:
@@ -4662,6 +4666,7 @@ def create_mihomo_blueprint(
                             os.replace(previous_config, config_path)
                         if candidate_written:
                             _atomic_write_text(str(candidate_path), previous)
+                            rules.save_records(candidate_path, previous_rows)
                     except OSError as rollback_error:
                         return _mihomo_exception(
                             "Не удалось восстановить конфигурацию Mihomo после ошибки активации.",

@@ -93,8 +93,13 @@ for (const scope of ['routing', 'mihomo']) {
         const menu = toolbar.locator('.dt-log-menu-panel');
         await settleAnimations(menu);
         const menuBounds = await menu.boundingBox();
+        const footerBounds = await footer.boundingBox();
         expect(menuBounds.y).toBeGreaterThanOrEqual(20);
-        expect(menuBounds.y + menuBounds.height).toBeLessThanOrEqual(411);
+        expect(menuBounds.y + menuBounds.height).toBeLessThanOrEqual(footerBounds.y);
+        const lastAction = menu.locator('.terminal-menu-section > button:visible').last();
+        await lastAction.scrollIntoViewIfNeeded();
+        await expect(lastAction).toBeInViewport({ ratio: 1 });
+        await lastAction.click({ trial: true });
         await more.click();
         expect(await readText()).toBe(text);
         await page.screenshot({ path: testInfo.outputPath(`${scope}-${engine}-${theme}-keyboard.png`) });

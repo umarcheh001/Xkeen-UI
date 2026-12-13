@@ -258,11 +258,24 @@ def create_profile(name: str, content: str) -> None:
         ensure_mihomo_layout()
         if not name.endswith(".yaml"):
             name += ".yaml"
-        with (PROFILES_DIR / name).open("x", encoding="utf-8") as profile:
+        from services import mihomo_own_rules as rules
+
+        path = PROFILES_DIR / name
+        if rules.has_marker(content):
+            rules.read(content)
+        content, rows = rules.storage_parts(content)
+        with path.open("x", encoding="utf-8") as profile:
             profile.write(content)
+        try:
+            rules.save_records(path, rows or [])
+        except Exception:
+            path.unlink()
+            raise
 
 
 def delete_profile(name: str) -> None:
+    from services.mihomo_own_rules import save_records
+
     ensure_mihomo_layout()
     p = PROFILES_DIR / name
     if not p.exists():
@@ -270,6 +283,7 @@ def delete_profile(name: str) -> None:
     if p.resolve() == _active_profile_path():
         raise RuntimeError("Cannot delete active profile")
     p.unlink()
+    save_records(p, [])
 
 
 def switch_active_profile(name: str) -> None:
@@ -332,15 +346,19 @@ def create_backup_for_profile(path: Path) -> BackupInfo:
     if backup_path.exists():
         backup_path = BACKUP_DIR / f"{profile_base}_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.yaml"
     backup_name = backup_path.name
+    from services import mihomo_own_rules as rules
     from services.mihomo_subscription_providers import freeze_for_backup
 
-    backup_path.write_text(freeze_for_backup(path.read_text(encoding="utf-8"), MIHOMO_ROOT), encoding="utf-8")
+    content, rows = rules.storage_parts(path.read_text(encoding="utf-8"))
+    if rows is None:
+        rows = rules.load_records(path)
+    rules.write_profile(backup_path, freeze_for_backup(content, MIHOMO_ROOT), rows=rows)
 
     infos = [b for b in list_backups(profile_name) if b.filename != backup_name]
     if len(infos) >= MAX_BACKUPS_PER_PROFILE:
         for old in infos[MAX_BACKUPS_PER_PROFILE - 1 :]:
             try:
-                old.path.unlink()
+                delete_backup(old.filename)
             except FileNotFoundError:
                 pass
 
@@ -348,9 +366,12 @@ def create_backup_for_profile(path: Path) -> BackupInfo:
 
 
 def delete_backup(filename: str) -> None:
+    from services.mihomo_own_rules import save_records
+
     p = BACKUP_DIR / filename
     if p.exists():
         p.unlink()
+    save_records(p, [])
 
 
 def read_backup(filename: str) -> str:
@@ -361,6 +382,8 @@ def read_backup(filename: str) -> str:
 
 
 def restore_backup(filename: str) -> None:
+    from services import mihomo_own_rules as rules
+
     ensure_mihomo_layout()
 
     src = BACKUP_DIR / filename
@@ -381,7 +404,8 @@ def restore_backup(filename: str) -> None:
             "Switch active profile to the matching one and try again."
         )
 
-    shutil.copy2(src, active_path)
+    content, rows = rules.storage_parts(src.read_text(encoding="utf-8"))
+    rules.write_profile(active_path, content, rows=rows if rows is not None else rules.load_records(src))
 
 
 def clean_backups(limit: int = 5, profile: Optional[str] = None) -> List[BackupInfo]:
@@ -401,7 +425,7 @@ def clean_backups(limit: int = 5, profile: Optional[str] = None) -> List[BackupI
 
     for b in to_delete:
         try:
-            b.path.unlink()
+            delete_backup(b.filename)
         except FileNotFoundError:
             pass
 
@@ -417,12 +441,13 @@ def _save_config(new_content: str, provider_updates: dict[str, str] | None) -> B
     ensure_mihomo_layout()
     backup_info = create_backup_for_active_profile()
     active_path = _active_profile_path()
+    from services.mihomo_own_rules import write_profile
     from services.io.atomic import _atomic_write_text
 
     for path, payload in (provider_updates or {}).items():
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         _atomic_write_text(path, payload, mode=0o600)
-    _atomic_write_text(str(active_path), new_content)
+    write_profile(active_path, new_content)
     try:
         from services.mihomo_clash_cache import invalidate_shared_mihomo_cache
 

@@ -20843,6 +20843,7 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page .xk-editor-toolbar-mobile .dt-log-menu-panel {
     --op-touch-target: 40px;
     --op-control-h: 40px;
+    box-sizing: border-box;
     position: fixed;
     z-index: 10200;
     inset: var(--xk-mobile-menu-top, 76px) 12px auto !important;
@@ -20852,18 +20853,17 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
     max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-mobile-menu-top, 76px) - var(--xk-mobile-overlay-bottom));
     margin: 0 auto;
     padding: 0 8px 8px;
-    overflow: auto;
+    overflow: hidden auto;
     overscroll-behavior: contain;
-    scroll-padding-top: 48px;
+    scroll-padding: 56px 0 8px;
   }
-  body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading { display: flex; flex: none; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 2; margin: 0 -8px; padding: 6px 10px; border-bottom: 1px solid var(--op-border); background: var(--op-surface-2); }
+  body.panel-page .xk-editor-toolbar-mobile .dt-log-menu-panel > * { flex-shrink: 0; }
+  body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading { display: flex; flex: none; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 2; margin: 0 -8px; padding: 6px 10px; border-bottom: 1px solid var(--op-border); background: var(--op-surface-2); }
+  body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading > strong { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
   body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading > button { --op-touch-target: 32px; width: 32px !important; min-width: 32px !important; height: 32px !important; padding: 0 !important; }
   body.panel-page .xk-editor-toolbar-mobile .dt-log-menu-panel .terminal-menu-section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   body.panel-page .xk-editor-toolbar-mobile .dt-log-menu-panel .terminal-menu-section > :not(button, .xk-mihomo-menu-select) { grid-column: 1 / -1; }
-  body.panel-page .xk-editor-toolbar-mobile :is(.xk-routing-toolbarhost, .xk-mihomo-toolbarhost) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
-  body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-toolbar { grid-column: 1 / -1; }
-  body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-toolbar { position: static !important; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0; border: 0; background: none; }
-  body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-toolbar { z-index: auto !important; }
+  body.panel-page .xk-editor-toolbar-mobile .xk-editor-tools-section :is(.xk-routing-toolbarhost, .xk-mihomo-toolbarhost, .xkeen-cm-toolbar) { display: contents; }
   body.panel-page .xk-editor-toolbar-mobile .dt-log-menu-panel :is(.terminal-tool-btn, .xkeen-cm-tool, .xk-provider-check-trigger, .xk-mihomo-menu-select) {
     display: inline-flex;
     align-items: center;
@@ -20905,13 +20905,12 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page .xk-editor-toolbar-mobile [data-tooltip]::before,
   body.panel-page .xk-editor-toolbar-mobile [data-tooltip]:not(.xkeen-cm-tool)::after { display: none; }
   body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-tool::before { display: none; }
-  body.panel-page .xk-editor-toolbar-mobile .xk-editor-engine { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; }
-  body.panel-page .xk-editor-toolbar-mobile .xk-editor-engine-select {
-    width: 100% !important;
-    max-width: none;
-    min-width: 0;
-    height: 40px !important;
-    padding: 0 8px;
+  body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading .xk-editor-engine { --op-control-h: 32px; }
+  body.panel-page .xk-editor-toolbar-mobile .xk-header-popover-heading .xk-editor-engine-select {
+    display: block;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding-block: 0 !important;
     font-size: 16px !important;
   }
   body.panel-page .xkeen-cm-toolbar [data-action-id="compare"],
@@ -20921,7 +20920,8 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page :is(#routing-editor-toolbar, #mihomo-editor-toolbar).is-editor-fullscreen { position: fixed; z-index: 10110; inset: calc(var(--xk-editor-viewport-top, 0px) + max(6px, env(safe-area-inset-top))) 8px auto; width: auto; padding: 6px; border: 1px solid var(--op-border); border-radius: 12px; background: var(--op-surface); }
   body.panel-page .xk-editor-toolbar-mobile.is-editor-fullscreen {
     --xk-mobile-menu-top: calc(var(--xk-editor-viewport-top, 0px) + 54px + env(safe-area-inset-top));
-    --xk-mobile-overlay-bottom: max(12px, env(safe-area-inset-bottom));
+    --xk-mobile-viewport-bottom: calc(var(--xk-editor-viewport-top, 0px) + var(--xk-editor-viewport-height, 100dvh));
+    --xk-mobile-overlay-bottom: max(calc(var(--xk-editor-footer-height, 0px) + 6px), env(safe-area-inset-bottom));
   }
   body.panel-page:has(> .xk-editor-toolbar-mobile.is-editor-fullscreen) > :is(.CodeMirror-fullscreen, .xk-monaco-editor.is-fullscreen) {
     inset: calc(var(--xk-editor-viewport-top, 0px) + 54px + env(safe-area-inset-top)) 0 auto !important;
