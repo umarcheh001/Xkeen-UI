@@ -3005,6 +3005,12 @@ body.panel-page :is(#json-editor-modal, #routing-template-modal, #routing-templa
   min-height: 0;
 }
 
+body.panel-page [data-xkeen-diff-scope="mihomo"] :is(.cm-tooltip-hover, .cm-tooltip.cm-tooltip-lint) {
+  max-width: min(560px, 100%, calc(100vw - 32px)) !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 body.panel-page .cm6-json-schema-hover :is(strong, b, h1, h2, h3) {
   color: var(--op-text-strong) !important;
 }

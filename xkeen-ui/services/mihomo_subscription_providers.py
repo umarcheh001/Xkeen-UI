@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 
@@ -43,14 +44,15 @@ def owned_nodes_unchanged(content: str, managed_yaml: str) -> bool:
 def check_provider(content: str, provider: str, path: Path) -> str:
     import yaml
 
-    spec = (yaml.safe_load(content).get("proxy-providers") or {}).get(provider)
+    config = yaml.safe_load(content)
+    spec = (config.get("proxy-providers") or {}).get(provider)
     if not isinstance(spec, dict):
         raise RuntimeError("managed_provider_missing")
     if spec.get("type") == "file":
         configured = (path.parents[2] / str(spec.get("path") or "")).resolve()
         if configured != path.resolve():
             raise RuntimeError("managed_provider_path_changed")
-        return content
+        return _repair_empty_proxies(content, config)
     if spec.get("type") != "inline":
         raise RuntimeError("managed_provider_type_changed")
     # Restoring a self-contained backup materializes its snapshot as inline.
@@ -60,7 +62,15 @@ def check_provider(content: str, provider: str, path: Path) -> str:
     spec = {k: v for k, v in spec.items() if k not in {"payload", "url"}}
     spec.update(type="file", path="./proxy_providers/xkeen/" + path.name, interval=0)
     replacement = json.dumps(spec, ensure_ascii=False) + "\n" + " " * node.end_mark.column
-    return content[:node.start_mark.index] + replacement + content[node.end_mark.index:]
+    updated = content[:node.start_mark.index] + replacement + content[node.end_mark.index:]
+    return _repair_empty_proxies(updated, config)
+
+
+def _repair_empty_proxies(content: str, config: dict) -> str:
+    if "proxies" not in config or config["proxies"] is not None:
+        return content
+    # Configs produced by the old migration can still have a bare top-level key.
+    return re.sub(r"(?m)^(proxies[ \t]*:)(?=[ \t]*(?:#[^\r\n]*)?\r?$)", r"\1 []", content)
 
 
 def migrate_config(content: str, names: list[str], provider: str, path: Path) -> str | None:

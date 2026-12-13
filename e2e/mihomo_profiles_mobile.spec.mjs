@@ -4,6 +4,25 @@ import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs'
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
 
+async function expectButtonRow(row, count) {
+  const layout = await row.evaluate(element => {
+    const buttons = [...element.children].filter(child => child.matches('button:not([hidden]), a[href]'));
+    return buttons.map(button => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return { x, y, width, height, fits: button.scrollWidth <= button.clientWidth + 1 };
+    });
+  });
+  expect(layout).toHaveLength(count);
+  for (const box of layout) {
+    expect(box.y).toBeCloseTo(layout[0].y, 0);
+    expect(box.width).toBeCloseTo(layout[0].width, 0);
+    expect(box.height).toBeCloseTo(layout[0].height, 0);
+    expect(box.height).toBeGreaterThanOrEqual(40);
+    expect(box.fits).toBe(true);
+  }
+  expect(layout.map(box => box.x)).toEqual([...new Set(layout.map(box => box.x))].sort((a, b) => a - b));
+}
+
 test.describe('desktop import controls', () => {
   test.use({ isMobile: false, hasTouch: false, viewport: { width: 1440, height: 960 } });
 
@@ -196,6 +215,7 @@ test('adds the first own rule using the profile API choices at a short viewport'
   const download = dialog.getByRole('link', { name: 'Скачать YAML' });
   const save = dialog.getByRole('button', { name: 'Сохранить правила' });
   await expect(dialog.getByText('Своих правил пока нет.')).toBeVisible();
+  await expectButtonRow(dialog.locator('footer'), 2);
   const downloadEvent = page.waitForEvent('download');
   await download.click();
   expect((await downloadEvent).suggestedFilename()).toBe('default.yaml');
@@ -268,7 +288,7 @@ test('repairs a subscription rule conflict on a phone', async ({ page }) => {
   expect(attempts).toBe(2);
 });
 
-test('excludes a provider node and creates a Smart group from profile choices', async ({ page }) => {
+test('excludes a provider node and creates a Smart group from profile choices', async ({ page }, testInfo) => {
   const excluded = 'FREE WhatsApp & Telegram';
   const node = { name: 'Stockholm', type: 'vless', provider: 'nodes' };
   let submitted;
@@ -292,6 +312,31 @@ test('excludes a provider node and creates a Smart group from profile choices', 
   await dialog.getByRole('button', { name: 'Добавить фильтр провайдера' }).click();
   const filter = dialog.getByRole('group', { name: 'Фильтр провайдера 2' });
   await filter.getByRole('combobox', { name: 'Провайдер', exact: true }).selectOption('nodes');
+  const ruleActions = dialog.getByRole('group', { name: 'Правило 1' }).locator('.xk-mihomo-wizard-actions');
+  const filterActions = filter.locator('.xk-mihomo-provider-node-actions');
+  const addActions = dialog.locator('[data-rules-add-actions]');
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 680 });
+    await expectButtonRow(ruleActions, 3);
+    await expectButtonRow(filterActions, 2);
+    await expectButtonRow(dialog.locator('footer'), 2);
+    const [ruleButton, providerButton, smartButton] = await addActions.getByRole('button').all();
+    const [ruleBox, providerBox, smartBox, actionsBox] = await Promise.all([
+      ruleButton.boundingBox(), providerButton.boundingBox(), smartButton.boundingBox(), addActions.boundingBox(),
+    ]);
+    expect(ruleBox.y).toBeCloseTo(providerBox.y, 0);
+    expect(ruleBox.width).toBeCloseTo(providerBox.width, 0);
+    expect(ruleBox.height).toBeCloseTo(providerBox.height, 0);
+    expect(smartBox.width).toBeCloseTo(actionsBox.width, 0);
+    expect(smartBox.y).toBeGreaterThan(ruleBox.y + ruleBox.height);
+    expect(await dialog.evaluate(element => {
+      const content = element.querySelector('.xk-mihomo-wizard-content');
+      return content.scrollWidth <= content.clientWidth + 1;
+    })).toBe(true);
+  }
+  await filterActions.scrollIntoViewIfNeeded();
+  await dialog.screenshot({ path: testInfo.outputPath('mihomo-own-rules-provider-phone.png'), animations: 'disabled' });
   await filter.getByRole('checkbox', { name: excluded }).check();
   await filter.getByRole('button', { name: 'Исключить отмеченные' }).click();
   await expect(filter.getByLabel('Исключить по имени')).toHaveValue('^(?:FREE WhatsApp & Telegram)$');

@@ -1,11 +1,11 @@
-import { EditorState, Compartment, EditorSelection, Prec, RangeSetBuilder } from '@codemirror/state';
-import { EditorView, keymap, Decoration, ViewPlugin, MatchDecorator, hoverTooltip, tooltips } from '@codemirror/view';
+import { EditorState, Compartment, EditorSelection, Prec, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
+import { EditorView, keymap, Decoration, ViewPlugin, MatchDecorator, hoverTooltip, showTooltip, tooltips } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 import { json, jsonLanguage } from '@codemirror/lang-json';
 import { yaml } from '@codemirror/lang-yaml';
 import { syntaxHighlighting, HighlightStyle, LanguageSupport, ensureSyntaxTree } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
-import { forceLinting, lintGutter, linter, setDiagnostics as cmSetDiagnostics } from '@codemirror/lint';
+import { forceLinting, forEachDiagnostic, lintGutter, linter, setDiagnostics as cmSetDiagnostics } from '@codemirror/lint';
 import { search, openSearchPanel, closeSearchPanel, findNext, findPrevious, replaceNext, replaceAll as cmReplaceAll } from '@codemirror/search';
 import { toggleComment, undo, redo } from '@codemirror/commands';
 import { autocompletion } from '@codemirror/autocomplete';
@@ -759,6 +759,12 @@ function yamlAssistExtensionFor(opts) {
   const hoverSource = (view, pos, side) => {
     if (isEditorExpertModeEnabled(opts)) return null;
     if (!isSchemaHoverEnabled(opts)) return null;
+    const line = view.state.doc.lineAt(pos);
+    let hasDiagnostic = false;
+    forEachDiagnostic(view.state, (_diagnostic, from, to) => {
+      if (from <= line.to && to >= line.from) hasDiagnostic = true;
+    });
+    if (hasDiagnostic) return null;
     let schema = null;
     try { schema = getSchema(); } catch (e) {}
     if (!schema) return null;
@@ -1529,6 +1535,91 @@ const modalEditorTooltips = tooltips({
   },
 });
 
+const mihomoEditorTooltips = tooltips({
+  position: 'absolute',
+  tooltipSpace(view) {
+    const editor = view.scrollDOM.getBoundingClientRect();
+    const doc = view.dom.ownerDocument;
+    const viewport = doc.defaultView.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? doc.documentElement.clientHeight);
+    const workspace = view.dom.closest('#view-mihomo')?.getBoundingClientRect();
+    const header = doc.querySelector('.panel-header-shell')?.getBoundingClientRect();
+    return {
+      top: Math.max(top, editor.top, workspace?.top ?? 0, header?.bottom ?? 0),
+      bottom: Math.min(bottom, editor.bottom, workspace?.bottom ?? bottom),
+      left: Math.max(0, editor.left),
+      right: Math.min(doc.documentElement.clientWidth, editor.right),
+    };
+  },
+});
+
+const setTappedDiagnostic = StateEffect.define();
+const tappedDiagnostic = StateField.define({
+  create: () => null,
+  update(value, transaction) {
+    for (const effect of transaction.effects) {
+      if (effect.is(setTappedDiagnostic)) return effect.value;
+    }
+    return transaction.docChanged || transaction.selection ? null : value;
+  },
+  provide: field => showTooltip.from(field),
+});
+
+const mihomoTouchDiagnostics = [
+  tappedDiagnostic,
+  ViewPlugin.define(view => {
+    function click(event) {
+      if (!view.dom.ownerDocument.defaultView.matchMedia(MOBILE_LAYOUT_QUERY).matches || event.target.closest('.cm-tooltip-lint')) return;
+      const marker = event.target.closest('.cm-gutter-lint .cm-gutterElement')?.querySelector('.cm-lint-marker');
+      if (!marker) {
+        if (view.state.field(tappedDiagnostic)) view.dispatch({ effects: setTappedDiagnostic.of(null) });
+        return;
+      }
+      const bounds = marker.getBoundingClientRect();
+      const line = view.state.doc.lineAt(view.lineBlockAtHeight(bounds.top + bounds.height / 2 - view.documentTop).from);
+      if (view.state.field(tappedDiagnostic)?.pos === line.from) {
+        view.dispatch({ effects: setTappedDiagnostic.of(null) });
+        event.stopPropagation();
+        return;
+      }
+      const diagnostics = [];
+      forEachDiagnostic(view.state, (diagnostic, from, to) => {
+        if (from <= line.to && to >= line.from) diagnostics.push({ diagnostic, from, to });
+      });
+      if (!diagnostics.length) return;
+      view.dispatch({ effects: setTappedDiagnostic.of({
+        pos: line.from,
+        above: true,
+        clip: false,
+        create() {
+          const dom = view.dom.ownerDocument.createElement('ul');
+          dom.className = 'cm-tooltip-lint';
+          dom.setAttribute('role', 'status');
+          for (const { diagnostic, from, to } of diagnostics) {
+            const row = dom.ownerDocument.createElement('li');
+            row.className = 'cm-diagnostic cm-diagnostic-' + diagnostic.severity;
+            row.append(diagnostic.message);
+            for (const action of diagnostic.actions || []) {
+              const button = dom.ownerDocument.createElement('button');
+              button.type = 'button';
+              button.className = 'cm-diagnosticAction';
+              button.textContent = action.name;
+              button.onclick = () => action.apply(view, from, to);
+              row.append(button);
+            }
+            dom.append(row);
+          }
+          return { dom, getCoords: () => marker.isConnected ? marker.getBoundingClientRect() : null };
+        },
+      }) });
+      event.stopPropagation();
+    }
+    view.dom.addEventListener('click', click, true);
+    return { destroy: () => view.dom.removeEventListener('click', click, true) };
+  }),
+];
+
 function buildState(ctx, options, value, selection) {
   const saveKeymap = keymap.of([{ key: 'Mod-s', run() { ctx.emitter.emit('save', null); return true; }, preventDefault: true }]);
   const updateListener = EditorView.updateListener.of((update) => {
@@ -1540,6 +1631,7 @@ function buildState(ctx, options, value, selection) {
     selection,
     extensions: [
       basicSetup,
+      ctx.mihomoEditor ? [mihomoEditorTooltips, mihomoTouchDiagnostics] : [],
       ctx.modalEditor ? modalEditorTooltips : [],
       ctx.jsonModal ? jsonModalSearchPhrases : [],
       mobileEditingExtension(options.mobileLineWrapping),
@@ -1549,7 +1641,9 @@ function buildState(ctx, options, value, selection) {
       ctx.languageCompartment.of(languageExtensionFor(options.mode)),
       ctx.readOnlyCompartment.of(EditorState.readOnly.of(!!options.readOnly)),
       ctx.lineWrappingCompartment.of(options.lineWrapping ? EditorView.lineWrapping : []),
-      ctx.diagnosticsCompartment.of([lintGutter()]),
+      ctx.diagnosticsCompartment.of([lintGutter({
+        tooltipFilter: diagnostics => ctx.mihomoEditor && window.matchMedia(MOBILE_LAYOUT_QUERY).matches ? [] : diagnostics,
+      })]),
       ctx.themeCompartment.of(createThemeExtension(options.theme)),
       ctx.searchCompartment.of(search({ top: true })),
       ctx.linksCompartment.of(options.links !== false ? createLinksExtension() : []),
@@ -2002,6 +2096,7 @@ function createBridge(target, opts = {}) {
     emitter,
     host,
     textarea,
+    mihomoEditor: textarea?.id === 'mihomo-editor',
     modalEditor: host.closest?.('#json-editor-modal, #routing-template-modal, #routing-template-edit-modal'),
     jsonModal: host.closest?.('#json-editor-modal'),
     options: {

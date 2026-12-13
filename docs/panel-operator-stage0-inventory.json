@@ -8762,7 +8762,7 @@
       "xray-snapshot-status",
       "xray-snapshot-title"
     ],
-    "data_attribute_count": 810,
+    "data_attribute_count": 811,
     "data_attributes": [
       {
         "locator": "header.panel-header.panel-header-shell@L96",
@@ -10342,6 +10342,11 @@
       {
         "locator": "div@L2056",
         "name": "data-rules-list",
+        "value": ""
+      },
+      {
+        "locator": "div.xk-mihomo-wizard-actions@L2057",
+        "name": "data-rules-add-actions",
         "value": ""
       },
       {
@@ -14736,7 +14741,8 @@
         "xkeen-ui/static/js/features/mihomo_hwid_sub.js",
         "xkeen-ui/static/js/features/mihomo_import.js",
         "xkeen-ui/static/js/features/mihomo_panel.js",
-        "xkeen-ui/static/js/features/mihomo_proxy_tools.js"
+        "xkeen-ui/static/js/features/mihomo_proxy_tools.js",
+        "xkeen-ui/static/js/ui/codemirror6_boot.js"
       ],
       "mihomo-editor-engine-select": [
         "xkeen-ui/static/js/features/mihomo_panel.js"
@@ -17114,7 +17120,8 @@
         "xkeen-ui/static/js/features/mihomo_clash/index.js",
         "xkeen-ui/static/js/features/mihomo_panel.js",
         "xkeen-ui/static/js/pages/panel.mihomo_header.js",
-        "xkeen-ui/static/js/pages/panel_shell.shared.js"
+        "xkeen-ui/static/js/pages/panel_shell.shared.js",
+        "xkeen-ui/static/js/ui/codemirror6_boot.js"
       ],
       "view-routing": [
         "xkeen-ui/static/js/features/routing.js",

@@ -123,6 +123,7 @@ def test_migration_provider_update_and_304(stand):
     # Tail-first migration keeps the original order of the subscription nodes.
     state = svc.load_subscription_state(str(stand.root))
     assert state["subscriptions"][1]["provider_name"] in stand.client.runtime
+    assert yaml.safe_load(stand.config.read_text())["proxies"] == []
     due(stand)
     second = svc.refresh_due_subscriptions(str(stand.root), **stand.args)
     assert all(r["ok"] and r["not_modified"] for r in second)
@@ -145,6 +146,40 @@ def test_migration_provider_update_and_304(stand):
     result = svc.refresh_subscription(str(stand.root), stand.ids[0], **stand.args)
     assert result["not_modified"] and not result["changed"]
     assert not stand.saved and len(stand.client.updates) == 1
+
+
+def test_imported_subscription_moves_to_file_and_keeps_an_empty_proxy_list(stand):
+    from services.mihomo_node_import import build_mihomo_node_draft
+    from services.mihomo_xray_json import convert_subscription_source_text
+
+    feed = svc.load_subscription_state(str(stand.root))["subscriptions"][0]["url"]
+    base = "proxy-groups:\n  - name: Main\n    type: select\n    proxies: [DIRECT]\nrules: ['MATCH,Main']\n"
+    nodes, _, _ = convert_subscription_source_text(body("One"))
+    draft = build_mihomo_node_draft(
+        content=base, source=feed, mode="auto", groups=["Main"],
+        xray_subscription_parser=lambda *_: (nodes, 0),
+    )
+    assert yaml.safe_load(draft.content)["proxies"][0]["name"] == "One"
+    stand.config.write_text(draft.content, encoding="utf-8")
+    entry = svc.sync_imported_xray_subscription(
+        str(stand.root), url=feed, config_text=draft.content, proxy_yamls=[node.yaml for node in nodes], groups=["Main"],
+    )
+    result = svc.refresh_subscription(str(stand.root), entry["id"], **stand.args)
+    assert result["ok"] and result["hot_applied"]
+    name, path = providers.provider_identity(str(stand.config), entry["id"])
+    content = stand.config.read_text(encoding="utf-8")
+    config = yaml.safe_load(content)
+    assert config["proxies"] == []
+    assert config["proxy-groups"][0]["use"] == [name]
+    assert config["proxy-providers"][name]["type"] == "file"
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["proxies"][0]["name"] == "One"
+    assert config["rules"] == yaml.safe_load(base)["rules"]
+
+    legacy = content.replace("proxies: []\n", "proxies: # standalone nodes\n")
+    stand.config.write_text(legacy, encoding="utf-8")
+    repaired = svc.refresh_subscription(str(stand.root), entry["id"], **stand.args)
+    assert repaired["ok"] and repaired["hot_applied"]
+    assert "proxies: [] # standalone nodes" in stand.config.read_text(encoding="utf-8")
 
 
 def test_provider_rejection_restores_file_and_runtime(stand):

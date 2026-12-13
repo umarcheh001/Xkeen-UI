@@ -1119,6 +1119,12 @@ def _rewrite_proxy_blocks(
             out_lines.extend(replacement)
         if keep[pos]:
             out_lines.append(line)
+    if not replacement and not any(
+        keep[pos] and lines[pos].lstrip().startswith("-")
+        for pos in range(proxies_idx + 1, end_idx)
+    ):
+        # A bare YAML key is null. Keep an empty list when its last node moves out.
+        out_lines[proxies_idx] = re.sub(r"^(proxies\s*:)", r"\1 []", lines[proxies_idx]).rstrip()
     out = "\n".join(out_lines).rstrip("\n")
     return out + ("\n" if had_trailing_newline else ""), True
 

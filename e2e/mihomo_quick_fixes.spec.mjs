@@ -24,10 +24,6 @@ test('Mihomo CodeMirror offers quick fixes as buttons of the diagnostic tooltip'
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText(SCALAR_PROXIES_CONFIG);
   await page.keyboard.press('Escape');
-  // The field help would stack above the diagnostic and push its buttons
-  // below a small window.
-  await page.evaluate(() => window.XKeen?.ui?.settings?.patchLocal?.({ editor: { schemaHoverEnabled: false } }));
-
   const fixButton = page.locator('.cm-tooltip-lint .cm-diagnosticAction', { hasText: 'Обернуть значение в список' });
   // Diagnostics arrive after a validation delay, the tooltip after a hover delay.
   await expect(async () => {
@@ -39,4 +35,84 @@ test('Mihomo CodeMirror offers quick fixes as buttons of the diagnostic tooltip'
   await fixButton.first().click();
   await expect(mihomo.locator('.cm-content').first()).not.toContainText('proxies: DIRECT');
   await expect(mihomo.locator('.cm-content').first()).toContainText('DIRECT');
+});
+
+test('Mihomo schema help and diagnostics fit above a field at the bottom of the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 650 });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  const editor = page.locator('#mihomo-body .cm-editor').first();
+  await expect(editor).toBeVisible();
+  const setConfig = content => page.evaluate(text => window.XKeen.features.mihomoPanel.setEditorText(text), content);
+  const prefix = 'mode: rule\nrules: [MATCH,DIRECT]\n' + '# previous config\n'.repeat(150);
+  const positionLastLine = async () => {
+    const field = editor.locator('.cm-yaml-root-key', { hasText: /^proxies$/ });
+    await editor.locator('.cm-content').press('Control+End');
+    await expect(field).toBeVisible();
+    await field.evaluate(key => {
+      const workspace = key.closest('#view-mihomo');
+      workspace.scrollTop += key.getBoundingClientRect().bottom - window.innerHeight + 28;
+    });
+    const box = await field.boundingBox();
+    expect(box.y + box.height).toBeGreaterThan(570);
+    expect(box.y + box.height).toBeLessThan(650);
+    return field;
+  };
+  const assertAbove = async (tooltip, anchor) => {
+    await expect(tooltip).toBeInViewport({ ratio: 1 });
+    const [popup, field] = await Promise.all([tooltip.boundingBox(), anchor.boundingBox()]);
+    expect(popup.y + popup.height).toBeLessThanOrEqual(field.y + 1);
+    const scroller = await editor.locator('.cm-scroller').boundingBox();
+    expect(popup.y).toBeGreaterThanOrEqual(Math.max(0, scroller.y));
+  };
+
+  await setConfig(prefix + 'proxies: []');
+  const valid = await positionLastLine();
+  await valid.hover();
+  const help = editor.locator('.cm-tooltip-hover:has(.xk-yaml-schema-hover)');
+  await expect(help).toContainText('Список прокси-серверов');
+  await assertAbove(help, valid);
+
+  await page.mouse.move(8, 8);
+  await setConfig(prefix + 'proxies:');
+  const invalid = await positionLastLine();
+  const marker = editor.locator('.cm-lint-marker-error').last();
+  await expect(marker).toBeVisible();
+  await marker.hover();
+  const diagnostic = editor.locator('.cm-tooltip.cm-tooltip-lint');
+  await expect(diagnostic).toContainText('получено null');
+  await assertAbove(diagnostic, invalid);
+  await invalid.hover();
+  await expect(editor.locator('.cm-tooltip-hover .cm-diagnostic')).toContainText('получено null');
+  await expect(help).toHaveCount(0);
+});
+
+test.describe('Mihomo mobile CodeMirror', () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 393, height: 670 } });
+
+  test('shows the whole diagnostic above the last line in fullscreen', async ({ page }) => {
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await openMihomoConfig(page);
+    const editor = page.locator('.xkeen-cm6-host[data-xkeen-diff-scope="mihomo"]');
+    await expect(editor).toBeVisible();
+    await page.evaluate(() => {
+      window.XKeen.features.mihomoPanel.setEditorText('mode: rule\n' + '# previous config\n'.repeat(150) + 'proxies:');
+    });
+    await page.locator('#mihomo-fullscreen-btn').tap();
+    await expect(editor).toHaveClass(/CodeMirror-fullscreen/);
+    await editor.locator('.cm-content').press('Control+End');
+    const marker = editor.locator('.cm-lint-marker-error').last();
+    await expect(marker).toBeInViewport({ ratio: 1 });
+    await marker.tap();
+    const tooltip = editor.locator('.cm-tooltip.cm-tooltip-lint');
+    await expect(tooltip).toContainText('получено null');
+    await expect(tooltip).toBeInViewport({ ratio: 1 });
+    const [popup, anchor, canvas] = await Promise.all([tooltip.boundingBox(), marker.boundingBox(), editor.boundingBox()]);
+    expect(popup.y).toBeGreaterThanOrEqual(canvas.y - 1);
+    expect(popup.y + popup.height).toBeLessThanOrEqual(anchor.y + 1);
+    expect(popup.x + popup.width).toBeLessThanOrEqual(canvas.x + canvas.width + 1);
+    await expect(tooltip).toHaveClass(/cm-tooltip-above/);
+  });
 });
