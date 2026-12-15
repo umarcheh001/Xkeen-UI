@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9649716,
+      "size_bytes": 9649569,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4863720,
+      "size_bytes": 4863736,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -4679,7 +4679,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_devtools_operator_theme.py",
-      "size_bytes": 6223,
+      "size_bytes": 6178,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -5364,7 +5364,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_frontend_runtime_hotfixes.py",
-      "size_bytes": 144790,
+      "size_bytes": 144729,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16170,7 +16170,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/devtools-operator.css",
-      "size_bytes": 61505,
+      "size_bytes": 61464,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -21700,7 +21700,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 450931,
+      "size_bytes": 450947,
       "depends_on": [
         "core",
         "tool.editor"

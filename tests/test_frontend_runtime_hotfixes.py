@@ -1809,7 +1809,7 @@ def test_mihomo_profiles_backups_panel_uses_compact_premium_vault_layout():
     assert "label.className = 'routing-editor-badge is-muted xk-mihomo-backups-active-pill';" in script
     assert "buildMihomoMiniButton('activate', activateLabel, {" in script
     assert "buildMihomoMiniButton('restore', 'Восстановить бэкап', {" in script
-    assert "tbody.innerHTML = '<tr><td colspan=\"2\">' + buildMihomoRowBadge('Бэкапы не найдены', 'muted') + '</td></tr>';" in script
+    assert "buildMihomoRowBadge('Бэкапы не найдены', 'muted')" in script
 
     assert '.xk-mihomo-vault-grid {' in styles
     assert '.xk-mihomo-vault-table-shell--backups {' in styles

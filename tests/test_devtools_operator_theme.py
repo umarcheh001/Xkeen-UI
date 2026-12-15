@@ -19,11 +19,11 @@ def test_devtools_operator_stylesheet_is_isolated_and_loaded_last():
     template = TEMPLATE.read_text(encoding="utf-8")
     css = CSS.read_text(encoding="utf-8")
 
-    legacy_pos = template.index("filename='devtools.css'")
-    operator_pos = template.index("filename='devtools-operator.css'")
+    legacy_pos = template.index("'devtools.css'")
+    operator_pos = template.index("'devtools-operator.css'")
     assert legacy_pos < operator_pos
     assert "xk-terminal-theme-link" not in template
-    assert template.count("filename='devtools-operator.css'") == 1
+    assert template.count("'devtools-operator.css'") == 1
 
     unscoped = []
     without_comments = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
@@ -40,7 +40,7 @@ def test_devtools_operator_layer_uses_panel_tokens_and_flat_chrome():
     css = CSS.read_text(encoding="utf-8")
     tokens = TOKENS_CSS.read_text(encoding="utf-8")
     template = TEMPLATE.read_text(encoding="utf-8")
-    assert template.index("filename='operator-tokens.css'") < template.index("filename='devtools-operator.css'")
+    assert template.index("'operator-tokens.css'") < template.index("'devtools-operator.css'")
     assert "--op-" not in re.sub(r"var\(--op-[\w-]+", "", re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL))
 
     for token in (

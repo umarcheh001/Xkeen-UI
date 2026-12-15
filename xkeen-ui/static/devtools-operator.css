@@ -1632,14 +1632,13 @@ html[data-theme="light"] body.devtools-page {
   }
 
   body.devtools-page #dt-env-help-modal .modal-close {
-    --op-touch-target: 32px;
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: var(--op-touch-target);
-    min-width: var(--op-touch-target);
-    height: var(--op-touch-target);
-    min-height: var(--op-touch-target);
+    width: var(--op-control-h);
+    min-width: var(--op-control-h);
+    height: var(--op-control-h);
+    min-height: var(--op-control-h);
     padding: 0 !important;
   }
 

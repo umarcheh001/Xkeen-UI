@@ -3543,7 +3543,7 @@ body.panel-page .xk-mihomo-vault {
   padding-top: 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #mihomo-profiles-link .xk-disclosure-chevron {
+  body.panel-page #mihomo-profiles-link .xk-disclosure-chevron {
     transition: transform var(--xk-motion-panel) var(--xk-motion-ease);
   }
 }
