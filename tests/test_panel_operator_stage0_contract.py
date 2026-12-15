@@ -107,6 +107,7 @@ def test_stage0_inventory_covers_views_accordions_engines_and_all_modals(tmp_pat
     assert all(item["states"] for item in views)
 
     accordions = payload["accordions"]
+    assert not any(item["target_id"] == "mihomo-profile-review-details" for item in accordions)
     assert len(accordions) == 29
     assert {
         "commands-cores-content", "mihomo-hwid-diag-body", "mihomo-hwid-preview-body",

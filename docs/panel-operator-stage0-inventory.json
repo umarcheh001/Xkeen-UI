@@ -333,18 +333,6 @@
     },
     {
       "control_id": null,
-      "control_locator": "button.btn-secondary@L1982",
-      "toggle_key": null,
-      "target_id": "mihomo-profile-review-details",
-      "target_present": true,
-      "initial_expanded": true,
-      "states": [
-        "collapsed",
-        "expanded"
-      ]
-    },
-    {
-      "control_id": null,
       "control_locator": "div.commands-header@L2130",
       "toggle_key": "xkeen-settings",
       "target_id": "xkeen-body",

@@ -319,15 +319,12 @@ def _build_accordions(elements: list[dict[str, object]]) -> list[dict[str, objec
         # Keep them in the DOM/feature contract instead of inflating the fixed
         # Stage 0 accordion inventory.
         is_tab = attrs.get("role") == "tab"
-        # A combobox trigger also owns ``aria-controls`` and
-        # ``aria-expanded``.  It exposes a transient listbox, however, and is
-        # not a panel accordion.  Keep that interaction in the DOM contract
-        # rather than adding it to the fixed Stage 0 accordion matrix.
-        is_listbox_trigger = attrs.get("aria-haspopup") == "listbox"
+        # Keep listbox and dialog triggers in the DOM contract.
+        is_popup_trigger = attrs.get("aria-haspopup") in {"listbox", "dialog"}
         is_explicit_collapsible = bool(
             attrs.get("aria-controls")
             and attrs.get("aria-expanded") != ""
-            and not is_listbox_trigger
+            and not is_popup_trigger
             and not is_tab
         )
         if not is_commands_header and not is_explicit_collapsible:

@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9649165,
+      "size_bytes": 9649261,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -7796,7 +7796,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage0_contract.py",
-      "size_bytes": 12171,
+      "size_bytes": 12267,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
