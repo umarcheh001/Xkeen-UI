@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, openMihomoConfig } from './fixtures.mjs';
+import { test, expect, selectPanelView, openMihomoConfig, settleAnimations } from './fixtures.mjs';
 
 const TARGETS = [
   { name: 'Edge', host: 'edge.example.org', port: 443, network: 'tcp', protocol: 'vless', source: '04_outbounds.json', tls: true, tls_mode: 'standard', sni: 'front.example.org' },
@@ -35,6 +35,12 @@ for (const width of [1440, 390]) {
     });
     await page.goto('/');
     await selectPanelView(page, 'routing');
+    if (width === 390) {
+      await expect(page.locator('#global-xkeen-spinner')).not.toHaveClass(/is-startup/);
+      const toolbar = page.locator('#routing-editor-toolbar');
+      await expect(toolbar).toHaveAttribute('data-menu-wired', '1');
+      await toolbar.locator('details > summary').click();
+    }
     await page.locator('[data-provider-check-core="xray"]').click();
     if (width === 390) {
       await expect.poll(async () => (await page.locator('#provider-check-modal .modal-content').boundingBox()).y).toBeCloseTo(6, 0);
@@ -259,6 +265,7 @@ test('Xray toolbar opens server diagnostics and runs selected checks', async ({ 
   await page.keyboard.press('Escape');
   await expect(page.locator('#provider-check-modal')).toBeHidden();
   await page.locator('[data-provider-check-core="xray"]').click();
+  await settleAnimations(content);
   const restored = await content.boundingBox();
   expect(Math.abs(restored.x - afterDrag.x)).toBeLessThan(2);
   expect(Math.abs(restored.height - afterDrag.height)).toBeLessThan(2);

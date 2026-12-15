@@ -28,8 +28,8 @@ test('Xray uses the compact routing header in desktop and mobile layouts', async
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const header = await page.locator('.panel-header-shell').boundingBox();
     const workspace = await page.locator('.layout-2col.routing-layout').boundingBox();
-    expect(workspace.y - header.y - header.height).toBeGreaterThanOrEqual(11);
-    expect(workspace.y - header.y - header.height).toBeLessThanOrEqual(13);
+    const expectedGap = width <= 720 ? 6 : 12;
+    expect(Math.abs(workspace.y - header.y - header.height - expectedGap)).toBeLessThanOrEqual(1);
 
     for (const id of ['xk-mihomo-sections-menu', 'xk-mihomo-panel-menu', 'xk-mihomo-service-menu']) {
       await page.locator(`[aria-controls="${id}"]`).click();

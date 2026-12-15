@@ -721,8 +721,11 @@ test('the common wizard cancels a stale download and adds a template to the cata
   await wizard.getByRole('button', { name: 'Продолжить' }).click();
   await wizard.getByLabel('Имя записи').fill('Local template');
   await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
-  await expect(wizard.getByText(/Финальный маршрут.*MATCH,Route/)).toBeVisible();
-  await expect(wizard.getByText(/dns.nameserver.*1.1.1.1/)).toBeVisible();
+  await wizard.getByRole('button', { name: 'Подробности' }).click();
+  const details = page.getByRole('dialog', { name: 'Подробности импорта' });
+  await expect(details.getByText(/Финальный маршрут.*MATCH,Route/)).toBeVisible();
+  await expect(details.getByText(/dns.nameserver.*1.1.1.1/)).toBeVisible();
+  await details.getByRole('button', { name: 'Закрыть подробности' }).click();
   await wizard.getByRole('button', { name: 'Добавить шаблон' }).click();
   await expect(wizard.getByText('Добавлено в каталог «Local template.yaml».')).toBeVisible();
   await expect(wizard.getByRole('button', { name: 'Активировать' })).toBeHidden();
@@ -1007,8 +1010,11 @@ test('profile wizard lets a phone recover from a failed core check by editing an
   await editor.press('ControlOrMeta+a');
   await page.keyboard.insertText(corrected);
   await wizard.getByRole('button', { name: 'Проверить правки' }).click();
-  await expect(wizard.getByText('Финальный маршрут — MATCH,DIRECT')).toBeVisible();
   await expect(wizard.locator('#mihomo-profile-review')).toContainText('Правки прошли проверку Mihomo');
+  await wizard.getByRole('button', { name: 'Подробности' }).click();
+  const details = page.getByRole('dialog', { name: 'Подробности импорта' });
+  await expect(details.getByText('Финальный маршрут — MATCH,DIRECT')).toBeVisible();
+  await details.getByRole('button', { name: 'Закрыть подробности' }).click();
   await wizard.getByRole('button', { name: 'Сохранить профиль', exact: true }).click();
   await expect(wizard.getByText('Сохранён профиль «fixed.yaml».', { exact: false })).toBeVisible();
   await expect(wizard.getByRole('button', { name: 'Активировать', exact: true })).toBeVisible();

@@ -25,7 +25,7 @@ async function checkMenu(page, menu) {
       ? document.querySelector('.xk-mihomo-workspace-tabs').getBoundingClientRect().toJSON() : { top: innerHeight },
     header: document.querySelector('.panel-header-shell').getBoundingClientRect().toJSON(),
     overflow: el.scrollWidth > el.clientWidth + 1,
-    heading: ['color', 'fontSize', 'fontWeight'].map(key => getComputedStyle(el.querySelector('.xk-header-popover-heading strong'))[key]),
+    heading: ['fontSize', 'fontWeight', 'color'].map(key => getComputedStyle(el.querySelector('.xk-header-popover-heading strong'))[key]),
     headingBackground: getComputedStyle(el.querySelector('.xk-header-popover-heading')).backgroundColor,
     buttons: [...el.querySelectorAll('button, a[href], #last-load')].filter(button => button.getClientRects().length && !button.matches('[data-xk-menu-close]')).map(button => ({ name: button.textContent.trim(), border: getComputedStyle(button).borderTopWidth, radius: getComputedStyle(button).borderRadius })),
   }));
@@ -91,17 +91,23 @@ test('phone menus share a bounded sheet with a reachable close button in both or
     for (const size of sizes) {
       await page.setViewportSize(size);
       const headings = [];
+      const neutralHeadingColors = [];
       for (const name of ['sections', 'panel', 'service', 'parameters']) {
         const trigger = page.locator(`[aria-controls="xk-mihomo-${name}-menu"]`);
         await trigger.tap();
-        headings.push(await checkMenu(page, page.locator(`#xk-mihomo-${name}-menu`)));
+        const [fontSize, fontWeight, color] = await checkMenu(page, page.locator(`#xk-mihomo-${name}-menu`));
+        headings.push(`${fontSize}/${fontWeight}`);
+        if (name !== 'service') neutralHeadingColors.push(color);
         await expect(trigger).toBeFocused();
       }
       await page.locator('#mihomo-clash-tab-logs').tap();
       await page.locator('#mihomo-clash-logs .xk-xlog-menu > summary').tap();
       await expect(page.locator('.xk-mihomo-logs-view-title')).toBeHidden();
-      headings.push(await checkMenu(page, page.locator('#mihomo-clash-logs .xk-xlog-menu-panel')));
-      expect(new Set(headings.map(style => JSON.stringify(style))).size).toBe(1);
+      const [fontSize, fontWeight, color] = await checkMenu(page, page.locator('#mihomo-clash-logs .xk-xlog-menu-panel'));
+      headings.push(`${fontSize}/${fontWeight}`);
+      neutralHeadingColors.push(color);
+      expect(new Set(headings).size).toBe(1);
+      expect(new Set(neutralHeadingColors).size).toBe(1);
       await page.locator('#mihomo-clash-tab-control').tap();
     }
     await page.locator('#mihomo-clash-tab-connections').tap();

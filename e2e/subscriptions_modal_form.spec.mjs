@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import {
   buildDemoNodes, buildDemoSubscription, openSubscriptionsModal,
 } from './subscriptions_modal_support.mjs';
@@ -459,6 +459,7 @@ test('subscriptions modal keeps its workbench frame available on mobile', async 
   await page.locator('[data-routing-mobile-tab="outbounds"]').click();
   await page.locator('#outbounds-subscriptions-btn').click();
   await expect(page.locator('#outbounds-subscriptions-empty')).toBeVisible();
+  await settleAnimations(page.locator('#outbounds-subscriptions-modal .xk-sub-modal'));
 
   const layout = await page.evaluate(() => {
     const modal = document.querySelector('#outbounds-subscriptions-modal .xk-sub-modal');
@@ -469,6 +470,7 @@ test('subscriptions modal keeps its workbench frame available on mobile', async 
     return {
       width: modalRect ? Math.round(modalRect.width) : 0,
       height: modalRect ? Math.round(modalRect.height) : 0,
+      top: modalRect ? Math.round(modalRect.top) : 0,
       bodyOverflowY: body ? window.getComputedStyle(body).overflowY : '',
       headerInside: !!(modalRect && headerRect && headerRect.top >= modalRect.top && headerRect.bottom <= modalRect.bottom),
       topClose: modal ? modal.querySelectorAll('#outbounds-subscriptions-close-btn').length : 0,
@@ -477,9 +479,9 @@ test('subscriptions modal keeps its workbench frame available on mobile', async 
     };
   });
 
-  // Phones keep a 12px gutter on each side of the dialog (mobile modal rules).
   expect(layout.width).toBe(390 - 24);
-  expect(layout.height).toBe(844);
+  expect(layout.top).toBe(6);
+  expect(layout.height).toBe(844 - 12);
   expect(['auto', 'scroll']).toContain(layout.bodyOverflowY);
   expect(layout.headerInside).toBe(true);
   expect(layout.topClose).toBe(1);

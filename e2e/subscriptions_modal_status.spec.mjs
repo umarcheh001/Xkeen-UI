@@ -243,13 +243,18 @@ test('the schedule line names the day instead of a bare timestamp', async ({ pag
   expect(hint).toContain('Точное время:');
 });
 
-test('the listed url keeps the host and the tail that tells subscriptions apart', async ({ page }) => {
+test('the subscription URL is available in settings without a list tooltip', async ({ page }) => {
+  const url = 'https://example-provider.com/api/v1/subscribe/a8f3';
   await routeSubscriptions(page, [buildDemoSubscription(buildDemoNodes().slice(0, 2), {
     id: 'url-sub',
-    url: 'https://example-provider.com/api/v1/subscribe/a8f3',
+    url,
   })]);
   await openSubscriptionsModal(page);
-  await expect(page.locator('tr[data-sub-id="url-sub"] .xk-sub-open-nodes')).toHaveAttribute('data-tooltip', /example-provider\.com\/…\/a8f3/);
+  const subscription = page.locator('tr[data-sub-id="url-sub"] .xk-sub-open-nodes');
+  await expect(subscription).toBeVisible();
+  await expect(subscription).not.toHaveAttribute('data-tooltip');
+  await subscription.click();
+  await expect(page.locator('#outbounds-subscriptions-url')).toHaveValue(url);
 });
 
 // Сервер-заглушка, который помнит сохранённое: без неё POST ушёл бы в

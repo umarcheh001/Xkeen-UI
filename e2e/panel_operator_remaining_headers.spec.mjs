@@ -32,8 +32,8 @@ test('ports, commands and files share the compact panel header', async ({ page }
       const header = await page.locator('.panel-header-shell').boundingBox();
       const content = await page.locator(workspace.content).boundingBox();
       const gap = content.y - header.y - header.height;
-      expect(gap, `${workspace.view} header gap at ${width}px`).toBeGreaterThanOrEqual(11);
-      expect(gap, `${workspace.view} header gap at ${width}px`).toBeLessThanOrEqual(13);
+      const expectedGap = width <= 720 ? 6 : 12;
+      expect(Math.abs(gap - expectedGap), `${workspace.view} header gap at ${width}px`).toBeLessThanOrEqual(1);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         `${workspace.view} overflow at ${width}px`,
