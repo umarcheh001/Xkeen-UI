@@ -322,11 +322,23 @@ test.describe('phone diagnostics', () => {
 
   test('empty history, long device routes and domain tracing remain readable on a phone', async ({ page }) => {
     const payload = trafficPayload();
+    const routeName = '🇲🇩 Молдова [Torrent] — длинное название VPN';
     payload.devices[0].name = 'Очень длинное название устройства в домашней сети';
-    payload.devices[0].routes[0].route = '🇲🇩 Молдова [Torrent] — длинное название VPN';
-    payload.devices[0].routes[0].node = 'VeryLongServerNameWithoutSpaces'.repeat(4);
+    const deviceRoute = payload.devices[0].routes[0];
+    const nodeName = 'VeryLongServerNameWithoutSpaces'.repeat(4);
+    deviceRoute.route = routeName;
+    deviceRoute.node = `🇸🇪 ${nodeName}`;
+    Object.assign(payload.routes[0], { route: deviceRoute.route, node: deviceRoute.node });
     await openDiagnostics(page, { width: 320, height: 580 }, payload);
     await page.locator('.xk-mihomo-device-route-details > summary').first().click();
+    const routeRow = page.locator('.xk-mihomo-device-route').first();
+    await expect(routeRow.locator('.xk-sub-node-country-svg')).toHaveCount(2);
+    await expect(routeRow.locator('strong')).toHaveText('Молдова [Torrent] — длинное название VPN');
+    await expect(routeRow.locator('span')).toHaveText(nodeName);
+    const routeTable = page.locator('#mihomo-clash-traffic-routes');
+    await expect(routeTable.locator('tr').first().locator('.xk-sub-node-country-svg')).toHaveCount(2);
+    const routeFilter = page.locator('#mihomo-clash-traffic-route');
+    await expect(routeFilter.locator('option').nth(1)).toHaveJSProperty('value', JSON.stringify([deviceRoute.route, deviceRoute.node]));
     await page.locator('#mihomo-clash-traffic-devices').scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: '.tmp/mobile-diagnostics-devices.png' });
@@ -334,11 +346,20 @@ test.describe('phone diagnostics', () => {
     await page.locator('#mihomo-clash-traffic-refresh').click();
     await expect(page.locator('#mihomo-clash-traffic-chart')).toContainText('Данных для графика пока нет');
     await expect(page.locator('.xk-mihomo-mobile-bar')).toHaveCount(0);
+    await page.route('**/api/mihomo/clash/diagnostics/trace**', route => {
+      const trace = tracePayload();
+      Object.assign(trace.route, { chain: ['AUTO', '🇸🇪 Стокгольм'], leaf: '🇸🇪 Стокгольм' });
+      return route.fulfill({ json: trace });
+    });
     await page.locator('#mihomo-clash-diagnostics-tab-trace').click();
     await page.locator('#mihomo-clash-diagnostics-domain').fill('github.com');
     await page.locator('#mihomo-clash-diagnostics-domain').press('Enter');
     await expect(page.locator('#mihomo-clash-diagnostics-notice')).toContainText('Трассировка завершена');
     await expect(page.locator('#mihomo-clash-diagnostics-summary')).toContainText('140.82.121.4');
+    await expect(page.locator('#mihomo-clash-diagnostics-summary .xk-sub-node-country-svg')).toBeVisible();
+    const chain = page.locator('#mihomo-clash-diagnostics-chain');
+    await expect(chain.locator('.xk-sub-node-country-svg')).toBeVisible();
+    await expect(chain).toHaveText('AUTO → Стокгольм');
     await expect(page.locator('.xk-mihomo-diagnostic-step')).toHaveCount(2);
     await expect(page.getByRole('button', { name: 'Скопировать отчёт', exact: true })).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

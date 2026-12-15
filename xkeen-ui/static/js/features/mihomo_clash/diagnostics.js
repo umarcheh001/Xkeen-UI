@@ -1,5 +1,6 @@
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { countryFlag, nodeCountryCode } from 'xk-core/js/ui/country_flags.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
 import { animateScreenEnter } from 'xk-core/js/pages/screen_motion.js';
 import {
@@ -125,6 +126,17 @@ function summaryValue(value, fallback = '—') {
   return value === null || value === undefined || value === '' ? fallback : String(value);
 }
 
+function routeLabelHtml(value) {
+  const label = summaryValue(value);
+  const marker = /[\u{1F1E6}-\u{1F1FF}]{2}|\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F}/u.exec(label);
+  if (!marker) return escapeHtml(label);
+
+  const flag = countryFlag(nodeCountryCode(marker[0]));
+  const before = label.slice(0, marker.index);
+  const after = label.slice(marker.index + marker[0].length).trimStart();
+  return escapeHtml(before) + flag.svg + escapeHtml(before.trim() || after ? after : flag.label);
+}
+
 function render(result) {
   const output = byId('mihomo-clash-diagnostics-result');
   if (!output) return;
@@ -141,21 +153,22 @@ function render(result) {
   const dnsValue = Array.isArray(dns.addresses) && dns.addresses.length
     ? dns.addresses.join(', ')
     : 'Ответов нет';
+  const leafType = route.leaf_type ? ` · ${route.leaf_type}` : '';
   const cards = [
     ['DNS', dns.ok ? dnsValue : 'Не разрешён', dns.ok ? 'positive' : 'danger'],
     ['Правило', `${summaryValue(rule.type)}${rule.payload ? ` · ${summaryValue(rule.payload)}` : ''}`, rule.result === 'match' ? 'positive' : 'warning'],
-    ['Направление', summaryValue(route.policy), route.policy && route.policy !== '—' ? 'positive' : 'warning'],
-    ['Конечный узел', `${summaryValue(route.leaf)}${route.leaf_type ? ` · ${route.leaf_type}` : ''}`, route.leaf && route.leaf !== '—' ? 'positive' : 'neutral'],
+    ['Направление', summaryValue(route.policy), route.policy && route.policy !== '—' ? 'positive' : 'warning', routeLabelHtml(route.policy)],
+    ['Конечный узел', summaryValue(route.leaf) + leafType, route.leaf && route.leaf !== '—' ? 'positive' : 'neutral', routeLabelHtml(route.leaf) + escapeHtml(leafType)],
   ];
   const summary = byId('mihomo-clash-diagnostics-summary');
   if (summary) {
-    summary.innerHTML = cards.map(([label, value, tone]) => (
-      `<div class="xk-mihomo-diagnostic-stat" data-tone="${tone}"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(value)}">${escapeHtml(value)}</strong></div>`
+    summary.innerHTML = cards.map(([label, value, tone, html = escapeHtml(value)]) => (
+      `<div class="xk-mihomo-diagnostic-stat" data-tone="${tone}"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(value)}">${html}</strong></div>`
     )).join('');
   }
   const chain = byId('mihomo-clash-diagnostics-chain');
   if (chain) {
-    chain.textContent = Array.isArray(route.chain) && route.chain.length ? route.chain.join(' → ') : 'Маршрут не определён';
+    chain.innerHTML = Array.isArray(route.chain) && route.chain.length ? route.chain.map(routeLabelHtml).join(' → ') : 'Маршрут не определён';
   }
   const steps = byId('mihomo-clash-diagnostics-steps');
   if (steps) {
@@ -164,7 +177,7 @@ function render(result) {
       return `<li class="xk-mihomo-diagnostic-step" data-tone="${tone}">
         <span class="xk-mihomo-diagnostic-step-marker">${step.result === 'match' ? '✓' : step.result === 'unknown' ? '?' : '·'}</span>
         <div><strong>${escapeHtml(step.type || 'Правило')}</strong><code>${escapeHtml(step.payload || '—')}</code><small>${escapeHtml(step.reason || '')}</small></div>
-        <em>${escapeHtml(step.target || '—')}</em>
+        <em>${routeLabelHtml(step.target)}</em>
       </li>`;
     }).join('') || '<li class="xk-mihomo-diagnostics-empty">Правила не получены.</li>';
   }
@@ -538,7 +551,7 @@ function routeBar(route, total) {
   const bytes = (Number(route?.download) || 0) + (Number(route?.upload) || 0);
   const width = total > 0 ? Math.max(2, Math.min(100, bytes * 100 / total)) : 0;
   return `<div class="xk-mihomo-device-route">
-    <div><strong>${escapeHtml(route?.route || '—')}</strong><span>${escapeHtml(route?.node || '—')}</span><em>${escapeHtml(`${formatBytes(route?.download)} ↓ · ${formatBytes(route?.upload)} ↑`)}</em></div>
+    <div><strong>${routeLabelHtml(route?.route)}</strong><span>${routeLabelHtml(route?.node)}</span><em>${escapeHtml(`${formatBytes(route?.download)} ↓ · ${formatBytes(route?.upload)} ↑`)}</em></div>
     <i><b style="width:${width.toFixed(1)}%"></b></i>
   </div>`;
 }
@@ -572,7 +585,7 @@ function renderTrafficDevices(devices = []) {
 function renderTrafficTables({ routes = [] } = {}) {
   const routeBody = byId('mihomo-clash-traffic-routes');
   if (routeBody) {
-    routeBody.innerHTML = routes.slice(0, 24).map((item) => `<tr><td data-label="Маршрут">${escapeHtml(item.route || '—')}</td><td data-label="Узел">${escapeHtml(item.node || '—')}</td><td data-label="Устройств">${Number(item.device_count) || 0}</td><td data-label="↓">${escapeHtml(formatBytes(item.download))}</td><td data-label="↑">${escapeHtml(formatBytes(item.upload))}</td></tr>`).join('') || '<tr class="xk-mihomo-traffic-empty-row"><td colspan="5">Данных по фильтру нет.</td></tr>';
+    routeBody.innerHTML = routes.slice(0, 24).map((item) => `<tr><td data-label="Маршрут">${routeLabelHtml(item.route)}</td><td data-label="Узел">${routeLabelHtml(item.node)}</td><td data-label="Устройств">${Number(item.device_count) || 0}</td><td data-label="↓">${escapeHtml(formatBytes(item.download))}</td><td data-label="↑">${escapeHtml(formatBytes(item.upload))}</td></tr>`).join('') || '<tr class="xk-mihomo-traffic-empty-row"><td colspan="5">Данных по фильтру нет.</td></tr>';
   }
 }
 

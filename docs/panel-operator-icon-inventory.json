@@ -150,7 +150,7 @@
           "accessible_label": "Предупреждение"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L940",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L949",
           "control_type": "runtime-action",
           "accessible_label": "Предупреждение"
         },
@@ -288,7 +288,7 @@
           "accessible_label": "Назад"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L460",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L473",
           "control_type": "runtime-action",
           "accessible_label": "Назад"
         },
@@ -340,7 +340,7 @@
       "tabler_asset": "bolt",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L941",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L950",
           "control_type": "runtime-action",
           "accessible_label": "Быстрое действие"
         },
@@ -469,7 +469,7 @@
           "accessible_label": "Подтвердить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1104",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1113",
           "control_type": "runtime-action",
           "accessible_label": "Подтвердить"
         },
@@ -525,12 +525,12 @@
       "tabler_asset": "chevron-down",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L566",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L579",
           "control_type": "runtime-action",
           "accessible_label": "Раскрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1143",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1152",
           "control_type": "runtime-action",
           "accessible_label": "Раскрыть"
         },
@@ -782,7 +782,7 @@
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1150",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1159",
           "control_type": "runtime-action",
           "accessible_label": "Закрыть"
         },
@@ -1418,22 +1418,22 @@
           "accessible_label": "Показать доменные имена"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1026",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1035",
           "control_type": "runtime-action",
           "accessible_label": "Показать доменные имена"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1049",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1058",
           "control_type": "runtime-action",
           "accessible_label": "Показать доменные имена"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1057",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1066",
           "control_type": "runtime-action",
           "accessible_label": "Показать доменные имена"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1140",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1149",
           "control_type": "runtime-action",
           "accessible_label": "Показать доменные имена"
         },
@@ -1519,7 +1519,7 @@
           "accessible_label": "Скачать"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L24",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L25",
           "control_type": "runtime-action",
           "accessible_label": "Скачать"
         },
@@ -2070,7 +2070,7 @@
       "tabler_asset": "arrow-right",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L460",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L473",
           "control_type": "runtime-action",
           "accessible_label": "Вперёд"
         },
@@ -2453,7 +2453,7 @@
           "accessible_label": "Информация"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L231",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L236",
           "control_type": "runtime-action",
           "accessible_label": "Информация"
         },
@@ -2625,22 +2625,22 @@
           "accessible_label": "Загрузка"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L106",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L107",
           "control_type": "runtime-action",
           "accessible_label": "Загрузка"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L120",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L121",
           "control_type": "runtime-action",
           "accessible_label": "Загрузка"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L825",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L838",
           "control_type": "runtime-action",
           "accessible_label": "Загрузка"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L953",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L962",
           "control_type": "runtime-action",
           "accessible_label": "Загрузка"
         },
@@ -2691,17 +2691,17 @@
       "tabler_asset": "lock",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1034",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1043",
           "control_type": "runtime-action",
           "accessible_label": "Ограничить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1121",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1130",
           "control_type": "runtime-action",
           "accessible_label": "Ограничить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L990",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L999",
           "control_type": "runtime-action",
           "accessible_label": "Ограничить"
         },
@@ -3023,12 +3023,12 @@
           "accessible_label": "Открыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L566",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L579",
           "control_type": "runtime-action",
           "accessible_label": "Открыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1145",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1154",
           "control_type": "runtime-action",
           "accessible_label": "Открыть"
         },
@@ -3122,17 +3122,17 @@
       "tabler_asset": "stopwatch",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L106",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L107",
           "control_type": "runtime-action",
           "accessible_label": "Проверить задержку"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1149",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1158",
           "control_type": "runtime-action",
           "accessible_label": "Проверить задержку"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1188",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1197",
           "control_type": "runtime-action",
           "accessible_label": "Проверить задержку"
         },
@@ -3372,17 +3372,17 @@
           "accessible_label": "Обновить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L121",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L122",
           "control_type": "runtime-action",
           "accessible_label": "Обновить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1120",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1129",
           "control_type": "runtime-action",
           "accessible_label": "Обновить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1252",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1262",
           "control_type": "runtime-action",
           "accessible_label": "Обновить"
         },
@@ -3938,7 +3938,7 @@
           "accessible_label": "Поиск"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1154",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1163",
           "control_type": "runtime-action",
           "accessible_label": "Поиск"
         },
@@ -3979,7 +3979,7 @@
       "tabler_asset": "server-off",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L939",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L948",
           "control_type": "runtime-action",
           "accessible_label": "server-off"
         },
@@ -4056,12 +4056,12 @@
       "tabler_asset": "custom:brain",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1021",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1030",
           "control_type": "runtime-action",
           "accessible_label": "smart"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1042",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L1051",
           "control_type": "runtime-action",
           "accessible_label": "smart"
         },
@@ -4071,7 +4071,7 @@
           "accessible_label": "smart"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L920",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/groups.js:L929",
           "control_type": "runtime-action",
           "accessible_label": "smart"
         },
@@ -4462,7 +4462,7 @@
           "accessible_label": "Удалить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L852",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L865",
           "control_type": "runtime-action",
           "accessible_label": "Удалить"
         },
@@ -4603,7 +4603,7 @@
           "accessible_label": "Загрузить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L24",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js:L25",
           "control_type": "runtime-action",
           "accessible_label": "Загрузить"
         },

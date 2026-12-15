@@ -63,6 +63,8 @@ const DELAY_HISTORY_SESSION_KEY = 'xkeen:mihomo-clash-delay-history.v1';
 const ACTIVATION_REFRESH_GUARD_MS = 5000;
 const SMART_WEIGHTS_REFRESH_MS = 30000;
 const SMART_WEIGHTS_MAX_RETRY_MS = 5 * 60 * 1000;
+const SMART_DELAY_REFRESH_MS = 4 * 60 * 1000;
+const SMART_DELAY_RETRY_MS = 60 * 1000;
 
 let root = null;
 let active = false;
@@ -97,6 +99,9 @@ let smartWeightsUnsupported = false;
 let smartWeightsRetryMs = SMART_WEIGHTS_REFRESH_MS;
 let smartWeightsNextAttemptAt = 0;
 let smartWeightsCoreVersion = '';
+let smartDelayTimer = 0;
+let smartDelayRequest = null;
+const smartDelayAttempts = new Map();
 const collapsedGroups = new Set();
 const knownDisclosureGroups = new Set();
 let pickerGroup = '';
@@ -421,11 +426,12 @@ function isPayloadFresh() {
   return isFreshMeasurement(payloadLoadedAt, 0, configuredFreshnessTtlMs());
 }
 
-function effectiveDelayNode(node) {
+function effectiveDelayNode(node, stopAtSmart = false) {
   let current = node;
   const visited = new Set();
   while (current?.name && !visited.has(current.name)) {
     visited.add(current.name);
+    if (stopAtSmart && nodeType(current) === 'smart') break;
     const nestedGroup = allGroups().find((candidate) => candidate.name === current.name);
     const selectedName = String(nestedGroup?.now || '');
     if (!selectedName || selectedName === current.name) break;
@@ -652,10 +658,13 @@ function nodeDelayResult(group, node) {
   const key = delayKey(group.name, node.name, node.provider);
   const effectiveNode = effectiveDelayNode(node);
   const effectiveIdentity = latestDelayKey(effectiveNode?.name, effectiveNode?.provider);
+  const smart = effectiveNode === node ? null : effectiveDelayNode(node, true);
   const candidates = [
     delayRun && delayRun.results.get(key),
     groupDelays.get(key),
     latestDelays.get(effectiveIdentity),
+    smart !== effectiveNode && nodeType(smart) === 'smart'
+      ? latestDelays.get(latestDelayKey(smart.name, smart.provider)) : null,
   ];
   const fresh = candidates.map(freshDelayResult).filter(Boolean);
   return fresh.find((result) => result.state === 'pending')
@@ -1206,6 +1215,7 @@ function render() {
   const pickerScroll = previousPicker?.querySelector('.xk-mihomo-picker-options')?.scrollTop || 0;
   hideDelayHistory();
   scheduleDelayFreshnessRender();
+  scheduleSmartDelay();
   const list = document.getElementById('mihomo-clash-groups-list');
   const count = document.getElementById('mihomo-clash-groups-count');
   const hiddenToggle = document.getElementById('mihomo-clash-show-hidden');
@@ -1385,6 +1395,74 @@ function clearSmartWeightsTimer() {
   smartWeightsTimer = 0;
 }
 
+function selectedSmartDelayNodes() {
+  const nodes = new Map();
+  for (const group of groups()) {
+    const selected = (group.nodes || []).find((node) => node.name === group.now);
+    const smart = effectiveDelayNode(selected, true);
+    if (nodeType(smart) === 'smart') nodes.set(smart.name, smart);
+  }
+  return nodes;
+}
+
+function stopSmartDelay() {
+  window.clearTimeout(smartDelayTimer);
+  smartDelayTimer = 0;
+  smartDelayRequest?.abort();
+  smartDelayRequest = null;
+}
+
+function scheduleSmartDelay() {
+  window.clearTimeout(smartDelayTimer);
+  smartDelayTimer = 0;
+  const supportsDelay = payload?.capabilities?.proxy_delay ?? capabilities.proxy_delay;
+  if (!active || !supportsDelay || selection || delayRun || smartDelayRequest) return;
+  const selected = selectedSmartDelayNodes();
+  let nextAt = Infinity;
+  let nextNode;
+  for (const node of selected.values()) {
+    const latest = latestDelays.get(latestDelayKey(node.name, node.provider));
+    const lastAttempt = smartDelayAttempts.get(node.name) ?? -Infinity;
+    const lastSuccess = latest?.state === 'done' ? latest.measuredAt : -Infinity;
+    const dueAt = Math.max(lastAttempt + SMART_DELAY_RETRY_MS, lastSuccess + SMART_DELAY_REFRESH_MS);
+    if (dueAt < nextAt) {
+      nextAt = dueAt;
+      nextNode = node;
+    }
+  }
+  if (!nextNode) return;
+  smartDelayTimer = window.setTimeout(() => { void refreshSmartDelay(nextNode); }, Math.max(0, nextAt - Date.now()));
+}
+
+async function refreshSmartDelay(node) {
+  smartDelayTimer = 0;
+  if (!active || selection || delayRun || !selectedSmartDelayNodes().has(node.name)) {
+    scheduleSmartDelay();
+    return;
+  }
+  const controller = new AbortController();
+  smartDelayRequest = controller;
+  smartDelayAttempts.set(node.name, Date.now());
+  try {
+    const response = await testMihomoClashDelay('proxy', node.name, { preset: 'auto', signal: controller.signal });
+    if (controller.signal.aborted || !selectedSmartDelayNodes().has(node.name)) return;
+    const delay = response.results?.find((item) => item.name === node.name)?.delay_ms;
+    if (Number.isFinite(delay) && delay > 0) {
+      const identity = latestDelayKey(node.name, node.provider);
+      latestDelays.set(identity, { state: 'done', delay, measuredAt: Date.now() });
+      rememberDelayMeasurement(identity, delay);
+      render();
+    }
+  } catch {
+    // Retain a successful measurement until its normal freshness window expires.
+  } finally {
+    if (smartDelayRequest === controller) {
+      smartDelayRequest = null;
+      scheduleSmartDelay();
+    }
+  }
+}
+
 function hasSmartGroups() {
   return allGroups().some((group) => String(group?.type || '').toLowerCase() === 'smart');
 }
@@ -1550,6 +1628,7 @@ async function selectProxy(group, node) {
     return;
   }
   pickerGroup = '';
+  stopSmartDelay();
   selection = { group, node };
   render();
   try {
@@ -1877,6 +1956,7 @@ function showDelaySummary(summary) {
 
 async function runDelayQueue(items, source = {}) {
   if (!active || delayRun || !items.length) return;
+  stopSmartDelay();
   const queueItems = [...items];
   const identities = new Map();
   const results = new Map();
@@ -2156,6 +2236,8 @@ export function activateMihomoClashGroups(nextCapabilities = {}, nextRuntimeMode
     abortLoad();
     clearSmartWeightsTimer();
     abortSmartWeights();
+    stopSmartDelay();
+    smartDelayAttempts.clear();
     smartWeightsUnsupported = false;
     smartWeightsRetryMs = SMART_WEIGHTS_REFRESH_MS;
     smartWeightsNextAttemptAt = 0;
@@ -2187,6 +2269,7 @@ export function deactivateMihomoClashGroups() {
   clearDelayFreshnessTimer();
   clearSmartWeightsTimer();
   abortSmartWeights();
+  stopSmartDelay();
   hideDelayHistory();
   pickerGroup = '';
   selection = null;
@@ -2194,6 +2277,8 @@ export function deactivateMihomoClashGroups() {
 }
 
 export function invalidateMihomoClashGroups() {
+  stopSmartDelay();
+  smartDelayAttempts.clear();
   payload = null;
 }
 

@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4866433,
+      "size_bytes": 4874458,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -20275,7 +20275,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js",
-      "size_bytes": 51664,
+      "size_bytes": 52343,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20367,7 +20367,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/groups.js",
-      "size_bytes": 98258,
+      "size_bytes": 101471,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21217,7 +21217,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_diagnostics.spec.mjs",
-      "size_bytes": 45744,
+      "size_bytes": 47255,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21238,7 +21238,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_groups_latency.spec.mjs",
-      "size_bytes": 46641,
+      "size_bytes": 49084,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21700,7 +21700,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 451525,
+      "size_bytes": 451704,
       "depends_on": [
         "core",
         "tool.editor"

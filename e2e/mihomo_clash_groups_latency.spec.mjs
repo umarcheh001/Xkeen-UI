@@ -6,6 +6,53 @@ import {
 // Mihomo groups: how fresh a latency is, delay probes, country flags, sorting,
 // fixed groups and hiding nodes that time out.
 
+test('selected Smart group measures its delay automatically and shares it across selectors', async ({ page }) => {
+  await page.clock.install();
+  const data = groupsPayload();
+  data.capabilities = { proxy_delay: true };
+  const status = statusPayload();
+  status.capabilities.proxy_delay = null;
+  const entry = (name, type) => ({ name, type, provider: '', delay_ms: 0, delay_history: [], alive: false });
+  const group = (name, type, now, nodes) => ({ name, type, now, nodes, selectable: true });
+  const smartEntry = entry('Smart VPN', 'Smart');
+  data.groups = [
+    group('Blocked services', 'Selector', 'Smart VPN', [smartEntry]),
+    group('YouTube', 'Selector', 'Blocked services', [entry('Blocked services', 'Selector')]),
+    group('Smart VPN', 'Smart', 'Smart - Select', [entry('Poland', 'VLESS')]),
+    group('Unused Smart', 'Smart', 'Smart - Select', [entry('Sweden', 'VLESS')]),
+  ];
+  const probes = [];
+  let delay = 72;
+  await page.route('**/api/mihomo/clash/status', route => route.fulfill({ json: status }));
+  await page.route('**/api/mihomo/clash/proxy-groups', route => route.fulfill({ json: data }));
+  await page.route('**/api/mihomo/clash/smart/weights', route => route.fulfill({ json: { ok: true, weights: {} } }));
+  await page.route('**/api/mihomo/clash/delay', route => {
+    const probe = route.request().postDataJSON();
+    probes.push(probe);
+    return route.fulfill({ json: { ok: true, results: [{ name: probe.name, delay_ms: delay }] } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  const blocked = page.locator('[data-group-name="Blocked services"]');
+  const youtube = page.locator('[data-group-name="YouTube"] .xk-mihomo-picker-delay');
+  await expect(blocked.locator('.xk-mihomo-picker-delay')).toHaveText('72 мс');
+  await expect(youtube).toHaveText('72 мс');
+  await blocked.locator('.xk-mihomo-group-head').click();
+  const card = blocked.locator('[data-node-name="Smart VPN"] .xk-mihomo-node-delay');
+  await expect(card).toHaveText('72 мс');
+
+  delay = 0;
+  await page.clock.fastForward(4 * 60_000);
+  await expect.poll(() => probes.length).toBe(2);
+  await expect(card).toHaveText('72 мс');
+
+  delay = 78;
+  await page.clock.fastForward(60_100);
+  await expect(card).toHaveText('78 мс');
+  await expect(youtube).toHaveText('78 мс');
+  expect(probes).toEqual(Array.from({ length: 3 }, () => ({ scope: 'proxy', name: 'Smart VPN', preset: 'auto' })));
+});
+
 test('Smart availability follows merged probes across groups and a later timeout replaces success', async ({ page }) => {
   const data = groupsPayload();
   const nodes = ['Poland', 'Sweden Reality', 'Sweden XHTTP', 'Netherlands'].map((name) => ({
