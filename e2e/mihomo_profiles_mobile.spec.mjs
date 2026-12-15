@@ -195,6 +195,14 @@ test('keeps native routing by default and asks which group the external template
   await page.setViewportSize({ width: 1280, height: 900 });
   const detailsButton = wizard.getByRole('button', { name: 'Подробности' });
   const details = page.locator('#mihomo-profile-review-details');
+  await expect(detailsButton).toHaveCSS('border-style', 'none');
+  await expect(detailsButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const headerEdit = wizard.locator('header #mihomo-profile-preview-engine-select + [data-profile-wizard="edit-yaml"]:has(+ [data-modal-expand])');
+  await expect(headerEdit).toBeVisible();
+  await page.setViewportSize({ width: 393, height: 850 });
+  await expect(wizard.locator('.xk-mihomo-profile-preview-tools').getByRole('button', { name: 'Править YAML' })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(headerEdit).toBeVisible();
   await expect(details).toBeHidden();
   await detailsButton.click();
   await expect(details.getByText('Основная группа «Other» → VPN')).toBeVisible();
@@ -224,6 +232,7 @@ test('keeps native routing by default and asks which group the external template
   await wizard.getByRole('button', { name: 'Назад' }).click();
   await expect(wizard).not.toHaveAttribute('data-modal-expanded', '');
   await expect(expand).toBeHidden();
+  await expect(wizard.locator('[data-profile-wizard="edit-yaml"]')).toBeHidden();
 });
 
 test('adds the first own rule using the profile API choices at a short viewport', async ({ page }, testInfo) => {

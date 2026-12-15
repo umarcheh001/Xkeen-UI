@@ -3036,6 +3036,15 @@ let mihomoPanelModuleApi = null;
     const description = $('mihomo-profile-source-description');
     const result = $('mihomo-profile-wizard-result');
     const controls = (name) => dialog.querySelector('[data-profile-wizard="' + name + '"]');
+    const editYaml = controls('edit-yaml');
+    const resetYaml = controls('reset-yaml');
+    const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
+    const placeEditYaml = () => {
+      const anchor = mobileLayout.matches ? resetYaml : expand;
+      if (editYaml.nextElementSibling !== anchor) anchor.before(editYaml);
+    };
+    placeEditYaml();
+    mobileLayout.addEventListener('change', placeEditYaml);
     const catalog = $('mihomo-template-catalog');
     const catalogButton = $('mihomo-template-catalog-btn');
     const filter = $('mihomo-template-catalog-type');
@@ -3090,8 +3099,8 @@ let mihomoPanelModuleApi = null;
       previewEditor?.setOption?.('readOnly', !editing);
       previewEditor?.updateOptions?.({ readOnly: !editing });
       $('mihomo-profile-preview-mode').hidden = !editing;
-      controls('edit-yaml').hidden = !previewEditable || editing || previewExpired;
-      controls('reset-yaml').hidden = !editing;
+      editYaml.hidden = !previewEditable || editing || previewExpired;
+      resetYaml.hidden = !editing;
     }
 
     function resetReview() {
@@ -3110,6 +3119,7 @@ let mihomoPanelModuleApi = null;
       monacoHost.hidden = true;
       previewEngine.hidden = true;
       preview.hidden = true;
+      editYaml.hidden = true;
     }
 
     async function mountPreviewEditor(engine, persist = false) {
@@ -3278,7 +3288,7 @@ let mihomoPanelModuleApi = null;
       }
       controls('close').disabled = saving;
       controls('cancel-work').hidden = !controller;
-      controls('edit-yaml').disabled = controls('reset-yaml').disabled = busy;
+      editYaml.disabled = resetYaml.disabled = busy;
       if (step === 'review') {
         const unchecked = previewEditable && (!candidate || readYaml() !== validatedYaml);
         const showRouting = !unchecked && !previewExpired && !!routingDetails.childElementCount;
@@ -3578,7 +3588,7 @@ let mihomoPanelModuleApi = null;
       saved = null;
       applied = saving = false;
       dialog.showModal();
-      showStep('source', !window.matchMedia(MOBILE_LAYOUT_QUERY).matches, false);
+      showStep('source', !mobileLayout.matches, false);
     }
 
     async function loadCatalog() {
@@ -3693,16 +3703,16 @@ let mihomoPanelModuleApi = null;
     });
     controls('inspect').addEventListener('click', () => inspectSource(false));
     previewEngine.addEventListener('change', () => void mountPreviewEditor(previewEngine.value, true));
-    controls('edit-yaml').addEventListener('click', () => {
+    editYaml.addEventListener('click', () => {
       setYamlEditing(true);
       (previewEditor || yamlInput).focus();
     });
-    controls('reset-yaml').addEventListener('click', () => {
+    resetYaml.addEventListener('click', () => {
       if (previewEditor) previewEditor.setValue(originalYaml);
       else yamlInput.value = originalYaml;
       onDraftInput();
       setYamlEditing(false);
-      controls('edit-yaml').focus();
+      editYaml.focus();
     });
     yamlInput.addEventListener('input', onDraftInput);
     file.addEventListener('change', async () => {

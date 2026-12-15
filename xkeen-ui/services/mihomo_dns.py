@@ -91,6 +91,11 @@ DEFAULT_DOMAIN_RULE_PROVIDERS = {
     # snapshot can lag behind the main domains/whitelist.yaml list.
     "whitelist-yota": "https://raw.githubusercontent.com/tobedeclared/mihomo/main/domains/whitelist.yaml",
 }
+DOMAIN_RULE_PROVIDER_ALIASES = {
+    "category_ru@domain": ("category-ru@domain",),
+    "geosite_private@domain": ("geosite-private@domain",),
+    "category-ai@domain": ("category_ai@domain",),
+}
 MOBILE_BS_PROVIDER = "whitelist-yota"
 MOBILE_BS_BOOTSTRAP = ("77.88.8.88", "77.88.8.2")
 MOBILE_BS_TUNNEL = (
@@ -1120,7 +1125,7 @@ def _domain_rule_provider_names(config_text: str) -> list[str]:
         if match:
             if current_name:
                 entries.append((current_name.strip(), current))
-            current_name = match.group(1).strip()
+            current_name = _strip_yaml_scalar(match.group(1))
             current = [str(match.group(2) or "")]
         elif current_name:
             current.append(line)
@@ -1153,7 +1158,7 @@ def _rule_provider_entry_names(config_text: str) -> list[str]:
     for line in section[2].splitlines()[1:]:
         match = re.match(r"^  ([^\s:#][^:]*):", line)
         if match:
-            name = match.group(1).strip()
+            name = _strip_yaml_scalar(match.group(1))
             if name and name not in names:
                 names.append(name)
     return names
@@ -1199,20 +1204,16 @@ def _normalize_domain_rule_providers(value: Any) -> list[str]:
 
 def _domain_rule_provider_status(config_text: str) -> dict[str, dict[str, Any]]:
     domain_names = {name.lower(): name for name in _domain_rule_provider_names(config_text)}
-    aliases = {
-        "category_ru@domain": ("category-ru@domain",),
-        "geosite_private@domain": ("geosite-private@domain",),
-        "category-ai@domain": ("category_ai@domain",),
-        "github@domain": (),
-    }
-    return {
-        name: {
-            "configured": name.lower() in domain_names or any(alias.lower() in domain_names for alias in aliases.get(name, ())),
-            "filter": f"rule-set:{domain_names.get(name.lower()) or next((alias for alias in aliases.get(name, ()) if alias.lower() in domain_names), name)}",
+    status = {}
+    for name, url in DEFAULT_DOMAIN_RULE_PROVIDERS.items():
+        candidates = (name, *DOMAIN_RULE_PROVIDER_ALIASES.get(name, ()))
+        actual = next((domain_names[key] for key in candidates if key in domain_names), None)
+        status[name] = {
+            "configured": actual is not None,
+            "filter": f"rule-set:{actual or name}",
             "url": url,
         }
-        for name, url in DEFAULT_DOMAIN_RULE_PROVIDERS.items()
-    }
+    return status
 
 
 def _dns_upstream_items(config_text: str) -> list[dict[str, Any]]:
@@ -1468,15 +1469,9 @@ def _with_domain_rule_provider_defaults(text: str, providers: Any = None) -> str
         return str(text or "")
     source = str(text or "")
     existing = {name.lower() for name in _rule_provider_entry_names(source)}
-    aliases = {
-        "category_ru@domain": ("category-ru@domain",),
-        "geosite_private@domain": ("geosite-private@domain",),
-        "category-ai@domain": ("category_ai@domain",),
-        "github@domain": (),
-    }
     missing = [
         name for name in selected
-        if name.lower() not in existing and not any(alias.lower() in existing for alias in aliases.get(name, ()))
+        if name not in existing and not existing.intersection(DOMAIN_RULE_PROVIDER_ALIASES.get(name, ()))
     ]
     if not missing:
         return source
@@ -1577,6 +1572,20 @@ def _normalize_fake_ip_options(fake_ip: Any = None, *, config_text: str = "") ->
         text = str(item or "").strip()
         if text and len(text) <= 255 and "\n" not in text and "\r" not in text:
             clean_filters.append(text)
+    if config_text and any(item.startswith("rule-set:") for item in clean_filters):
+        # The UI and older saved settings may use a different spelling from
+        # the provider declared in YAML. Preserve explicit existing targets.
+        existing = {f"rule-set:{name}" for name in _domain_rule_provider_names(config_text)}
+        replacements = {
+            f"rule-set:{name}": details["filter"]
+            for canonical, details in _domain_rule_provider_status(config_text).items()
+            if details["configured"]
+            for name in (canonical, *DOMAIN_RULE_PROVIDER_ALIASES.get(canonical, ()))
+        }
+        clean_filters = list(dict.fromkeys(
+            item if item in existing else replacements.get(item.lower(), item)
+            for item in clean_filters
+        ))
     if not clean_filters:
         raise MihomoDnsError("Для Fake-IP укажите хотя бы один фильтр.", code="fake_ip_filters_invalid")
     if filter_mode == "rule":
@@ -2511,10 +2520,11 @@ def _managed_dns_block(
         )
         fake_filters = {str(item).strip() for item in fake["filters"]}
         for policy_name, servers in DEFAULT_FAKE_IP_DNS_POLICY.items():
-            if policy_name not in fake_filters:
-                continue
-            policy_entries[policy_name] = [str(server) for server in servers]
-            builtin_policy_keys.add(policy_name)
+            aliases = DOMAIN_RULE_PROVIDER_ALIASES.get(policy_name.removeprefix("rule-set:"), ())
+            for key in (policy_name, *(f"rule-set:{alias}" for alias in aliases)):
+                if key in fake_filters:
+                    policy_entries[key] = [str(server) for server in servers]
+                    builtin_policy_keys.add(key)
     options = _normalize_dns_options(dns_options, mode=normalized_mode)
     bootstrap = MOBILE_BS_BOOTSTRAP if mobile_bs else (DEFAULT_FAKE_IP_BOOTSTRAP if fake else DEFAULT_REDIR_BOOTSTRAP)
     plain_nameservers = () if mobile_bs else (DEFAULT_FAKE_IP_NAMESERVERS if fake else ())

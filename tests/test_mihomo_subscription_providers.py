@@ -148,6 +148,31 @@ def test_migration_provider_update_and_304(stand):
     assert not stand.saved and len(stand.client.updates) == 1
 
 
+def test_refresh_keeps_provider_identity_created_for_another_profile_path(stand):
+    """A profile switch must not derive a new managed provider name."""
+    due(stand)
+    svc.refresh_due_subscriptions(str(stand.root), **stand.args)
+    state = svc.load_subscription_state(str(stand.root))
+    entry = state["subscriptions"][0]
+    old_name = entry["provider_name"]
+    switched_name, _ = providers.provider_identity(
+        str(stand.config), entry["id"], profile_path=str(stand.root / "profiles" / "default-local.yaml")
+    )
+    assert switched_name != old_name
+    old_path = providers.managed_provider_path(str(stand.config), old_name)
+    switched_path = providers.managed_provider_path(str(stand.config), switched_name)
+    old_path.rename(switched_path)
+    content = stand.config.read_text(encoding="utf-8").replace(old_name, switched_name)
+    stand.config.write_text(content, encoding="utf-8")
+    entry["provider_name"] = switched_name
+    svc._write_state(str(stand.root), state)
+
+    result = svc.refresh_subscription(str(stand.root), entry["id"], **stand.args)
+
+    assert result["ok"] is True
+    assert svc.list_subscriptions(str(stand.root))[0]["provider_name"] == switched_name
+
+
 def test_imported_subscription_moves_to_file_and_keeps_an_empty_proxy_list(stand):
     from services.mihomo_node_import import build_mihomo_node_draft
     from services.mihomo_xray_json import convert_subscription_source_text

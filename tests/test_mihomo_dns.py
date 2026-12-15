@@ -507,6 +507,39 @@ def test_build_enabled_config_adds_domain_rule_providers_without_geodata():
     assert "geosite:private" not in content
 
 
+def test_fake_ip_filters_follow_legacy_rule_provider_aliases():
+    source = BASE + """
+rule-providers:
+  category-ru@domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://example.invalid/category-ru.mrs
+  geosite-private@domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://example.invalid/private.mrs
+"""
+
+    content, _ = dns.build_enabled_config(
+        source,
+        mode="fake-ip",
+        fake_ip={
+            "range": "198.18.0.1/16",
+            "filter_mode": "blacklist",
+            "filters": [
+                "rule-set:category_ru@domain",
+                "rule-set:geosite_private@domain",
+            ],
+        },
+    )
+
+    assert "    - 'rule-set:category-ru@domain'" in content
+    assert "    - 'rule-set:geosite-private@domain'" in content
+    assert "    - 'rule-set:category_ru@domain'" not in content
+
+
 def test_build_enabled_config_can_add_a_dns_route_selector():
     content, group = dns.build_enabled_config(BASE, dns_selector=True)
 

@@ -249,6 +249,35 @@ proxy-providers:
     assert "secret" not in json.dumps(targets)
 
 
+def test_saved_mihomo_loads_inline_provider_payloads(tmp_path):
+    pytest.importorskip("yaml")
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        """proxies: []
+proxy-providers:
+  restored:
+    type: inline
+    payload:
+      - {name: Inline One, type: vless, server: inline-one.example, port: 443}
+      - {name: Inline Two, type: vless, server: inline-two.example, port: 8443}
+proxy-groups:
+  - name: Main
+    type: select
+    use: [restored]
+""",
+        encoding="utf-8",
+    )
+
+    contexts = []
+    targets = current_mihomo_targets(str(config), probe_proxies=contexts)
+
+    assert [(item["name"], item["host"], item["port"], item["source"]) for item in targets] == [
+        ("Inline One", "inline-one.example", 443, "restored"),
+        ("Inline Two", "inline-two.example", 8443, "restored"),
+    ]
+    assert [entry["proxy"]["name"] for entry in contexts] == ["Inline One", "Inline Two"]
+
+
 def test_saved_xray_targets_include_all_files_after_first_24(tmp_path):
     configs = tmp_path / "xray"
     configs.mkdir()

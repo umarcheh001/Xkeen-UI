@@ -351,6 +351,24 @@ def _mihomo_targets(
         except ValueError:
             continue
     for provider in providers:
+        payload = provider.get("payload")
+        if isinstance(payload, dict):
+            payload = payload.get("proxies")
+        if isinstance(payload, list):
+            inline_proxies: list[dict | None] = []
+            found = _mihomo_targets(
+                payload,
+                [],
+                None,
+                source=str(provider.get("name") or source),
+                probe_proxies=inline_proxies if probe_proxies is not None else None,
+                keep_proxies=True,
+            )
+            remaining = MAX_TARGETS - len(targets)
+            targets.extend(found[:remaining])
+            if probe_proxies is not None:
+                probe_proxies.extend(inline_proxies[:remaining])
+            continue
         url = str(provider.get("url") or "")
         if url.startswith(("https://", "http://")):
             try:

@@ -5,12 +5,13 @@ import {
   getMihomoCommandJobApi,
   getMihomoCoreHttpApi,
   getMihomoEditorEngineApi,
+  getMihomoModalApi,
   refreshSharedMihomoEditor,
   syncMihomoModalBodyScrollLock,
 } from './mihomo_runtime.js';
 import { getXkeenFilePath, getXkeenLazyRuntimeApi } from 'xk-core/js/features/xkeen_runtime.js';
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
-import { animateDisclosureChange, animateModalLayout, cancelAnimation } from 'xk-core/js/pages/screen_motion.js';
+import { animateDisclosureChange } from 'xk-core/js/pages/screen_motion.js';
 
 let mihomoHwidSubModuleApi = null;
 
@@ -88,7 +89,7 @@ let mihomoHwidSubModuleApi = null;
 
   const COLLAPSE_PREFS = Object.freeze({
     diag: { key: 'xkeen.mihomo.hwid.diag.open.v3', defaultOpen: false },
-    preview: { key: 'xkeen.mihomo.hwid.preview.open.v1', defaultOpen: !mobileLayout.matches },
+    preview: { key: 'xkeen.mihomo.hwid.preview.open.v1', defaultOpen: false },
     compare: { key: 'xkeen.mihomo.hwid.compare.open.v1', defaultOpen: false },
   });
 
@@ -116,6 +117,12 @@ let mihomoHwidSubModuleApi = null;
 
   function $(id) {
     return document.getElementById(id);
+  }
+
+  function placeEngineSelect() {
+    const select = $(IDS.engineSelect);
+    const anchor = mobileLayout.matches ? $('mihomo-hwid-preview-engine')?.lastElementChild : $(IDS.btnClose);
+    if (select && anchor && select.nextElementSibling !== anchor) anchor.before(select);
   }
 
   function toastMsg(msg, kind) {
@@ -240,13 +247,15 @@ let mihomoHwidSubModuleApi = null;
     if (toggle.dataset && toggle.dataset.xkCollapseWired === '1') return;
 
     let open = readCollapsePref(pref && pref.key, pref && pref.defaultOpen);
-    applyCollapseState(section, toggle, body, open);
+    const sync = () => applyCollapseState(section, toggle, body, !mobileLayout.matches || open);
+    sync();
+    mobileLayout.addEventListener('change', sync);
 
     toggle.addEventListener('click', (e) => {
       try { e.preventDefault(); } catch (err) {}
       open = !open;
       writeCollapsePref(pref && pref.key, open);
-      const animation = animateDisclosureChange(body, () => applyCollapseState(section, toggle, body, open));
+      const animation = animateDisclosureChange(body, sync);
       if (modalOpen()) {
         try { layoutPreviewEditor(); } catch (err2) {}
         animation?.finished.then(() => {
@@ -1060,11 +1069,11 @@ let mihomoHwidSubModuleApi = null;
         const modal = $(IDS.modal);
         const content = modal.querySelector('.modal-content');
         const previous = !mobileLayout.matches && modalOpen() ? content.getBoundingClientRect() : null;
-        if (previous) cancelAnimation(content);
         panel.hidden = !show;
-        if (show) delete modal.dataset.modalNodrag;
-        else modal.dataset.modalNodrag = '1';
-        if (previous) animateModalLayout(content, previous);
+        modal.dataset.modalKey = show ? 'mihomo-hwid' : 'mihomo-hwid-source';
+        modal.dataset.modalPositionOnly = show ? '0' : '1';
+        modal.dataset.modalNoresize = show ? '0' : '1';
+        if (previous) getMihomoModalApi()?.refreshGeometry?.(modal, previous);
         if (show) requestAnimationFrame(layoutPreviewEditor);
       }
     }
@@ -1811,6 +1820,8 @@ let mihomoHwidSubModuleApi = null;
     if (_inited || (modal.dataset && modal.dataset.xkMihomoHwidInited === '1')) return;
     _inited = true;
     if (modal.dataset) modal.dataset.xkMihomoHwidInited = '1';
+    placeEngineSelect();
+    mobileLayout.addEventListener('change', placeEngineSelect);
     wireCollapsibleSections();
 
     wireButton(IDS.btnOpen, () => showModal(true));

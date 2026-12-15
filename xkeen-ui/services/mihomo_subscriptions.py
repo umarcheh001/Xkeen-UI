@@ -1335,12 +1335,15 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate, temp
         }
         entry['http_validators'] = {**incoming, 'url': sub['url']}
     names = universal_names if universal_names is not None else _extract_proxy_names_from_yaml('\n\n'.join(blocks))
-    name, cache_path = providers.provider_identity(config_file, sub['id'])
     migrated = False
     native = bool(sub.get('provider_name'))
     if native:
-        if sub['provider_name'] != name:
-            raise RuntimeError('managed_provider_identity_changed')
+        # The provider name is persisted with the subscription and survives
+        # profile switches and inline backup restores.  Recomputing it from
+        # the current active profile would point at a different provider even
+        # when the active YAML still contains the original managed entry.
+        name = str(sub['provider_name'])
+        cache_path = providers.managed_provider_path(config_file, name)
         patched = providers.check_provider(active_text, name, cache_path)
         if template_work is not None and template_work[0] != sub["node_template"]["template"]:
             from services.mihomo_router_universal import build_universal, managed_config
@@ -1363,6 +1366,7 @@ def _prepare_subscription(state, sub, active_text, *, config_file, migrate, temp
 
             check_external_groups(load_subscription_yaml(active_text), {name: nodes})
     else:
+        name, cache_path = providers.provider_identity(config_file, sub['id'])
         patched = active_text
         if migrate:
             migrated_text = providers.migrate_config(active_text, old_names, name, cache_path)

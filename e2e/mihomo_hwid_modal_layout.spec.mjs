@@ -3,6 +3,7 @@ import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorActio
 
 
 test('HWID profile help explains mobile device fields and stays usable on a phone', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen.mihomo.hwid.diag.open.v3', '1'));
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
   await openMihomoConfig(page);
@@ -10,7 +11,6 @@ test('HWID profile help explains mobile device fields and stays usable on a phon
   await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
 
   await page.locator('#mihomo-hwid-diag').evaluate((node) => node.classList.remove('hidden'));
-  await page.locator('#mihomo-hwid-diag-toggle').click();
   const helpButton = page.locator('#mihomo-hwid-help-btn');
   await expect(helpButton.locator('..')).toHaveClass(/xk-hw-device-actions/);
   expect(await helpButton.evaluate((node) => node.previousElementSibling?.id)).toBe('mihomo-hwid-reset-btn');
@@ -45,10 +45,16 @@ test('HWID profile help explains mobile device fields and stays usable on a phon
 
 
 test('HWID subscription uses the resizable Operator workbench and stretches its YAML preview', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.route('**/api/mihomo/hwid/probe', route => route.fulfill({
     json: { ok: true, profile: { suggested_name: 'Workbench' }, probe: { http_status: 200 } },
   }));
-  await page.addInitScript(() => localStorage.removeItem('xk.modal.state.v1.mihomo-hwid'));
+  await page.addInitScript(() => {
+    localStorage.removeItem('xk.modal.state.v1.mihomo-hwid');
+    localStorage.removeItem('xk.modal.state.v1.mihomo-hwid-source');
+    localStorage.setItem('xkeen.mihomo.hwid.diag.open.v3', '0');
+    localStorage.setItem('xkeen.mihomo.hwid.preview.open.v1', '0');
+  });
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
   await expect(page.locator('#view-mihomo')).toBeVisible();
@@ -64,14 +70,27 @@ test('HWID subscription uses the resizable Operator workbench and stretches its 
   const handle = modal.locator('.modal-resizer');
   await expect(handle).toBeHidden();
   await expect(modal.locator('#mihomo-hwid-preview-panel')).toBeHidden();
-  await expect(modal.locator('#mihomo-hwid-diag-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await expect(modal.locator('#mihomo-hwid-diag-toggle')).toBeHidden();
+  await expect(modal.locator('#mihomo-hwid-device-hwid')).toBeVisible();
+  await expect(modal.locator('.modal-header #mihomo-hwid-engine-select + #mihomo-hwid-close-btn')).toBeVisible();
   await settleAnimations(modal);
   const source = await content.boundingBox();
   expect(source.width).toBeLessThanOrEqual(640);
-  expect(source.height).toBeLessThan(page.viewportSize().height * 0.6);
+  const title = await modal.locator('.modal-header .modal-title').boundingBox();
+  const from = { x: title.x + title.width / 2, y: title.y + title.height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 48, from.y, { steps: 5 });
+  await page.mouse.up();
+  const moved = await content.boundingBox();
+  expect(moved.x).toBeCloseTo(source.x + 48, 0);
+  expect(moved.height).toBeCloseTo(source.height, 0);
+
   await page.locator('#mihomo-hwid-url').fill('https://subscription.example/workbench');
   await page.locator('#mihomo-hwid-probe-btn').click();
   await expect(page.locator('#mihomo-hwid-preview-panel')).toBeVisible();
+  await expect(modal.locator('#mihomo-hwid-preview-toggle')).toBeHidden();
+  await expect(modal.locator('#mihomo-hwid-preview-body')).toBeVisible();
   await expect(handle).toBeVisible();
   await settleAnimations(modal);
 
@@ -90,7 +109,7 @@ test('HWID subscription uses the resizable Operator workbench and stretches its 
 
   expect(before.gridRows).not.toBe('none');
   expect(before.previewFlexGrow).toBe('1');
-  expect(before.contentHeight).toBeGreaterThan(source.height + 160);
+  expect((await content.boundingBox()).width).toBeGreaterThan(source.width);
 
   const box = await handle.boundingBox();
   if (!box) throw new Error('HWID resize handle has no bounding box');
@@ -119,6 +138,7 @@ test('HWID subscription uses the resizable Operator workbench and stretches its 
   await expect(modal.locator('#mihomo-hwid-preview-panel')).toBeHidden();
   await settleAnimations(modal);
   const reset = await content.boundingBox();
+  expect(reset.x).toBeCloseTo(moved.x, 0);
   expect(reset.width).toBeCloseTo(source.width, 0);
   expect(reset.height).toBeCloseTo(source.height, 0);
 });
@@ -136,7 +156,6 @@ test('HWID device profile is compact, editable, and resets to Mihomo panel defau
 
   const editor = page.locator('#mihomo-hwid-diag');
   await expect(editor).toBeVisible();
-  await page.locator('#mihomo-hwid-diag-toggle').click();
   const hwid = page.locator('#mihomo-hwid-device-hwid');
   const userAgent = page.locator('#mihomo-hwid-device-ua');
   await expect(hwid).not.toHaveValue('');
@@ -279,6 +298,7 @@ test.describe('phone HWID subscription', () => {
     await profile.tap();
     await expect(modal.locator('#mihomo-hwid-device-hwid')).toBeVisible();
     await preview.tap();
+    await expect(modal.locator('#mihomo-hwid-preview-engine #mihomo-hwid-engine-select')).toBeVisible();
     await expect(modal.locator('.cm-editor')).toBeVisible();
     await settleAnimations(modal);
     const profileBody = modal.locator('#mihomo-hwid-diag-body');

@@ -1,12 +1,14 @@
 {% from "panel/macros.html" import op_icon, mobile_editor_expand_button %}
     <!-- Mihomo: HWID subscription wizard modal -->
-    <div id="mihomo-hwid-modal" class="modal hidden" data-operator-modal-family="editor-workbench" data-modal-nodrag="1" role="dialog" aria-modal="true" aria-label="HWID‑подписка Mihomo">
-      <div class="modal-content xk-hw-modal xk-modal-width xk-modal-width-1160" data-modal-key="mihomo-hwid">
+    <div id="mihomo-hwid-modal" class="modal hidden" data-operator-modal-family="editor-workbench" data-modal-key="mihomo-hwid-source" data-modal-position-only="1" data-modal-noresize="1" role="dialog" aria-modal="true" aria-label="HWID‑подписка Mihomo">
+      <div class="modal-content xk-hw-modal xk-modal-width xk-modal-width-1160">
         <div class="modal-header xk-hw-header">
           <div class="xk-hw-titlebox">
             <span class="modal-title">HWID‑подписка</span>
           </div>
-          <button type="button" class="modal-close" id="mihomo-hwid-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
+          <div class="xk-modal-header-actions">
+            <button type="button" class="modal-close" id="mihomo-hwid-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
+          </div>
         </div>
 
         <div class="modal-body xk-hw-body">

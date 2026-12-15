@@ -9,17 +9,24 @@ from pathlib import Path
 
 
 def provider_identity(config_path: str, sub_id: str, *, profile_path: str | None = None) -> tuple[str, Path]:
-    root = Path(config_path).absolute().parent
     digest = hashlib.sha256((os.path.realpath(profile_path or config_path) + "\0" + sub_id).encode()).hexdigest()[:16]
     name = "xk-managed-" + digest
+    return name, managed_provider_path(config_path, name)
+
+
+def managed_provider_path(config_path: str, provider_name: str) -> Path:
+    """Return the stable cache path for an existing managed provider name."""
+    root = Path(config_path).absolute().parent
+    if not re.fullmatch(r"xk-managed-[0-9a-f]{16,64}", str(provider_name or "")):
+        raise RuntimeError("managed_provider_name_invalid")
     directory = root / "proxy_providers" / "xkeen"
     # Do not follow a user-created provider-directory symlink outside Mihomo.
     if not directory.resolve().is_relative_to(root.resolve()):
         raise RuntimeError("managed_provider_path_outside_root")
-    path = directory / (name + ".yaml")
+    path = directory / (str(provider_name) + ".yaml")
     if not path.resolve().is_relative_to(root.resolve()):
         raise RuntimeError("managed_provider_path_outside_root")
-    return name, path
+    return path
 
 
 def provider_payload(blocks: list[str]) -> str:

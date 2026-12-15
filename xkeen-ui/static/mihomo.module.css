@@ -3827,7 +3827,7 @@ body.panel-page #mihomo-profile-wizard[data-step="review"] footer {
   margin: 0;
 }
 
-:where(body.panel-page) #mihomo-profile-wizard:not([data-step="review"]) [data-modal-expand] {
+:where(body.panel-page) #mihomo-profile-wizard:not([data-step="review"]) :is([data-modal-expand], [data-profile-wizard="edit-yaml"]) {
   display: none;
 }
 
@@ -3835,7 +3835,6 @@ body.panel-page #mihomo-profile-wizard[data-step="review"] footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px 12px;
   min-width: 0;
   margin-bottom: 12px;
@@ -3844,6 +3843,24 @@ body.panel-page #mihomo-profile-wizard[data-step="review"] footer {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+body.panel-page #mihomo-profile-wizard [data-profile-wizard="details"] {
+  margin: 0;
+  padding: 4px 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none;
+  color: var(--op-accent-hover) !important;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+body.panel-page #mihomo-profile-wizard [data-profile-wizard="details"]:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+body.panel-page #mihomo-profile-wizard header [data-profile-wizard="edit-yaml"] {
+  min-height: var(--op-control-h);
+  white-space: nowrap;
 }
 :where(body.panel-page) #mihomo-profile-review-details {
   width: min(540px, calc(100% - 24px));
@@ -5204,21 +5221,21 @@ body.panel-page #mihomo-hwid-modal .xk-hw-preview-body {
 body.panel-page #mihomo-hwid-preview-panel[hidden] { display: none; }
 @media (width > 720px) and ((height > 520px) or (not (pointer: coarse))) {
   /* Size the source form independently of saved workbench geometry. */
-  body.panel-page #mihomo-hwid-modal[data-modal-nodrag="1"] .modal-content {
-    position: relative !important;
-    inset: auto !important;
+  body.panel-page #mihomo-hwid-modal[data-modal-position-only="1"] .modal-content {
     width: min(640px, calc(100vw - 36px)) !important;
     height: auto !important;
     min-height: 0 !important;
     max-height: calc(100dvh - 36px) !important;
   }
-  body.panel-page #mihomo-hwid-modal[data-modal-nodrag="1"] .modal-resizer {
+  body.panel-page #mihomo-hwid-modal[data-modal-position-only="1"] .modal-resizer,
+  body.panel-page #mihomo-hwid-modal .xk-hw-section-toggle,
+  body.panel-page #mihomo-hwid-modal #mihomo-hwid-preview-engine {
     display: none;
   }
-  body.panel-page #mihomo-hwid-modal:not([data-modal-nodrag]) .xk-hw-form-grid {
+  body.panel-page #mihomo-hwid-modal[data-modal-position-only="0"] .xk-hw-form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  body.panel-page #mihomo-hwid-modal[data-modal-nodrag="1"] .xk-hw-grid {
+  body.panel-page #mihomo-hwid-modal[data-modal-position-only="1"] .xk-hw-grid {
     flex: none;
     height: auto;
     grid-template-columns: minmax(0, 1fr);
@@ -5226,12 +5243,12 @@ body.panel-page #mihomo-hwid-preview-panel[hidden] { display: none; }
     border: 0 !important;
     border-radius: 0 !important;
   }
-  body.panel-page #mihomo-hwid-modal[data-modal-nodrag="1"] .xk-hw-panel--controls {
+  body.panel-page #mihomo-hwid-modal[data-modal-position-only="1"] .xk-hw-panel--controls {
     padding: 0;
     border: 0 !important;
     overflow: visible;
   }
-  body.panel-page #mihomo-hwid-modal[data-modal-nodrag="1"] .xk-hw-form-grid {
+  body.panel-page #mihomo-hwid-modal[data-modal-position-only="1"] .xk-hw-form-grid {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
