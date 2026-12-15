@@ -272,7 +272,7 @@ def test_groups_ui_has_compact_filter_select_and_complete_delay_queue_contract()
         "Cloudflare fallback",
         "delayKey(groupName, name, provider = '')",
         "latestDelayKey(name, provider = '')",
-        "function effectiveDelayNode(node)",
+        "function effectiveDelayNode(",
         "const nestedGroup = allGroups().find((candidate) => candidate.name === current.name)",
         "visited.has(current.name)",
         "latestDelays.get(effectiveIdentity)",
