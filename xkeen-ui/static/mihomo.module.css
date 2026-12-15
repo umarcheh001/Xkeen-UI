@@ -3597,7 +3597,7 @@ body.panel-page .xk-mihomo-vault-table-shell {
   background: var(--op-surface);
   box-shadow: none;
 }
-body.panel-page .xk-mihomo-vault-table th:last-child { width: 278px; }
+body.panel-page .xk-mihomo-vault-table th:last-child { width: 55%; }
 body.panel-page .xk-mihomo-vault-table {
   border-collapse: collapse;
   table-layout: fixed;
@@ -3640,7 +3640,14 @@ body.panel-page .xk-mihomo-vault-table .xk-mihomo-row-badge.is-ok { color: var(-
   color: var(--op-muted);
   font-size: calc(11px * var(--xk-font-scale, 1));
 }
-body.panel-page .xk-mihomo-row-actions { gap: 4px; }
+body.panel-page .xk-mihomo-row-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 4px;
+  max-width: calc(205px * var(--xk-font-scale, 1) + 65px);
+  margin-inline-start: auto;
+}
 body.panel-page .xk-mihomo-mini-btn {
   min-height: var(--op-control-compact-h);
   padding: 0 9px;
@@ -3688,6 +3695,15 @@ body.panel-page #mihomo-profiles-panel :is(.xk-mihomo-row-actions button, .xk-mi
   flex: none;
   width: 13px;
   height: 13px;
+}
+body.panel-page #mihomo-profiles-panel .xk-mihomo-row-actions > button {
+  height: auto;
+}
+:where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-row-action-label {
+  min-width: 0;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 :where(body.panel-page) .xk-mihomo-vault-details {
   font-size: calc(12px * var(--xk-font-scale, 1));
@@ -4079,6 +4095,13 @@ body.panel-page #mihomo-own-rules [data-provider-node-row],
 body.panel-page #mihomo-own-rules [data-smart-node-row] { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 5px; min-width: 0; padding: 4px 6px; border-radius: 5px; background: var(--op-surface); }
 body.panel-page #mihomo-own-rules [data-provider-node-row] span,
 body.panel-page #mihomo-own-rules [data-smart-node-row] span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.panel-page #mihomo-own-rules .xk-sub-node-country-svg {
+  display: inline-block;
+  width: 16px;
+  height: 11px;
+  margin-inline-end: 5px;
+  vertical-align: -0.1em;
+}
 body.panel-page #mihomo-own-rules [data-provider-node-row] small,
 body.panel-page #mihomo-own-rules [data-smart-node-row] small { grid-column: 2; min-width: 0; overflow: hidden; color: var(--op-muted); text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
 body.panel-page #mihomo-own-rules .xk-mihomo-provider-nodes-empty,
@@ -10998,7 +11021,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo .xk-mihomo-workspace-tabs {
     position: fixed;
     z-index: 80;
-    inset: auto 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    inset: auto var(--xk-mobile-panel-right) var(--xk-mobile-panel-bottom) var(--xk-mobile-panel-left);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     width: auto;
@@ -11753,6 +11776,8 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
+    max-width: none;
+    margin-inline-start: 0;
   }
   :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-row-actions > button { grid-column: span 2; }
   :where(body.panel-page) #mihomo-profiles-list [data-managed] .xk-mihomo-row-actions > button:nth-last-child(-n + 2),
@@ -11772,7 +11797,6 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     white-space: nowrap;
     font-size: calc(11px * var(--xk-font-scale, 1));
   }
-  :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-row-action-label { min-width: 0; white-space: normal; }
   body.panel-page #mihomo-profiles-panel #mihomo-profiles-list [data-active] [data-action="activate"] { display: none; }
   :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-profile-options summary { min-height: 26px; }
   :where(body.panel-page) #mihomo-profiles-panel .xk-mihomo-backups-toolbar { padding: 4px 8px; }

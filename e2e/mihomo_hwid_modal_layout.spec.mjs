@@ -289,8 +289,8 @@ test.describe('phone HWID subscription', () => {
             preview: box(modal.querySelector('.cm-editor')), wrap: box(modal.querySelector('.xk-hw-preview-wrap')) };
         });
         expect(layout.overflow).toBeLessThanOrEqual(1);
-        expect(layout.content.top).toBeGreaterThanOrEqual(0);
-        expect(layout.content.bottom).toBeLessThanOrEqual(size.height);
+        expect(layout.content.top).toBeCloseTo(6, 0);
+        expect(layout.content.bottom).toBeCloseTo(size.height - 6, 0);
         expect(layout.preview.height).toBeGreaterThanOrEqual(layout.wrap.height - 2);
         for (const button of layout.buttons) {
           expect(button.height).toBeGreaterThanOrEqual(44);
@@ -323,6 +323,9 @@ test.describe('phone HWID subscription', () => {
       visualViewport.dispatchEvent(new Event('resize'));
     });
     await expect.poll(() => apply.evaluate(button => button.getBoundingClientRect().bottom)).toBeLessThanOrEqual(400);
+    const frame = await modal.locator('.modal-content').boundingBox();
+    expect(frame.y).toBeCloseTo(26, 0);
+    expect(frame.y + frame.height).toBeCloseTo(394, 0);
     await input.fill('https://subscription.example/changed');
     await expect(preview).toBeHidden();
     await expect(insert).toBeDisabled();

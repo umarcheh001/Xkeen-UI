@@ -85,6 +85,19 @@ for (const theme of ['dark', 'light']) {
     const view = page.locator('#view-routing');
     for (const viewport of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
       await page.setViewportSize(viewport);
+      await selectPane(page, 'config');
+      const [header, workspace, nav] = await Promise.all([
+        page.locator('.panel-header-shell'), view, view.locator('.xk-routing-mobile-nav'),
+      ].map(locator => locator.boundingBox()));
+      expect(header.y).toBeCloseTo(4, 0);
+      expect(header.x).toBeCloseTo(4, 0);
+      expect(header.x + header.width).toBeCloseTo(viewport.width - 4, 0);
+      expect(workspace.y - header.y - header.height).toBeCloseTo(6, 0);
+      expect(nav.y + nav.height).toBeCloseTo(viewport.height - 4, 0);
+      if (viewport.width <= 540) {
+        expect(nav.x).toBeCloseTo(4, 0);
+        expect(nav.width).toBeCloseTo(header.width, 0);
+      }
       for (const pane of ['config', 'rules', 'outbounds', 'inbounds', 'dat', 'backups']) {
         await selectPane(page, pane);
         await expect(view.locator(`[data-routing-pane="${pane}"]`).first()).toBeVisible();

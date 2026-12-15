@@ -43,7 +43,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | `tool.terminal` | 47 | 477.0 КБ | 3 | 2 | 2 | да |
 | `tool.files` | 86 | 1.06 МБ | 42 | 1 | 1 | да |
 | `tool.backups` | 8 | 102.9 КБ | 14 | 0 | 0 | да |
-| `integration.happ` | 22 | 339.1 КБ | 5 | 0 | 2 | да |
+| `integration.happ` | 22 | 339.2 КБ | 5 | 0 | 2 | да |
 | `tool.advanced-diagnostics` | 49 | 599.9 КБ | 16 | 0 | 1 | да |
 | `tool.server-diagnostics` | 17 | 368.6 КБ | 10 | 0 | 1 | да |
 

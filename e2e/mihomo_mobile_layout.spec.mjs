@@ -47,6 +47,9 @@ test('mobile proxies keep two readable columns, inline search and reachable bott
         };
       });
       expect(geometry.overflow).toBe(false);
+      expect(geometry.header.top).toBeCloseTo(4, 0);
+      expect(geometry.header.left).toBeCloseTo(4, 0);
+      expect(geometry.header.right).toBeCloseTo(width - 4, 0);
       expect(geometry.header.height).toBeLessThan(75);
       expect(geometry.toolbar.height).toBeLessThanOrEqual(36);
       expect(geometry.brand.right).toBeLessThanOrEqual(geometry.resources.left);
@@ -56,9 +59,9 @@ test('mobile proxies keep two readable columns, inline search and reachable bott
       expect(geometry.cards[2].y).toBeGreaterThan(geometry.cards[0].y);
       expect(geometry.cards[0].height).toBeLessThan(130);
       expect(geometry.titleSize).toBeGreaterThanOrEqual(14);
-      expect(geometry.nav.left).toBeGreaterThanOrEqual(0);
-      expect(geometry.nav.right).toBeLessThanOrEqual(width);
-      expect(geometry.nav.bottom).toBeLessThanOrEqual(844);
+      expect(geometry.nav.left).toBeCloseTo(4, 0);
+      expect(geometry.nav.right).toBeCloseTo(width - 4, 0);
+      expect(geometry.nav.bottom).toBeCloseTo(840, 0);
       expect(geometry.nav.top).toBeGreaterThan(740);
       for (const tab of geometry.tabs) {
         expect(tab.left).toBeGreaterThanOrEqual(geometry.nav.left);

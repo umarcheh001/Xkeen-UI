@@ -68,8 +68,9 @@ async function checkDialog(page, selector) {
     });
     expect(layout.frame.left, selector).toBeGreaterThanOrEqual(0);
     expect(layout.frame.right, selector).toBeLessThanOrEqual(size.width);
-    expect(layout.frame.top, selector).toBeCloseTo(0, 0);
-    expect(layout.frame.bottom, selector).toBeLessThanOrEqual(size.height);
+    const inset = selector === '#xk-resource-dashboard-modal' ? 0 : 6;
+    expect(layout.frame.top, selector).toBeCloseTo(inset, 0);
+    expect(layout.frame.bottom, selector).toBeLessThanOrEqual(size.height - inset);
     expect(layout.header.bottom, selector).toBeLessThanOrEqual(layout.body.top);
     expect(layout.body.height, selector).toBeGreaterThanOrEqual(80);
     if (layout.footer?.height) expect(layout.body.bottom, selector).toBeLessThanOrEqual(layout.footer.top);

@@ -513,7 +513,7 @@ test.describe('mobile rules', () => {
             overflow: el.scrollWidth > el.clientWidth, close: close.toJSON(), border: getComputedStyle(el.querySelector('[data-mihomo-provider-inspector-close]')).borderTopWidth,
             dx: (close.left + close.right - icon.left - icon.right) / 2, dy: (close.top + close.bottom - icon.top - icon.bottom) / 2 };
         });
-        expect(layout.top).toBeCloseTo(0, 0);
+        expect(layout.top).toBeCloseTo(6, 0);
         expect(layout.bottom).toBeLessThanOrEqual(layout.navTop);
         expect(layout.columns).toBe(1);
         expect(layout.scrollable).toBe(true);

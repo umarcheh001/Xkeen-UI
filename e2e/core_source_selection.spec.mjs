@@ -208,6 +208,9 @@ test.describe('Curated core source selection', () => {
       getComputedStyle(menu).getPropertyValue('--xk-service-heading-text').trim()
       === getComputedStyle(menu).getPropertyValue('--op-success-strong').trim()
     )).toBe(true);
+    const neutralHeadingBackground = await page.locator('#xk-mihomo-sections-menu .xk-header-popover-heading')
+      .evaluate(heading => getComputedStyle(heading).backgroundColor);
+    await expect(service.locator('.xk-header-popover-heading')).toHaveCSS('background-color', neutralHeadingBackground);
     expect(heading.y + heading.height).toBeLessThan((await mihomo.boundingBox()).y);
     expect((await service.locator('.global-toggle-right').boundingBox()).y).toBeGreaterThan((await mihomo.boundingBox()).y);
     await service.screenshot({ path: testInfo.outputPath('mobile-service.png') });

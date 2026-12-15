@@ -37,7 +37,7 @@ for (const width of [1440, 390]) {
     await selectPanelView(page, 'routing');
     await page.locator('[data-provider-check-core="xray"]').click();
     if (width === 390) {
-      await expect.poll(async () => (await page.locator('#provider-check-modal .modal-content').boundingBox()).y).toBeCloseTo(0, 0);
+      await expect.poll(async () => (await page.locator('#provider-check-modal .modal-content').boundingBox()).y).toBeCloseTo(6, 0);
       await expect(page.locator('#provider-check-run')).toBeInViewport();
     }
     await page.locator('.xk-provider-check-advanced-settings summary').click();

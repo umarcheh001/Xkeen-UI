@@ -32,6 +32,7 @@ import {
 } from 'xk-core/js/features/xkeen_runtime.js';
 import { loadEditorSchema, resolveEditorSnippetProvider } from 'xk-core/js/ui/editor_schema.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { countryFlag, nodeCountryCode, nodeDisplayName } from 'xk-core/js/ui/country_flags.js';
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 let mihomoPanelModuleApi = null;
@@ -3947,6 +3948,11 @@ let mihomoPanelModuleApi = null;
     function regexLiteral(value) {
       return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
+    function pickerNodeName(name) {
+      const code = nodeCountryCode(name);
+      if (!code) return escapeHtml(name);
+      return countryFlag(code).svg + escapeHtml(nodeDisplayName(name, code));
+    }
     function providerNodePicker(item, choices) {
       const provider = (choices.proxy_providers || []).find(row => row.name === item.value);
       const nodes = Array.isArray(provider?.nodes) ? provider.nodes : [];
@@ -3955,7 +3961,7 @@ let mihomoPanelModuleApi = null;
         const name = String(node.name || '');
         const checked = regexMatches(item['exclude-filter'], name) || regexMatches(item.filter, name);
         return '<label data-provider-node-row><input type="checkbox" data-provider-node value="' + escapeHtml(name) + '"' + (checked ? ' checked' : '') + '><span>' +
-          escapeHtml(name) + '</span><small>' + escapeHtml([node.type, node.server].filter(Boolean).join(' · ')) + '</small></label>';
+          pickerNodeName(name) + '</span><small>' + escapeHtml([node.type, node.server].filter(Boolean).join(' · ')) + '</small></label>';
       }).join('');
       return '<div class="xk-mihomo-provider-node-picker"><label class="xk-mihomo-profile-field">Поиск сервера<input data-provider-search maxlength="128" placeholder="Имя сервера"></label>' +
         '<div class="xk-mihomo-provider-nodes" data-provider-nodes>' + checks + '</div>' +
@@ -3968,7 +3974,7 @@ let mihomoPanelModuleApi = null;
       if (!nodes.length) return '<p class="xk-mihomo-provider-nodes-empty">В профиле пока нет серверов для Smart-группы. Добавьте proxy или provider с узлами.</p>';
       const checks = nodes.map(node => {
         const name = String(node.name || '');
-        return '<label data-smart-node-row><input type="checkbox" data-smart-node value="' + escapeHtml(name) + '"' + (item.nodes?.includes(name) ? ' checked' : '') + '><span>' + escapeHtml(name) + '</span><small>' + escapeHtml([node.provider, node.type, node.server].filter(Boolean).join(' · ')) + '</small></label>';
+        return '<label data-smart-node-row><input type="checkbox" data-smart-node value="' + escapeHtml(name) + '"' + (item.nodes?.includes(name) ? ' checked' : '') + '><span>' + pickerNodeName(name) + '</span><small>' + escapeHtml([node.provider, node.type, node.server].filter(Boolean).join(' · ')) + '</small></label>';
       }).join('');
       return '<div class="xk-mihomo-provider-node-picker"><label class="xk-mihomo-profile-field">Поиск сервера<input data-smart-search maxlength="128" placeholder="Имя сервера"></label>' +
         '<div class="xk-mihomo-provider-nodes" data-smart-nodes>' + checks + '</div>' +
@@ -4035,16 +4041,12 @@ let mihomoPanelModuleApi = null;
       add.disabled = addProvider.disabled = addGroup.disabled = busy || items.length >= 128;
     }
     list.oninput = event => {
-      if (event.target.matches('[data-provider-search]')) {
+      if (event.target.matches('[data-provider-search], [data-smart-search]')) {
         const needle = event.target.value.trim().toLowerCase();
-        event.target.closest('fieldset')?.querySelectorAll('[data-provider-node-row]').forEach(row => {
-          row.hidden = needle && !row.textContent.toLowerCase().includes(needle);
+        event.target.closest('fieldset')?.querySelectorAll('[data-provider-node-row], [data-smart-node-row]').forEach(row => {
+          const name = row.querySelector('input').value;
+          row.hidden = !!needle && !name.toLowerCase().includes(needle) && !row.textContent.toLowerCase().includes(needle);
         });
-        return;
-      }
-      if (event.target.matches('[data-smart-search]')) {
-        const needle = event.target.value.trim().toLowerCase();
-        event.target.closest('fieldset')?.querySelectorAll('[data-smart-node-row]').forEach(row => { row.hidden = needle && !row.textContent.toLowerCase().includes(needle); });
         return;
       }
       if (event.target.matches('[data-smart-key]')) {

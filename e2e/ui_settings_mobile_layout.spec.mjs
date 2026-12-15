@@ -93,8 +93,8 @@ test('mobile settings save values and keep controls visible above the keyboard',
   });
   await settleAnimations(modal);
   const frame = await modal.locator('.modal-content').boundingBox();
-  expect(frame.y).toBeCloseTo(65, 0);
-  expect(frame.height).toBeCloseTo(400, 0);
+  expect(frame.y).toBeCloseTo(71, 0);
+  expect(frame.height).toBeCloseTo(388, 0);
   const close = await modal.locator('.modal-close').boundingBox();
   expect(close.y).toBeGreaterThanOrEqual(65);
   expect(close.y + close.height).toBeLessThanOrEqual(465);

@@ -12668,6 +12668,20 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
 
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   /* The document and workspace both scroll; a sticky mobile header covers the view. */
+  body.panel-page {
+    --xk-mobile-panel-gutter: 4px;
+    --xk-mobile-panel-top: calc(var(--xk-mobile-panel-gutter) + env(safe-area-inset-top, 0px));
+    --xk-mobile-panel-right: calc(var(--xk-mobile-panel-gutter) + env(safe-area-inset-right, 0px));
+    --xk-mobile-panel-bottom: calc(var(--xk-mobile-panel-gutter) + env(safe-area-inset-bottom, 0px));
+    --xk-mobile-panel-left: calc(var(--xk-mobile-panel-gutter) + env(safe-area-inset-left, 0px));
+  }
+  body.panel-page:not(.mihomo-generator-page) .container.container-wide {
+    max-width: 100% !important;
+    padding: var(--xk-mobile-panel-top) var(--xk-mobile-panel-right) var(--xk-mobile-panel-bottom) var(--xk-mobile-panel-left);
+  }
+  body.panel-page.xk-operator-header-active:not(.xk-mihomo-header-active) .panel-header.panel-header-shell {
+    margin-bottom: 6px !important;
+  }
   html body.panel-page .panel-header.panel-header-shell { position: relative !important; inset: auto !important; }
   body.panel-page.xk-operator-header-active .panel-header-shell-main { flex-wrap: nowrap; gap: 6px; min-height: 48px; padding: 6px 8px; }
   body.panel-page.xk-operator-header-active .panel-shell-identity { min-width: 0; align-items: center; gap: 6px; }
@@ -20390,8 +20404,13 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   body.panel-page {
     --xk-mobile-overlay-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     --xk-mobile-menu-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-mobile-menu-top, 76px) - var(--xk-mobile-overlay-bottom));
-    --xk-mobile-dialog-top: calc(var(--xk-editor-viewport-top, 0px) + env(safe-area-inset-top, 0px));
-    --xk-mobile-dialog-height: calc(var(--xk-editor-viewport-height, 100dvh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    --xk-mobile-dialog-gap: 6px;
+  }
+  body.panel-page,
+  body.panel-page #xk-resource-dashboard-modal {
+    --xk-mobile-dialog-top: calc(var(--xk-editor-viewport-top, 0px) + env(safe-area-inset-top, 0px) + var(--xk-mobile-dialog-gap));
+    --xk-mobile-dialog-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--xk-mobile-dialog-gap));
+    --xk-mobile-dialog-height: calc(var(--xk-editor-viewport-height, 100dvh) - env(safe-area-inset-top, 0px) - var(--xk-mobile-dialog-gap) - var(--xk-mobile-dialog-bottom));
   }
   body.panel-page.mihomo-generator-page { --xk-mobile-overlay-bottom: max(12px, env(safe-area-inset-bottom)); }
   html[data-mobile-editor-keyboard] body.panel-page { --xk-mobile-overlay-bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -20423,8 +20442,11 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   body.panel-page .xk-header-popover-heading strong { color: var(--op-text) !important; font-size: 14px; font-weight: 600; }
   body.panel-page .xk-header-popover-heading button { flex: none; padding: 0; }
   html body.panel-page :is(.modal[data-operator-modal-family], #outbounds-subscriptions-modal) {
-    padding: var(--xk-mobile-dialog-top) 12px 0 !important;
+    padding: var(--xk-mobile-dialog-top) 12px var(--xk-mobile-dialog-bottom) !important;
     align-items: start !important;
+  }
+  body.panel-page #xk-resource-dashboard-modal {
+    --xk-mobile-dialog-gap: 0px;
   }
   body.panel-page .modal[data-operator-modal-family] .modal-content {
     box-sizing: border-box;
@@ -20570,18 +20592,14 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
     margin: -10px -10px 0;
     padding: 6px 10px;
     border-bottom: 1px solid var(--op-border);
-    background: var(--xk-service-heading-bg, var(--op-surface-2));
   }
   body.panel-page .panel-shell-branding[data-service-state="running"] #xk-mihomo-service-menu {
-    --xk-service-heading-bg: color-mix(in srgb, var(--op-success) 12%, var(--op-surface-2));
     --xk-service-heading-text: var(--op-success-strong);
   }
   body.panel-page .panel-shell-branding[data-service-state="pending"] #xk-mihomo-service-menu {
-    --xk-service-heading-bg: color-mix(in srgb, var(--op-warning) 12%, var(--op-surface-2));
     --xk-service-heading-text: var(--op-warning-strong);
   }
   body.panel-page .panel-shell-branding:is([data-service-state="stopped"], [data-service-state="error"]) #xk-mihomo-service-menu {
-    --xk-service-heading-bg: color-mix(in srgb, var(--op-danger) 12%, var(--op-surface-2));
     --xk-service-heading-text: var(--op-danger);
   }
   body.panel-page #xk-mihomo-service-menu > .xk-header-popover-heading > strong {
@@ -21290,7 +21308,7 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #view-routing.xk-routing-mobile-ready .xk-routing-mobile-nav {
     position: fixed;
     z-index: 80;
-    inset: auto 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    inset: auto var(--xk-mobile-panel-right) var(--xk-mobile-panel-bottom) var(--xk-mobile-panel-left);
     display: grid;
     grid-template-columns: repeat(var(--xk-routing-tabs, 6), minmax(0, 1fr));
     max-width: 540px;

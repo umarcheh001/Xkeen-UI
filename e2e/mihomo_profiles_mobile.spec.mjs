@@ -4,7 +4,7 @@ import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs'
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
 
-async function expectButtonRow(row, count) {
+async function expectButtonRow(row, count, minimumHeight = 40) {
   const layout = await row.evaluate(element => {
     const buttons = [...element.children].filter(child => child.matches('button:not([hidden]), a[href]'));
     return buttons.map(button => {
@@ -17,7 +17,7 @@ async function expectButtonRow(row, count) {
     expect(box.y).toBeCloseTo(layout[0].y, 0);
     expect(box.width).toBeCloseTo(layout[0].width, 0);
     expect(box.height).toBeCloseTo(layout[0].height, 0);
-    expect(box.height).toBeGreaterThanOrEqual(40);
+    expect(box.height).toBeGreaterThanOrEqual(minimumHeight);
     expect(box.fits).toBe(true);
   }
   expect(layout.map(box => box.x)).toEqual([...new Set(layout.map(box => box.x))].sort((a, b) => a - b));
@@ -25,6 +25,24 @@ async function expectButtonRow(row, count) {
 
 test.describe('desktop import controls', () => {
   test.use({ isMobile: false, hasTouch: false, viewport: { width: 1440, height: 960 } });
+
+  test('keeps profile and backup actions in one desktop row with larger text', async ({ page }) => {
+    await page.route('**/api/mihomo/profiles', route => route.fulfill({ json: [{ name: 'default.yaml', is_active: true }] }));
+    await page.route('**/api/mihomo/backups?*', route => route.fulfill({ json: [{
+      profile: 'default.yaml', filename: 'default.yaml.20261202-214020.bak', created_at: '2026-12-02T21:40:20',
+    }] }));
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await openMihomoConfig(page);
+    await page.locator('#mihomo-profiles-link').click();
+    await page.evaluate(() => document.documentElement.style.setProperty('--xk-font-scale', '1.5'));
+    const panel = page.locator('#mihomo-profiles-panel');
+    for (const id of ['mihomo-profiles-list', 'mihomo-backups-list']) {
+      const actions = panel.locator(`#${id} .xk-mihomo-row-actions`);
+      await expect(actions).toBeVisible();
+      await expectButtonRow(actions, 3, 28);
+    }
+  });
 
   test('one wizard entry, visible hover and keyboard tooltips', async ({ page }) => {
     await page.goto('/');
@@ -113,7 +131,7 @@ test('phone import opens with the keyboard dismissed and fits its advanced actio
 
   for (const viewport of [{ width: 320, height: 600 }, { width: 850, height: 390 }, { width: 393, height: 850 }]) {
     await page.setViewportSize(viewport);
-    expect((await wizard.boundingBox()).y).toBeCloseTo(0, 0);
+    expect((await wizard.boundingBox()).y).toBeCloseTo(6, 0);
     const sources = await wizard.locator('.xk-mihomo-wizard-source label').evaluateAll(labels =>
       labels.map(label => ({ top: label.offsetTop, width: label.offsetWidth, fits: label.scrollWidth <= label.clientWidth + 1 }))
     );
@@ -336,7 +354,8 @@ test('keeps local-copy controls aligned and gives the profile name room', async 
 
 test('excludes a provider node and creates a Smart group from profile choices', async ({ page }, testInfo) => {
   const excluded = 'FREE WhatsApp & Telegram';
-  const node = { name: 'Stockholm', type: 'vless', provider: 'nodes' };
+  const flag = '🇸🇪';
+  const node = { name: `${flag} Stockholm`, type: 'vless', provider: 'nodes' };
   let submitted;
   await page.route('**/api/mihomo/profiles/default.yaml/own-rules', route => {
     if (route.request().method() === 'GET') {
@@ -359,6 +378,15 @@ test('excludes a provider node and creates a Smart group from profile choices', 
   await dialog.getByRole('button', { name: 'Добавить фильтр провайдера' }).click();
   const filter = dialog.getByRole('group', { name: 'Фильтр провайдера 2' });
   await filter.getByRole('combobox', { name: 'Провайдер', exact: true }).selectOption('nodes');
+  const providerNode = filter.locator('[data-provider-node-row]').filter({ hasText: 'Stockholm' });
+  await expect(providerNode.locator('svg.xk-sub-node-country-svg')).toBeVisible();
+  await expect(providerNode.locator('span')).toHaveText('Stockholm');
+  await expect(providerNode.getByRole('checkbox')).toHaveValue(node.name);
+  const providerSearch = filter.getByPlaceholder('Имя сервера');
+  await providerSearch.fill(flag);
+  await expect(providerNode).toBeVisible();
+  await expect(filter.locator('[data-provider-node-row]').filter({ hasText: excluded })).toBeHidden();
+  await providerSearch.clear();
   const ruleActions = dialog.getByRole('group', { name: 'Правило 1' }).locator('.xk-mihomo-wizard-actions');
   const filterActions = filter.locator('.xk-mihomo-provider-node-actions');
   const addActions = dialog.locator('[data-rules-add-actions]');
@@ -390,7 +418,10 @@ test('excludes a provider node and creates a Smart group from profile choices', 
   await dialog.getByRole('button', { name: 'Создать Smart-группу' }).click();
   const smart = dialog.getByRole('group', { name: 'Smart-группа 3' });
   await smart.getByLabel('Имя группы').fill('Smart Sweden');
-  await smart.getByRole('checkbox', { name: /Stockholm/ }).check();
+  const smartNode = smart.getByRole('checkbox', { name: /Stockholm/ });
+  await expect(smart.locator('svg.xk-sub-node-country-svg')).toBeVisible();
+  await expect(smartNode).toHaveValue(node.name);
+  await smartNode.check();
   const selector = smart.getByLabel('Добавить в селектор');
   await expect(selector.locator('option')).toHaveText(['Без привязки', 'Services']);
   await selector.selectOption('Services');
@@ -417,7 +448,7 @@ test('excludes a provider node and creates a Smart group from profile choices', 
   expect(submitted).toMatchObject({ rules: [
     { type: 'DOMAIN', value: '' },
     { type: 'PROXY-PROVIDER', value: 'nodes', 'exclude-filter': '^(?:FREE WhatsApp & Telegram)$' },
-    { type: 'PROXY-GROUP', value: 'Smart Sweden', target: 'Services', nodes: ['Stockholm'] },
+    { type: 'PROXY-GROUP', value: 'Smart Sweden', target: 'Services', nodes: [node.name] },
   ] });
 });
 
