@@ -36,9 +36,9 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 
 | Module ID | Единиц | Размер | Routes | Background | UI surfaces | Removable |
 |---|---:|---:|---:|---:|---:|---|
-| `core` | 704 | 9.19 МБ | 105 | 3 | 35 | нет |
-| `engine.xray` | 173 | 4.33 МБ | 73 | 3 | 14 | да |
-| `engine.mihomo` | 183 | 4.63 МБ | 108 | 4 | 6 | да |
+| `core` | 704 | 9.20 МБ | 105 | 3 | 35 | нет |
+| `engine.xray` | 174 | 4.33 МБ | 73 | 3 | 14 | да |
+| `engine.mihomo` | 183 | 4.64 МБ | 108 | 4 | 6 | да |
 | `tool.editor` | 25 | 828.4 КБ | 0 | 0 | 2 | да |
 | `tool.terminal` | 47 | 477.0 КБ | 3 | 2 | 2 | да |
 | `tool.files` | 86 | 1.06 МБ | 42 | 1 | 1 | да |
@@ -112,11 +112,11 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | `engine.mihomo` | `integration.happ` | 5 | `xkeen-ui/routes/mihomo.py`<br>`xkeen-ui/services/mihomo_profile_subscriptions.py`<br>`xkeen-ui/services/mihomo_subscriptions.py` |
 | `engine.mihomo` | `tool.backups` | 1 | `xkeen-ui/routes/mihomo.py` |
 | `engine.mihomo` | `tool.editor` | 183 | `xkeen-ui/bootstrap_mihomo_env.py`<br>`xkeen-ui/mihomo_config_generator.py`<br>`xkeen-ui/mihomo_server_core.py` |
-| `engine.xray` | `core` | 173 | `xkeen-ui/routes/routing/__init__.py`<br>`xkeen-ui/routes/routing/blueprint.py`<br>`xkeen-ui/routes/routing/config.py` |
+| `engine.xray` | `core` | 174 | `xkeen-ui/routes/routing/__init__.py`<br>`xkeen-ui/routes/routing/blueprint.py`<br>`xkeen-ui/routes/routing/config.py` |
 | `engine.xray` | `engine.mihomo` | 1 | `xkeen-ui/services/xray_subscriptions.py` |
 | `engine.xray` | `integration.happ` | 2 | `xkeen-ui/services/xray_subscriptions.py`<br>`xkeen-ui/static/js/features/outbounds.js` |
 | `engine.xray` | `tool.backups` | 4 | `xkeen-ui/routes/routing/config.py`<br>`xkeen-ui/routes/routing/templates.py`<br>`xkeen-ui/routes/xray_configs.py` |
-| `engine.xray` | `tool.editor` | 173 | `xkeen-ui/routes/routing/__init__.py`<br>`xkeen-ui/routes/routing/blueprint.py`<br>`xkeen-ui/routes/routing/config.py` |
+| `engine.xray` | `tool.editor` | 174 | `xkeen-ui/routes/routing/__init__.py`<br>`xkeen-ui/routes/routing/blueprint.py`<br>`xkeen-ui/routes/routing/config.py` |
 | `engine.xray` | `tool.files` | 3 | `xkeen-ui/routes/routing/dat.py`<br>`xkeen-ui/routes/routing/dat_files.py`<br>`xkeen-ui/services/geodat/runner.py` |
 | `integration.happ` | `core` | 22 | `xkeen-ui/routes/happ_decryptor.py`<br>`xkeen-ui/services/happ_decryptor/__init__.py`<br>`xkeen-ui/services/happ_decryptor/engine.py` |
 | `integration.happ` | `engine.mihomo` | 2 | `xkeen-ui/services/mihomo_hwid_sub.py`<br>`xkeen-ui/static/js/features/mihomo_hwid_sub.js` |

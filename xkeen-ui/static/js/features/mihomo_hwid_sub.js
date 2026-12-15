@@ -100,6 +100,7 @@ let mihomoHwidSubModuleApi = null;
   let _restartLogModulePromise = null;
   let _device = null; // device info from /api/mihomo/hwid/device
   let _lastProbe = null; // probe response
+  let _probeRevision = 0;
   let _busy = false;
   let _previewCm = null;
   let _previewFacade = null;
@@ -459,22 +460,16 @@ let mihomoHwidSubModuleApi = null;
     const profile = defaultDeviceProfile(_device);
     setDeviceProfileInputs(profile);
     saveDeviceProfile(profile);
-    _lastProbe = null;
-    setInsertEnabled(false);
-    setApplyEnabled(false);
+    invalidateProbe();
     renderDiagnostics(_device, null);
-    updatePreviewFromState();
     toastMsg('Профиль устройства сброшен к настройкам панели.', 'success');
   }
 
   function onDeviceProfileMutate() {
     if (!_deviceProfileReady) return;
     saveDeviceProfile(deviceProfileFromInputs());
-    _lastProbe = null;
-    setInsertEnabled(false);
-    setApplyEnabled(false);
+    invalidateProbe();
     renderDiagnostics(_device, null);
-    updatePreviewFromState();
   }
 
   function normalizeCompareValue(value) {
@@ -812,21 +807,6 @@ let mihomoHwidSubModuleApi = null;
     return engine;
   }
 
-  function previewTextFallback() {
-    try { if (_previewLastText) return String(_previewLastText || ''); } catch (e) {}
-    try {
-      if (_previewKind === 'monaco' && _previewMonacoFacade && _previewMonacoFacade.getValue) return String(_previewMonacoFacade.getValue() || '');
-    } catch (e2) {}
-    try {
-      if (_previewFacade && _previewFacade.getValue) return String(_previewFacade.getValue() || '');
-    } catch (e3) {}
-    try {
-      if (_previewCm && _previewCm.getValue) return String(_previewCm.getValue() || '');
-    } catch (e4) {}
-    const ta = $(IDS.preview);
-    return ta ? String(ta.value || '') : '';
-  }
-
   function disposePreviewMonaco() {
     try {
       if (_previewMonacoFacade && _previewMonacoFacade.dispose) _previewMonacoFacade.dispose();
@@ -948,7 +928,6 @@ let mihomoHwidSubModuleApi = null;
     const next = normalizeEngine(engine);
     const ta = $(IDS.preview);
     const host = $(IDS.previewMonaco);
-    const value = previewTextFallback();
 
     if (next === 'monaco') {
       const runtime = await ensureEditorRuntime('monaco');
@@ -965,7 +944,7 @@ let mihomoHwidSubModuleApi = null;
       if (!_previewMonaco) {
         const ed = await runtime.create(host, {
           language: 'yaml',
-          value: value,
+          value: _previewLastText,
           readOnly: true,
           tabSize: 2,
           insertSpaces: true,
@@ -980,13 +959,10 @@ let mihomoHwidSubModuleApi = null;
         _previewMonaco = ed;
         _previewMonacoFacade = createMonacoFacade(ed);
         try { if (runtime.layoutOnVisible) runtime.layoutOnVisible(ed, host); } catch (e) {}
-      } else if (_previewMonacoFacade && _previewMonacoFacade.setValue) {
-        _previewMonacoFacade.setValue(value);
-      } else if (_previewMonaco && typeof _previewMonaco.setValue === 'function') {
-        _previewMonaco.setValue(value);
       }
 
       _previewKind = 'monaco';
+      setPreview(_previewLastText);
       setEngineSelectValue('monaco');
       try { if (_previewMonacoFacade && _previewMonacoFacade.scrollTo) _previewMonacoFacade.scrollTo(0, 0); } catch (e2) {}
       layoutPreviewEditor();
@@ -1008,8 +984,8 @@ let mihomoHwidSubModuleApi = null;
     if (cm && cm.setOption) {
       try { cm.setOption('theme', cmThemeFromPage()); } catch (e) {}
     }
-    setPreview(value);
     _previewKind = 'codemirror';
+    setPreview(_previewLastText);
     setEngineSelectValue('codemirror');
     layoutPreviewEditor();
     return 'codemirror';
@@ -1078,6 +1054,12 @@ let mihomoHwidSubModuleApi = null;
   function setPreview(text) {
     const v = String(text || '');
     _previewLastText = v;
+    const panel = $(IDS.previewPanel);
+    if (panel) {
+      const show = !!v.trim();
+      if (show && panel.hidden) requestAnimationFrame(layoutPreviewEditor);
+      panel.hidden = !show;
+    }
     try {
       if (_previewKind === 'monaco' && _previewMonacoFacade && typeof _previewMonacoFacade.setValue === 'function') {
         _previewMonacoFacade.setValue(v);
@@ -1139,6 +1121,14 @@ let mihomoHwidSubModuleApi = null;
     const b = $(IDS.btnApplyRestart);
     if (!b) return;
     b.disabled = !on;
+  }
+
+  function invalidateProbe() {
+    _probeRevision++;
+    _lastProbe = null;
+    setPreview('');
+    setInsertEnabled(false);
+    setApplyEnabled(false);
   }
 
   function loadRestartLogModule() {
@@ -1242,7 +1232,10 @@ let mihomoHwidSubModuleApi = null;
   function showModal(show) {
     const modal = $(IDS.modal);
     if (!modal) return;
-    if (!show) showHelp(false, false);
+    if (!show) {
+      _probeRevision++;
+      showHelp(false, false);
+    }
     try {
       if (show) modal.classList.remove('hidden');
       else modal.classList.add('hidden');
@@ -1253,15 +1246,12 @@ let mihomoHwidSubModuleApi = null;
     } catch (e2) {}
 
     if (show) {
-      _lastProbe = null;
+      invalidateProbe();
       _device = null;
       setStatus('', false);
       setMeta('');
       setTip('');
       clearDiagnostics();
-      setPreview('');
-      setInsertEnabled(false);
-      setApplyEnabled(false);
 
       // Lazy fetch device info (for headers + UX hint)
       try { fetchDeviceInfo(); } catch (e3) {}
@@ -1452,7 +1442,7 @@ let mihomoHwidSubModuleApi = null;
     const nameEl = $(IDS.name);
     const url = urlEl ? String(urlEl.value || '').trim() : '';
     const name = sanitizeProviderName(nameEl ? nameEl.value : '');
-    if (!url || !name) {
+    if (!_lastProbe?.ok || !url || !name) {
       setPreview('');
       setInsertEnabled(false);
       setApplyEnabled(false);
@@ -1461,10 +1451,8 @@ let mihomoHwidSubModuleApi = null;
     const insecureEl = $(IDS.insecure);
     const adapterUrl = buildProviderAdapterUrl(url, !!(insecureEl && insecureEl.checked), deviceProfileFromInputs());
     setPreview(buildProviderSnippet(name, url, {}, { providerUrl: adapterUrl }));
-    if (_lastProbe && _lastProbe.ok) {
-      setInsertEnabled(true);
-      setApplyEnabled(true);
-    }
+    setInsertEnabled(true);
+    setApplyEnabled(true);
   }
 
   async function reloadEditorFromServer() {
@@ -1499,9 +1487,9 @@ let mihomoHwidSubModuleApi = null;
       return;
     }
 
+    invalidateProbe();
+    const revision = _probeRevision;
     setBusy(true);
-    setInsertEnabled(false);
-    setApplyEnabled(false);
     setTip('');
     setStatus('Проверяем подписку…', false);
 
@@ -1513,9 +1501,9 @@ let mihomoHwidSubModuleApi = null;
         insecure: insecure,
         device_profile: deviceProfile,
       });
+      if (revision !== _probeRevision) return;
       const res = r && r.data ? r.data : null;
-      _lastProbe = res || null;
-      renderDiagnostics(dev, _lastProbe);
+      renderDiagnostics(dev, res);
 
       if (!r.ok || !res || !res.ok) {
         const errObj = (res && res.error) ? res.error : null;
@@ -1573,6 +1561,7 @@ let mihomoHwidSubModuleApi = null;
       }
       const adapterUrl = buildProviderAdapterUrl(url, insecure, deviceProfile);
       const snippet = buildProviderSnippet(nm, url, {}, { providerUrl: adapterUrl });
+      _lastProbe = res;
       setPreview(snippet);
 
       // Meta line
@@ -1600,8 +1589,12 @@ let mihomoHwidSubModuleApi = null;
       setInsertEnabled(true);
       setApplyEnabled(true);
     } catch (e) {
-      setStatus(String(e && e.message ? e.message : e), true);
+      if (revision === _probeRevision) setStatus(String(e && e.message ? e.message : e), true);
     } finally {
+      if (revision !== _probeRevision && modalOpen()) {
+        const status = $(IDS.status);
+        if (status?.textContent === 'Проверяем подписку…') setStatus('', false);
+      }
       setBusy(false);
     }
   }
@@ -1852,12 +1845,8 @@ let mihomoHwidSubModuleApi = null;
       const bindLivePreview = (el, opts) => {
         if (!el || (el.dataset && el.dataset.xkHwPreview === '1')) return;
         const onMutate = () => {
-          if (opts && opts.invalidateProbe) {
-            _lastProbe = null;
-            setInsertEnabled(false);
-            setApplyEnabled(false);
-          }
-          updatePreviewFromState();
+          if (opts && opts.invalidateProbe) invalidateProbe();
+          else updatePreviewFromState();
         };
         el.addEventListener('input', onMutate);
         el.addEventListener('change', onMutate);

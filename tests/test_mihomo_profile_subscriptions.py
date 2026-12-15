@@ -640,3 +640,32 @@ def test_own_rules_create_smart_group_from_selected_nodes(managed):
     assert profiles.own_rules(root, path.name, **options)["rules"] == saved["rules"]
     assert "PROCESS-NAME" not in initial["types"]
     assert "PROCESS-PATH" not in initial["types"]
+
+
+@pytest.mark.parametrize("members", [{}, {"proxies": None}, {"proxies": ["Fallback", "Fastest"]}])
+def test_own_rules_link_and_remove_smart_group_in_selector(members):
+    from services import mihomo_own_rules as rules
+
+    original = {
+        "proxies": [{"name": "Madrid", "type": "direct"}],
+        "proxy-providers": {"nodes": {"type": "inline", "payload": [{"name": "Paris", "type": "direct"}]}},
+        "proxy-groups": [
+            {"name": "Services", "type": "select", "use": ["nodes"], **members},
+            {"name": "Fallback", "type": "fallback", "use": ["nodes"]},
+            {"name": "Fastest", "type": "url-test", "use": ["nodes"]},
+        ],
+        "rules": ["MATCH,Services"],
+    }
+    config = yaml.safe_dump(original, sort_keys=False)
+    smart = {"type": "PROXY-GROUP", "value": "Smart VPN", "target": "Services", "nodes": ["Madrid", "Paris"]}
+    items = rules.normalize([smart])
+    exported = rules.apply(config, items)
+    rendered = yaml.safe_load(rules.without_marker(exported))
+    assert rendered["proxy-groups"][0]["proxies"] == [*(members.get("proxies") or []), "Smart VPN"]
+    assert rendered["proxy-groups"][-1]["type"] == "smart"
+    clean, recovered = rules.read(exported)
+    assert recovered == items
+    assert yaml.safe_load(rules.apply(clean, [])) == original
+    assert rules.apply(clean, recovered) == exported
+    with pytest.raises(rules.RuleConflict, match="Fastest"):
+        rules.apply(config, rules.normalize([{**smart, "target": "Fastest"}]))

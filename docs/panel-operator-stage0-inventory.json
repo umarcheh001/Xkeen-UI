@@ -13017,7 +13017,7 @@
       "#outbounds-file-code",
       ".xk-mihomo-topbar .xk-routing-active-inline"
     ],
-    "js_referenced_template_id_count": 1375,
+    "js_referenced_template_id_count": 1374,
     "js_referenced_template_ids": {
       "backups-clear-snapshots-btn": [
         "xkeen-ui/static/js/features/backups.js"
@@ -15218,9 +15218,6 @@
         "xkeen-ui/static/js/features/mihomo_panel.js"
       ],
       "mihomo-profile-xray-choice-hint": [
-        "xkeen-ui/static/js/features/mihomo_panel.js"
-      ],
-      "mihomo-profiles-arrow": [
         "xkeen-ui/static/js/features/mihomo_panel.js"
       ],
       "mihomo-profiles-link": [

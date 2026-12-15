@@ -791,6 +791,25 @@ def test_proxy_transport_index_has_router_fallback_without_pyyaml(tmp_path: Path
     assert node["host"] == "cdn.router.test"
 
 
+def test_proxy_transport_index_reads_filtered_inline_provider(tmp_path: Path):
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        "proxy-providers:\n"
+        "  restored:\n"
+        "    type: inline\n"
+        "    exclude-filter: '^FREE WhatsApp & Telegram$'\n"
+        "    path: ./stale.yaml\n"
+        "    payload:\n"
+        "      - {name: Madrid, type: vless, server: example.test, port: 443, network: xhttp, tls: true, uuid: secret}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "stale.yaml").write_text("proxies: [{name: Madrid, server: stale.test}]\n", encoding="utf-8")
+
+    node = _load_proxy_transport_index(str(config), str(tmp_path))["providers"]["restored"]["Madrid"]
+    assert (node["server"], node["port"], node["network"], node["security"]) == ("example.test", 443, "xhttp", "tls")
+    assert "uuid" not in node
+
+
 def test_proxy_groups_route_returns_versioned_normalized_payload():
     client = StubClient(
         responses={

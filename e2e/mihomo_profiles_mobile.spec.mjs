@@ -341,7 +341,8 @@ test('excludes a provider node and creates a Smart group from profile choices', 
   await page.route('**/api/mihomo/profiles/default.yaml/own-rules', route => {
     if (route.request().method() === 'GET') {
       return route.fulfill({ json: {
-        ok: true, revision: 'old', rules: [], types: ['DOMAIN'], targets: ['REJECT'], providers: [],
+        ok: true, revision: 'old', rules: [], types: ['DOMAIN'], targets: ['REJECT', 'Services', 'Fastest'], providers: [],
+        target_types: { Services: 'select', Fastest: 'url-test' },
         smart_supported: true, proxy_nodes: [node], proxy_providers: [{ name: 'nodes', nodes: [{ name: excluded }, node] }],
       } });
     }
@@ -390,13 +391,33 @@ test('excludes a provider node and creates a Smart group from profile choices', 
   const smart = dialog.getByRole('group', { name: 'Smart-группа 3' });
   await smart.getByLabel('Имя группы').fill('Smart Sweden');
   await smart.getByRole('checkbox', { name: /Stockholm/ }).check();
+  const selector = smart.getByLabel('Добавить в селектор');
+  await expect(selector.locator('option')).toHaveText(['Без привязки', 'Services']);
+  await selector.selectOption('Services');
   await expect(dialog.getByLabel('Цель').locator('option[value="Smart Sweden"]')).toHaveText('Smart Sweden · smart');
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 680 });
+    const [url, interval, tolerance] = await Promise.all(
+      ['URL проверки', 'Интервал, секунд', 'Допуск, мс'].map(label => smart.getByLabel(label).boundingBox()),
+    );
+    expect(interval.y).toBeCloseTo(tolerance.y, 0);
+    expect(interval.width).toBeCloseTo(tolerance.width, 0);
+    expect(tolerance.x - interval.x - interval.width).toBeGreaterThanOrEqual(7);
+    expect(tolerance.x + tolerance.width).toBeCloseTo(url.x + url.width, 0);
+  }
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await expect(dialog).toHaveCSS('top', '8px');
+  const footer = dialog.locator('footer');
+  const content = dialog.locator('.xk-mihomo-wizard-content');
+  expect(await content.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  const footerBox = await footer.boundingBox();
+  expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(748);
   await dialog.getByRole('button', { name: 'Сохранить правила' }).click();
   await expect(dialog).toBeHidden();
   expect(submitted).toMatchObject({ rules: [
     { type: 'DOMAIN', value: '' },
     { type: 'PROXY-PROVIDER', value: 'nodes', 'exclude-filter': '^(?:FREE WhatsApp & Telegram)$' },
-    { type: 'PROXY-GROUP', value: 'Smart Sweden', nodes: ['Stockholm'] },
+    { type: 'PROXY-GROUP', value: 'Smart Sweden', target: 'Services', nodes: ['Stockholm'] },
   ] });
 });
 

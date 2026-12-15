@@ -38,7 +38,7 @@
   {# Flat Operator Console presentation. Keep it last: DevTools still ships the
      legacy component layer above for runtime compatibility. #}
   <link rel="stylesheet" href="{{ url_for('static', filename='operator-tokens.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='devtools-operator.css', v='20261209d') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('devtools-operator.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='page-shell.css') }}">
   {# Global Custom CSS (DevTools) — last in order so it can override everything. #}
 </head>
@@ -721,7 +721,7 @@
         <div class="modal-content" style="max-width: 980px;" data-modal-key="devtools-env-help">
           <div class="modal-header">
             <span class="modal-title">Справка по ENV</span>
-            <button type="button" class="modal-close" id="dt-env-help-close-btn" aria-label="Закрыть справку" title="Закрыть">×</button>
+            <button type="button" class="modal-close" id="dt-env-help-close-btn" aria-label="Закрыть справку" title="Закрыть">{{ op_icon('close') }}</button>
           </div>
           <input type="search" id="dt-env-help-search" class="dt-help-search-input" placeholder="Найти переменную ENV" aria-label="Найти переменную ENV" autocomplete="off" spellcheck="false">
           <div id="dt-env-help-body" class="modal-body"></div>

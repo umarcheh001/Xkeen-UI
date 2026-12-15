@@ -1075,6 +1075,11 @@ body.devtools-page .dt-env-group-count {
   font-size: calc(10px * var(--xk-font-scale, 1));
 }
 
+body.devtools-page #dt-env-help-close-btn .xk-action-icon {
+  width: 16px;
+  height: 16px;
+}
+
 body.devtools-page .dt-env-inline-examples {
   border-top-color: var(--op-border);
 }
@@ -1552,6 +1557,14 @@ html[data-theme="light"] body.devtools-page {
     padding: 5px 6px;
   }
 
+  body.devtools-page .dt-env-group-count {
+    display: inline-grid;
+    place-items: center;
+    justify-self: end;
+    align-self: center;
+    line-height: 1.2;
+  }
+
   body.devtools-page .dt-env-group-text {
     gap: 2px;
     min-height: 0;
@@ -1619,9 +1632,15 @@ html[data-theme="light"] body.devtools-page {
   }
 
   body.devtools-page #dt-env-help-modal .modal-close {
+    --op-touch-target: 32px;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
     width: var(--op-touch-target);
     min-width: var(--op-touch-target);
+    height: var(--op-touch-target);
     min-height: var(--op-touch-target);
+    padding: 0 !important;
   }
 
   body.devtools-page .dt-env-help-table-wrap {

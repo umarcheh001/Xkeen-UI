@@ -55,11 +55,16 @@ def _reserved_local(rule):
 
 class RuleConflict(SourceError):
     def __init__(self, item, missing, available):
-        super().__init__("own_rule_conflict",
-                         f"Правило «{item['value']}» ссылается на отсутствующую цель «{missing}».",
-                         field="rules", hint="Перепривяжите правило или явно отключите его.", status=409)
+        if item["type"] == GROUP_ITEM_TYPE:
+            message = f"Селектор «{missing}» недоступен для Smart-группы «{item['value']}»."
+            hint = "Выберите другой селектор или уберите привязку Smart-группы."
+        else:
+            message = f"Правило «{item['value']}» ссылается на отсутствующую цель «{missing}»."
+            hint = "Перепривяжите правило или явно отключите его."
+        super().__init__("own_rule_conflict", message, field="rules", hint=hint, status=409)
         self.details = {"id": item["id"], "message": str(self),
                         "targets": available["targets"], "providers": available["providers"],
+                        "target_types": available.get("target_types", {}),
                         "proxy_providers": available.get("proxy_providers", [])}
 
 
@@ -432,6 +437,17 @@ def _read_compact(content, rows):
             if [group["name"] for group in owned] != group_names or _compact_digest(current_groups) != summary["groups"]:
                 raise ValueError
             groups = {group["name"]: group for group in owned}
+            base = [dict(group) for group in base]
+            selectors = {group["name"]: group for group in base if group.get("type") == "select"}
+            for row in rows:
+                if row.get("type") == GROUP_ITEM_TYPE and row.get("target"):
+                    selector = selectors[row["target"]]
+                    selector["proxies"] = [name for name in selector["proxies"] if name != row["value"]]
+            for name, had_key in summary.get("selector_proxies", {}).items():
+                if had_key:
+                    selectors[name]["proxies"] = None
+                else:
+                    del selectors[name]["proxies"]
             clean = _replace_proxy_groups(clean, base)
 
         providers = dict(config.get("proxy-providers") or {})
@@ -657,6 +673,9 @@ def normalize(items, previous=(), *, allow_disable=False):
             if group_name in group_names or re.search(r"[,\r\n\x00-\x1f]", group_name):
                 raise _conflict("Укажите уникальное имя Smart-группы без запятых и переносов строк.")
             group_names.add(group_name)
+            selector = item.get("target", "")
+            if not isinstance(selector, str) or len(selector.strip()) > 256 or re.search(r"[\x00-\x1f]", selector):
+                raise _conflict("Выберите селектор для Smart-группы.")
             url = str(item.get("url") or "https://www.gstatic.com/generate_204").strip()
             try:
                 interval = max(0, min(86400, int(item.get("interval", 300))))
@@ -666,7 +685,7 @@ def normalize(items, previous=(), *, allow_disable=False):
             if not url or len(url) > 2048 or re.search(r"[\r\n\x00-\x1f]", url):
                 raise _conflict("Укажите корректный URL проверки Smart-группы.")
             result.append(dict(
-                id=key, type=kind, value=group_name, target="", enabled=True,
+                id=key, type=kind, value=group_name, target=selector.strip(), enabled=True,
                 placement="before-provider", override_local=False, group_type="smart",
                 provider=str(item.get("provider") or "").strip(),
                 nodes=list(dict.fromkeys(node.strip() for node in nodes)), url=url,
@@ -730,6 +749,7 @@ def apply(content, items):
     if group_items:
         current_groups = list(config.get("proxy-groups") or [])
         updated_groups = [dict(group) for group in current_groups if isinstance(group, dict)]
+        selectors = {group["name"]: group for group in updated_groups if group.get("type") == "select" and "name" in group}
         available = _choices(config)
         node_index = {node["name"]: node for node in available["proxy_nodes"]}
         for item in group_items:
@@ -760,6 +780,17 @@ def apply(content, items):
             if item["uselightgbm"]:
                 spec["uselightgbm"] = True
             updated_groups.append(spec)
+            target = item["target"]
+            if target:
+                if target not in selectors:
+                    raise RuleConflict(item, target, available)
+                selector = selectors[target]
+                members = selector.get("proxies")
+                if members is None:
+                    members = []
+                if not isinstance(members, list) or name in members:
+                    raise _conflict(f"Проверьте список proxies селектора «{target}».")
+                selector["proxies"] = [*members, name]
         output = _replace_proxy_groups(output, updated_groups)
     rules, insertions = _assemble(_config(output), items)
     if insertions:
@@ -771,6 +802,13 @@ def _records(base, effective, items, insertions):
     summary = {}
     if any(item["type"] == GROUP_ITEM_TYPE for item in items):
         summary["groups"] = _compact_digest(effective["proxy-groups"])
+        targets = {item["target"] for item in items if item["type"] == GROUP_ITEM_TYPE and item["target"]}
+        empty_selectors = {
+            group["name"]: "proxies" in group for group in base.get("proxy-groups") or []
+            if group.get("name") in targets and group.get("proxies") is None
+        }
+        if empty_selectors:
+            summary["selector_proxies"] = empty_selectors
     if insertions:
         summary.update(insertions=insertions, rules=_compact_digest(_rule_list(effective)))
     records = [summary] if summary else []
@@ -784,6 +822,8 @@ def _records(base, effective, items, insertions):
                 record["before"] = before
         elif item["type"] == GROUP_ITEM_TYPE:
             record = {key: item[key] for key in ("id", "type", "value", "nodes")}
+            if item["target"]:
+                record["target"] = item["target"]
             if item["provider"]:
                 record["provider"] = item["provider"]
         else:
@@ -805,6 +845,9 @@ def check_references(items, available):
                 raise RuleConflict(item, item["value"], available)
             continue
         if item["type"] == GROUP_ITEM_TYPE:
+            target = item["target"]
+            if target and available.get("target_types", {}).get(target) != "select":
+                raise RuleConflict(item, target, available)
             continue
         if not item["enabled"]:
             continue

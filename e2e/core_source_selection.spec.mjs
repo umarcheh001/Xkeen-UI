@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 
 
 const xrayProfiles = {
@@ -198,7 +198,16 @@ test.describe('Curated core source selection', () => {
     const service = page.locator('#xk-mihomo-service-menu');
     const mihomo = service.locator('[data-xk-svc-core][data-core="mihomo"]');
     await expect(mihomo).not.toHaveAttribute('aria-disabled', 'true');
+    await settleAnimations(service);
     const heading = await service.locator('.xk-header-popover-heading').boundingBox();
+    const stateRow = await service.locator('.xk-svc-cores-head').boundingBox();
+    expect(stateRow.y - heading.y - heading.height).toBeGreaterThanOrEqual(6);
+    await expect(service.locator('.xk-svc-state-dot')).toBeHidden();
+    await expect(mihomo.locator('.xk-svc-core-dot')).toBeVisible();
+    expect(await service.evaluate(menu =>
+      getComputedStyle(menu).getPropertyValue('--xk-service-heading-text').trim()
+      === getComputedStyle(menu).getPropertyValue('--op-success-strong').trim()
+    )).toBe(true);
     expect(heading.y + heading.height).toBeLessThan((await mihomo.boundingBox()).y);
     expect((await service.locator('.global-toggle-right').boundingBox()).y).toBeGreaterThan((await mihomo.boundingBox()).y);
     await service.screenshot({ path: testInfo.outputPath('mobile-service.png') });

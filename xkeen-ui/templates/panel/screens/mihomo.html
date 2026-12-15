@@ -668,7 +668,7 @@
         <span id="mihomo-profiles-arrow" aria-hidden="true">{{ op_icon('chevron-down', 'xk-disclosure-chevron') }}</span>
       </div>
 
-      <div id="mihomo-profiles-panel" class="xk-mihomo-vault" style="display:none;">
+      <div id="mihomo-profiles-panel" class="xk-mihomo-vault" style="display:none;" inert>
         <div class="xk-mihomo-vault-grid">
           <section class="xk-mihomo-vault-card xk-mihomo-vault-card--profiles">
             <div class="xk-mihomo-vault-head">
@@ -691,7 +691,7 @@
                     <th>Действия</th>
                   </tr>
                 </thead>
-                <tbody id="mihomo-profiles-list"></tbody>
+                <tbody id="mihomo-profiles-list"><tr><td colspan="2" role="status">Загрузка профилей…</td></tr></tbody>
               </table>
             </div>
 
@@ -730,7 +730,7 @@
                     <th>Действия</th>
                   </tr>
                 </thead>
-                <tbody id="mihomo-backups-list"></tbody>
+                <tbody id="mihomo-backups-list"><tr><td colspan="2" role="status">Загрузка бэкапов…</td></tr></tbody>
               </table>
             </div>
           </section>

@@ -617,6 +617,16 @@ def _proxy_transport_details(raw: Any) -> dict[str, Any]:
     }
 
 
+def _proxy_rows_details(rows: Any) -> dict[str, Any]:
+    if not isinstance(rows, list):
+        return {}
+    return {
+        str(raw["name"]).strip(): _proxy_transport_details(raw)
+        for raw in rows
+        if isinstance(raw, Mapping) and str(raw.get("name") or "").strip()
+    }
+
+
 def _yaml_display_scalar(value: Any) -> str:
     text = str(value or "").strip()
     if " #" in text:
@@ -755,11 +765,8 @@ def _load_proxy_transport_index(config_file: str, mihomo_root: str) -> dict[str,
     if config and not isinstance(config, Mapping):
         return {}
 
-    local: dict[str, Any] = _fallback_proxy_rows(config_text)
-    if isinstance(config, Mapping):
-        for raw in config.get("proxies") or []:
-            if isinstance(raw, Mapping) and str(raw.get("name") or "").strip():
-                local[str(raw.get("name")).strip()] = _proxy_transport_details(raw)
+    local = _fallback_proxy_rows(config_text)
+    local.update(_proxy_rows_details(config.get("proxies")))
 
     providers: dict[str, Any] = {}
     provider_intervals: dict[str, int] = {}
@@ -777,6 +784,10 @@ def _load_proxy_transport_index(config_file: str, mihomo_root: str) -> dict[str,
             interval = _healthcheck_interval(spec)
             if interval:
                 provider_intervals[provider_name_text] = interval
+            if spec.get("type") == "inline":
+                # Backups and local copies can embed a formerly file-backed provider.
+                providers[provider_name_text] = _proxy_rows_details(spec.get("payload"))
+                continue
             configured_path = str(spec.get("path") or fallback_specs.get(provider_name_text) or "").strip()
             path_candidates = [configured_path] if configured_path else []
             # Mihomo's default HTTP-provider cache location. It is also the
@@ -807,13 +818,8 @@ def _load_proxy_transport_index(config_file: str, mihomo_root: str) -> dict[str,
                 provider_rows = _fallback_proxy_rows(provider_text)
                 if _yaml is not None:
                     content = _yaml.safe_load(provider_text) or {}
-                    rows = content.get("proxies") if isinstance(content, Mapping) else None
-                    if isinstance(rows, list):
-                        provider_rows.update({
-                            str(raw.get("name")).strip(): _proxy_transport_details(raw)
-                            for raw in rows
-                            if isinstance(raw, Mapping) and str(raw.get("name") or "").strip()
-                        })
+                    if isinstance(content, Mapping):
+                        provider_rows.update(_proxy_rows_details(content.get("proxies")))
                 if provider_rows:
                     providers[provider_name_text] = provider_rows
             except Exception:

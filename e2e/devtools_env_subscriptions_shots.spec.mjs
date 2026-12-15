@@ -71,6 +71,13 @@ test.describe('ENV editor exposes subscription and DNS knobs', () => {
   test('help modal describes the new keys', async ({ page }) => {
     await openEnvEditor(page, 'dark');
     await page.setViewportSize({ width: 320, height: 700 });
+    const badge = page.locator('tr[data-group="updates"] .dt-env-group-count');
+    await expect(badge).toBeVisible();
+    expect(await badge.evaluate(element => {
+      const center = node => (node.top + node.bottom) / 2;
+      return Math.abs(center(element.getBoundingClientRect())
+        - center(element.closest('button').getBoundingClientRect()));
+    })).toBeLessThanOrEqual(1);
     await search(page, 'LOOKAHEAD');
     await page.locator('#dt-env-help-btn').click();
     const modal = page.locator('#dt-env-help-modal');
@@ -94,6 +101,8 @@ test.describe('ENV editor exposes subscription and DNS knobs', () => {
     await input.fill('переменная не существует');
     await expect(modal.getByText('Переменные не найдены.')).toBeVisible();
     const close = modal.getByRole('button', { name: 'Закрыть справку' });
+    await expect(close).toHaveCSS('width', '32px');
+    await expect(close).toHaveCSS('height', '32px');
     await expect(modal.getByRole('button')).toHaveCount(1);
     await close.click();
     await expect(modal).toBeHidden();

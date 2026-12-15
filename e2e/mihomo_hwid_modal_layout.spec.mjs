@@ -44,6 +44,9 @@ test('HWID profile help explains mobile device fields and stays usable on a phon
 
 
 test('HWID subscription uses the resizable Operator workbench and stretches its YAML preview', async ({ page }) => {
+  await page.route('**/api/mihomo/hwid/probe', route => route.fulfill({
+    json: { ok: true, profile: { suggested_name: 'Workbench' }, probe: { http_status: 200 } },
+  }));
   await page.addInitScript(() => localStorage.removeItem('xk.modal.state.v1.mihomo-hwid'));
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
@@ -56,6 +59,9 @@ test('HWID subscription uses the resizable Operator workbench and stretches its 
   await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
   await expect(page.locator('#mihomo-hwid-modal')).toBeVisible();
   await expect(page.locator('#mihomo-hwid-modal .modal-resizer')).toBeVisible();
+  await page.locator('#mihomo-hwid-url').fill('https://subscription.example/workbench');
+  await page.locator('#mihomo-hwid-probe-btn').click();
+  await expect(page.locator('#mihomo-hwid-preview-panel')).toBeVisible();
 
   const before = await page.locator('#mihomo-hwid-modal .xk-hw-preview-wrap').evaluate((node) => {
     const modal = document.querySelector('#mihomo-hwid-modal');
@@ -140,17 +146,8 @@ test('HWID device profile is compact, editable, and resets to Mihomo panel defau
   expect(density.maxInputHeight).toBeLessThanOrEqual(36);
 
   await page.setViewportSize({ width: 390, height: 900 });
-  const mobileFlow = await page.evaluate(() => {
-    const modal = document.querySelector('#mihomo-hwid-modal');
-    const controls = modal?.querySelector('.xk-hw-panel--controls')?.getBoundingClientRect();
-    const preview = modal?.querySelector('.xk-hw-panel--preview')?.getBoundingClientRect();
-    return {
-      noHorizontalOverflow: document.documentElement.scrollWidth <= window.innerWidth,
-      previewStartsAfterControls: !!controls && !!preview && preview.top >= controls.bottom - 1,
-    };
-  });
-  expect(mobileFlow.noHorizontalOverflow).toBe(true);
-  expect(mobileFlow.previewStartsAfterControls).toBe(true);
+  await expect(page.locator('#mihomo-hwid-preview-panel')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 
@@ -237,6 +234,11 @@ test.describe('phone HWID subscription', () => {
     const apply = modal.locator('#mihomo-hwid-apply-restart-btn');
     await expect(profile).toHaveAttribute('aria-expanded', 'false');
     await expect(preview).toHaveAttribute('aria-expanded', 'false');
+    await expect(preview).toBeHidden();
+    const close = modal.locator('#mihomo-hwid-close-btn');
+    await expect(close).toHaveCSS('width', '32px');
+    await expect(close).toHaveCSS('height', '32px');
+    await expect(apply).toHaveText('Сохранить+рестарт');
     await expect(input).not.toBeFocused();
     await expect(insert).toBeDisabled();
     await expect(apply).toBeDisabled();
@@ -246,6 +248,7 @@ test.describe('phone HWID subscription', () => {
     await input.fill('https://subscription.example/mobile');
     await probe.tap();
     await expect(probe).toBeDisabled();
+    await expect(preview).toBeHidden();
     await expect(modal).toHaveAttribute('aria-busy', 'true');
     await input.press('Control+Enter');
     expect(requests).toBe(1);
@@ -253,6 +256,7 @@ test.describe('phone HWID subscription', () => {
     await expect(insert).toBeEnabled();
     await expect(apply).toBeEnabled();
     await expect(probe).toBeEnabled();
+    await expect(preview).toBeVisible();
     await profile.tap();
     await expect(modal.locator('#mihomo-hwid-device-hwid')).toBeVisible();
     await preview.tap();
@@ -296,6 +300,8 @@ test.describe('phone HWID subscription', () => {
         }
         expect(layout.buttons[0].width).toBeCloseTo(layout.buttons[1].width, 0);
         expect(layout.buttons[0].top).toBeCloseTo(layout.buttons[1].top, 0);
+        expect(layout.buttons[2].width).toBeCloseTo(layout.buttons[3].width, 0);
+        expect(layout.buttons[2].top).toBeCloseTo(layout.buttons[3].top, 0);
         if (size.width === 393) {
           await modal.locator('#mihomo-hwid-device-ua').scrollIntoViewIfNeeded();
           await modal.screenshot({ path: testInfo.outputPath(`hwid-phone-profile-${theme}.png`) });
@@ -318,6 +324,7 @@ test.describe('phone HWID subscription', () => {
     });
     await expect.poll(() => apply.evaluate(button => button.getBoundingClientRect().bottom)).toBeLessThanOrEqual(400);
     await input.fill('https://subscription.example/changed');
+    await expect(preview).toBeHidden();
     await expect(insert).toBeDisabled();
     await expect(apply).toBeDisabled();
     await page.evaluate(() => {

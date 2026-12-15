@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView, settleAnimations as settle } from './fixtures.mjs';
+import { test, expect, openMihomoConfig, selectPanelView, settleAnimations as settle } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
 async function readyMihomo(page) {
@@ -163,6 +163,112 @@ test('Xray card collapse reverses from the rendered height and releases the body
   await page.keyboard.press('Space');
   await expect(header).toHaveAttribute('aria-expanded', 'false');
   await expect(body).toBeHidden();
+});
+
+test('Mihomo profiles expand and resize when delayed backup rows arrive', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  await page.route('**/api/mihomo/profiles', route => route.fulfill({
+    json: [{ name: 'default.yaml', is_active: true }],
+  }));
+  let releaseBackups;
+  const pending = new Promise(resolve => { releaseBackups = resolve; });
+  await page.route('**/api/mihomo/backups**', async route => {
+    await pending;
+    await route.fulfill({ json: Array.from({ length: 4 }, (_, index) => ({
+      filename: `backup-${index}.yaml`, profile: 'default.yaml', created_at: '2026-12-15T07:00:00Z',
+    })) });
+  });
+  await readyMihomo(page);
+  await openMihomoConfig(page);
+  const header = page.locator('#mihomo-profiles-link');
+  const panel = page.locator('#mihomo-profiles-panel');
+  try {
+    expect(await header.evaluate(button => {
+      button.click();
+      return document.getElementById(button.getAttribute('aria-controls')).getAnimations().length;
+    })).toBe(1);
+    await expect(panel.getByRole('button', { name: 'Свои правила' })).toBeVisible();
+    await settle(panel);
+    const measurements = panel.evaluate(element => new Promise(resolve => {
+      const before = element.getBoundingClientRect().height;
+      const observer = new MutationObserver(() => {
+        if (!element.querySelector('[data-filename="backup-3.yaml"]')) return;
+        observer.disconnect();
+        const animation = element.getAnimations()[0];
+        resolve({ before, frames: animation?.effect.getKeyframes().map(frame => frame.height) });
+      });
+      observer.observe(element.querySelector('#mihomo-backups-list'), { childList: true });
+      element.dataset.observing = '';
+    }));
+    await expect(panel).toHaveAttribute('data-observing', '');
+    releaseBackups();
+    const { before, frames } = await measurements;
+    expect(parseFloat(frames[0])).toBeCloseTo(before, 0);
+    await settle(panel);
+    expect((await panel.boundingBox()).height).toBeGreaterThan(before);
+    await header.press('Space');
+    await expect(header).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel).toHaveAttribute('inert', '');
+    await expect(panel).toBeHidden();
+  } finally {
+    releaseBackups();
+  }
+});
+
+test('Xray preset changes keep the preview in place until the latest response', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await selectPanelView(page, 'routing');
+  await expect(page.locator('#routing-editor-toolbar')).toHaveAttribute('data-menu-wired', '1');
+  await page.locator('#routing-import-template-btn').dispatchEvent('click');
+  const modal = page.locator('#routing-template-modal');
+  const buttons = modal.locator('.routing-template-item');
+  await expect(buttons).toHaveCount(3);
+  const preview = modal.locator('.routing-template-preview');
+  const code = modal.locator('#routing-template-preview');
+  const apply = modal.getByRole('button', { name: 'В редактор' });
+  await expect(apply).toBeEnabled();
+  await settle(modal);
+  const original = await code.inputValue();
+  const editorHeight = await preview.evaluate(element => element.offsetHeight);
+  const slow = await buttons.nth(1).getAttribute('data-filename');
+  const latest = await buttons.nth(2).getAttribute('data-filename');
+  let releaseSlow;
+  const pending = new Promise(resolve => { releaseSlow = resolve; });
+  await page.route('**/api/routing/templates/*', async route => {
+    const file = decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1));
+    if (file === slow) await pending;
+    await route.fulfill({ body: JSON.stringify({ template: file }) });
+  });
+  try {
+    await buttons.nth(1).click();
+    await expect(preview).toHaveAttribute('aria-busy', 'true');
+    await expect(code).toHaveValue(original);
+    await expect(apply).toBeVisible();
+    await expect(apply).toBeDisabled();
+    expect(await preview.evaluate(element => element.offsetHeight)).toBe(editorHeight);
+    const animationSeen = preview.evaluate(element => new Promise(resolve => {
+      const observer = new MutationObserver(() => {
+        if (element.hasAttribute('aria-busy')) return;
+        observer.disconnect();
+        resolve(element.getAnimations().some(animation => animation.effect.getKeyframes()[0].translate));
+      });
+      observer.observe(element, { attributes: true, attributeFilter: ['aria-busy'] });
+      element.dataset.observing = '';
+    }));
+    await expect(preview).toHaveAttribute('data-observing', '');
+    await buttons.nth(2).click();
+    await expect(code).toHaveValue(JSON.stringify({ template: latest }));
+    expect(await animationSeen).toBe(true);
+    const slowResponse = page.waitForResponse(response => decodeURIComponent(new URL(response.url()).pathname).endsWith('/' + slow));
+    releaseSlow();
+    await slowResponse;
+    await settle(preview);
+    await expect(code).toHaveValue(JSON.stringify({ template: latest }));
+    await expect(buttons.nth(2)).toHaveClass(/active/);
+  } finally {
+    releaseSlow();
+  }
 });
 
 for (const width of [1440, 393]) {

@@ -4,6 +4,7 @@ import { loadModulePart } from 'xk-core/js/features/module_parts.js';
 import { applySchemaToEditor } from 'xk-core/js/ui/editor_schema.js';
 import { stripJsonComments } from 'xk-core/js/util/strip_json_comments.js';
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
+import { animateModalLayout, animateScreenEnter, cancelAnimation } from 'xk-core/js/pages/screen_motion.js';
 import {
   confirmXkeenAction,
   getXkeenEditorEngineApi,
@@ -489,6 +490,14 @@ editEngineSelect: 'routing-template-edit-engine-select',
     return !!(m && !m.classList.contains('hidden'));
   }
 
+  function changeTemplateLayout(update) {
+    const content = el(IDS.modal).querySelector('.modal-content');
+    const previous = content.getBoundingClientRect();
+    cancelAnimation(content);
+    update();
+    animateModalLayout(content, previous);
+  }
+
   function showNode(node) {
     if (!node) return;
     try { node.classList.remove('hidden'); } catch (e) {}
@@ -768,8 +777,9 @@ editEngineSelect: 'routing-template-edit-engine-select',
   function closeModal(imported = false, subscriptionSource = '') {
     const m = el(IDS.modal);
     if (!m || _applyingProviderProfile) return;
-    try { savePreviewViewState(); } catch (e) {}
+    try { if (_selectedContent) savePreviewViewState(); } catch (e) {}
     try { clearPreviewViewStateTracking(); } catch (e2) {}
+    cancelAnimation(m.querySelector('.routing-template-preview'));
     m.classList.add('hidden');
     cancelExternalRequest();
     _previewRequest++;
@@ -1215,7 +1225,7 @@ async function submitEditTemplate() {
   }
 
   function clearPreview() {
-    try { if (_selected && _selected.filename) savePreviewViewState({ filename: _selected.filename }); } catch (e) {}
+    try { if (_selectedContent && _selected?.filename) savePreviewViewState({ filename: _selected.filename }); } catch (e) {}
     try { clearPreviewViewStateTracking(); } catch (e2) {}
     _selected = null;
     _selectedContent = '';
@@ -1227,6 +1237,9 @@ async function submitEditTemplate() {
     el('routing-template-view-field').hidden = true;
     el('routing-template-apply-profile').hidden = true;
     const modal = el(IDS.modal);
+    const preview = modal.querySelector('.routing-template-preview');
+    preview.removeAttribute('aria-busy');
+    cancelAnimation(preview);
     delete modal.dataset.templateSelected;
     delete modal.dataset.templateBuiltin;
     delete modal.dataset.templateExternal;
@@ -1364,16 +1377,28 @@ async function submitEditTemplate() {
 
   async function selectTemplate(tpl, fromList = false) {
     if (!tpl || !tpl.filename) return;
-    clearPreview();
+    const modal = el(IDS.modal);
+    const preview = modal.querySelector('.routing-template-preview');
+    const selected = modal.hasAttribute('data-template-selected');
+    const keepPreview = tpl.builtin && _selected?.builtin && modal.hasAttribute('data-template-ready');
+    if (keepPreview) {
+      if (_selectedContent && _selected.filename === tpl.filename) return;
+      try { if (_selectedContent) savePreviewViewState({ filename: _selected.filename }); } catch (e) {}
+      try { clearPreviewViewStateTracking(); } catch (e) {}
+    } else {
+      clearPreview();
+    }
     const request = ++_previewRequest;
     _selected = tpl;
     _selectedContent = '';
-    const modal = el(IDS.modal);
-    modal.dataset.templateSelected = '';
-    modal.toggleAttribute('data-template-builtin', !!tpl.builtin);
+    const select = () => {
+      modal.dataset.templateSelected = '';
+      modal.toggleAttribute('data-template-builtin', !!tpl.builtin);
+    };
+    if (!selected && fromList) changeTemplateLayout(select);
+    else select();
     const back = el(IDS.btnBack);
     if (fromList && back.getClientRects().length) back.focus({ preventScroll: true });
-
 
     // highlight
     const list = el(IDS.list);
@@ -1391,17 +1416,22 @@ async function submitEditTemplate() {
     const b = el(IDS.btnImport);
     const del = el(IDS.btnDelete);
 
-    if (t) t.textContent = tpl.title || tpl.filename;
-    if (d) d.textContent = 'Загружаем шаблон…';
+    if (!keepPreview) {
+      if (t) t.textContent = tpl.title || tpl.filename;
+      if (d) d.textContent = 'Загружаем шаблон…';
+      setStatus('Загрузка шаблона…', false);
+    }
     if (b) b.disabled = true;
     if (del) del.disabled = !!tpl.builtin;
     if (edit) edit.disabled = true;
-
-    setStatus('Загрузка шаблона…', false);
+    preview.setAttribute('aria-busy', 'true');
 
     const content = await fetchTemplateContent(tpl.filename);
     if (request !== _previewRequest) return;
+    preview.removeAttribute('aria-busy');
+    if (t) t.textContent = tpl.title || tpl.filename;
     if (!content) {
+      setPreviewText('');
       if (d) d.textContent = 'Не удалось загрузить шаблон. Выберите его снова или обновите список.';
       setStatus('Не удалось загрузить содержимое шаблона.', true);
       return;
@@ -1410,7 +1440,7 @@ async function submitEditTemplate() {
     _selectedContent = content;
     if (d) d.textContent = tpl.description || '';
     setPreviewText(content);
-    scheduleEngineSync();
+    if (!keepPreview || !previewActiveFacade()) scheduleEngineSync();
     try {
       const savedView = loadPreviewViewState(tpl.filename, _previewKind);
       if (!(savedView && restorePreviewViewState(savedView))) {
@@ -1424,6 +1454,7 @@ async function submitEditTemplate() {
     if (edit) edit.disabled = !!tpl.builtin;
 
     setStatus('', false);
+    animateScreenEnter(preview);
   }
 
   async function confirmReplaceIfDirty() {
@@ -1683,8 +1714,11 @@ async function submitEditTemplate() {
         return new Option(`${index + 1}. ${profile.name} · Правила — ${rules.length}, балансировщики — ${balancers.length}`, index);
       }));
       el('routing-template-profile-field').hidden = _externalProfiles.length < 2;
-      showExternalProfile(_externalProfiles[0]);
-      form.closest('details').open = false;
+      changeTemplateLayout(() => {
+        showExternalProfile(_externalProfiles[0]);
+        form.closest('details').open = false;
+      });
+      animateScreenEnter(el(IDS.modal).querySelector('.routing-template-preview'));
       el(IDS.modal).querySelector('.modal-body').scrollTop = 0;
       const back = el(IDS.btnBack);
       (back.getClientRects().length ? back : el(IDS.title)).focus({ preventScroll: true });
@@ -2175,9 +2209,11 @@ if (editConfirm && !(editConfirm.dataset && editConfirm.dataset.xkWired === '1')
 
     el(IDS.btnBack)?.addEventListener('click', () => {
       const item = el(IDS.list).querySelector('.active');
-      clearPreview();
-      setStatus('', false);
-      (item || el(IDS.modal).querySelector('.routing-template-external > summary'))?.focus();
+      changeTemplateLayout(() => {
+        clearPreview();
+        setStatus('', false);
+      });
+      (item || el(IDS.modal).querySelector('.routing-template-external > summary'))?.focus({ preventScroll: true });
     });
 
     const closeButtons = [el(IDS.btnCloseX)];

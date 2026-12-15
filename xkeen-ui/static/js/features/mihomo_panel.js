@@ -1,4 +1,4 @@
-import { setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
+import { animateDisclosureChange, animateScreenEnter, cancelAnimation, setDisclosureDisplay } from 'xk-core/js/pages/screen_motion.js';
 import { getMihomoConfigOperations } from './mihomo_config_operations.js';
 import { loadModulePart } from 'xk-core/js/features/module_parts.js';
 import { formatSubscriptionUsage } from 'xk-core/js/features/subscription_usage.js';
@@ -78,7 +78,6 @@ let mihomoPanelModuleApi = null;
     // Profiles/backups panel
     profilesHeader: 'mihomo-profiles-link',
     profilesPanel: 'mihomo-profiles-panel',
-    profilesArrow: 'mihomo-profiles-arrow',
     profilesRefresh: 'mihomo-refresh-profiles-btn',
     profilesList: 'mihomo-profiles-list',
     newProfileName: 'mihomo-new-profile-name',
@@ -2686,6 +2685,19 @@ let mihomoPanelModuleApi = null;
     try { return d.toLocaleString(); } catch (e) { return String(value); }
   }
 
+  function showVaultRows(tbody, rows) {
+    const panel = $(IDS.profilesPanel);
+    const update = () => {
+      if (typeof rows === 'string') tbody.innerHTML = rows;
+      else tbody.replaceChildren(rows);
+    };
+    if (panel?.style.display !== 'none' && panel?.getClientRects().length) {
+      animateDisclosureChange(panel, update);
+    } else {
+      update();
+    }
+  }
+
   function buildMihomoRowBadge(label, tone) {
     const toneClass = tone ? (' is-' + String(tone)) : '';
     return '<span class="routing-editor-badge xk-mihomo-row-badge' + toneClass + '">' + escapeHtml(label || '') + '</span>';
@@ -2741,21 +2753,20 @@ let mihomoPanelModuleApi = null;
   MP.loadProfiles = async function loadProfiles() {
     const tbody = $(IDS.profilesList);
     if (!tbody) return false;
-    tbody.innerHTML = '<tr><td colspan="2" role="status">Загрузка профилей…</td></tr>';
     try {
       const res = await fetch('/api/mihomo/profiles');
       const data = await res.json().catch(() => null);
       if (!Array.isArray(data)) {
-        tbody.innerHTML = '<tr><td colspan="2">Ошибка загрузки профилей</td></tr>';
+        showVaultRows(tbody, '<tr><td colspan="2">Ошибка загрузки профилей</td></tr>');
         return false;
       }
-      tbody.innerHTML = '';
       _activeProfileName = null;
       if (!data.length) {
-        tbody.innerHTML = '<tr><td colspan="2">' + buildMihomoRowBadge('Профили пока не созданы', 'muted') + '</td></tr>';
         updateBackupsFilterUI();
+        showVaultRows(tbody, '<tr><td colspan="2">' + buildMihomoRowBadge('Профили пока не созданы', 'muted') + '</td></tr>');
         return true;
       }
+      const rows = document.createDocumentFragment();
       data.forEach((p) => {
         const name = String(p && p.name ? p.name : '');
         const isActive = !!(p && p.is_active);
@@ -2835,14 +2846,15 @@ let mihomoPanelModuleApi = null;
             scheduleActions +
           '</div></td>',
         ].join('');
-        if (isActive) tbody.prepend(tr);
-        else tbody.appendChild(tr);
+        if (isActive) rows.prepend(tr);
+        else rows.appendChild(tr);
       });
       updateBackupsFilterUI();
+      showVaultRows(tbody, rows);
       return true;
     } catch (e) {
       console.error(e);
-      tbody.innerHTML = '<tr><td colspan="2">Ошибка загрузки профилей</td></tr>';
+      showVaultRows(tbody, '<tr><td colspan="2">Ошибка загрузки профилей</td></tr>');
       return false;
     }
   };
@@ -2850,7 +2862,6 @@ let mihomoPanelModuleApi = null;
   MP.loadBackups = async function loadBackups() {
     const tbody = $(IDS.backupsList);
     if (!tbody) return false;
-    tbody.innerHTML = '<tr><td colspan="2" role="status">Загрузка бэкапов…</td></tr>';
     try {
       let url = '/api/mihomo/backups';
       const profile = getBackupsFilterProfile();
@@ -2858,15 +2869,15 @@ let mihomoPanelModuleApi = null;
       const res = await fetch(url);
       const data = await res.json().catch(() => null);
       if (!Array.isArray(data)) {
-        tbody.innerHTML = '<tr><td colspan="2">Ошибка загрузки бэкапов</td></tr>';
+        showVaultRows(tbody, '<tr><td colspan="2">Ошибка загрузки бэкапов</td></tr>');
         return false;
       }
 
-      tbody.innerHTML = '';
       if (!data.length) {
-        tbody.innerHTML = '<tr><td colspan="2">' + buildMihomoRowBadge('Бэкапы не найдены', 'muted') + '</td></tr>';
+        showVaultRows(tbody, '<tr><td colspan="2">' + buildMihomoRowBadge('Бэкапы не найдены', 'muted') + '</td></tr>');
         return true;
       }
+      const rows = document.createDocumentFragment();
       data.forEach((b) => {
         const tr = document.createElement('tr');
         tr.dataset.filename = b.filename;
@@ -2906,13 +2917,14 @@ let mihomoPanelModuleApi = null;
             }) +
           '</div></td>',
         ].join('');
-        tbody.appendChild(tr);
+        rows.appendChild(tr);
       });
 
+      showVaultRows(tbody, rows);
       return true;
     } catch (e) {
       console.error(e);
-      tbody.innerHTML = '<tr><td colspan="2">Ошибка загрузки бэкапов</td></tr>';
+      showVaultRows(tbody, '<tr><td colspan="2">Ошибка загрузки бэкапов</td></tr>');
       return false;
     }
   };
@@ -3283,7 +3295,7 @@ let mihomoPanelModuleApi = null;
       form.setAttribute('aria-busy', String(busy));
     }
 
-    function showStep(next, focus = true) {
+    function showStep(next, focus = true, animate = next !== step) {
       if (next !== 'review') getXkeenModalApi()?.setExpanded?.(dialog, false);
       dialog.querySelector('[data-modal-expand]').hidden = next !== 'review' || preview.hidden;
       previewEngine.hidden = next !== 'review' || preview.hidden;
@@ -3291,7 +3303,12 @@ let mihomoPanelModuleApi = null;
       dialog.dataset.step = next;
       dialog.scrollTop = 0;
       dialog.querySelector('.xk-mihomo-wizard-content').scrollTop = 0;
-      for (const section of dialog.querySelectorAll('[data-profile-step]')) section.hidden = section.dataset.profileStep !== next;
+      const sections = dialog.querySelectorAll('[data-profile-step]');
+      for (const section of sections) {
+        section.hidden = section.dataset.profileStep !== next;
+        if (section.hidden) cancelAnimation(section);
+        else if (animate) animateScreenEnter(section);
+      }
       dialog.querySelectorAll('.xk-mihomo-wizard-steps li').forEach((item, index) => {
         if (index === steps.indexOf(next)) item.setAttribute('aria-current', 'step');
         else item.removeAttribute('aria-current');
@@ -3547,7 +3564,7 @@ let mihomoPanelModuleApi = null;
       saved = null;
       applied = saving = false;
       dialog.showModal();
-      showStep('source', !window.matchMedia(MOBILE_LAYOUT_QUERY).matches);
+      showStep('source', !window.matchMedia(MOBILE_LAYOUT_QUERY).matches, false);
     }
 
     async function loadCatalog() {
@@ -3985,9 +4002,14 @@ let mihomoPanelModuleApi = null;
             '<div class="xk-mihomo-wizard-actions"><button type="button" class="btn-secondary" data-remove>Удалить</button></div></fieldset>';
         }
         if (proxyGroup) {
-          return '<fieldset data-index="' + index + '" data-smart-group data-rule-changed="' + (index === changedIndex ? '1' : '') + '">' +
+          const selectors = (choices.targets || []).filter(name => choices.target_types?.[name] === 'select');
+          return '<fieldset data-index="' + index + '" data-smart-group' +
+            (index === changedIndex ? ' data-rule-changed' : '') +
+            (item.id && item.id === loaded.conflict?.id ? ' data-conflict' : '') + '>' +
             '<legend>Smart-группа ' + (index + 1) + '</legend><div class="xk-mihomo-wizard-fields">' +
             '<label class="xk-mihomo-profile-field">Имя группы<input data-key="value" maxlength="128" value="' + escapeHtml(item.value || '') + '"' + inputClass + ' placeholder="Smart VPN"></label>' +
+            '<label class="xk-mihomo-profile-field">Добавить в селектор<select data-smart-key="target"' + inputClass + '>' +
+            '<option value="">Без привязки</option>' + options(selectors, item.target) + '</select></label>' +
             '</div>' + smartGroupPicker(item, choices) + '<div class="xk-mihomo-wizard-actions"><button type="button" class="btn-secondary" data-remove>Удалить</button></div></fieldset>';
         }
         return '<fieldset data-index="' + index + '"' + (index === changedIndex ? ' data-rule-changed' : '') +
@@ -4550,20 +4572,16 @@ let mihomoPanelModuleApi = null;
       // Profiles panel toggler
       const header = $(IDS.profilesHeader);
       const panel = $(IDS.profilesPanel);
-      const arrow = $(IDS.profilesArrow);
       if (header && panel && (!header.dataset || header.dataset.xkeenWired !== '1')) {
+        let refresh;
         header.addEventListener('click', async (e) => {
           e.preventDefault();
-          const visible = panel.style.display !== 'none';
-          panel.style.display = visible ? 'none' : 'block';
-          header.setAttribute('aria-expanded', String(!visible));
-          if (arrow) {
-            arrow.innerHTML = iconHtml('chevron-down', 'xk-disclosure-chevron');
-            arrow.dataset.expanded = String(!visible);
-          }
-          if (!visible) {
-            await MP.loadProfiles();
-            await MP.loadBackups();
+          const open = header.getAttribute('aria-expanded') !== 'true';
+          setDisclosureDisplay(panel, header, open);
+          header.setAttribute('aria-expanded', String(open));
+          if (open && !refresh) {
+            refresh = MP.loadProfiles().then(() => MP.loadBackups());
+            try { await refresh; } finally { refresh = null; }
           }
         });
         header.addEventListener('keydown', (event) => {
