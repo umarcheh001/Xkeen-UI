@@ -152,14 +152,9 @@
       </section>
       <section data-profile-step="review" hidden>
         <div class="xk-mihomo-profile-review-summary">
-          <div>
-            <p id="mihomo-profile-review" tabindex="-1"></p>
-            <details id="mihomo-profile-review-warning-panel" class="xk-mihomo-vault-details" hidden>
-              <summary>Особенности импорта</summary>
-              <ul id="mihomo-profile-review-warnings" hidden></ul>
-            </details>
-          </div>
-          <ul id="mihomo-profile-review-routing" hidden></ul>
+          <p id="mihomo-profile-review" tabindex="-1"></p>
+          <button type="button" class="btn-secondary" data-profile-wizard="details" aria-haspopup="dialog"
+                  aria-controls="mihomo-profile-review-details" hidden>Подробности</button>
         </div>
         <div id="mihomo-profile-preview" class="xk-mihomo-profile-preview" hidden>
           <div class="xk-mihomo-profile-preview-tools">
@@ -196,6 +191,22 @@
       <button type="submit" class="btn-primary" id="mihomo-save-profile-btn">Продолжить</button>
     </footer>
   </form>
+</dialog>
+<dialog id="mihomo-profile-review-details" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-profile-review-details-title">
+  <header>
+    <h4 id="mihomo-profile-review-details-title">Подробности импорта</h4>
+    <button type="button" class="modal-close" aria-label="Закрыть подробности" autofocus>{{ op_icon('close') }}</button>
+  </header>
+  <div class="xk-mihomo-wizard-content">
+    <section id="mihomo-profile-review-warning-panel" hidden>
+      <h5>Особенности импорта</h5>
+      <ul id="mihomo-profile-review-warnings" hidden></ul>
+    </section>
+    <section id="mihomo-profile-review-routing-panel" hidden>
+      <h5>Маршрутизация и DNS</h5>
+      <ul id="mihomo-profile-review-routing" hidden></ul>
+    </section>
+  </div>
 </dialog>
 <dialog id="mihomo-template-catalog" class="xk-mihomo-profile-wizard" aria-labelledby="mihomo-template-catalog-title">
   <header>

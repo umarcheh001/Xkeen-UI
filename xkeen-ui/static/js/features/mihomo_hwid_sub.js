@@ -10,7 +10,7 @@ import {
 } from './mihomo_runtime.js';
 import { getXkeenFilePath, getXkeenLazyRuntimeApi } from 'xk-core/js/features/xkeen_runtime.js';
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
-import { animateDisclosureChange } from 'xk-core/js/pages/screen_motion.js';
+import { animateDisclosureChange, animateModalLayout, cancelAnimation } from 'xk-core/js/pages/screen_motion.js';
 
 let mihomoHwidSubModuleApi = null;
 
@@ -87,8 +87,7 @@ let mihomoHwidSubModuleApi = null;
   };
 
   const COLLAPSE_PREFS = Object.freeze({
-    // Phones start with the source form; expanded sections remain a user preference.
-    diag: { key: 'xkeen.mihomo.hwid.diag.open.v3', defaultOpen: !mobileLayout.matches },
+    diag: { key: 'xkeen.mihomo.hwid.diag.open.v3', defaultOpen: false },
     preview: { key: 'xkeen.mihomo.hwid.preview.open.v1', defaultOpen: !mobileLayout.matches },
     compare: { key: 'xkeen.mihomo.hwid.compare.open.v1', defaultOpen: false },
   });
@@ -1057,8 +1056,17 @@ let mihomoHwidSubModuleApi = null;
     const panel = $(IDS.previewPanel);
     if (panel) {
       const show = !!v.trim();
-      if (show && panel.hidden) requestAnimationFrame(layoutPreviewEditor);
-      panel.hidden = !show;
+      if (panel.hidden === show) {
+        const modal = $(IDS.modal);
+        const content = modal.querySelector('.modal-content');
+        const previous = !mobileLayout.matches && modalOpen() ? content.getBoundingClientRect() : null;
+        if (previous) cancelAnimation(content);
+        panel.hidden = !show;
+        if (show) delete modal.dataset.modalNodrag;
+        else modal.dataset.modalNodrag = '1';
+        if (previous) animateModalLayout(content, previous);
+        if (show) requestAnimationFrame(layoutPreviewEditor);
+      }
     }
     try {
       if (_previewKind === 'monaco' && _previewMonacoFacade && typeof _previewMonacoFacade.setValue === 'function') {
@@ -1126,6 +1134,9 @@ let mihomoHwidSubModuleApi = null;
   function invalidateProbe() {
     _probeRevision++;
     _lastProbe = null;
+    setStatus('', false);
+    setMeta('');
+    setTip('');
     setPreview('');
     setInsertEnabled(false);
     setApplyEnabled(false);
@@ -1248,9 +1259,6 @@ let mihomoHwidSubModuleApi = null;
     if (show) {
       invalidateProbe();
       _device = null;
-      setStatus('', false);
-      setMeta('');
-      setTip('');
       clearDiagnostics();
 
       // Lazy fetch device info (for headers + UX hint)
@@ -1490,7 +1498,6 @@ let mihomoHwidSubModuleApi = null;
     invalidateProbe();
     const revision = _probeRevision;
     setBusy(true);
-    setTip('');
     setStatus('Проверяем подписку…', false);
 
     try {
@@ -1845,8 +1852,10 @@ let mihomoHwidSubModuleApi = null;
       const bindLivePreview = (el, opts) => {
         if (!el || (el.dataset && el.dataset.xkHwPreview === '1')) return;
         const onMutate = () => {
-          if (opts && opts.invalidateProbe) invalidateProbe();
-          else updatePreviewFromState();
+          if (opts?.invalidateProbe) {
+            invalidateProbe();
+            if (_device) renderDiagnostics(_device, null);
+          } else updatePreviewFromState();
         };
         el.addEventListener('input', onMutate);
         el.addEventListener('change', onMutate);

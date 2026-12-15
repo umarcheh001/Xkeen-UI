@@ -24,7 +24,6 @@ import {
   getXkeenEditorToolbarIcons,
   getXkeenEditorToolbarMiniItems,
   getXkeenFilePath,
-  getXkeenModalApi,
   getXkeenPageFlagsConfig,
   getXkeenUiApi,
   getXkeenSettingsApi,
@@ -3028,6 +3027,11 @@ let mihomoPanelModuleApi = null;
     const preview = $('mihomo-profile-preview');
     const yamlInput = $('mihomo-profile-preview-yaml');
     const previewEngine = $('mihomo-profile-preview-engine-select');
+    const expand = dialog.querySelector('[data-modal-expand]');
+    const reviewDetails = $('mihomo-profile-review-details');
+    const warningPanel = $('mihomo-profile-review-warning-panel');
+    const routingPanel = $('mihomo-profile-review-routing-panel');
+    const routingDetails = $('mihomo-profile-review-routing');
     const monacoHost = $('mihomo-profile-preview-monaco');
     const description = $('mihomo-profile-source-description');
     const result = $('mihomo-profile-wizard-result');
@@ -3277,8 +3281,9 @@ let mihomoPanelModuleApi = null;
       controls('edit-yaml').disabled = controls('reset-yaml').disabled = busy;
       if (step === 'review') {
         const unchecked = previewEditable && (!candidate || readYaml() !== validatedYaml);
-        const routing = $('mihomo-profile-review-routing');
-        routing.hidden = unchecked || previewExpired || !routing.childElementCount;
+        const showRouting = !unchecked && !previewExpired && !!routingDetails.childElementCount;
+        routingDetails.hidden = routingPanel.hidden = !showRouting;
+        controls('details').hidden = !showRouting && warningPanel.hidden;
         const summary = previewExpired ? 'Срок проверки истёк'
           : source?.catalog_type ? 'Готово к добавлению в каталог'
           : unchecked ? 'Требуется проверка YAML'
@@ -3296,9 +3301,19 @@ let mihomoPanelModuleApi = null;
       form.setAttribute('aria-busy', String(busy));
     }
 
+    function setPreviewExpanded(expanded) {
+      if (dialog.hasAttribute('data-modal-expanded') === expanded) return;
+      dialog.toggleAttribute('data-modal-expanded', expanded);
+      expand.setAttribute('aria-pressed', String(expanded));
+      if (dialog.open) requestAnimationFrame(() => previewEditor?.layout?.());
+    }
+
     function showStep(next, focus = true, animate = next !== step) {
-      if (next !== 'review') getXkeenModalApi()?.setExpanded?.(dialog, false);
-      dialog.querySelector('[data-modal-expand]').hidden = next !== 'review' || preview.hidden;
+      if (next !== 'review') {
+        reviewDetails.close();
+        setPreviewExpanded(false);
+      }
+      expand.hidden = next !== 'review' || preview.hidden;
       previewEngine.hidden = next !== 'review' || preview.hidden;
       step = next;
       dialog.dataset.step = next;
@@ -3534,9 +3549,7 @@ let mihomoPanelModuleApi = null;
         setYamlEditing(!!validationError);
         const warnings = prepared.warnings || [];
         showWarnings('mihomo-profile-review-warnings', warnings);
-        const warningPanel = $('mihomo-profile-review-warning-panel');
         warningPanel.hidden = !warnings.length;
-        warningPanel.open = !!warnings.length;
         renderReview(originalRouting);
         report();
         showStep('review');
@@ -3752,10 +3765,17 @@ let mihomoPanelModuleApi = null;
       report('Проверка отменена. Можно продолжить с теми же данными.');
       submit.focus();
     });
+    expand.addEventListener('click', (event) => {
+      event.stopPropagation(); // This native dialog owns its expand button.
+      setPreviewExpanded(!dialog.hasAttribute('data-modal-expanded'));
+    });
+    controls('details').addEventListener('click', () => reviewDetails.showModal());
+    reviewDetails.querySelector('.modal-close').addEventListener('click', () => reviewDetails.close());
     for (const action of ['close', 'finish']) controls(action).addEventListener('click', () => dialog.close());
     dialog.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
     dialog.addEventListener('close', () => {
-      getXkeenModalApi()?.setExpanded?.(dialog, false);
+      reviewDetails.close();
+      setPreviewExpanded(false);
       cancelWork();
       resetSource();
       if (catalog.open) return;

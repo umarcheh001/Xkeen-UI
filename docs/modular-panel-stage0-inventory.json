@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9650871,
+      "size_bytes": 9649165,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4874453,
+      "size_bytes": 4875714,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -324,7 +324,7 @@
       ],
       "removable": true,
       "unit_count": 22,
-      "size_bytes": 347353,
+      "size_bytes": 348741,
       "kind_counts": {
         "backend_route": 1,
         "backend_service": 6,
@@ -16712,7 +16712,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/happ.html",
-      "size_bytes": 17554,
+      "size_bytes": 15848,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20908,7 +20908,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_panel.js",
-      "size_bytes": 203239,
+      "size_bytes": 204237,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21616,7 +21616,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_profiles_mobile.spec.mjs",
-      "size_bytes": 65001,
+      "size_bytes": 65796,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21700,7 +21700,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 451704,
+      "size_bytes": 450504,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21847,7 +21847,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/slots/mihomo_profile_wizard.html",
-      "size_bytes": 17514,
+      "size_bytes": 18182,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26862,7 +26862,7 @@
       "module_id": "integration.happ",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_hwid_sub.js",
-      "size_bytes": 69675,
+      "size_bytes": 70097,
       "depends_on": [
         "core",
         "engine.mihomo"
@@ -26913,7 +26913,7 @@
       "module_id": "integration.happ",
       "kind": "frontend_test",
       "path": "e2e/mihomo_hwid_modal_layout.spec.mjs",
-      "size_bytes": 17452,
+      "size_bytes": 18418,
       "depends_on": [
         "core"
       ],

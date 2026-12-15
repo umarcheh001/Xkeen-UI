@@ -191,14 +191,17 @@ test('keeps native routing by default and asks which group the external template
   await expect(primary).toHaveAttribute('aria-invalid', 'true');
   await primary.selectOption('Other');
   await wizard.getByRole('button', { name: 'Проверить', exact: true }).click();
-  await expect(wizard.getByText('Основная группа «Other» → VPN')).toBeVisible();
   await expect(wizard.getByRole('button', { name: 'Сохранить профиль' })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
-  const summary = wizard.locator('#mihomo-profile-review');
-  const routing = wizard.locator('#mihomo-profile-review-routing');
-  const [summaryBox, routingBox] = await Promise.all([summary.boundingBox(), routing.boundingBox()]);
-  expect(routingBox.x).toBeGreaterThan(summaryBox.x + summaryBox.width);
-  expect(routingBox.y).toBeCloseTo(summaryBox.y, 0);
+  const detailsButton = wizard.getByRole('button', { name: 'Подробности' });
+  const details = page.locator('#mihomo-profile-review-details');
+  await expect(details).toBeHidden();
+  await detailsButton.click();
+  await expect(details.getByText('Основная группа «Other» → VPN')).toBeVisible();
+  await expect(details.getByText('Проверьте основную группу.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+  await expect(detailsButton).toBeFocused();
   await page.mouse.click(2, 2);
   await expect(wizard).toBeVisible();
   await wizard.screenshot({ path: testInfo.outputPath('mihomo-review-desktop.png'), animations: 'disabled' });
@@ -206,10 +209,21 @@ test('keeps native routing by default and asks which group the external template
   await expand.click();
   await expect(wizard).toHaveCSS('width', '1280px');
   await expect(wizard).toHaveCSS('height', '900px');
+  await expect(expand).toHaveAttribute('aria-pressed', 'true');
   await expect(wizard.getByRole('button', { name: 'Сохранить профиль' })).toBeInViewport({ ratio: 1 });
   await wizard.screenshot({ path: testInfo.outputPath('mihomo-review-expanded.png'), animations: 'disabled' });
   await expand.click();
   await expect(wizard).toHaveCSS('width', '980px');
+  await expect(expand).toHaveAttribute('aria-pressed', 'false');
+  await wizard.locator('#mihomo-profile-preview-engine-select').selectOption('monaco');
+  const monaco = wizard.locator('#mihomo-profile-preview-monaco .monaco-editor');
+  await expect(monaco).toBeVisible();
+  const standardWidth = (await monaco.boundingBox()).width;
+  await expand.click();
+  await expect.poll(async () => (await monaco.boundingBox()).width).toBeGreaterThan(standardWidth + 200);
+  await wizard.getByRole('button', { name: 'Назад' }).click();
+  await expect(wizard).not.toHaveAttribute('data-modal-expanded', '');
+  await expect(expand).toBeHidden();
 });
 
 test('adds the first own rule using the profile API choices at a short viewport', async ({ page }, testInfo) => {

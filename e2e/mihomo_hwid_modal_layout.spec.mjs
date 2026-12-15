@@ -10,6 +10,7 @@ test('HWID profile help explains mobile device fields and stays usable on a phon
   await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
 
   await page.locator('#mihomo-hwid-diag').evaluate((node) => node.classList.remove('hidden'));
+  await page.locator('#mihomo-hwid-diag-toggle').click();
   const helpButton = page.locator('#mihomo-hwid-help-btn');
   await expect(helpButton.locator('..')).toHaveClass(/xk-hw-device-actions/);
   expect(await helpButton.evaluate((node) => node.previousElementSibling?.id)).toBe('mihomo-hwid-reset-btn');
@@ -58,10 +59,21 @@ test('HWID subscription uses the resizable Operator workbench and stretches its 
 
   await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
   await expect(page.locator('#mihomo-hwid-modal')).toBeVisible();
-  await expect(page.locator('#mihomo-hwid-modal .modal-resizer')).toBeVisible();
+  const modal = page.locator('#mihomo-hwid-modal');
+  const content = modal.locator('.modal-content');
+  const handle = modal.locator('.modal-resizer');
+  await expect(handle).toBeHidden();
+  await expect(modal.locator('#mihomo-hwid-preview-panel')).toBeHidden();
+  await expect(modal.locator('#mihomo-hwid-diag-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await settleAnimations(modal);
+  const source = await content.boundingBox();
+  expect(source.width).toBeLessThanOrEqual(640);
+  expect(source.height).toBeLessThan(page.viewportSize().height * 0.6);
   await page.locator('#mihomo-hwid-url').fill('https://subscription.example/workbench');
   await page.locator('#mihomo-hwid-probe-btn').click();
   await expect(page.locator('#mihomo-hwid-preview-panel')).toBeVisible();
+  await expect(handle).toBeVisible();
+  await settleAnimations(modal);
 
   const before = await page.locator('#mihomo-hwid-modal .xk-hw-preview-wrap').evaluate((node) => {
     const modal = document.querySelector('#mihomo-hwid-modal');
@@ -78,8 +90,8 @@ test('HWID subscription uses the resizable Operator workbench and stretches its 
 
   expect(before.gridRows).not.toBe('none');
   expect(before.previewFlexGrow).toBe('1');
+  expect(before.contentHeight).toBeGreaterThan(source.height + 160);
 
-  const handle = page.locator('#mihomo-hwid-modal .modal-resizer');
   const box = await handle.boundingBox();
   if (!box) throw new Error('HWID resize handle has no bounding box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -102,6 +114,13 @@ test('HWID subscription uses the resizable Operator workbench and stretches its 
   expect(after.contentHeight).toBeGreaterThan(before.contentHeight + 40);
   expect(after.previewHeight).toBeGreaterThan(before.previewHeight + 40);
   expect(after.editorHeight).toBeGreaterThanOrEqual(after.previewHeight - 2);
+  await modal.locator('#mihomo-hwid-url').fill('https://subscription.example/changed');
+  await expect(handle).toBeHidden();
+  await expect(modal.locator('#mihomo-hwid-preview-panel')).toBeHidden();
+  await settleAnimations(modal);
+  const reset = await content.boundingBox();
+  expect(reset.width).toBeCloseTo(source.width, 0);
+  expect(reset.height).toBeCloseTo(source.height, 0);
 });
 
 
@@ -117,6 +136,7 @@ test('HWID device profile is compact, editable, and resets to Mihomo panel defau
 
   const editor = page.locator('#mihomo-hwid-diag');
   await expect(editor).toBeVisible();
+  await page.locator('#mihomo-hwid-diag-toggle').click();
   const hwid = page.locator('#mihomo-hwid-device-hwid');
   const userAgent = page.locator('#mihomo-hwid-device-ua');
   await expect(hwid).not.toHaveValue('');
@@ -172,13 +192,12 @@ test('HWID HAPP redirect stays inside the form and opens the node importer', asy
 
   const layout = await page.locator('#mihomo-hwid-modal').evaluate((modal) => {
     const body = modal.querySelector('.xk-hw-body').getBoundingClientRect();
-    const lead = modal.querySelector('.xk-hw-lead').getBoundingClientRect();
+    const header = modal.querySelector('.xk-hw-header').getBoundingClientRect();
     const controls = modal.querySelector('.xk-hw-panel--controls').getBoundingClientRect();
     const heading = modal.querySelector('.xk-hw-panel--controls .xk-hw-panel-head').getBoundingClientRect();
-    return { leftInset: heading.left - controls.left, outerInset: controls.left - body.left, topGap: heading.top - lead.bottom };
+    return { outerInset: controls.left - body.left, topGap: heading.top - header.bottom };
   });
-  expect(layout.leftInset).toBeGreaterThanOrEqual(12);
-  expect(layout.outerInset).toBeGreaterThanOrEqual(0);
+  expect(layout.outerInset).toBeGreaterThanOrEqual(12);
   expect(layout.topGap).toBeGreaterThanOrEqual(12);
 
   const source = 'https://provider.example/sub/happ';

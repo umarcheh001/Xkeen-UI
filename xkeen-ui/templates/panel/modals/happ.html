@@ -1,44 +1,24 @@
 {% from "panel/macros.html" import op_icon, mobile_editor_expand_button %}
     <!-- Mihomo: HWID subscription wizard modal -->
-    <div id="mihomo-hwid-modal" class="modal hidden" data-operator-modal-family="editor-workbench" role="dialog" aria-modal="true" aria-label="HWID‑подписка Mihomo">
+    <div id="mihomo-hwid-modal" class="modal hidden" data-operator-modal-family="editor-workbench" data-modal-nodrag="1" role="dialog" aria-modal="true" aria-label="HWID‑подписка Mihomo">
       <div class="modal-content xk-hw-modal xk-modal-width xk-modal-width-1160" data-modal-key="mihomo-hwid">
         <div class="modal-header xk-hw-header">
           <div class="xk-hw-titlebox">
-            <span class="xk-hw-kicker">Mihomo · Premium HWID subscription</span>
             <span class="modal-title">HWID‑подписка</span>
-            <p class="xk-hw-subtitle">
-              Подключите подписку по ссылке и проверьте её перед добавлением.
-            </p>
           </div>
           <button type="button" class="modal-close" id="mihomo-hwid-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
         </div>
 
         <div class="modal-body xk-hw-body">
-          <section class="xk-hw-lead" aria-label="Порядок настройки HWID-подписки">
-            <div class="xk-hw-lead-icon" aria-hidden="true">{{ op_icon('hwid') }}</div>
-            <div class="xk-hw-lead-copy">
-              <div class="xk-hw-lead-title">Профиль устройства и provider</div>
-              <div class="xk-hw-lead-desc">Проверьте URL, при необходимости отредактируйте HWID-профиль и убедитесь, что итоговый provider выглядит правильно перед записью.</div>
-            </div>
-            <div class="xk-hw-chiprow" aria-hidden="true">
-              <span class="xk-hw-chip">HWID headers</span>
-              <span class="xk-hw-chip">Editable profile</span>
-              <span class="xk-hw-chip">YAML preview</span>
-            </div>
-          </section>
-
-          <div class="xk-hw-shell">
-            <div class="xk-hw-grid">
+          <div class="xk-hw-grid">
             <section class="xk-hw-panel xk-hw-panel--controls">
               <div class="xk-hw-panel-head">
                 <div>
-                  <div class="xk-hw-section-kicker">Шаг 1</div>
                   <div class="xk-hw-section-title">Источник подписки</div>
-                  <div class="xk-hw-section-subtitle">Профиль роутера подставится автоматически. При необходимости его можно изменить ниже.</div>
                 </div>
               </div>
               <div class="xk-hw-form-grid">
-                <label class="xk-hw-field xk-hw-field--full">
+                <label class="xk-hw-field">
                   <span class="hint-label">URL подписки</span>
                   <input id="mihomo-hwid-url" class="xkeen-input xk-hw-control" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://..." />
                 </label>
@@ -52,7 +32,7 @@
                   <input type="checkbox" id="mihomo-hwid-insecure">
                   <div class="xk-hw-switch-copy">
                     <strong>Игнорировать TLS</strong>
-                    <small>Используй только для битого или самоподписанного сертификата.</small>
+                    <small>Только если сертификат провайдера недействителен или самоподписан.</small>
                   </div>
                 </label>
               </div>
@@ -66,7 +46,7 @@
                 <div class="xk-hw-section-head xk-hw-device-editor__head">
                   <div>
                     <div id="mihomo-hwid-profile-title" class="xk-hw-section-title">Профиль устройства</div>
-                    <div class="xk-hw-section-subtitle">HWID и данные, передаваемые провайдеру.</div>
+                    <div class="xk-hw-section-subtitle">По умолчанию используются данные роутера.</div>
                   </div>
                   <button type="button" id="mihomo-hwid-diag-toggle" class="xk-hw-section-toggle" aria-expanded="true" aria-controls="mihomo-hwid-diag-body" aria-labelledby="mihomo-hwid-profile-title mihomo-hwid-diag-toggle-text" data-label-open="Свернуть" data-label-closed="Изменить"><span id="mihomo-hwid-diag-toggle-text" class="xk-hw-section-toggle-text">Свернуть</span>{{ op_icon('chevron-down', 'xk-hw-section-toggle-caret') }}</button>
                 </div>
@@ -121,9 +101,7 @@
             <section id="mihomo-hwid-preview-panel" class="xk-hw-panel xk-hw-panel--preview" aria-labelledby="mihomo-hwid-preview-title" hidden>
               <div class="xk-hw-section-head">
                 <div>
-                  <div class="xk-hw-section-kicker">Шаг 2</div>
                   <div id="mihomo-hwid-preview-title" class="xk-hw-section-title">Предпросмотр YAML</div>
-                  <div class="xk-hw-section-subtitle">Конфигурация подписки перед добавлением.</div>
                 </div>
                 <button type="button" id="mihomo-hwid-preview-toggle" class="xk-hw-section-toggle" aria-expanded="true" aria-controls="mihomo-hwid-preview-body" aria-labelledby="mihomo-hwid-preview-title mihomo-hwid-preview-toggle-text" data-label-open="Свернуть" data-label-closed="Показать"><span id="mihomo-hwid-preview-toggle-text" class="xk-hw-section-toggle-text">Свернуть</span>{{ op_icon('chevron-down', 'xk-hw-section-toggle-caret') }}</button>
               </div>
@@ -142,7 +120,6 @@
                 </div>
               </div>
             </section>
-            </div>
           </div>
         </div>
 
