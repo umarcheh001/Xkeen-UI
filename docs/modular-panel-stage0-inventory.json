@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 174,
-      "size_bytes": 4564300,
+      "size_bytes": 4564454,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -26158,7 +26158,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_mobile_modals.spec.mjs",
-      "size_bytes": 17623,
+      "size_bytes": 17777,
       "depends_on": [
         "core",
         "tool.editor"

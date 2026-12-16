@@ -72,6 +72,9 @@ async function checkWorkbench(page, modal, panels) {
 }
 
 test('routing templates fit the phone and import the selected code into the editor', async ({ page }, testInfo) => {
+  await page.route('**/api/xray/outbound-tags?all=1', route => route.fulfill({
+    json: { ok: true, tags: ['direct', 'block', 'vless-reality'] },
+  }));
   await openXray(page, 'dark');
   await page.locator('[data-routing-mobile-tab="config"]').click();
   const modal = page.locator('#routing-template-modal');
