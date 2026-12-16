@@ -1,5 +1,6 @@
 import { confirmMihomoAction } from '../mihomo_runtime.js';
 import { toastXkeen } from 'xk-core/js/features/xkeen_runtime.js';
+import { animateDisclosureChange } from 'xk-core/js/pages/screen_motion.js';
 import {
   flushMihomoClashDnsCache,
   flushMihomoClashFakeIpCache,
@@ -79,7 +80,15 @@ function storeVisibility(value) {
 function applyVisibility(value, options = {}) {
   expanded = value === true;
   const toggle = byId('mihomo-clash-dns-toggle');
-  if (root) root.hidden = !expanded;
+  if (root && root.hidden === expanded) {
+    const update = () => {
+      if (!expanded && root.contains(document.activeElement)) toggle?.focus({ preventScroll: true });
+      root.inert = !expanded;
+      root.hidden = !expanded;
+    };
+    if (options.persist === true) animateDisclosureChange(root, update);
+    else update();
+  }
   if (toggle) {
     toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     toggle.setAttribute('aria-pressed', expanded ? 'true' : 'false');

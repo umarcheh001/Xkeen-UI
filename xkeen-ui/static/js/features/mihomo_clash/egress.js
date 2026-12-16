@@ -5,7 +5,7 @@ import {
 } from './client.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
 import { mihomoCountryFlag } from './visuals.js';
-import { animateDisclosureChange } from 'xk-core/js/pages/screen_motion.js';
+import { animateDisclosureChange, animateDisclosureResize } from 'xk-core/js/pages/screen_motion.js';
 
 const LOCAL_CACHE_MS = 5 * 60 * 1000;
 const VISIBILITY_STORAGE_KEY = 'xkeen:mihomo-clash-egress-visible';
@@ -132,6 +132,13 @@ function render(info = payload) {
   setText('mihomo-clash-egress-notice', lookupNotice(info));
 }
 
+function renderWithMotion(info) {
+  const root = byId('mihomo-clash-egress');
+  const previousHeight = root && !root.hidden ? root.getBoundingClientRect().height : 0;
+  render(info);
+  if (previousHeight > 0) animateDisclosureResize(root, previousHeight);
+}
+
 function abortRequest() {
   requestSequence += 1;
   request?.abort();
@@ -142,7 +149,7 @@ async function refresh(options = {}) {
   if (!active || !expanded) return false;
   const forceRefresh = options.forceRefresh === true;
   if (!forceRefresh && payload && Date.now() - loadedAt < LOCAL_CACHE_MS) {
-    render(payload);
+    renderWithMotion(payload);
     return true;
   }
   abortRequest();
@@ -163,12 +170,12 @@ async function refresh(options = {}) {
     payload = next && typeof next === 'object' ? next : null;
     loadedAt = Date.now();
     setSetupVisible(false);
-    render(payload);
+    renderWithMotion(payload);
     return true;
   } catch (error) {
     if (controller?.signal.aborted || sequence !== requestSequence) return false;
     if (payload) {
-      render(payload);
+      renderWithMotion(payload);
       setText('mihomo-clash-egress-notice', `${error?.message || 'Не удалось обновить IP выхода.'} Показан последний результат.`);
     } else {
       setText('mihomo-clash-egress-ip', 'Недоступно');

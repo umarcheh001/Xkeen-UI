@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import { devices } from '@playwright/test';
 
 
@@ -195,6 +195,50 @@ test('rules search, connection cross-link and provider actions stay explicit', a
   await expect(page.locator('#mihomo-clash-panel-rules')).toBeVisible();
   await expect(page.locator('#mihomo-clash-rules-filter')).toHaveValue('DomainSuffix example.test');
   await expect(page.locator('#mihomo-clash-rules-rows tr')).toHaveCount(1);
+});
+
+
+test('desktop inspectors resize their tables continuously when opened and closed', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockPr9(page);
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+
+  const cases = [
+    ['connections', '#mihomo-clash-connections-table-wrap', 'width', 'grid-template-columns', '[data-connection-id="cross-link"]', 'connection'],
+    ['rules', '.xk-mihomo-rules-layout', 'height', 'grid-template-rows', '[data-provider-key="rule:fixture-rules"] [data-mihomo-provider-inspect]', 'provider'],
+  ];
+  for (const [view, panel, axis, property, trigger, inspectorKind] of cases) {
+    await page.locator(`#mihomo-clash-tab-${view}`).click();
+    const workspace = page.locator(`#mihomo-clash-${view}`);
+    const inspector = page.locator(`#mihomo-clash-${inspectorKind}-inspector`);
+    const measure = async (button) => {
+      await expect(workspace.locator(button)).toBeVisible();
+      return workspace.evaluate((element, { panel, axis, property, button }) => {
+        const table = element.querySelector(panel);
+        const size = () => table.getBoundingClientRect()[axis];
+        const start = size();
+        element.querySelector(button).click();
+        const transition = element.getAnimations().find(item => item.transitionProperty === property);
+        transition.pause();
+        transition.currentTime = transition.effect.getTiming().duration / 4;
+        const during = size();
+        transition.finish();
+        return { start, during, end: size() };
+      }, { panel, axis, property, button });
+    };
+
+    const opening = await measure(trigger);
+    expect(opening.during).toBeLessThan(opening.start);
+    expect(opening.during).toBeGreaterThan(opening.end);
+    await settleAnimations(workspace);
+    await expect(inspector).toBeVisible();
+
+    const closing = await measure(`[data-mihomo-${inspectorKind}-inspector-close]`);
+    expect(closing.during).toBeGreaterThan(closing.start);
+    expect(closing.during).toBeLessThan(closing.end);
+    await expect(inspector).toBeHidden();
+  }
 });
 
 
@@ -504,6 +548,7 @@ test.describe('mobile rules', () => {
         await preview.tap();
         await expect(inspector).toBeVisible();
         await expect(page.locator('#mihomo-clash-provider-rules li')).toHaveCount(200);
+        await settleAnimations(inspector);
         const layout = await inspector.evaluate(el => {
           const box = el.getBoundingClientRect(), close = el.querySelector('[data-mihomo-provider-inspector-close]').getBoundingClientRect(), icon = el.querySelector('[data-mihomo-provider-inspector-close] svg').getBoundingClientRect();
           const list = el.querySelector('.xk-mihomo-provider-rules');

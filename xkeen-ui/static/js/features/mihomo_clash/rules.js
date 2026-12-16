@@ -9,6 +9,7 @@ import {
   updateMihomoClashProvider,
 } from './client.js';
 import { invalidateMihomoClashGroups } from './groups.js';
+import { animateScreenEnter, cancelAnimation } from 'xk-core/js/pages/screen_motion.js';
 
 const MAX_RULE_ROWS = 300;
 const PROVIDER_PAGE_SIZE = 200;
@@ -69,6 +70,7 @@ function syncSearch() {
 
 function selectMobileView(view) {
   if (!root) return;
+  const previous = root.dataset.mobileView;
   root.dataset.mobileView = view;
   root.querySelectorAll('[data-mihomo-rules-view]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.mihomoRulesView === view));
@@ -76,6 +78,11 @@ function selectMobileView(view) {
   closeProviderInspector();
   syncSearch();
   renderProviders();
+  if (previous !== view && window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+    cancelAnimation(byId(previous === 'providers' ? 'mihomo-clash-providers-section' : 'mihomo-clash-rules-section'));
+    const section = byId(view === 'providers' ? 'mihomo-clash-providers-section' : 'mihomo-clash-rules-section');
+    animateScreenEnter(section, view === 'providers' ? 1 : -1);
+  }
 }
 
 function ruleSearchText(rule) {
@@ -256,6 +263,7 @@ function renderProviderInspector({ resetListScroll = false } = {}) {
   const previous = byId('mihomo-clash-provider-previous');
   const next = byId('mihomo-clash-provider-next');
   if (!inspector || !list || !empty) return;
+  inspector.inert = !inspectedProvider;
   inspector.hidden = !inspectedProvider;
   if (!inspectedProvider) return;
   inspector.setAttribute('aria-busy', inspectorLoading ? 'true' : 'false');
@@ -341,13 +349,14 @@ function openProviderInspector(provider, trigger) {
 }
 
 function closeProviderInspector() {
-  const focused = byId('mihomo-clash-provider-inspector')?.contains(document.activeElement);
-  const card = [...(root?.querySelectorAll('[data-provider-key]') || [])].find(el => el.dataset.providerKey === `rule:${inspectedProvider}`);
+  if (active && byId('mihomo-clash-provider-inspector')?.contains(document.activeElement)) {
+    const card = [...root.querySelectorAll('[data-provider-key]')].find(el => el.dataset.providerKey === `rule:${inspectedProvider}`);
+    (inspectorTrigger?.isConnected ? inspectorTrigger : card)?.focus({ preventScroll: true });
+  }
   window.clearTimeout(inspectorSearchTimer);
   if (inspectorRequest) { try { inspectorRequest.abort(); } catch (error) {} }
   inspectorRequest = null; inspectedProvider = ''; inspectorPayload = null; inspectorOffset = 0; inspectorLoading = false;
   renderProviderInspector();
-  if (focused && active) (inspectorTrigger?.isConnected ? inspectorTrigger : card)?.focus({ preventScroll: true });
   inspectorTrigger = null;
 }
 

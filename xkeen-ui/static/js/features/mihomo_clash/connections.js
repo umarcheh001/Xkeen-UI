@@ -14,6 +14,7 @@ import {
   subscribeMihomoTelemetry,
 } from './telemetry.js';
 import { mihomoCountryFlag, mihomoNodeCountryCode, mihomoNodeDisplayName } from './visuals.js';
+import { animateScreenEnter } from 'xk-core/js/pages/screen_motion.js';
 
 const HTTP_FALLBACK_INTERVAL_MS = 2000;
 const STREAM_STALE_MS = 10000;
@@ -387,19 +388,19 @@ function renderInspector() {
   const disconnect = byId('mihomo-clash-connection-inspector-disconnect');
   const smartBlock = byId('mihomo-clash-connection-inspector-smart-block');
   const row = selectedRow();
-  inspector.hidden = !row;
-  if (ruleLink) ruleLink.hidden = !row?.rule;
-  const copyAll = byId('mihomo-clash-connection-copy');
-  if (copyAll) copyAll.hidden = !row;
   if (!row) {
-    if (title) title.textContent = '—';
-    if (sourceCopy) sourceCopy.textContent = '';
-    if (disconnect) disconnect.hidden = true;
-    if (smartBlock) smartBlock.hidden = true;
-    summary.innerHTML = '';
-    details.innerHTML = '';
+    if (inspector.contains(document.activeElement)) {
+      const trigger = [...root.querySelectorAll('[data-connection-id]')]
+        .find(item => item.dataset.connectionId === inspector.dataset.inspectedConnection);
+      (trigger || byId('mihomo-clash-connections-filter'))?.focus({ preventScroll: true });
+    }
+    inspector.inert = true;
+    inspector.hidden = true;
     return;
   }
+  if (ruleLink) ruleLink.hidden = !row?.rule;
+  const copyAll = byId('mihomo-clash-connection-copy');
+  if (copyAll) copyAll.hidden = false;
   const metadata = row.metadata || {};
   const origin = source(row);
   const closed = closedConnections.has(row.id);
@@ -450,6 +451,9 @@ function renderInspector() {
       : [['Длительность', formatAge(row)]]),
   ].filter(([, value]) => value !== null && value !== undefined && value !== '');
   details.innerHTML = fields.map(([label, value, filterValue, copyValue]) => `<div><dt>${escapeHtml(label)}</dt><dd><span>${filterValue ? filterButton(filterValue, label, escapeHtml(value)) : escapeHtml(value)}</span>${copyButton(copyValue || value, label)}</dd></div>`).join('');
+  inspector.dataset.inspectedConnection = row.id;
+  inspector.inert = false;
+  inspector.hidden = false;
 }
 
 function render() { renderSummary(); renderViewTabs(); renderRows(); renderInspector(); }
@@ -790,9 +794,12 @@ function setQuickFilter(value) {
 }
 
 function switchConnectionView(nextView) {
-  connectionView = nextView === 'closed' ? 'closed' : 'active';
+  const view = nextView === 'closed' ? 'closed' : 'active';
+  if (view === connectionView) return;
+  connectionView = view;
   if (selectedId && !selectedRow()) selectedId = '';
   render();
+  animateScreenEnter(byId('mihomo-clash-connections-table-wrap'), view === 'closed' ? 1 : -1);
 }
 
 function bind() {

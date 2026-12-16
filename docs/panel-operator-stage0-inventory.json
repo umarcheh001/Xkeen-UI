@@ -13035,7 +13035,7 @@
       "#outbounds-file-code",
       ".xk-mihomo-topbar .xk-routing-active-inline"
     ],
-    "js_referenced_template_id_count": 1377,
+    "js_referenced_template_id_count": 1380,
     "js_referenced_template_ids": {
       "backups-clear-snapshots-btn": [
         "xkeen-ui/static/js/features/backups.js"
@@ -14194,6 +14194,9 @@
       "mihomo-clash-connections-summary": [
         "xkeen-ui/static/js/pages/panel.mihomo_header.js"
       ],
+      "mihomo-clash-connections-table-wrap": [
+        "xkeen-ui/static/js/features/mihomo_clash/connections.js"
+      ],
       "mihomo-clash-control-content": [
         "xkeen-ui/static/js/features/mihomo_clash/index.js",
         "xkeen-ui/static/js/pages/panel.mihomo_header.js"
@@ -14464,6 +14467,9 @@
       "mihomo-clash-providers-mobile-count": [
         "xkeen-ui/static/js/features/mihomo_clash/rules.js"
       ],
+      "mihomo-clash-providers-section": [
+        "xkeen-ui/static/js/features/mihomo_clash/rules.js"
+      ],
       "mihomo-clash-providers-update-http": [
         "xkeen-ui/static/js/features/mihomo_clash/rules.js"
       ],
@@ -14493,6 +14499,9 @@
         "xkeen-ui/static/js/features/mihomo_clash/rules.js"
       ],
       "mihomo-clash-rules-rows": [
+        "xkeen-ui/static/js/features/mihomo_clash/rules.js"
+      ],
+      "mihomo-clash-rules-section": [
         "xkeen-ui/static/js/features/mihomo_clash/rules.js"
       ],
       "mihomo-clash-runtime": [
