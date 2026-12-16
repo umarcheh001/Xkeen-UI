@@ -170,6 +170,59 @@ test('external Xray rules are previewed and transferred to the routing editor', 
   await expect(page.locator('#routing-editor-dirty-badge')).toHaveClass(/\bis-warn\b/);
 });
 
+test('first Xray setup offers subscriptions and binds the bundled template to the saved pool', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  let poolReady = false;
+  const pool = { tag: 'proxy', selector: ['starter--'], strategy: { type: 'leastPing' }, fallbackTag: 'direct' };
+  await page.route('**/api/xray/outbound-tags?all=1', route => route.fulfill({
+    json: { ok: true, tags: poolReady ? ['direct', 'block', 'starter--tls'] : [] },
+  }));
+  await page.route('**/api/routing', route => route.fulfill({
+    json: poolReady ? { routing: { rules: [{ ruleTag: 'xk_auto_leastPing', balancerTag: 'proxy' }], balancers: [pool] } } : {},
+  }));
+  await page.goto('/');
+  await selectPanelView(page, 'routing');
+  const opener = page.locator('#routing-import-template-btn');
+  const modal = page.locator('#routing-template-modal');
+  const useTemplate = modal.getByRole('button', { name: 'В редактор' });
+  await opener.dispatchEvent('click');
+  const selectedTemplate = modal.locator('.routing-template-item[data-filename="05_routing_zkeen_only.jsonc"]');
+  await selectedTemplate.click();
+  await expect(modal.locator('#routing-template-preview')).toHaveValue(/proxy-zkeen-domains/);
+  await useTemplate.click();
+  await expect(modal.locator('#routing-template-status')).toContainText('Добавьте и обновите подписку');
+  const subscriptions = modal.getByRole('button', { name: 'Открыть подписки Xray' });
+  const pulse = () => subscriptions.evaluate(button => {
+    const style = getComputedStyle(button, '::after');
+    return { name: style.animationName, repeats: style.animationIterationCount };
+  });
+  expect(await pulse()).toEqual({ name: 'xk-template-subscription-pulse', repeats: '2' });
+  const highlight = await subscriptions.evaluate(button => getComputedStyle(button).backgroundColor);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(pulse).toMatchObject({ name: 'none' });
+  await expect(subscriptions).toHaveCSS('background-color', highlight);
+  await subscriptions.click();
+  await expect(page.locator('#outbounds-subscriptions-modal')).toBeVisible();
+  await expect(modal).toBeHidden();
+  poolReady = true;
+  await page.locator('#outbounds-subscriptions-close-btn').click();
+  await expect(modal).toBeVisible();
+  await expect(selectedTemplate).toHaveClass(/\bactive\b/);
+  await expect(modal.locator('#routing-template-preview')).toHaveValue(/proxy-zkeen-domains/);
+  await expect(useTemplate).toBeFocused();
+  await useTemplate.click();
+  await expect(modal).toBeHidden();
+  const draft = await page.evaluate(async () => {
+    const { getRoutingShellApi } = await (await import('xk-module/engine.xray')).load('routing_shell');
+    return getRoutingShellApi().getEditorText();
+  });
+  expect(draft).toContain('// Нужны zkeen.dat');
+  const { routing } = JSON.parse(draft.split('\n').filter(line => !line.trimStart().startsWith('//')).join('\n'));
+  expect(routing.balancers).toEqual([pool]);
+  expect(routing.rules.find(rule => rule.ruleTag === 'xk-template-pool-proxy-zkeen-domains')).toMatchObject({ balancerTag: 'proxy' });
+  expect(routing.rules.find(rule => rule.ruleTag === 'direct-fallback')).toMatchObject({ outboundTag: 'direct' });
+});
+
 test('desktop templates open with a preview and expand the whole dialog', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1181, height: 1286 });
   await page.addInitScript(() => {
@@ -264,6 +317,30 @@ test('external preview shows progress, cancels, and hands off node-only subscrip
   const subscriptions = page.getByRole('dialog', { name: 'Подписки Xray' });
   await expect(subscriptions.locator('#outbounds-subscriptions-url')).toHaveValue(url);
   await expect(subscriptions.locator('#outbounds-subscriptions-preview-btn')).toBeEnabled();
+  const name = subscriptions.locator('#outbounds-subscriptions-name');
+  const close = subscriptions.locator('#outbounds-subscriptions-close-btn');
+  await name.fill('Черновик подписки');
+  await close.click();
+  const confirmation = page.locator('#confirm-modal');
+  await confirmation.getByRole('button', { name: 'Остаться' }).click();
+  await expect(subscriptions).toBeVisible();
+  await expect(modal).toBeHidden();
+  await expect(name).toHaveValue('Черновик подписки');
+  await name.fill('');
+  await page.keyboard.press('Escape');
+  await expect(subscriptions).toBeHidden();
+  await expect(modal).toBeVisible();
+  await expect(source).toHaveValue(url);
+  await expect(action).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await page.locator('[data-routing-mobile-tab="outbounds"]').click();
+  await page.locator('#outbounds-subscriptions-btn').click();
+  await expect(subscriptions).toBeVisible();
+  await close.click();
+  await expect(subscriptions).toBeHidden();
+  await expect(modal).toBeHidden();
 });
 
 test('external preview keeps layout on error, selects a profile and edits a JSONC draft', async ({ page }) => {

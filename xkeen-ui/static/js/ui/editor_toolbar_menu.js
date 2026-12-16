@@ -87,9 +87,9 @@ export function initEditorToolbarMenu(name) {
   });
   const media = window.matchMedia(MOBILE_LAYOUT_QUERY);
   const topbar = toolbar.closest('.xk-routing-topbar');
-  const quickActions = (name === 'routing'
-    ? [['routing-reset-btn', 'Откатить изменения']]
-    : [['mihomo-profile-menu-btn', 'Импорт в Mihomo'], ['mihomo-validate-btn', 'Проверить конфигурацию']])
+  const quickActions = (name === 'mihomo'
+    ? [['mihomo-profile-menu-btn', 'Импорт в Mihomo'], ['mihomo-validate-btn', 'Проверить конфигурацию']]
+    : [])
     .map(([id, label]) => {
       const node = document.getElementById(id);
       if (!node) return null;
@@ -119,7 +119,7 @@ export function initEditorToolbarMenu(name) {
       else section.appendChild(node);
     }
     for (const { node, marker } of quickActions) {
-      if (media.matches) toolbar.insertBefore(node, toolbar.querySelector('.routing-dns-over-vless-toolbar-btn, .mihomo-dns-btn'));
+      if (media.matches) toolbar.insertBefore(node, toolbar.querySelector('.mihomo-dns-btn'));
       else marker.after(node);
     }
     if (file) {

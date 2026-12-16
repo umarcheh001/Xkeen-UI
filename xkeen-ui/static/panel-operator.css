@@ -13900,6 +13900,30 @@ body.panel-page #routing-template-modal .routing-template-actions {
   justify-content: flex-start;
 }
 
+body.panel-page #routing-template-add-subscription:not([hidden], :disabled) {
+  position: relative;
+  border-color: var(--op-accent-border) !important;
+  background-color: var(--op-accent-soft) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.panel-page #routing-template-add-subscription:not([hidden], :disabled)::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 3px var(--op-accent-border);
+    content: '';
+    opacity: 0;
+    pointer-events: none;
+    animation: xk-template-subscription-pulse 2.2s ease-in-out 2;
+  }
+}
+
+@keyframes xk-template-subscription-pulse {
+  0%, 100% { opacity: 0; }
+  50% { opacity: .65; }
+}
+
 @media (width > 720px) and ((height > 520px) or (not (pointer: coarse))) {
   body.panel-page #routing-template-modal .modal-content.xk-modal-width {
     --xk-modal-width: 1088px;

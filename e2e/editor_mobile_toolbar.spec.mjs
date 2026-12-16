@@ -108,7 +108,7 @@ for (const view of ['routing', 'mihomo']) {
           if (view === 'routing') {
             await expect(toolbar.locator('#routing-fragment-select')).toBeVisible();
             await expect(toolbar.locator('selectedcontent')).toContainText('05_');
-            await expect(toolbar.locator('#routing-reset-btn')).toBeVisible();
+            await expect(toolbar.locator('#routing-save-btn + #routing-reset-btn + #routing-dns-over-vless-toolbar-btn')).toBeVisible();
           } else {
             if (nodesInToolbar) await expect(toolbar.getByRole('button', { name: 'Узлы', exact: true })).toBeVisible();
             for (const id of ['mihomo-profile-menu-btn', 'mihomo-validate-btn']) await expect(toolbar.locator(`#${id}`)).toBeVisible();
@@ -268,7 +268,11 @@ for (const view of ['routing', 'mihomo']) {
     await expect(toolbar.locator('.xk-editor-tools-section')).toBeHidden();
     if (view === 'routing') {
       await expect(page.locator('#routing-body .xk-routing-fileblock #routing-fragment-select')).toBeVisible();
-      await expect(menu.locator('#routing-reset-btn')).toHaveCount(1);
+      const reset = toolbar.locator('#routing-save-btn + #routing-reset-btn:has(+ #routing-dns-over-vless-toolbar-btn)');
+      await expect(reset).toBeVisible();
+      await expect(reset).toHaveAccessibleName('Откатить изменения');
+      const { width, height } = await toolbar.locator('#routing-save-btn').boundingBox();
+      expect(await reset.boundingBox()).toMatchObject({ width, height });
     } else {
       for (const id of ['mihomo-profile-menu-btn', 'mihomo-import-node-btn', 'mihomo-hwid-sub-btn', 'mihomo-validate-btn']) await expect(menu.locator(`#${id}`)).toHaveCount(1);
     }

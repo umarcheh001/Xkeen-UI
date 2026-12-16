@@ -85,3 +85,68 @@ def test_button_does_not_redownload_what_is_already_there_and_not_due(bench: Ben
 
     assert [item["id"] for item in results] == ["beta"]
     assert bench.fetched == ["https://example.com/beta"]
+
+
+def test_first_refresh_builds_pool_from_empty_config_and_skips_unencrypted_public_ip(bench, monkeypatch):
+    base = bench.xray / "04_outbounds.json"
+    routing = bench.xray / "05_routing.json"
+    base.write_text("{}", encoding="utf-8")
+    routing.write_text("{}", encoding="utf-8")
+    url = "https://example.com/alpha"
+    body = (
+        "vless://example@192.0.2.42:443?security=none#Provider%20notice\n"
+        "vless://example@198.51.100.20:443?security=tls#Working%20TLS\n"
+        "vless://example@192.168.1.2:443?security=none#LAN"
+    )
+    monkeypatch.setattr(bench.subs, "fetch_subscription_body_for_xray", lambda _url: (body, {}, {}))
+
+    def check(configs_dir):
+        assert Path(configs_dir) == bench.xray
+        generated = json.loads((bench.xray / "04_outbounds.alpha.json").read_text(encoding="utf-8"))
+        assert len(generated["outbounds"]) == 2
+        return {"ok": True}
+
+    monkeypatch.setattr(bench.subs, "_check_live_config", check)
+    _save_only(bench, "alpha")
+    preview = bench.subs.preview_subscription({"url": url, "tag": "alpha"})
+    assert preview["count"] == 2
+    assert len(preview["errors"]) == 1
+    assert any("Пропущено несовместимых записей VLESS: 1" in warning for warning in preview["warnings"])
+    update = bench.subs.refresh_subscription(
+        str(bench.state), "alpha", xray_configs_dir=str(bench.xray), restart=False,
+    )
+    assert update["ok"] is True
+    assert update["tags"] == [node["tag"] for node in preview["nodes"] if node.get("tag")]
+    assert [node["tag"] for node in json.loads(base.read_text(encoding="utf-8"))["outbounds"]] == ["direct", "block"]
+    assert json.loads(routing.read_text(encoding="utf-8"))["routing"]["balancers"][0]["tag"] == "proxy"
+
+
+def test_template_pool_keeps_selective_routing_through_refresh_and_pause(bench):
+    path = bench.xray / "05_routing.json"
+    path.write_text("{}", encoding="utf-8")
+    bench.add("alpha", routing_mode="subscription-only")
+    template_rules = [
+        {"type": "field", "ruleTag": "xk-template-pool-proxy-video", "domain": ["domain:example.net"], "balancerTag": "proxy"},
+        {"type": "field", "ruleTag": "direct-fallback", "network": "tcp,udp", "outboundTag": "direct"},
+    ]
+
+    def routing():
+        return json.loads(path.read_text(encoding="utf-8"))["routing"]
+
+    setup = routing()
+    setup["rules"] = template_rules
+    path.write_text(json.dumps({"routing": setup}), encoding="utf-8")
+
+    update = bench.subs.refresh_subscription(
+        str(bench.state), "alpha", xray_configs_dir=str(bench.xray), restart=False,
+    )
+    assert update["ok"], update
+    assert routing()["rules"] == template_rules
+    assert routing()["balancers"][0]["selector"] == setup["balancers"][0]["selector"]
+
+    bench.pause()
+    assert routing()["rules"] == template_rules
+    assert routing()["balancers"][0]["selector"] == ["direct"]
+    bench.resume()
+    assert routing()["rules"] == template_rules
+    assert routing()["balancers"] == setup["balancers"]

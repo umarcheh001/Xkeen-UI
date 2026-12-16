@@ -189,6 +189,7 @@ PROBE_ERROR_SUMMARY_LIMIT = 240
 PROBE_ERROR_DETAIL_LIMIT = 700
 NODE_LATENCY_HISTORY_LIMIT = 5
 AUTO_BALANCER_RULE_TAG = "xk_auto_leastPing"
+TEMPLATE_POOL_RULE_PREFIX = "xk-template-pool-"
 AUTO_BALANCER_TAG = "proxy"
 AUTO_BALANCER_ALT_TAG = "xk-subscriptions-proxy"
 AUTO_BALANCER_FALLBACK_TAG = "direct"
@@ -3181,6 +3182,36 @@ def _unique_tag(prefix: str, node: str, used: set[str]) -> str:
         idx += 1
 
 
+_VLESS_LOCAL_NETWORKS = tuple(map(ipaddress.ip_network, (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7",
+)))
+_VLESS_CLEAR_IP_ERROR = "VLESS без TLS, REALITY или шифрования разрешён Xray только для локальных IP-адресов."
+
+
+def _validate_subscription_transport(outbound: Dict[str, Any]) -> None:
+    if outbound.get("protocol") != "vless":
+        return
+    if (outbound.get("streamSettings") or {}).get("security") not in (None, "", "none"):
+        return
+    for server in (outbound.get("settings") or {}).get("vnext", []):
+        if any(user.get("encryption") not in (None, "", "none") for user in server.get("users", [])):
+            continue
+        try:
+            address = ipaddress.ip_address(str(server.get("address") or "").strip("[]"))
+        except ValueError:
+            # Xray classifies domain names using its installed geodata.
+            continue
+        if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+            address = address.ipv4_mapped
+        if not (address.is_loopback or address.is_link_local or any(address in network for network in _VLESS_LOCAL_NETWORKS)):
+            raise ValueError(_VLESS_CLEAR_IP_ERROR)
+
+
+def _subscription_transport_warnings(errors: List[Dict[str, Any]]) -> List[str]:
+    rejected = sum(item["error"] == _VLESS_CLEAR_IP_ERROR for item in errors)
+    return [f"Пропущено несовместимых записей VLESS: {rejected}. {_VLESS_CLEAR_IP_ERROR}"] if rejected else []
+
+
 def build_subscription_outbounds(
     links: List[str],
     *,
@@ -3240,6 +3271,7 @@ def build_subscription_outbounds(
         tag = _unique_tag(prefix, node, used)
         try:
             outbound = build_proxy_outbound_from_link(link, tag)
+            _validate_subscription_transport(outbound)
             runtime_identity = _outbound_identity_without_tag(outbound)
             if runtime_identity in runtime_identities:
                 duplicate_preview_indices.add(preview_idx)
@@ -3254,6 +3286,7 @@ def build_subscription_outbounds(
         "source_count": source_count,
         "filtered_out_count": max(0, source_count - len(filtered_links)),
         "deduplicated_count": len(duplicate_preview_indices),
+        "warnings": _subscription_transport_warnings(errors),
         "nodes": [item for index, item in enumerate(preview_nodes) if index not in duplicate_preview_indices],
     }
 
@@ -3323,6 +3356,7 @@ def build_subscription_json_outbounds(
         try:
             outbound = copy.deepcopy(source)
             outbound = normalize_vless_outbound_for_compatibility(outbound)
+            _validate_subscription_transport(outbound)
             stream_settings = outbound.get("streamSettings") if isinstance(outbound.get("streamSettings"), dict) else None
             xhttp_settings = stream_settings.get("xhttpSettings") if isinstance(stream_settings, dict) and isinstance(stream_settings.get("xhttpSettings"), dict) else None
             if isinstance(xhttp_settings, dict):
@@ -3340,7 +3374,7 @@ def build_subscription_json_outbounds(
     return outbounds, errors, {
         "source_count": source_count,
         "filtered_out_count": max(0, len(candidates) - len(filtered_candidates)),
-        "warnings": [_STRUCTURED_XRAY_MESSAGE] if structured_profiles else [],
+        "warnings": ([_STRUCTURED_XRAY_MESSAGE] if structured_profiles else []) + _subscription_transport_warnings(errors),
         "nodes": preview_nodes,
     }
 
@@ -4666,6 +4700,37 @@ def _load_outbounds_sockopt_mark_profile(xray_configs_dir: str) -> Dict[str, Any
     return collect_sockopt_mark_profile(_read_json_file(path, {}))
 
 
+def _ensure_initial_outbounds(xray_configs_dir: str, snapshot: SnapshotCallback | None) -> bool:
+    from services.dns_over_vless import _iter_json_fragments
+
+    path = _config_fragment_path(xray_configs_dir, OUTBOUNDS_FILE)
+    obj = _read_json_file(path, None) if os.path.exists(path) else {}
+    if obj not in ({}, {"outbounds": []}):
+        return False
+    existing = [
+        outbound
+        for _, fragment in _iter_json_fragments(xray_configs_dir)
+        for outbound in _subscription_outbounds_from_obj(fragment)
+    ]
+    if any(_is_proxy_outbound(outbound) for outbound in existing):
+        return False
+    tags = {outbound.get("tag") for outbound in existing if isinstance(outbound.get("tag"), str)}
+    defaults = [
+        {"tag": tag, "protocol": protocol}
+        for tag, protocol in (("direct", "freedom"), ("block", "blackhole"))
+        if tag not in tags
+    ]
+    if not defaults:
+        return False
+    config = {"outbounds": defaults}
+    changed = _write_json_if_changed(path, config, snapshot=snapshot)
+    if os.path.isfile(jsonc_path_for(path)):
+        _write_jsonc_sidecar_if_changed(
+            path, config, header="", snapshot=snapshot, preserve_existing_comments=True,
+        )
+    return changed
+
+
 def _preserved_balancer_tags(xray_configs_dir: str) -> List[str]:
     path = _config_fragment_path(xray_configs_dir, OUTBOUNDS_FILE)
     available = set(_load_outbound_tags(path))
@@ -4836,6 +4901,11 @@ def _existing_auto_balancer_tag(routing: Dict[str, Any]) -> str:
     idx = _find_auto_rule_idx(rules if isinstance(rules, list) else [])
     if idx >= 0 and isinstance(rules[idx], dict):
         return str(rules[idx].get("balancerTag") or "").strip()
+    for rule in rules if isinstance(rules, list) else []:
+        if isinstance(rule, dict) and str(rule.get("ruleTag") or "").startswith(TEMPLATE_POOL_RULE_PREFIX):
+            tag = str(rule.get("balancerTag") or "").strip()
+            if tag:
+                return tag
     return ""
 
 
@@ -6138,6 +6208,12 @@ def sync_subscription_runtime_plan_delta(
 
     selector: List[str] = []
     balancer_tag = _choose_auto_balancer_tag(routing)
+    template_uses_pool = any(
+        isinstance(rule, dict)
+        and str(rule.get("ruleTag") or "").startswith(TEMPLATE_POOL_RULE_PREFIX)
+        and rule.get("balancerTag") == balancer_tag
+        for rule in routing["rules"]
+    )
     applied_manual_tags: List[str] = []
 
     # Тег пула выбран выше, пока служебное правило ещё на месте и по нему
@@ -6192,6 +6268,8 @@ def sync_subscription_runtime_plan_delta(
                 journal, balancer_tag, [term for term in current_selector if term not in panel_terms]
             )
         selector = [] if next_subscription_only else _subtract_selector_terms(current_selector, remove_terms)
+        if template_uses_pool and _balancer_strategy_type(balancer) == "random":
+            selector = _subtract_selector_terms(selector, [balancer.get("fallbackTag") or AUTO_BALANCER_FALLBACK_TAG])
         selector = _merge_selector_terms(selector, auto_terms_for_pool)
         if not next_subscription_only:
             selector = _merge_selector_terms(selector, preserved_tags)
@@ -6203,15 +6281,15 @@ def sync_subscription_runtime_plan_delta(
             )
             or changed
         )
-        changed = bool(
-            _ensure_default_balancer_rule(
+        if template_uses_pool:
+            changed = _remove_auto_balancer_rule(routing) or changed
+        else:
+            changed = _ensure_default_balancer_rule(
                 routing,
                 balancer_tag=balancer_tag,
                 subscription_only=next_subscription_only,
                 journal=journal,
-            )
-            or changed
-        )
+            ) or changed
     else:
         changed = bool(_remove_auto_balancer_rule(routing) or changed)
         if isinstance(balancer, dict):
@@ -6220,7 +6298,13 @@ def sync_subscription_runtime_plan_delta(
                 prev_auto_terms + scenario_skipped_auto_terms + scenario_owned_selector_terms,
             )
             non_preserved_selector = [tag for tag in selector if tag not in preserved_tags]
-            if non_preserved_selector:
+            if template_uses_pool and not non_preserved_selector:
+                before_balancer = copy.deepcopy(balancer)
+                fallback = balancer.get("fallbackTag") or AUTO_BALANCER_FALLBACK_TAG
+                balancer.update(selector=[fallback], strategy={"type": "random"})
+                changed = changed or before_balancer != balancer
+                selector = []
+            elif non_preserved_selector:
                 before_balancer = copy.deepcopy(balancer)
                 balancer["selector"] = selector
                 changed = bool(before_balancer != balancer or changed)
@@ -7137,7 +7221,7 @@ def _refresh_subscription_impl(
         if source_count > 0 and not outbounds and filtered_out_count >= source_count:
             raise RuntimeError("Ни один узел не подошёл под фильтры подписки.")
         if not outbounds:
-            raise RuntimeError("no_valid_outbounds")
+            raise RuntimeError(next(iter(stats.get("warnings", [])), "no_valid_outbounds"))
 
         output_path = _subscription_output_path(xray_configs_dir, sub)
         manual_overrides = _collect_subscription_manual_overrides(sub, output_path, outbounds, preview_nodes)
@@ -7176,6 +7260,9 @@ def _refresh_subscription_impl(
         # сетевого запроса владелец мог сохранить свой файл в редакторе.
         guard = _operation_guard(ui_state_dir, xray_configs_dir)
         sub_before_writes = copy.deepcopy(sub)
+        initialized_outbounds = _read_bool_value(sub, ROUTING_AUTO_RULE_KEYS, True) and _ensure_initial_outbounds(
+            xray_configs_dir, snapshot,
+        )
         changed = _write_subscription_output_if_changed(output_path, output_obj, snapshot=output_snapshot)
         current_file_hash = str(manual_overrides.get("current_hash") or "").strip() if isinstance(manual_overrides, dict) else ""
         previous_output_hash = str(sub.get("last_hash") or "").strip()
@@ -7297,7 +7384,7 @@ def _refresh_subscription_impl(
         )
         observatory_changed = bool(rebuild_stats.get("observatory_changed"))
         routing_changed = bool(rebuild_stats.get("routing_changed"))
-        outbounds_changed = bool(rebuild_stats.get("outbounds_changed"))
+        outbounds_changed = bool(initialized_outbounds or rebuild_stats.get("outbounds_changed"))
         routing_sync = rebuild_stats.get("routing_sync") if isinstance(rebuild_stats.get("routing_sync"), dict) else {}
         if not rebuild_stats.get("has_runtime_targets"):
             _clear_subscription_managed_baselines(ui_state_dir)

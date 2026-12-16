@@ -4591,6 +4591,7 @@ let outboundsModuleApi = null;
     let _subscriptionPreviewBusy = false;
     let _subscriptionSaveBusy = false;
     let _subscriptionSuspended = false;
+    let _subscriptionOnClose = null;
     let _subscriptionDetectedProfile = {
       mode: 'auto', hwid: '', user_agent: '', device_os: '', os_version: '', device_model: '',
     };
@@ -8008,6 +8009,7 @@ let outboundsModuleApi = null;
       async function commitOpen() {
         restoreFragmentSelection($(IDS.fragmentSelect), name, _fragmentDir, _fragmentItems);
         try { await load(); } catch (e) {}
+        _subscriptionOnClose = null;
         subsShow(false);
         const opened = openXkeenJsonEditor('outbounds');
         if (opened == null) {
@@ -9565,7 +9567,7 @@ let outboundsModuleApi = null;
       }
     }
 
-    async function subsOpen(source = '') {
+    async function subsOpen(source = '', { onClose = null } = {}) {
       let modal = null;
       try {
         modal = subsEnsureModal();
@@ -9574,11 +9576,12 @@ let outboundsModuleApi = null;
         try { toastXkeen(msg, 'error'); } catch (e) {}
         const statusEl = $('outbounds-status');
         if (statusEl) statusEl.textContent = msg;
-        return;
+        return false;
       }
-      if (!modal) return;
+      if (!modal) return false;
       if (_subscriptionSuspended) {
         _subscriptionSuspended = false;
+        if (onClose) _subscriptionOnClose = onClose;
         subsShow(true);
         if (source) {
           if ($(SUB_IDS.url).value.trim() !== source) {
@@ -9588,13 +9591,14 @@ let outboundsModuleApi = null;
               cancelText: 'Оставить черновик',
               restore: false,
             });
-            if (!keepGoing) return;
+            if (!keepGoing) return true;
             subsResetForm();
           }
           subsOpenImportedSource(source);
         }
-        return;
+        return true;
       }
+      _subscriptionOnClose = onClose;
       try { wireSubscriptionsModalControls(modal); } catch (e) {}
       try { subsResetForm(); } catch (e) {}
       subsShow(true);
@@ -9606,7 +9610,8 @@ let outboundsModuleApi = null;
       }
       await Promise.all([subsLoadDetectedRequestProfile(), subsLoad(), subsLoadHotApply()]);
       try { subsSyncSubscriptionFormState(); } catch (e) {}
-      if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) $(SUB_IDS.url).focus();
+      if (!modal.classList.contains('hidden') && !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) $(SUB_IDS.url).focus();
+      return true;
     }
 
     function subsOpenImportedSource(source) {
@@ -9623,7 +9628,7 @@ let outboundsModuleApi = null;
         okText: 'Закрыть',
         cancelText: 'Остаться',
       });
-      if (!ok) return false;
+      if (!ok || $(SUB_IDS.modal).classList.contains('hidden')) return false;
       try { subsDiscardUnprotectedDraftOnClose(); } catch (e) {}
       try { subsShowHelp(false); } catch (e0) {}
       try { subsShowHelp(false, 'hotApply'); } catch (eHot) {}
@@ -9633,8 +9638,11 @@ let outboundsModuleApi = null;
       ++_subscriptionScheduleGeneration;
       _subscriptionFilterController?.abort();
       _subscriptionFilterController = null;
+      const onClose = _subscriptionOnClose;
+      _subscriptionOnClose = null;
       subsShow(false);
       try { subsResetForm(); } catch (e) {}
+      await onClose?.();
       return true;
     }
 
@@ -9658,7 +9666,10 @@ let outboundsModuleApi = null;
         void subsProbeNode(button.dataset.subId, button.dataset.nodeKey);
       });
 
-      wireButton(SUB_IDS.close, () => { void subsClose(); });
+      modal.addEventListener('xkeen:modal-request-close', (event) => {
+        event.preventDefault();
+        void subsClose();
+      });
       const resetForm = async (showForm = false) => {
         const ok = await subsConfirmDiscardDraft({
           message: 'Очистить форму подписки и потерять текущий черновик?',
@@ -9925,9 +9936,6 @@ let outboundsModuleApi = null;
           subsShowHelp(false);
           return;
         }
-        const m = $(SUB_IDS.modal);
-        if (!m || m.classList.contains('hidden')) return;
-        void subsClose();
       });
 
       if (modal.dataset) modal.dataset.xkWired = '1';

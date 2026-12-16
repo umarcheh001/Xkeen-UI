@@ -534,6 +534,15 @@
                 </button>
 
                 <button
+                  id="routing-reset-btn"
+                  type="button"
+                  class="terminal-tool-btn xk-save-btn xk-reset-btn xk-icon-btn"
+                  data-tooltip="Откатить несохранённые изменения и вернуть текст к последней сохранённой версии."
+                  aria-label="Откатить изменения"
+                  disabled
+                >{{ op_icon('restore') }}</button>
+
+                <button
                   id="routing-dns-over-vless-toolbar-btn"
                   type="button"
                   class="terminal-tool-btn routing-dns-over-vless-btn routing-dns-over-vless-toolbar-btn"
@@ -566,8 +575,6 @@
 
                     <div class="terminal-menu-section" aria-label="Действия">
                       <div class="terminal-menu-title">Действия</div>
-
-                      <button id="routing-reset-btn" type="button" class="terminal-tool-btn xk-save-btn xk-reset-btn" data-tooltip="Откатить несохранённые изменения и вернуть текст к последней сохранённой версии." aria-label="Откатить изменения" disabled>{{ op_icon('restore') }}<span class="xk-action-label">Откатить изменения</span></button>
 
                       <button id="routing-format-btn" type="button" class="terminal-tool-btn"
                               data-tooltip="Отформатировать JSON (красивые отступы).">{{ op_icon('format') }}<span class="xk-action-label">Форматировать JSON</span></button>

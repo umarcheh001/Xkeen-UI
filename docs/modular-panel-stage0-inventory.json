@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9650304,
+      "size_bytes": 9651504,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 174,
-      "size_bytes": 4545527,
+      "size_bytes": 4564300,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -14092,7 +14092,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/editor_mobile_toolbar.spec.mjs",
-      "size_bytes": 17865,
+      "size_bytes": 18266,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15637,7 +15637,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
-      "size_bytes": 9765,
+      "size_bytes": 9667,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16290,7 +16290,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 772005,
+      "size_bytes": 772697,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16732,7 +16732,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/routing.html",
-      "size_bytes": 114326,
+      "size_bytes": 114472,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16852,7 +16852,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/routing.html",
-      "size_bytes": 48365,
+      "size_bytes": 48424,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -23084,7 +23084,7 @@
       "module_id": "engine.xray",
       "kind": "backend_service",
       "path": "xkeen-ui/services/xray_subscriptions.py",
-      "size_bytes": 368837,
+      "size_bytes": 373293,
       "depends_on": [
         "core",
         "tool.editor",
@@ -24345,7 +24345,7 @@
       "module_id": "engine.xray",
       "kind": "backend_test",
       "path": "tests/test_xray_subscriptions_first_download.py",
-      "size_bytes": 2933,
+      "size_bytes": 5963,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24733,7 +24733,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/outbounds.js",
-      "size_bytes": 490815,
+      "size_bytes": 491195,
       "depends_on": [
         "core",
         "tool.editor",
@@ -25664,7 +25664,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing_templates.js",
-      "size_bytes": 83159,
+      "size_bytes": 89686,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26286,7 +26286,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_subscription_stage8.spec.mjs",
-      "size_bytes": 19992,
+      "size_bytes": 24372,
       "depends_on": [
         "core",
         "tool.editor"

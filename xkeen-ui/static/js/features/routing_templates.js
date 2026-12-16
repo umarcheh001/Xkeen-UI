@@ -3,6 +3,7 @@ import { getRoutingShellApi as getRoutingShellModuleApi } from './routing_shell.
 import { loadModulePart } from 'xk-core/js/features/module_parts.js';
 import { applySchemaToEditor } from 'xk-core/js/ui/editor_schema.js';
 import { stripJsonComments } from 'xk-core/js/util/strip_json_comments.js';
+import { applyEdits, findNodeAtLocation, modify, parse, parseTree } from 'jsonc-parser';
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { animateModalLayout, animateScreenEnter, cancelAnimation } from 'xk-core/js/pages/screen_motion.js';
 import {
@@ -112,6 +113,8 @@ editEngineSelect: 'routing-template-edit-engine-select',
   let _editViewStateStore = null;
   let _modalResizeWired = false;
   let _returnFromExternal = null;
+  const templateImportNote = '«В редактор» заменит текст в редакторе. Сохранение выполняется отдельно.';
+  const templatePoolRulePrefix = 'xk-template-pool-';
 
   function currentCmTheme() {
     try {
@@ -1225,6 +1228,7 @@ async function submitEditTemplate() {
   }
 
   function clearPreview() {
+    el('routing-template-add-subscription').hidden = true;
     try { if (_selectedContent && _selected?.filename) savePreviewViewState({ filename: _selected.filename }); } catch (e) {}
     try { clearPreviewViewStateTracking(); } catch (e2) {}
     _selected = null;
@@ -1391,6 +1395,7 @@ async function submitEditTemplate() {
     const request = ++_previewRequest;
     _selected = tpl;
     _selectedContent = '';
+    el('routing-template-add-subscription').hidden = true;
     const select = () => {
       modal.dataset.templateSelected = '';
       modal.toggleAttribute('data-template-builtin', !!tpl.builtin);
@@ -1439,6 +1444,12 @@ async function submitEditTemplate() {
 
     _selectedContent = content;
     if (d) d.textContent = tpl.description || '';
+    const datFiles = tpl.builtin
+      ? [...new Set([...content.matchAll(/"ext:([^":]+\.dat):[^"]+"/g)].map(match => match[1]))]
+      : [];
+    el('routing-template-import-note').textContent = datFiles.length
+      ? templateImportNote + ' Базы для этого шаблона — ' + datFiles.join(', ') + '.'
+      : templateImportNote;
     setPreviewText(content);
     if (!keepPreview || !previewActiveFacade()) scheduleEngineSync();
     try {
@@ -1521,28 +1532,92 @@ async function submitEditTemplate() {
     return '';
   }
 
+  async function prepareBuiltinTemplate(content) {
+    const template = parse(content);
+    const rules = template?.routing?.rules;
+    if (!Array.isArray(rules) || !rules.some(rule => rule?.outboundTag === 'vless-reality')) return content;
+
+    const [tagsResponse, routingResponse] = await Promise.all([
+      fetch('/api/xray/outbound-tags?all=1', { cache: 'no-store' }),
+      fetch('/api/routing', { cache: 'no-store' }),
+    ]);
+    if (!tagsResponse.ok || !routingResponse.ok) throw new Error('Не удалось проверить текущие выходы Xray. Повторите попытку.');
+    const { tags } = await tagsResponse.json();
+    if (!Array.isArray(tags)) throw new Error('Не удалось получить список выходов Xray.');
+    const missing = [...new Set(rules.map(rule => rule?.outboundTag))]
+      .filter(tag => tag && tag !== 'vless-reality' && !tags.includes(tag));
+    const hasLegacy = tags.includes('vless-reality');
+    const { routing } = parse(await routingResponse.text()) || {};
+    const currentRules = Array.isArray(routing?.rules) ? routing.rules : [];
+    const poolTag = currentRules.find(rule => rule?.ruleTag === 'xk_auto_leastPing')?.balancerTag
+      || currentRules.find(rule => typeof rule?.ruleTag === 'string' && rule.ruleTag.startsWith(templatePoolRulePrefix))?.balancerTag;
+    const balancersInUse = Array.isArray(routing?.balancers) ? routing.balancers : [];
+    const pool = balancersInUse.find(item => item?.tag === poolTag && item.strategy?.type === 'leastPing');
+    const hasPoolNodes = Array.isArray(pool?.selector) && pool.selector.some(prefix => prefix && tags.some(tag => tag.startsWith(prefix)));
+    if (!hasLegacy && !hasPoolNodes) return null;
+    if (missing.length) throw new Error(`Для шаблона нужны выходы ${missing.join(', ')}. Настройте их в карточке «Прокси-серверы».`);
+    if (hasLegacy) return content;
+
+    const tree = parseTree(content);
+    const edits = [];
+    for (const [index, rule] of rules.entries()) {
+      if (rule?.outboundTag !== 'vless-reality') continue;
+      const rulePath = ['routing', 'rules', index];
+      const target = findNodeAtLocation(tree, [...rulePath, 'outboundTag']).parent;
+      edits.push({ offset: target.offset, length: target.length, content: `"balancerTag": ${JSON.stringify(pool.tag)}` });
+      const tag = findNodeAtLocation(tree, [...rulePath, 'ruleTag']);
+      if (tag) edits.push({ offset: tag.offset, length: tag.length, content: JSON.stringify(templatePoolRulePrefix + rule.ruleTag) });
+    }
+    const boundContent = applyEdits(content, edits);
+    const templateBalancers = Array.isArray(template.routing.balancers) ? template.routing.balancers : [];
+    const balancers = [...templateBalancers.filter(item => item?.tag !== pool.tag), pool];
+    return applyEdits(boundContent, modify(boundContent, ['routing', 'balancers'], balancers, {
+      formattingOptions: { insertSpaces: true, tabSize: 2, eol: '\n' },
+    }));
+  }
+
   async function doImport() {
     if (!_selected || !_selected.filename || !_selectedContent) {
       setStatus('Сначала выбери шаблон.', true);
       return;
     }
 
+    const selected = _selected;
     const content = _selectedContent;
+    let draft = content;
+    if (selected.builtin) {
+      const button = el(IDS.btnImport);
+      button.disabled = true;
+      try {
+        draft = await prepareBuiltinTemplate(content);
+      } catch (error) {
+        if (selected === _selected) setStatus(error.message, true);
+        return;
+      } finally {
+        if (selected === _selected) button.disabled = false;
+      }
+      if (selected !== _selected || content !== _selectedContent || !modalOpen(IDS.modal)) return;
+      if (draft === null) {
+        el('routing-template-add-subscription').hidden = false;
+        setStatus('Добавьте и обновите подписку с включённым пулом. После закрытия подписок нажмите «В редактор».', false);
+        return;
+      }
+    }
     const ok = await confirmReplaceIfDirty();
-    if (!ok || content !== _selectedContent || !modalOpen(IDS.modal)) return;
+    if (!ok || selected !== _selected || content !== _selectedContent || !modalOpen(IDS.modal)) return;
 
     let replaced = false;
     try {
       const shell = getRoutingShellApi();
       if (shell && typeof shell.replaceEditorText === 'function') {
-        shell.replaceEditorText(_selectedContent, {
+        shell.replaceEditorText(draft, {
           reason: 'template-import',
           markDirty: true,
           scrollTop: true,
         });
         replaced = true;
       } else if (XK.routing && typeof XK.routing.replaceEditorText === 'function') {
-        XK.routing.replaceEditorText(_selectedContent, {
+        XK.routing.replaceEditorText(draft, {
           reason: 'template-import',
           markDirty: true,
           scrollTop: true,
@@ -1556,13 +1631,13 @@ async function submitEditTemplate() {
       const ta = el('routing-editor') || el('routing-textarea');
 
       if (cm && typeof cm.set === 'function') {
-        cm.set(_selectedContent);
+        cm.set(draft);
         try { if (cm.scrollTo) cm.scrollTo(0, 0); } catch (e) {}
       } else if (cm && typeof cm.setValue === 'function') {
-        cm.setValue(_selectedContent);
+        cm.setValue(draft);
         try { cm.scrollTo(0, 0); } catch (e) {}
       } else if (ta) {
-        ta.value = _selectedContent;
+        ta.value = draft;
       }
 
       markDirty();
@@ -1580,6 +1655,55 @@ async function submitEditTemplate() {
     } catch (e) {}
 
     closeModal(true);
+  }
+
+  async function openSubscriptionsFromTemplates(source, canLeave, resume) {
+    const module = await loadModulePart('engine.xray', 'outbounds');
+    const open = module?.getOutboundsApi?.()?.openSubscriptions;
+    if (!open) throw new Error('outbounds module unavailable');
+    if (!modalOpen(IDS.modal) || !canLeave()) return;
+    closeModal();
+    const onClose = async () => {
+      openModal();
+      const focusTarget = await resume();
+      requestAnimationFrame(() => {
+        if (modalOpen(IDS.modal)) focusTarget?.focus({ preventScroll: true });
+      });
+    };
+    try {
+      if (!await open(source, { onClose })) throw new Error('subscriptions modal unavailable');
+    } catch (error) {
+      await onClose();
+      throw error;
+    }
+  }
+
+  async function openSubscriptionsForBuiltin() {
+    if (_returnFromExternal) {
+      closeModal();
+      return;
+    }
+    const selected = _selected;
+    const button = el('routing-template-add-subscription');
+    button.disabled = true;
+    try {
+      await openSubscriptionsFromTemplates('', () => selected === _selected, async () => {
+        if (selected !== _selected) await selectTemplate(selected);
+        if (selected !== _selected || !modalOpen(IDS.modal)) return;
+        button.hidden = true;
+        if (_selectedContent) {
+          setStatus('', false);
+          return el(IDS.btnImport);
+        }
+      });
+    } catch {
+      if (modalOpen(IDS.modal) && selected === _selected) {
+        button.hidden = false;
+        setStatus('Не удалось открыть подписки. Откройте «Подписки» в карточке «Прокси-серверы».', true);
+      }
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function setExternalStatus(state = '', title = '', message = '', canOpenSubscriptions = false) {
@@ -1608,6 +1732,13 @@ async function submitEditTemplate() {
     return /^(?:https?:\/\/|happ\\*:(?:\\?\/){2}crypt[0-9]*\/)/i.test(source);
   }
 
+  function showNodeOnlyFeedback(source) {
+    const canOpen = isSubscriptionUrl(source);
+    setExternalStatus('nodes', 'В источнике только узлы', canOpen
+      ? 'Откройте подписку в Xray и нажмите «Предпросмотр». Для правил понадобится профиль с маршрутизацией.'
+      : 'Укажите ссылку на подписку, чтобы добавить узлы в «Подписках Xray». Для правил нужен профиль с маршрутизацией.', canOpen);
+  }
+
   async function openSourceInSubscriptions() {
     const input = el('routing-template-external-source');
     const source = input.value.trim();
@@ -1619,12 +1750,15 @@ async function submitEditTemplate() {
     const button = el('routing-template-open-subscriptions');
     button.disabled = true;
     try {
-      const module = await loadModulePart('engine.xray', 'outbounds');
-      const open = module?.getOutboundsApi?.()?.openSubscriptions;
-      if (!open) throw new Error('outbounds module unavailable');
-      if (!modalOpen(IDS.modal) || source !== input.value.trim() || button.hidden) return;
-      closeModal();
-      await open(source);
+      await openSubscriptionsFromTemplates(source, () => source === input.value.trim() && !button.hidden, () => {
+        clearPreview();
+        setStatus('', false);
+        input.value = source;
+        input.closest('details').open = true;
+        showNodeOnlyFeedback(source);
+        button.disabled = false;
+        return button;
+      });
     } catch {
       if (modalOpen(IDS.modal) && source === input.value.trim() && !button.hidden) {
         setExternalStatus('error', 'Не удалось открыть подписки', 'Повторите переход или откройте «Подписки Xray» в разделе выходов.', true);
@@ -1697,10 +1831,7 @@ async function submitEditTemplate() {
       if (request.signal.aborted) return;
       if (!response.ok || !data?.ok || !data.routing) {
         if (data?.code === 'xray_routing_nodes_only') {
-          const canOpen = isSubscriptionUrl(source);
-          setExternalStatus('nodes', 'В источнике только узлы', canOpen
-            ? 'Откройте подписку в Xray и нажмите «Предпросмотр». Для правил понадобится профиль с маршрутизацией.'
-            : 'Укажите ссылку на подписку, чтобы добавить узлы в «Подписках Xray». Для правил нужен профиль с маршрутизацией.', canOpen);
+          showNodeOnlyFeedback(source);
         } else {
           setExternalStatus('error', 'Не удалось получить правила Xray',
             [data?.error || 'Панель не получила ответ. Повторите запрос.', data?.hint].filter(Boolean).join(' '));
@@ -2140,6 +2271,7 @@ if (btnEdit && !(btnEdit.dataset && btnEdit.dataset.xkWired === '1')) {
         external.querySelector('[type="submit"]').focus({ preventScroll: true });
       });
       el('routing-template-open-subscriptions').addEventListener('click', openSourceInSubscriptions);
+      el('routing-template-add-subscription').addEventListener('click', openSubscriptionsForBuiltin);
       el('routing-template-profile-select').addEventListener('change', event => {
         const profile = _externalProfiles[Number(event.target.value)];
         if (profile) {
