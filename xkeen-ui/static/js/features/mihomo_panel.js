@@ -4211,6 +4211,10 @@ let mihomoPanelModuleApi = null;
       items = loaded.rules;
       if (loaded.conflict && !loaded.conflict.template) saveLabel.textContent = 'Сохранить и обновить';
       showStatus(loaded.conflict ? loaded.conflict.message + ' Выберите новую цель или отключите правило.' : '');
+      if (loaded.profile_changed) {
+        copyName.value = name.replace(/\.yaml$/, '') + '-local';
+        copy.hidden = false;
+      }
       add.hidden = false;
       addProvider.hidden = !(loaded.proxy_providers || []).length;
       addGroup.hidden = !loaded.smart_supported;

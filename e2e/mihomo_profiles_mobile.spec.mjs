@@ -332,8 +332,9 @@ test('repairs a subscription rule conflict on a phone', async ({ page }) => {
 test('keeps local-copy controls aligned and gives the profile name room', async ({ page }) => {
   const path = '**/api/mihomo/profiles/default.yaml';
   let copy;
-  await page.route(path + '/own-rules', route => route.fulfill({ status: 409, json: {
-    code: 'profile_edited', error: 'Профиль изменён вручную.', hint: 'Сохраните текущий YAML как локальную копию.',
+  await page.route(path + '/own-rules', route => route.fulfill({ json: {
+    ok: true, revision: 'manual', profile_changed: true, types: ['DOMAIN'], targets: ['REJECT'],
+    rules: [{ type: 'DOMAIN', value: 'existing.example', target: 'REJECT', enabled: true, placement: 'before-provider' }],
   } }));
   await page.route(path + '/local-copy', route => {
     copy = route.request().postDataJSON();
@@ -356,6 +357,8 @@ test('keeps local-copy controls aligned and gives the profile name room', async 
     expect(openerBox.y - nameBox.y - nameBox.height).toBeGreaterThanOrEqual(5);
     await opener.click();
     await expect(filename).toHaveValue('default-local');
+    await expect(dialog.getByLabel('Значение')).toHaveValue('existing.example');
+    await expect(dialog.getByRole('button', { name: 'Сохранить правила' })).toBeEnabled();
     const [field, button] = await Promise.all([filename.boundingBox(), save.boundingBox()]);
     if (size.width > 720) {
       expect(field.y).toBeCloseTo(button.y, 0);

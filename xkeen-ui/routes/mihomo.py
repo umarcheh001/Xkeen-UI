@@ -4476,6 +4476,8 @@ def create_mihomo_blueprint(
             return _mihomo_error("Профиль с таким именем уже существует.", status=409, field="name")
         except FileNotFoundError:
             return _api_error("profile not found", 404)
+        except SourceError as exc:
+            return _source_error(exc)
         except ValueError as exc:
             return _mihomo_error(str(exc), status=400, field="name")
 

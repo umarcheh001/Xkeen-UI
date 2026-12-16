@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9651504,
+      "size_bytes": 9651723,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4887404,
+      "size_bytes": 4895417,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -5364,7 +5364,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_frontend_runtime_hotfixes.py",
-      "size_bytes": 144729,
+      "size_bytes": 144948,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -17100,7 +17100,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_route",
       "path": "xkeen-ui/routes/mihomo.py",
-      "size_bytes": 221902,
+      "size_bytes": 221975,
       "depends_on": [
         "core",
         "tool.editor",
@@ -17987,7 +17987,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_service",
       "path": "xkeen-ui/services/mihomo_dns.py",
-      "size_bytes": 219488,
+      "size_bytes": 219643,
       "depends_on": [
         "core",
         "tool.editor"
@@ -18186,7 +18186,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_service",
       "path": "xkeen-ui/services/mihomo_own_rules.py",
-      "size_bytes": 41644,
+      "size_bytes": 43590,
       "depends_on": [
         "core",
         "tool.editor"
@@ -18249,7 +18249,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_service",
       "path": "xkeen-ui/services/mihomo_profile_subscriptions.py",
-      "size_bytes": 45492,
+      "size_bytes": 47230,
       "depends_on": [
         "core",
         "tool.editor",
@@ -19439,7 +19439,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_profile_subscriptions.py",
-      "size_bytes": 33488,
+      "size_bytes": 37218,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20908,7 +20908,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_panel.js",
-      "size_bytes": 204566,
+      "size_bytes": 204704,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21616,7 +21616,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_profiles_mobile.spec.mjs",
-      "size_bytes": 67055,
+      "size_bytes": 67288,
       "depends_on": [
         "core",
         "tool.editor"

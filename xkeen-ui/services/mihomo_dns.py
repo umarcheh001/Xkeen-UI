@@ -491,9 +491,10 @@ def has_config_nameservers(text: str) -> bool:
     return isinstance(upstreams, list) and any(isinstance(server, str) and server.strip() for server in upstreams)
 
 
-def profile_dns_original(content: str, *, config_file: str, ui_state_dir: str) -> str | None:
+def profile_dns_original(content: str, *, config_file: str, ui_state_dir: str, include_managed: bool = False) -> str | None:
     state = _load_state(ui_state_dir, config_file)
-    if not state.get("from_profile") or _sha256(content) != state.get("applied_sha256"):
+    managed = include_managed and state.get("enabled") and MANAGED_BEGIN in content and MANAGED_END in content
+    if not (state.get("from_profile") or managed) or _sha256(content) != state.get("applied_sha256"):
         return None
     snapshot = state.get("original_config")
     original = _read_text(snapshot) if snapshot else None

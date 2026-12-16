@@ -312,22 +312,26 @@ def save_records(path, rows):
         records_path(path).unlink(missing_ok=True)
 
 
-def read_profile(path, content):
-    return read(content) if has_marker(content) else read(content, rows=load_records(path))
+def read_profile(path, content, *, allow_edits=False):
+    rows = None if has_marker(content) else load_records(path)
+    return read(content, rows=rows, allow_edits=allow_edits)
 
 
-def export_profile(path, content):
+def export_profile(path, content, *, require_rules=False):
     """Attach editable rule data to an explicit portable export."""
-    effective, rows = storage_parts(content)
-    if rows is None:
-        rows = load_records(path)
-        if rows:
-            try:
-                _read_compact(effective, rows)
-            except SourceError:
-                # Manual edits can invalidate the saved overlay. Keep the YAML export usable.
-                return effective
-    return _pack(effective, rows)
+    effective = without_marker(content)
+    try:
+        clean, items = read_profile(path, content, allow_edits=True)
+        if not items:
+            return effective
+        base, current = _config(clean), _config(effective)
+        _, insertions = _assemble(base, items)
+        return _pack(effective, _records(base, current, items, insertions))
+    except SourceError:
+        if require_rules:
+            raise
+        # Keep the effective YAML downloadable when editable rules cannot be reconstructed.
+        return effective
 
 
 def storage_parts(content):
@@ -414,7 +418,7 @@ def _read_legacy(content):
     return clean, items
 
 
-def _read_compact(content, rows):
+def _read_compact(content, rows, *, allow_edits=False):
     """Recover editable items from the YAML and the overrides needed to undo them."""
     try:
         summary, rows = (rows[0], rows[1:]) if "id" not in rows[0] else ({}, rows)
@@ -425,25 +429,43 @@ def _read_compact(content, rows):
         effective = _rule_list(config)
         insertions = summary.get("insertions", [])
         if insertions and _compact_digest(effective) != summary["rules"]:
-            raise ValueError
-        rules = _remove_insertions(effective, insertions)
+            if not allow_edits:
+                raise ValueError
+            managed = [_route_text(row) for row in rows if row.get("type") in ALL_MATCH_TYPES and row.get("enabled", True)]
+            if len(managed) != len(set(managed)) or any(effective.count(rule) != 1 for rule in managed):
+                raise ValueError
+            rules = [rule for rule in effective if rule not in managed]
+        else:
+            rules = _remove_insertions(effective, insertions)
         clean = _replace_rules(content, rules) if insertions else content
 
         group_names = [row["value"] for row in rows if row.get("type") == GROUP_ITEM_TYPE]
         groups = {}
+        groups_changed = False
         if group_names:
             current_groups = config["proxy-groups"]
-            base, owned = current_groups[:-len(group_names)], current_groups[-len(group_names):]
-            if [group["name"] for group in owned] != group_names or _compact_digest(current_groups) != summary["groups"]:
+            base = [dict(group) for group in current_groups if group["name"] not in group_names]
+            owned = [group for group in current_groups if group["name"] in group_names]
+            if len(owned) != len(group_names) or {group["name"] for group in owned} != set(group_names):
                 raise ValueError
             groups = {group["name"]: group for group in owned}
-            base = [dict(group) for group in base]
+            if "managed_groups" in summary:
+                groups_changed = _compact_digest(groups) != summary["managed_groups"]
+            else:
+                groups_changed = _compact_digest(current_groups) != summary["groups"]
+            if groups_changed and not allow_edits:
+                raise ValueError
             selectors = {group["name"]: group for group in base if group.get("type") == "select"}
             for row in rows:
                 if row.get("type") == GROUP_ITEM_TYPE and row.get("target"):
                     selector = selectors[row["target"]]
-                    selector["proxies"] = [name for name in selector["proxies"] if name != row["value"]]
+                    members = selector["proxies"]
+                    if not isinstance(members, list) or members.count(row["value"]) != 1:
+                        raise ValueError
+                    selector["proxies"] = [name for name in members if name != row["value"]]
             for name, had_key in summary.get("selector_proxies", {}).items():
+                if selectors[name]["proxies"]:
+                    continue
                 if had_key:
                     selectors[name]["proxies"] = None
                 else:
@@ -458,7 +480,7 @@ def _read_compact(content, rows):
                 spec = providers[name]
                 filters = _provider_filters(spec)
                 before = row.get("before", {})
-                if (_compact_digest(filters) != row["check"] or not isinstance(before, dict)
+                if ((not allow_edits and _compact_digest(filters) != row["check"]) or not isinstance(before, dict)
                         or before.keys() - set(PROVIDER_FILTER_KEYS)):
                     raise ValueError
                 if before != filters:
@@ -479,20 +501,27 @@ def _read_compact(content, rows):
         if len(normalized) != len(items):
             raise ValueError
         items = normalized
-        if _assemble({**config, "rules": rules}, items) != (effective, insertions):
+        rendered_rules, rendered_insertions = _assemble({**config, "rules": rules}, items)
+        if rendered_rules != effective or (not allow_edits and rendered_insertions != insertions):
             raise ValueError
+        if groups_changed:
+            available = _choices(config)
+            node_index = {node["name"]: node for node in available["proxy_nodes"]}
+            if any(_smart_group(item, config, node_index) != groups[item["value"]]
+                   for item in items if item["type"] == GROUP_ITEM_TYPE):
+                raise ValueError
     except (TypeError, ValueError, KeyError) as exc:
         raise edited_error() from exc
     return clean, items
 
 
-def read(content, *, rows=None):
+def read(content, *, rows=None, allow_edits=False):
     if content.startswith(_MARKER):
-        return _read_compact(*_unpack(content))
+        return _read_compact(*_unpack(content), allow_edits=allow_edits)
     if has_legacy_marker(content):
         return _read_legacy(content)
     if rows:
-        return _read_compact(content, rows)
+        return _read_compact(content, rows, allow_edits=allow_edits)
     return content, []
 
 
@@ -724,6 +753,34 @@ def normalize(items, previous=(), *, allow_disable=False):
     return result
 
 
+def _smart_group(item, config, node_index):
+    name = item["value"]
+    local, providers, names = [], [], []
+    for node_name in item["nodes"]:
+        node = node_index.get(node_name)
+        if node is None:
+            raise _conflict(f"Сервер «{node_name}» недоступен для группы «{name}».")
+        provider = node["provider"]
+        if not provider:
+            local.append(node_name)
+            continue
+        providers.append(provider)
+        override = config["proxy-providers"][provider].get("override") or {}
+        effective_name = f"{override.get('additional-prefix', '')}{node_name}{override.get('additional-suffix', '')}"
+        names.append(re.escape(effective_name).replace("`", r"\x60"))
+    spec = {"name": name, "type": "smart", "url": item["url"], "interval": item["interval"]}
+    if local:
+        spec["proxies"] = local
+    if providers:
+        spec["use"] = list(dict.fromkeys(providers))
+        spec["filter"] = "^(?:" + "|".join(names) + ")$"
+    if item["tolerance"]:
+        spec["tolerance"] = item["tolerance"]
+    if item["uselightgbm"]:
+        spec["uselightgbm"] = True
+    return spec
+
+
 def apply(content, items):
     if not items:
         return content
@@ -756,30 +813,7 @@ def apply(content, items):
             name = item["value"]
             if name in available["targets"]:
                 raise _conflict(f"Имя «{name}» уже занято в профиле.")
-            local, providers, names = [], [], []
-            for node_name in item["nodes"]:
-                node = node_index.get(node_name)
-                if node is None:
-                    raise _conflict(f"Сервер «{node_name}» недоступен для группы «{name}».")
-                provider = node["provider"]
-                if not provider:
-                    local.append(node_name)
-                    continue
-                providers.append(provider)
-                override = config["proxy-providers"][provider].get("override") or {}
-                effective_name = f"{override.get('additional-prefix', '')}{node_name}{override.get('additional-suffix', '')}"
-                names.append(re.escape(effective_name).replace("`", r"\x60"))
-            spec = {"name": name, "type": "smart", "url": item["url"], "interval": item["interval"]}
-            if local:
-                spec["proxies"] = local
-            if providers:
-                spec["use"] = list(dict.fromkeys(providers))
-                spec["filter"] = "^(?:" + "|".join(names) + ")$"
-            if item["tolerance"]:
-                spec["tolerance"] = item["tolerance"]
-            if item["uselightgbm"]:
-                spec["uselightgbm"] = True
-            updated_groups.append(spec)
+            updated_groups.append(_smart_group(item, config, node_index))
             target = item["target"]
             if target:
                 if target not in selectors:
@@ -800,8 +834,12 @@ def apply(content, items):
 
 def _records(base, effective, items, insertions):
     summary = {}
-    if any(item["type"] == GROUP_ITEM_TYPE for item in items):
+    group_names = {item["value"] for item in items if item["type"] == GROUP_ITEM_TYPE}
+    if group_names:
         summary["groups"] = _compact_digest(effective["proxy-groups"])
+        summary["managed_groups"] = _compact_digest({
+            group["name"]: group for group in effective["proxy-groups"] if group["name"] in group_names
+        })
         targets = {item["target"] for item in items if item["type"] == GROUP_ITEM_TYPE and item["target"]}
         empty_selectors = {
             group["name"]: "proxies" in group for group in base.get("proxy-groups") or []
@@ -857,6 +895,11 @@ def check_references(items, available):
             raise RuleConflict(item, item["value"], available)
 
 
+def _route_text(item):
+    kind = item["type"]
+    return f"{kind},{item['value']},{item['target']}" + (",no-resolve" if kind in ("IP-CIDR", "IP-CIDR6") else "")
+
+
 def _assemble(config, items):
     available = _choices(config)
     rules = _rule_list(config)
@@ -869,10 +912,8 @@ def _assemble(config, items):
             continue
         if not item["enabled"]:
             continue
-        target, kind, argument = item["target"], item["type"], item["value"]
-        rule = f"{kind},{argument},{target}" + (",no-resolve" if kind in ("IP-CIDR", "IP-CIDR6") else "")
         bucket = early if item["override_local"] else before if item["placement"] == "before-provider" else late
-        bucket.append(rule)
+        bucket.append(_route_text(item))
     insertions = []
     final = next((i for i, rule in enumerate(rules) if rule.split(",", 1)[0].strip().upper() == "MATCH"), len(rules))
     reserved = max((i + 1 for i, rule in enumerate(rules[:final]) if _reserved_local(rule)), default=0)

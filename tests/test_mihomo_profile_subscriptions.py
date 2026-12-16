@@ -287,20 +287,80 @@ def test_own_rules_restore_and_local_copy(managed, monkeypatch):
     saved = profiles.own_rules(root, path.name, {"revision": initial["revision"], "rules": items}, **options)
     backup = runtime.create_backup_for_profile(path)
     original = path.read_text(encoding="utf-8")
-    path.write_text(original + "# manual change\n", encoding="utf-8")
-    with pytest.raises(profiles.SourceError) as error:
-        profiles.own_rules(root, path.name, **options)
-    assert error.value.code == "profile_edited"
+    manual = original.replace('"MATCH,A"', '"DOMAIN,manual.example,DIRECT", "MATCH,A"') + "# manual change\n"
+    path.write_text(manual, encoding="utf-8")
+    view = profiles.own_rules(root, path.name, **options)
+    assert view["rules"] == saved["rules"] and view["profile_changed"]
+    view["rules"].append({"type": "DOMAIN", "value": "new.example", "target": "REJECT"})
+    modified = profiles.own_rules(root, path.name, view, **options)
+    assert modified["changed"]
+    assert "DOMAIN,manual.example,DIRECT" in yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
+    assert not profiles.refresh(root, path.name, **options)["ok"]
     profiles.copy_as_local(path.name, "copy")
-    assert "# manual change" in (path.parent / "copy.yaml").read_text(encoding="utf-8")
-    assert yaml.safe_load((path.parent / "copy.yaml").read_text(encoding="utf-8"))["rules"][0] == "DOMAIN,test.example,REJECT"
-    assert profiles.own_rules(root, "copy", **options)["rules"] == []
+    assert (path.parent / "copy.yaml").read_text(encoding="utf-8") == path.read_text(encoding="utf-8")
+    assert profiles.own_rules(root, "copy", **options)["rules"] == modified["rules"]
 
     monkeypatch.setattr(runtime, "_active_profile_path", lambda: path)
     profiles.restore_backup(root, backup.filename, config_file=str(path))
     assert path.read_text(encoding="utf-8") == original
     assert profiles.own_rules(root, path.name, **options)["rules"] == saved["rules"]
     assert profiles.refresh(root, path.name, **options)["ok"]
+
+
+def test_own_rules_survive_managed_dns_and_local_copy(managed, monkeypatch):
+    from services import mihomo_clash_client, mihomo_clash_target, mihomo_dns, mihomo_own_rules
+
+    root, path, source, _ = managed
+    provider = "xk-managed-d2f94cbc77ac77d4"
+    provider_path = root / "proxy_providers" / "xkeen" / f"{provider}.yaml"
+    provider_path.parent.mkdir(parents=True)
+    provider_path.write_text("proxies: [{name: B, type: direct}]\n", encoding="utf-8")
+    source["content"] += (
+        "proxy-groups: [{name: Services, type: select, proxies: [A]}]\n"
+        f"proxy-providers: {{{provider}: {{type: file, path: ./proxy_providers/xkeen/{provider}.yaml}}}}\n"
+    )
+    inactive = {"config_file": str(runtime.CONFIG_PATH)}
+    assert profiles.refresh(root, path.name, **inactive)["ok"]
+    monkeypatch.setattr(mihomo_own_rules, "smart_supported", lambda _: True)
+    before = profiles.own_rules(root, path.name, **inactive)
+    saved = profiles.own_rules(root, path.name, {"revision": before["revision"], "rules": [
+        {"type": "PROXY-GROUP", "value": "Smart VPN", "target": "Services", "nodes": ["A", "B"]},
+        {"type": "PROXY-PROVIDER", "value": provider, "exclude-filter": "^(?:FREE WhatsApp & Telegram)$"},
+    ]}, **inactive)
+    original = path.read_text(encoding="utf-8")
+    active = {"config_file": str(path)}
+    applied, _ = mihomo_dns.build_enabled_config(original, "Services", dns_selector=True)
+    path.write_text(applied, encoding="utf-8")
+    mihomo_dns._save_state(str(root), str(path), {"enabled": True})
+    mihomo_dns.update_profile_dns_snapshot(original, applied, ui_state_dir=str(root), **active)
+    monkeypatch.setattr(mihomo_clash_target, "discover_mihomo_clash_target", lambda *args: SimpleNamespace(target="test"))
+    monkeypatch.setattr(mihomo_clash_client, "MihomoClashClient", lambda _: SimpleNamespace(reload_config_file=lambda _: None))
+    verified = []
+    monkeypatch.setattr(mihomo_dns, "check_profile_dns_after_reload", verified.append)
+
+    view = profiles.own_rules(root, path.name, **active)
+    assert view["rules"] == saved["rules"]
+    view["rules"][0]["interval"] = 450
+    updated = profiles.own_rules(root, path.name, view, **active)
+    current = path.read_text(encoding="utf-8")
+    assert updated["hot_applied"] and verified
+    assert yaml.safe_load(current)["dns"] == yaml.safe_load(applied)["dns"]
+    assert mihomo_dns.MANAGED_BEGIN in current
+    restored = mihomo_dns.profile_dns_original(current, ui_state_dir=str(root), include_managed=True, **active)
+    config = yaml.safe_load(restored)
+    assert "dns" not in config
+    assert mihomo_dns.DNS_SELECTOR_NAME not in [group["name"] for group in config["proxy-groups"]]
+    assert config["proxy-groups"][-1]["interval"] == 450
+    assert mihomo_own_rules.read_profile(path, restored)[1] == updated["rules"]
+
+    edited = current.replace("^(?:FREE WhatsApp & Telegram)$", "^(?:Other)$")
+    path.write_text(edited, encoding="utf-8")
+    assert profiles.own_rules(root, path.name, **active)["rules"][1]["exclude-filter"] == "^(?:Other)$"
+    profiles.copy_as_local(path.name, "copy")
+    copy_path = path.with_name("copy.yaml")
+    copied = profiles.own_rules(root, "copy", **active)
+    assert copied["rules"] == profiles.own_rules(root, path.name, **active)["rules"]
+    assert yaml.safe_load(copy_path.read_text(encoding="utf-8"))["proxy-providers"][provider]["type"] == "inline"
 
 
 def test_template_conflict_saves_rebinding_until_template_is_applied(managed):

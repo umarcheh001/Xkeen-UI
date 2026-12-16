@@ -469,21 +469,32 @@ def own_rules(state_dir, name, data=None, *, config_file):
     with _LOCK, runtime.CONFIG_LOCK:
         original = path.read_text(encoding="utf-8")
         active = Path(config_file).resolve() == path.resolve()
-        base = original
-        if active:
-            base = mihomo_dns.profile_dns_original(original, config_file=config_file, ui_state_dir=state_dir) or original
+        dns_original = mihomo_dns.profile_dns_original(
+            original, config_file=config_file, ui_state_dir=state_dir, include_managed=True,
+        ) if active else None
+        base = dns_original if dns_original is not None else original
         state = _read(state_dir)
         entry = state.get(name, {})
-        if entry.get("revision") and entry["revision"] != _hash(base):
-            raise rules.edited_error()
-        clean, previous = rules.read_profile(path, base)
-        if entry.get("own_rules", previous) != previous:
-            raise rules.edited_error()
-        draft = entry.get("rule_draft")
+        try:
+            clean, previous = rules.read_profile(path, original, allow_edits=True)
+            if [item["id"] for item in entry.get("own_rules", previous)] != [item["id"] for item in previous]:
+                raise rules.edited_error()
+        except SourceError as exc:
+            if exc.code != "profile_edited":
+                raise
+            raise SourceError("own_rules_changed", "Правки YAML затронули правила, которыми управляет панель.",
+                              hint="Восстановите эти правила в YAML или из резервной копии.", status=409) from exc
+        # Rule edits can be merged into the live YAML. A provider refresh replaces the
+        # source, so retain the old revision if a manual edit already put it on hold.
+        source_bound = bool(entry.get("url") or entry.get("graph_template") or entry.get("nodes_template"))
+        profile_changed = bool(entry.get("revision") and entry["revision"] != _hash(base))
+        source_changed = source_bound and profile_changed
+        draft = None if source_changed else entry.get("rule_draft")
         revision = _own_revision(original, previous, draft)
-        conflict = entry.get("own_rule_conflict")
+        conflict = None if source_changed else entry.get("own_rule_conflict")
         if data is None:
             return {"rules": previous if draft is None else draft, "revision": revision, "conflict": conflict,
+                    "profile_changed": profile_changed,
                     "smart_supported": rules.smart_supported(state_dir),
                     **rules.choices(clean, root=runtime.MIHOMO_ROOT)}
         if data.get("revision") != revision:
@@ -506,14 +517,20 @@ def own_rules(state_dir, name, data=None, *, config_file):
             return {"rules": items, "revision": _own_revision(path.read_text(encoding="utf-8"), items), **result}
         if items == previous and not rules.has_marker(base):
             return {"rules": items, "revision": revision, "changed": False}
-        content = rules.apply(clean, items)
-        with_dns = base != original
-        candidate = mihomo_dns.preserve_profile_dns(original, content) if with_dns else content
+        candidate = rules.apply(clean, items)
+        with_dns = dns_original is not None
+        if with_dns:
+            restore_base, _ = rules.read_profile(path, dns_original, allow_edits=True)
+            content = rules.apply(restore_base, items)
+        else:
+            content = candidate
         _validate(candidate)
 
         def commit():
             if items or entry.get("url") or entry.get("format"):
-                state[name] = {**entry, "own_rules": items, "revision": _hash(rules.without_marker(content))}
+                state[name] = {**entry, "own_rules": items}
+                if not source_changed:
+                    state[name]["revision"] = _hash(rules.without_marker(content))
             else:
                 state.pop(name, None)
             _commit_config(state_dir, state, config_file, content, candidate, with_dns=with_dns)
@@ -524,12 +541,21 @@ def own_rules(state_dir, name, data=None, *, config_file):
 
 
 def copy_as_local(name, destination):
-    from services.mihomo_own_rules import without_marker
+    from services import mihomo_own_rules as rules
     from services.mihomo_subscription_providers import freeze_for_backup
 
     with runtime.CONFIG_LOCK:
-        content = runtime.get_profile_content(file_name(name))
-        runtime.create_profile(file_name(destination), freeze_for_backup(without_marker(content), runtime.MIHOMO_ROOT))
+        name = file_name(name)
+        path = runtime.PROFILES_DIR / name
+        content = runtime.get_profile_content(name)
+        try:
+            exported = rules.export_profile(path, content, require_rules=True)
+        except SourceError as exc:
+            if exc.code != "profile_edited":
+                raise
+            raise SourceError("own_rules_changed", "Не удалось перенести изменённые правила в копию.",
+                              hint="Текущую конфигурацию можно скачать в YAML.", status=409) from exc
+        runtime.create_profile(file_name(destination), freeze_for_backup(exported, runtime.MIHOMO_ROOT))
 
 
 def restore_backup(state_dir, filename, *, config_file):
