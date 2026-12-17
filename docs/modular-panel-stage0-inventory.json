@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9717062,
+      "size_bytes": 9726898,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4916044,
+      "size_bytes": 4921643,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -14303,7 +14303,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/mobile_overlays.spec.mjs",
-      "size_bytes": 25623,
+      "size_bytes": 25634,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16197,7 +16197,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/auth-operator.css",
-      "size_bytes": 6392,
+      "size_bytes": 7500,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16337,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 801945,
+      "size_bytes": 810662,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20564,7 +20564,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/log_view.js",
-      "size_bytes": 26474,
+      "size_bytes": 27057,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21243,7 +21243,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_connections.spec.mjs",
-      "size_bytes": 30028,
+      "size_bytes": 30443,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21369,7 +21369,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_rules.spec.mjs",
-      "size_bytes": 35647,
+      "size_bytes": 35926,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21558,7 +21558,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_logs_redesign.spec.mjs",
-      "size_bytes": 37090,
+      "size_bytes": 37256,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21747,7 +21747,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 467568,
+      "size_bytes": 471724,
       "depends_on": [
         "core",
         "tool.editor"

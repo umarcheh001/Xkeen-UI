@@ -474,7 +474,7 @@
           "accessible_label": "Подтвердить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L60",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L61",
           "control_type": "runtime-action",
           "accessible_label": "Подтвердить"
         },
@@ -535,12 +535,12 @@
           "accessible_label": "Раскрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L109",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L110",
           "control_type": "runtime-action",
           "accessible_label": "Раскрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L110",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L111",
           "control_type": "runtime-action",
           "accessible_label": "Раскрыть"
         },
@@ -1448,7 +1448,7 @@
           "accessible_label": "Показать доменные имена"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L112",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L113",
           "control_type": "runtime-action",
           "accessible_label": "Показать доменные имена"
         },
@@ -3038,7 +3038,7 @@
           "accessible_label": "Открыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L59",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L60",
           "control_type": "runtime-action",
           "accessible_label": "Открыть"
         },
@@ -4303,7 +4303,7 @@
       "tabler_asset": "template",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L266",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/log_view.js:L267",
           "control_type": "runtime-action",
           "accessible_label": "Шаблоны"
         },

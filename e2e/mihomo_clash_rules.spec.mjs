@@ -406,6 +406,7 @@ test.describe('mobile rules', () => {
 
   test('cards stay readable, wrap long conditions and preserve search across views', async ({ page }) => {
     await mockPr9(page);
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
     const rules = [
       { type: 'RuleSet', payload: 'adlist@domain', target: 'REJECT', size: 238580 },
       { type: 'RuleSet', payload: 'quic@inline', target: 'REJECT', size: 1 },
@@ -422,6 +423,8 @@ test.describe('mobile rules', () => {
     const rows = page.locator('#mihomo-clash-rules-rows tr');
     await expect(rows).toHaveCount(7);
     await expect(page.locator('.xk-mihomo-providers-section')).toBeHidden();
+    await expect(rows.first()).toHaveCSS('background-image', /linear-gradient/);
+    await expect(page.locator('.xk-mihomo-rules-view-switch')).toHaveCSS('background-image', /linear-gradient/);
     await expect(rows.nth(4)).toContainText('Временно отключено');
     await expect(rows.nth(4)).toContainText('hits: 3 · misses: 1');
     for (const theme of ['light', 'dark']) {

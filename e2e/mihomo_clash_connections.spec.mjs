@@ -381,6 +381,7 @@ test('Mihomo connections mobile cards stay dense and keep filtering, sorting and
   test.setTimeout(90_000);
   let ids = Array.from({ length: 12 }, (_, i) => `mobile-${i}`);
   const disconnects = [];
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/mihomo/clash/status', (route) => route.fulfill({ json: statusPayload() }));
   await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
@@ -426,6 +427,14 @@ test('Mihomo connections mobile cards stay dense and keep filtering, sorting and
         expect(layout.hostRight - 75).toBeLessThanOrEqual(layout.ageLeft);
       }).toPass({ timeout: 5000 });
       await expect(page.locator('#mihomo-clash-connections-sort')).toBeVisible();
+      for (const selector of [
+        '.xk-mihomo-connections-view-tabs',
+        '.xk-mihomo-connections-toolbar select',
+        '.xk-mihomo-connections-notice',
+        '#mihomo-clash-connections-rows tr',
+      ]) {
+        await expect(page.locator(selector).first()).toHaveCSS('background-image', /linear-gradient/);
+      }
     }
     await page.screenshot({ path: `.tmp/mihomo-connections-mobile-${theme}.png` });
   }

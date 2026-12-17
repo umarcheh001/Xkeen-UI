@@ -23378,4 +23378,191 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-found-item.is-current {
     background-image: var(--glass-active-sheen) !important;
   }
+
+  /* Mihomo connections use the same layered surfaces as the traffic dashboard.
+     Keep the mobile toolbar inside the tab strip visually continuous. */
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections :is(
+    .xk-mihomo-connection-stat,
+    .xk-mihomo-connections-toolbar,
+    .xk-mihomo-connections-notice,
+    .xk-mihomo-connections-table-wrap,
+    .xk-mihomo-connection-inspector
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-view-tabs {
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 12px;
+    background: var(--glass-shine), var(--glass-field) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-view-tab {
+    min-height: 32px;
+    border-radius: 8px !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-view-tab.is-active {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--glass-core-selection, var(--glass-field)) !important;
+    box-shadow: var(--glass-rim) !important;
+    color: var(--op-text-strong) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-view-tab span {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-toolbar {
+    padding: 4px;
+    border-radius: 10px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-view-tabs > .xk-mihomo-connections-toolbar {
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-notice {
+    min-height: 28px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections :is(
+    .xk-mihomo-connections-search,
+    .xk-mihomo-connections-toolbar :is(input, select)
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-search input {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-table-wrap {
+    overflow: hidden;
+    border-radius: 12px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-table th {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-table tbody tr {
+    background: var(--glass-compact-sheen), var(--op-surface-2) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-table tbody tr:hover {
+    background: var(--glass-active-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections :is(
+    .xk-mihomo-device-name,
+    .xk-mihomo-connection-route-icon.is-default,
+    .xk-mihomo-connection-copy
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connection-inspector {
+    border-radius: 12px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connection-inspector-head {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections :is(
+    .xk-mihomo-connection-inspector-summary,
+    .xk-mihomo-connection-metadata dl
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections :is(
+    .xk-mihomo-connection-inspector-summary > div,
+    .xk-mihomo-connection-metadata dl > div
+  ) { border-color: var(--glass-edge) !important; }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connection-inspector-footer {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+
+  /* Mihomo log controls and the shadow-dom log rows share the same glass
+     hierarchy as the traffic dashboard and connections view. */
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-head {
+    min-height: 0;
+    padding: 8px !important;
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 12px;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-seg {
+    border-color: var(--glass-edge) !important;
+    border-radius: 10px;
+    background: var(--glass-field) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-seg-btn {
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-seg-btn.is-on {
+    background: var(--glass-active-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs :is(
+    .xk-xlog-search,
+    .xk-xlog-search .xray-log-filter,
+    .xk-mihomo-logs-mobile-level select,
+    .xk-mihomo-logs-mobile-filter select
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-live {
+    border-color: var(--glass-edge) !important;
+    border-radius: 9px;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-summary {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-summary-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-tile {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-chip {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-chip.is-on {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-box {
+    border-color: var(--glass-edge) !important;
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-foot {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs :is(
+    .xk-xlog-float, .xk-xlog-selbar
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow-float) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-seg {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-seg-btn {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
 }

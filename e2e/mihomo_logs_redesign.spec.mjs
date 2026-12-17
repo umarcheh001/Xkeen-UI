@@ -653,11 +653,13 @@ test.describe('phone logs', () => {
 
   test('cards and controls stay compact in both themes and search and level filters work', async ({ page }) => {
     await page.route('**/api/system/resources', r => r.fulfill({ json: { ok: true, cpu: { percent: 12 }, memory: { percent: 46.8 } } }));
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
     await open(page);
     await emit(page, Array.from({ length: 80 }, (_, i) => dto(i, i % 2 ? 'REJECT' : 'DIRECT')));
     const host = page.locator('#mihomo-clash-logs-list');
     const rows = host.locator('.tr');
     await expect(rows.first()).toContainText('host79.test');
+    await expect(rows.first()).toHaveCSS('background-image', /linear-gradient/);
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       for (const width of [320, 360, 393, 430, 900]) {

@@ -180,7 +180,7 @@ test('Liquid Glass uses continuous, opaque mobile menus and themed node selectio
   await page.locator('#mihomo-clash-tab-logs').tap();
   const mihomoLogHead = page.locator('#mihomo-clash-logs .xk-xlog-head');
   await expect(mihomoLogHead).toHaveCSS('border-radius', '12px');
-  await expect(mihomoLogHead.locator('.xk-xlog-seg')).toHaveCSS('background-image', 'none');
+  await expect(mihomoLogHead.locator('.xk-xlog-seg')).toHaveCSS('background-image', /linear-gradient/);
   await page.setViewportSize(sizes[0]);
   const [panelBox, logsBox] = await Promise.all([page.locator('.panel-header-shell').boundingBox(), mihomoLogHead.boundingBox()]);
   expect(Math.abs(logsBox.x - panelBox.x)).toBeLessThanOrEqual(1);
