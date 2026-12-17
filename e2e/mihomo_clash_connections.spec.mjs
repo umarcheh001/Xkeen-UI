@@ -427,6 +427,7 @@ test('Mihomo connections mobile cards stay dense and keep filtering, sorting and
         expect(layout.hostRight - 75).toBeLessThanOrEqual(layout.ageLeft);
       }).toPass({ timeout: 5000 });
       await expect(page.locator('#mihomo-clash-connections-sort')).toBeVisible();
+      await expect(page.locator('.xk-mihomo-connections-table-wrap')).toHaveCSS('overflow', 'visible');
       for (const selector of [
         '.xk-mihomo-connections-view-tabs',
         '.xk-mihomo-connections-toolbar select',

@@ -23448,7 +23448,7 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     background: transparent !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-table-wrap {
-    overflow: hidden;
+    overflow: visible;
     border-radius: 12px;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-table th {
