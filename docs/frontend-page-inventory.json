@@ -328,6 +328,11 @@
           "lazy_features": []
         },
         {
+          "path": "static/js/pages/panel_holiday_brand.js",
+          "globals": [],
+          "lazy_features": []
+        },
+        {
           "path": "static/js/pages/panel.shared_compat.bundle.js",
           "globals": [],
           "lazy_features": []

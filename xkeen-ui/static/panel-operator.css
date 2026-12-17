@@ -1443,6 +1443,35 @@ body.panel-page.xk-operator-header-active .panel-shell-branding[data-service-sta
   0%, 100% { color: var(--op-text-strong); }
   50% { color: var(--op-success); }
 }
+.xk-holiday-brand { display: none; }
+body.panel-page.xk-operator-header-active .xk-holiday-brand {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+.xk-holiday-brand > img { position: absolute; display: none; }
+.xk-holiday-brand > [data-part="left"] {
+  display: block;
+  top: -9px;
+  left: -3px;
+  width: min(74%, 66px);
+  height: 23px;
+}
+.xk-holiday-brand[data-flakes="true"] > [data-part="right"] {
+  display: block;
+  top: -4px;
+  right: -9px;
+  width: 30px;
+  height: 17px;
+}
+.xk-holiday-brand[data-tree="true"] > [data-part="tree"] {
+  display: block;
+  right: -22px;
+  bottom: -4px;
+  width: 38px;
+  height: 22px;
+}
 body.panel-page .xk-header-disclosure { position: relative; flex: 0 0 auto; }
 body.panel-page .xk-header-disclosure-trigger::after { display: none; }
 body.panel-page .xk-header-popover {

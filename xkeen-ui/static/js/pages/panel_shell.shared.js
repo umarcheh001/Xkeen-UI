@@ -33,6 +33,7 @@ import {
 import { wireTopLevelNavigation } from './top_level_nav.shared.js';
 import { animateScreenEnter, cancelAnimation } from './screen_motion.js';
 import { initPanelTouchMotion } from './panel_touch_motion.js';
+import { initPanelHolidayBrand } from './panel_holiday_brand.js';
 
 (() => {
   'use strict';
@@ -1293,6 +1294,7 @@ import { initPanelTouchMotion } from './panel_touch_motion.js';
     wireTabs();
     bindPanelDualScroll();
     initPanelTouchMotion();
+    initPanelHolidayBrand();
     initPanelScrollSettings();
     wireExplicitNavigation();
     wirePanelLazyFeatureClicks();

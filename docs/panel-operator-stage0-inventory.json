@@ -17169,6 +17169,7 @@
         "xkeen-ui/static/js/ui/xk_brand.js"
       ],
       "xk-brand-title": [
+        "xkeen-ui/static/js/pages/panel_holiday_brand.js",
         "xkeen-ui/static/js/ui/xk_brand.js"
       ],
       "xk-liquid-glass-toggle": [

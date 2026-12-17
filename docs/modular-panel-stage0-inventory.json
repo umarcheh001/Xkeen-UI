@@ -38,8 +38,8 @@
         "gevent-websocket (optional)"
       ],
       "removable": false,
-      "unit_count": 704,
-      "size_bytes": 9711588,
+      "unit_count": 706,
+      "size_bytes": 9717062,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -49,9 +49,9 @@
         "frontend_bundle": 10,
         "frontend_entrypoint": 4,
         "frontend_feature": 44,
-        "frontend_javascript": 41,
+        "frontend_javascript": 42,
         "frontend_runtime": 2,
-        "frontend_test": 94,
+        "frontend_test": 95,
         "frontend_ui": 21,
         "stylesheet": 9,
         "template": 34
@@ -12995,8 +12995,34 @@
     {
       "module_id": "core",
       "kind": "frontend_javascript",
+      "path": "xkeen-ui/static/js/pages/panel_holiday_brand.js",
+      "size_bytes": 2699,
+      "depends_on": [],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [
+        "devtools-page",
+        "mihomo-generator-page",
+        "modules-page",
+        "panel-core",
+        "xkeen-page"
+      ],
+      "system_requirements": [
+        "python3",
+        "flask",
+        "gevent (optional)",
+        "gevent-websocket (optional)"
+      ],
+      "environment_variables": [],
+      "removable": false
+    },
+    {
+      "module_id": "core",
+      "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/panel_shell.shared.js",
-      "size_bytes": 53004,
+      "size_bytes": 53099,
       "depends_on": [
         "tool.terminal"
       ],
@@ -14218,6 +14244,26 @@
       "kind": "frontend_test",
       "path": "e2e/header_empty_control_row.spec.mjs",
       "size_bytes": 397,
+      "depends_on": [],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "python3",
+        "flask",
+        "gevent (optional)",
+        "gevent-websocket (optional)"
+      ],
+      "environment_variables": [],
+      "removable": false
+    },
+    {
+      "module_id": "core",
+      "kind": "frontend_test",
+      "path": "e2e/holiday_brand.spec.mjs",
+      "size_bytes": 2026,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16291,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 801291,
+      "size_bytes": 801945,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -35355,7 +35401,7 @@
     {
       "id": "panel-core",
       "root": "xkeen-ui/static/js/pages/panel.entry.js",
-      "file_count": 333,
+      "file_count": 334,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -35582,6 +35628,7 @@
         "xkeen-ui/static/js/pages/panel.server_diagnostics.bundle.js",
         "xkeen-ui/static/js/pages/panel.shared_compat.bundle.js",
         "xkeen-ui/static/js/pages/panel.view_runtime.js",
+        "xkeen-ui/static/js/pages/panel_holiday_brand.js",
         "xkeen-ui/static/js/pages/panel_shell.shared.js",
         "xkeen-ui/static/js/pages/panel_touch_motion.js",
         "xkeen-ui/static/js/pages/screen_motion.js",
@@ -36306,7 +36353,7 @@
     {
       "id": "devtools-page",
       "root": "xkeen-ui/static/js/pages/devtools.entry.js",
-      "file_count": 333,
+      "file_count": 334,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -36533,6 +36580,7 @@
         "xkeen-ui/static/js/pages/panel.server_diagnostics.bundle.js",
         "xkeen-ui/static/js/pages/panel.shared_compat.bundle.js",
         "xkeen-ui/static/js/pages/panel.view_runtime.js",
+        "xkeen-ui/static/js/pages/panel_holiday_brand.js",
         "xkeen-ui/static/js/pages/panel_shell.shared.js",
         "xkeen-ui/static/js/pages/panel_touch_motion.js",
         "xkeen-ui/static/js/pages/screen_motion.js",
@@ -36709,7 +36757,7 @@
     {
       "id": "xkeen-page",
       "root": "xkeen-ui/static/js/pages/xkeen.entry.js",
-      "file_count": 333,
+      "file_count": 334,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -36935,6 +36983,7 @@
         "xkeen-ui/static/js/pages/panel.server_diagnostics.bundle.js",
         "xkeen-ui/static/js/pages/panel.shared_compat.bundle.js",
         "xkeen-ui/static/js/pages/panel.view_runtime.js",
+        "xkeen-ui/static/js/pages/panel_holiday_brand.js",
         "xkeen-ui/static/js/pages/panel_shell.shared.js",
         "xkeen-ui/static/js/pages/panel_touch_motion.js",
         "xkeen-ui/static/js/pages/screen_motion.js",
@@ -37061,7 +37110,7 @@
     {
       "id": "mihomo-generator-page",
       "root": "xkeen-ui/static/js/pages/mihomo_generator.entry.js",
-      "file_count": 333,
+      "file_count": 334,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -37288,6 +37337,7 @@
         "xkeen-ui/static/js/pages/panel.server_diagnostics.bundle.js",
         "xkeen-ui/static/js/pages/panel.shared_compat.bundle.js",
         "xkeen-ui/static/js/pages/panel.view_runtime.js",
+        "xkeen-ui/static/js/pages/panel_holiday_brand.js",
         "xkeen-ui/static/js/pages/panel_shell.shared.js",
         "xkeen-ui/static/js/pages/panel_touch_motion.js",
         "xkeen-ui/static/js/pages/screen_motion.js",
@@ -37413,7 +37463,7 @@
     {
       "id": "modules-page",
       "root": "xkeen-ui/static/js/pages/modules.entry.js",
-      "file_count": 333,
+      "file_count": 334,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -37640,6 +37690,7 @@
         "xkeen-ui/static/js/pages/panel.server_diagnostics.bundle.js",
         "xkeen-ui/static/js/pages/panel.shared_compat.bundle.js",
         "xkeen-ui/static/js/pages/panel.view_runtime.js",
+        "xkeen-ui/static/js/pages/panel_holiday_brand.js",
         "xkeen-ui/static/js/pages/panel_shell.shared.js",
         "xkeen-ui/static/js/pages/panel_touch_motion.js",
         "xkeen-ui/static/js/pages/screen_motion.js",
