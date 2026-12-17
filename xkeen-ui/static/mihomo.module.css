@@ -12667,6 +12667,177 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
   html[data-theme][data-xk-liquid-glass] body.panel-page.mihomo-generator-page #generator-header-menu :is(button, a):is(.xk-header-btn, .modal-close):is(:hover, :focus-visible) {
     background-color: var(--op-surface-3) !important;
   }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page {
+    --xk-generator-glass-card: var(--glass-card-background);
+    --xk-generator-glass-field: var(--glass-control-sheen), var(--glass-field);
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page .container.container-wide > header.generator-page-header {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-chrome) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow) !important;
+    backdrop-filter: var(--glass-blur) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-view-switch,
+    .generator-card,
+    .generator-section-panel,
+    .generator-preview-shell,
+    .generator-statusbar,
+    .validation-log-panel
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-generator-glass-card) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page .generator-view-switch {
+    border-radius: 14px !important;
+    box-shadow: var(--glass-rim), var(--op-shadow-float) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page .generator-view-switch > .btn {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-generator-glass-field) !important;
+    box-shadow: var(--glass-control-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page .generator-view-switch > .btn[aria-pressed="true"] {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-section-head,
+    .proxy-header,
+    .preview-head-top,
+    .generator-editor-menu-tools
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-field-card,
+    .generator-rule-groups-card,
+    .generator-action-block,
+    .mihomo-managed-sub-item,
+    .proxy-card,
+    .proxy-advanced,
+    .rule-group-item,
+    .generator-checkbox-meta,
+    .generator-preview-block,
+    .generator-validation-body
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-generator-glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-field-card,
+    .generator-rule-groups-card,
+    .generator-action-block,
+    .mihomo-managed-sub-item,
+    .proxy-card,
+    .proxy-advanced,
+    .rule-group-item,
+    .generator-checkbox-meta
+  ) {
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 12px !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-field-card,
+    .generator-rule-groups-card,
+    .generator-action-block
+  ) {
+    margin: 6px !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page .generator-action-block {
+    margin: 0 !important;
+    border-inline: 0 !important;
+    border-radius: 0 !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    input,
+    select,
+    textarea,
+    .xk-editor-engine-select
+  ):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]) {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-generator-glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-action-row > .btn,
+    .generator-node-actions > .btn,
+    .generator-main-actions > .btn,
+    .generator-action-menu > summary,
+    .generator-yaml-menu-actions > .btn,
+    .generator-editor-menu-tools .xkeen-cm-tool,
+    .generator-editor-menu-tools .xk-editor-engine-select,
+    .generator-validation-body > .btn
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-generator-glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-main-actions > .btn-primary,
+    .generator-primary-action,
+    #applyBtn
+  ):not(:disabled) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow-float) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-action-row > .btn,
+    .generator-node-actions > .btn,
+    .generator-main-actions > .btn,
+    .generator-action-menu > summary,
+    .generator-yaml-menu-actions > .btn,
+    .generator-editor-menu-tools .xkeen-cm-tool,
+    .generator-editor-menu-tools .xk-editor-engine-select,
+    .generator-validation-body > .btn
+  ):is(:hover, :focus-visible) {
+    border-color: var(--op-border-strong) !important;
+    background-color: var(--op-surface-3) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-action-menu > .generator-header-menu-panel,
+    .generator-action-menu > .generator-yaml-menu-panel
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-menu-heading,
+    .generator-editor-menu-tools
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-menu-heading .modal-close,
+    .generator-action-menu .modal-close
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-generator-glass-field) !important;
+    box-shadow: var(--glass-control-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-card--preview .CodeMirror,
+    #previewMonaco,
+    .validation-log
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-field) !important;
+    box-shadow: inset 0 1px 0 #fff1, var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
+    .generator-statusbar,
+    .validation-log-panel
+  ) {
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
   html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-runtime {
     background: transparent !important;
     border-color: transparent !important;

@@ -23565,4 +23565,180 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-seg-btn {
     background: var(--glass-compact-sheen), var(--glass-field) !important;
   }
+
+  /* Xray subscriptions keep the same glass hierarchy as the other mobile
+     workbenches. The base subscription layout has its own opaque surfaces,
+     so every nested pane and card needs an explicit glass surface here. */
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal {
+    --xk-sub-glass-card: var(--glass-card-background);
+    --xk-sub-glass-field: var(--glass-control-sheen), var(--glass-field);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-modal {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-header {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-master {
+    min-height: 32px;
+    margin-block: 0;
+    padding: 3px 7px;
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 10px;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-mobile-nav {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-chrome) !important;
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-mobile-nav > button {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-mobile-nav > [aria-pressed="true"] {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal :is(
+    .xk-sub-panel,
+    .xk-sub-form-panel,
+    .xk-sub-node-panel,
+    .xk-sub-list-panel > .xk-sub-panelhead,
+    .xk-sub-list-panel > .xk-sub-tablewrap
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-sub-glass-card) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal :is(
+    .xk-sub-form-panel,
+    .xk-sub-node-panel,
+    .xk-sub-list-panel > .xk-sub-panelhead
+  ) {
+    border-radius: 14px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-list-panel > .xk-sub-panelhead {
+    margin: 8px 8px 0;
+    padding: 8px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-list-panel > .xk-sub-tablewrap {
+    margin: 8px;
+    border-radius: 14px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-table tbody {
+    gap: 8px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-table tbody tr {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal :is(
+    .xk-sub-form .xray-log-filter,
+    .xk-sub-request-profile,
+    .xk-sub-schedule.is-calendar,
+    .xk-sub-advanced,
+    .xk-sub-interval-value,
+    .xk-sub-request-mode,
+    .xk-sub-controls > .xk-sub-check,
+    .xk-sub-balancers-list > *,
+    .xk-sub-hot-apply
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-sub-glass-field) !important;
+    box-shadow: var(--glass-control-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal :is(
+    .xk-sub-brief,
+    .xk-sub-paused-banner,
+    .xk-pool-empty
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-form .xray-log-filter {
+    background: var(--xk-sub-glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-advanced > summary {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-request-profile {
+    overflow: hidden;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-node-panel > .xk-sub-panelhead {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+    border-radius: 10px;
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal :is(
+    .xk-sub-nodes-head-actions .xk-sub-probe-mode,
+    .xk-sub-nodes-head-actions > button,
+    .xk-sub-nodes-head-actions > .xk-pool-summary,
+    .xk-sub-list-head-actions > button,
+    .xk-sub-list-head-actions > .xk-pool-summary
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-sub-glass-field) !important;
+    box-shadow: var(--glass-control-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal :is(
+    .xk-sub-probe-mode-btn[aria-pressed="true"],
+    .xk-sub-list-head-actions > .xk-pool-summary
+  ) {
+    background: var(--glass-active-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-node-group {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-node-item {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #outbounds-subscriptions-request-profile-help-modal,
+    #outbounds-subscriptions-hot-apply-help-modal
+  ) .modal-content {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #outbounds-subscriptions-request-profile-help-modal,
+    #outbounds-subscriptions-hot-apply-help-modal
+  ) :is(.modal-header, .modal-actions) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #outbounds-subscriptions-request-profile-help-modal,
+    #outbounds-subscriptions-hot-apply-help-modal
+  ) .modal-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-request-profile-help-modal .modal-body > section,
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-hot-apply-help-modal :is(
+    .xk-sub-hot-apply-help-intro,
+    .xk-sub-hot-apply-help-card,
+    .xk-sub-hot-apply-help-callout
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow);
+  }
+  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-request-profile-help-modal pre {
+    border-color: var(--glass-edge) !important;
+    background: var(--xk-sub-glass-field) !important;
+  }
 }

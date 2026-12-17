@@ -149,6 +149,46 @@ test.describe('phone subscriptions', () => {
     }
   });
 
+  test('keeps every subscription tab on the glass surface hierarchy', async ({ page }, testInfo) => {
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+    const nodes = buildDemoNodes();
+    const subscription = buildDemoSubscription(nodes);
+    await page.route('**/api/xray/subscriptions', route => route.fulfill({
+      json: { ok: true, subscriptions: [subscription] },
+    }));
+    await openSubscriptionsModal(page);
+    await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+    const modal = page.getByRole('dialog', { name: 'Подписки Xray' });
+    const nav = modal.getByRole('navigation', { name: 'Разделы подписок' });
+
+    const assertGlass = async (selector) => {
+      await expect(modal.locator(selector).first()).toHaveCSS('background-image', /linear-gradient/);
+      await expect(modal.locator(selector).first()).toHaveCSS('border-radius', /\d+px/);
+    };
+
+    await expect(page.locator('html')).toHaveAttribute('data-xk-liquid-glass', '');
+    await assertGlass('.xk-sub-modal');
+    await assertGlass('.xk-sub-header');
+    await assertGlass('.xk-sub-mobile-nav');
+
+    await nav.getByRole('button', { name: 'Серверы', exact: true }).click();
+    await expect(modal.locator('.xk-sub-node-panel')).toBeVisible();
+    await assertGlass('.xk-sub-node-panel');
+    await assertGlass('.xk-sub-node-item');
+
+    await nav.getByRole('button', { name: 'Настройки', exact: true }).click();
+    await expect(modal.locator('.xk-sub-form-panel')).toBeVisible();
+    await assertGlass('.xk-sub-form-panel');
+    await assertGlass('#outbounds-subscriptions-url');
+    await modal.locator('.xk-sub-advanced > summary').click();
+    await assertGlass('.xk-sub-advanced');
+
+    await nav.getByRole('button', { name: 'Подписки', exact: true }).click();
+    await expect(modal.locator('.xk-sub-table tbody tr')).toHaveCount(1);
+    await assertGlass('.xk-sub-table tbody tr');
+    await modal.screenshot({ path: testInfo.outputPath('phone-glass-subscriptions.png') });
+  });
+
   test('shows all downloaded servers by subscription until a subscription is selected', async ({ page }, testInfo) => {
     const [first, second, unavailable] = buildDemoNodes();
     const primary = buildDemoSubscription([first, { ...unavailable, tag: '' }], { name: 'Первая подписка' });

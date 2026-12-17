@@ -40,6 +40,10 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   const preview = page.locator('#generator-preview');
   const views = page.getByRole('navigation', { name: 'Рабочая область генератора' });
   await expect(source).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-xk-liquid-glass', '');
+  for (const selector of ['.generator-page-header', '#generator-source .generator-section-panel', '#generator-source .generator-field-card', '#generator-source .generator-node-actions > .btn']) {
+    await expect(page.locator(selector).first()).toHaveCSS('background-image', /linear-gradient/);
+  }
   const heading = page.getByRole('heading', { level: 1, name: 'Mihomo генератор' });
   await expect(heading).toHaveCSS('font-size', '14px');
   const header = page.locator('.generator-page-header');
@@ -154,6 +158,8 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
     expect(box.x + box.width).toBeLessThanOrEqual(engineRect.x);
   }
   await expect(preview.locator('#previewToolbarHost button[data-action-id="find"]')).toBeVisible();
+  await expect(preview.locator('.generator-yaml-menu-panel')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(preview.locator('.generator-yaml-menu-actions > button').first()).toHaveCSS('background-image', /linear-gradient/);
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-menu.png'), animations: 'disabled' });
   const closeYamlMenu = preview.getByRole('button', { name: 'Закрыть меню YAML' });
   expect(await closeYamlMenu.boundingBox()).toMatchObject({ width: fullscreenBox.width, height: fullscreenBox.height });
