@@ -12,6 +12,7 @@ export function initPanelHolidayBrand() {
     left: new URL('../../icons/holiday-brand-left.png', import.meta.url),
     right: new URL('../../icons/holiday-brand-right.png', import.meta.url),
     tree: new URL('../../icons/holiday-brand-tree.png', import.meta.url),
+    snowman: new URL('../../icons/holiday-brand-snowman.png', import.meta.url),
   };
 
   function positionDecoration() {
@@ -27,7 +28,8 @@ export function initPanelHolidayBrand() {
     decoration.style.top = `${box.top - anchor.top}px`;
     decoration.style.width = `${box.width}px`;
     decoration.style.height = `${box.height}px`;
-    decoration.dataset.tree = String(!clipped && room >= 24);
+    // Leave 2 px between the tree's outer edge and the next header item.
+    decoration.dataset.tree = String(!clipped && room >= 34);
     decoration.dataset.flakes = String(!clipped && room >= 10 && box.width >= 28);
   }
 

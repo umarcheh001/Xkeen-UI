@@ -1467,10 +1467,16 @@ body.panel-page .xk-holiday-brand[data-flakes="true"] > [data-part="right"] {
 }
 body.panel-page .xk-holiday-brand[data-tree="true"] > [data-part="tree"] {
   display: block;
-  right: -22px;
-  bottom: -4px;
-  width: 38px;
-  height: 22px;
+  right: -32px;
+  bottom: -5px;
+  width: 46px;
+  height: 36px;
+}
+body.panel-page .xk-holiday-brand[data-tree="true"] > [data-part="snowman"] {
+  display: block;
+  right: -12px;
+  top: 4px;
+  width: 15px;
 }
 body.panel-page .xk-header-disclosure { position: relative; flex: 0 0 auto; }
 body.panel-page .xk-header-disclosure-trigger::after { display: none; }
