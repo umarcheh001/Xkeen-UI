@@ -11073,6 +11073,13 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
     scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
+  body.panel-page #view-mihomo #mihomo-clash-runtime:has(
+    > #mihomo-clash-panel-control:not([hidden]) .xk-mihomo-group,
+    > :is(#mihomo-clash-panel-connections, #mihomo-clash-panel-rules, #mihomo-clash-panel-logs, #mihomo-clash-panel-diagnostics):not([hidden])
+  ) {
+    padding-inline: 0;
+    border-inline-width: 0;
+  }
   body.panel-page #view-mihomo .xk-mihomo-workspace-head {
     --op-touch-target: 32px;
     display: block;
@@ -11085,7 +11092,6 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     width: auto;
-    max-width: 540px;
     margin: 0 auto;
     padding: 4px;
     gap: 2px;
@@ -11139,6 +11145,15 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     font-size: 16px;
   }
   body.panel-page #view-mihomo .xk-mihomo-workspace-head #mihomo-clash-test-visible { width: 32px; min-width: 32px; padding: 0; }
+  body.panel-page #view-mihomo #mihomo-clash-egress-refresh {
+    --op-touch-target: 32px;
+    flex: none;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+  }
   body.panel-page #view-mihomo :is(.xk-mihomo-groups-menu-trigger, #mihomo-clash-test-visible, #mihomo-clash-connections-summary-toggle) { position: relative; }
   /* The hit area extends beyond the compact button without adding height. */
   body.panel-page #view-mihomo :is(.xk-mihomo-groups-menu-trigger, #mihomo-clash-test-visible, #mihomo-clash-connections-summary-toggle)::before {
@@ -11207,12 +11222,12 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   html:has(body.panel-page .xk-mihomo-picker-popover:modal) { overflow: hidden; }
   body.panel-page .xk-mihomo-picker-popover:modal {
     position: fixed;
-    inset: var(--xk-mobile-menu-top, 76px) 12px auto;
+    inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left);
     display: grid;
     grid-template-rows: auto auto auto minmax(0, 1fr);
     box-sizing: border-box;
-    width: calc(100% - 24px);
-    max-width: 560px;
+    width: var(--xk-mobile-panel-width);
+    max-width: none;
     max-height: var(--xk-mobile-menu-height);
     margin: 0 auto;
     border-radius: 18px;
@@ -11356,7 +11371,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     --xk-inspector-offset: 0 12px;
     position: fixed;
     z-index: 90;
-    inset: var(--xk-mobile-dialog-top) 12px auto;
+    inset: var(--xk-mobile-dialog-top) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left);
     max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-mobile-dialog-top) - var(--xk-mobile-overlay-bottom));
     background: var(--op-surface);
     box-shadow: 0 8px 40px #0006;
@@ -11490,7 +11505,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo #mihomo-clash-logs-list { height: calc(100dvh - 240px); min-height: 220px; resize: none; overscroll-behavior: contain; }
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-foot { gap: 6px; min-height: 22px; padding: 0; border: 0; background: none; font-size: 10px; }
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-foot > span:last-child { display: none; }
-  body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-selbar:not([hidden]) { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 6px; width: min(360px, calc(100% - 16px)); max-width: none; padding: 10px; overflow: visible; border-radius: 12px; font-size: 13px; white-space: normal; }
+  body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-selbar:not([hidden]) { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 6px; width: 100%; max-width: none; padding: 10px; overflow: visible; border-radius: 12px; font-size: 13px; white-space: normal; }
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-selbar > span { grid-column: 1; grid-row: 1; }
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-selbar > button { --op-touch-target: 36px; grid-column: 1 / -1; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--op-border) !important; border-radius: 8px; font-size: 12px; white-space: normal; }
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-selbar > [data-selection="clear-selection"] { --op-touch-target: 32px; display: inline-flex; grid-column: 2; grid-row: 1; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
@@ -11626,10 +11641,9 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
     scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
-  body.panel-page #view-mihomo .xk-mihomo-workspace-tabs { --op-touch-target: 40px; max-width: 640px; }
+  body.panel-page #view-mihomo .xk-mihomo-workspace-tabs { --op-touch-target: 40px; }
   body.panel-page #view-mihomo .xk-mihomo-workspace-tab:not(#mihomo-clash-tab-config) { flex-direction: row; min-height: 40px; gap: 6px; padding: 6px 0; }
   body.panel-page .xk-mihomo-groups-list { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-  body.panel-page .xk-mihomo-picker-popover:modal { max-width: 920px; }
   body.panel-page .xk-mihomo-picker-options { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 }
 
@@ -11638,9 +11652,9 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo :is(details.xk-xlog-menu, details.xk-mihomo-menu)[open] { position: relative; z-index: 100; }
   body.panel-page #view-mihomo .xk-mihomo-menu-panel {
     position: fixed;
-    inset: var(--xk-mobile-menu-top, 76px) 12px auto;
+    inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left);
     width: auto;
-    max-width: min(420px, calc(100vw - 24px));
+    max-width: none;
     min-width: 0;
     max-height: var(--xk-mobile-menu-height);
     margin: 0 auto;
@@ -11739,9 +11753,9 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #mihomo-dns-modal :is(input, select, textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; font-size: 16px; }
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-menu-panel {
     position: fixed;
-    inset: var(--xk-mobile-menu-top, 76px) 12px auto;
+    inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left);
     width: auto;
-    max-width: min(420px, calc(100vw - 24px));
+    max-width: none;
     max-height: var(--xk-mobile-menu-height);
     margin: 0 auto;
     padding: 8px;
@@ -11862,9 +11876,10 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     width: min(640px, calc(100% - 12px));
   }
   body.panel-page :is(#mihomo-profile-wizard:not([data-modal-expanded]), #mihomo-profile-review-details, #mihomo-template-catalog, #mihomo-own-rules)[open] {
-    inset: var(--xk-mobile-dialog-top) 12px auto;
+    inset: var(--xk-mobile-dialog-top) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left);
+    width: var(--xk-mobile-panel-width);
     margin: 0 auto;
-    max-width: calc(100% - 24px);
+    max-width: none;
     max-height: var(--xk-mobile-dialog-height);
   }
   html[data-mobile-editor-keyboard] body.panel-page #mihomo-profile-wizard[data-step="review"]:not([data-modal-expanded]) {
@@ -12345,9 +12360,9 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
   body.panel-page.mihomo-generator-page :is(#generator-header-menu, #generator-action-menu) > :is(.generator-header-menu-panel, .generator-yaml-menu-panel) {
     position: fixed;
     z-index: 30;
-    inset: var(--xk-mobile-menu-top, 76px) 12px auto;
+    inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left);
     width: auto;
-    max-width: 420px;
+    max-width: none;
     max-height: var(--xk-mobile-menu-height);
     margin: 0 auto;
     overflow: auto;
@@ -12358,20 +12373,56 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
   }
   body.panel-page.mihomo-generator-page #generator-header-menu .generator-header-menu-content {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 3px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(44px, auto);
+    gap: 6px;
+  }
+  body.panel-page.mihomo-generator-page #generator-header-menu .generator-header-menu-panel {
+    padding: 0 12px 12px;
+    gap: 6px;
+    border-radius: 16px;
+  }
+  body.panel-page.mihomo-generator-page #generator-header-menu .generator-menu-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 -12px;
+    padding: 6px 12px;
+    background-color: var(--op-surface-2);
+  }
+  body.panel-page.mihomo-generator-page #generator-header-menu .generator-menu-heading .modal-close {
+    --op-touch-target: 32px;
+  }
+  body.panel-page.mihomo-generator-page #generator-header-menu .generator-menu-heading .modal-close > svg {
+    width: 16px;
+    height: 16px;
   }
   body.panel-page.mihomo-generator-page #generator-header-menu .xk-logout-form {
-    display: block;
+    display: grid;
+    min-width: 0;
     margin: 0;
   }
   body.panel-page.mihomo-generator-page #generator-header-menu .xk-header-btn {
-    box-sizing: border-box;
+    --op-touch-target: 44px;
+    display: flex;
+    align-items: center;
+    min-width: 0;
     width: 100% !important;
-    height: 32px !important;
-    min-height: 32px !important;
+    height: auto !important;
+    min-height: var(--op-touch-target) !important;
     margin: 0 !important;
+    padding: 6px 9px !important;
+    border-radius: 8px !important;
     justify-content: center !important;
+    font-size: calc(12px * var(--xk-font-scale, 1));
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  body.panel-page.mihomo-generator-page #generator-header-menu :is(button, a).xk-header-btn {
+    color: var(--op-text) !important;
+    font-weight: 600;
   }
   body.panel-page.mihomo-generator-page .generator-view-switch:not([hidden]) {
     margin-bottom: 6px;
@@ -12598,5 +12649,261 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
   body.panel-page.mihomo-generator-page .rule-group-item {
     min-height: 36px;
     align-items: center;
+  }
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page #generator-header-menu .generator-header-menu-panel {
+    border-color: var(--glass-edge);
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow);
+  }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page #generator-header-menu .generator-menu-heading {
+    background: var(--glass-sheet-top);
+  }
+  html[data-theme][data-xk-liquid-glass] body.panel-page.mihomo-generator-page #generator-header-menu :is(.xk-header-btn, .modal-close) {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-theme][data-xk-liquid-glass] body.panel-page.mihomo-generator-page #generator-header-menu :is(button, a):is(.xk-header-btn, .modal-close):is(:hover, :focus-visible) {
+    background-color: var(--op-surface-3) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-runtime {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #xk-mihomo-parameters-menu {
+    --glass-control-sheen: var(--glass-compact-sheen);
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-operator-actions:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+    gap: 6px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #xk-mihomo-parameters-menu :is(
+    .xk-mihomo-operator-actions .xk-mihomo-panel-switch, .xk-mihomo-menu-action,
+    .xk-mihomo-groups-hidden-toggle, .xk-mihomo-groups-disconnect-toggle,
+    .xk-mihomo-mode-trigger, .xk-mihomo-status-strip
+  ) {
+    box-sizing: border-box;
+    border: 1px solid var(--op-border) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #xk-mihomo-parameters-menu :is(
+    .xk-mihomo-operator-actions .xk-mihomo-panel-switch, .xk-mihomo-menu-action,
+    .xk-mihomo-groups-hidden-toggle, .xk-mihomo-groups-disconnect-toggle
+  ) {
+    min-width: 0;
+    min-height: 40px;
+    color: var(--op-text) !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-panel-switch {
+    justify-content: center;
+    padding-inline: 8px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #xk-mihomo-parameters-menu :is(
+    .xk-mihomo-panel-switch[aria-pressed="true"],
+    .dt-switch:has(> input:checked)
+  ) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #xk-mihomo-parameters-menu :is(
+    .xk-mihomo-panel-switch, .xk-mihomo-menu-action, .xk-mihomo-mode-trigger, .dt-switch
+  ):not(:disabled, [aria-pressed="true"], :has(> input:checked)):is(:hover, :focus-within) {
+    border-color: var(--op-border-strong) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-workspace-head:has(> .xk-mihomo-groups-toolbar:not([hidden])) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-chrome) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-head {
+    --glass-control-sheen: var(--glass-compact-sheen);
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1px solid var(--op-border);
+    border-radius: 12px;
+    background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-seg {
+    background-image: none !important;
+    box-shadow: none;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-head :is(
+    .xk-xlog-seg-btn:not(.is-paused), .xk-xlog-icon-btn:not(#mihomo-log-fullscreen),
+    .xk-mihomo-groups-toolbar .xk-header-disclosure-trigger, #mihomo-clash-logs-filter,
+    .xk-mihomo-logs-mobile-level select, .xk-mihomo-logs-mobile-filter select
+  ) {
+    border: 1px solid var(--op-border) !important;
+    border-radius: 8px !important;
+    background-color: var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-head :is(
+    .xk-xlog-seg-btn, .xk-xlog-icon-btn, .xk-mihomo-groups-toolbar .xk-header-disclosure-trigger,
+    #mihomo-clash-logs-filter
+  ):not(#mihomo-log-fullscreen, .is-paused) {
+    background-image: var(--glass-compact-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-search-clear {
+    inset: 1px 1px auto auto;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo :is(
+    .xk-mihomo-workspace-head .xk-mihomo-groups-search input,
+    .xk-mihomo-workspace-head .xk-mihomo-groups-menu-trigger,
+    .xk-mihomo-picker-search input,
+    #mihomo-clash-test-visible, #mihomo-clash-connections-summary-toggle
+  ) {
+    border-color: var(--op-border-strong) !important;
+    background: var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo :is(
+    .xk-mihomo-group, .xk-mihomo-picker-option:not(.is-current),
+    .xk-mihomo-egress, .xk-mihomo-vault-card
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo :is(
+    #mihomo-clash-egress-refresh, .xk-mihomo-egress-primary, .xk-mihomo-egress-details > div
+  ) {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-profiles-panel :is(.xk-mihomo-vault-head, .xk-mihomo-vault-table-shell) {
+    background: transparent;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-profiles-panel .xk-mihomo-mini-btn {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-profiles-panel .xk-mihomo-mini-btn:not(:disabled):is(:hover, :focus-visible) {
+    background-color: var(--op-surface-3) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-profiles-panel .xk-mihomo-profile-options [data-action="own-rules"] {
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-picker-option:not(.is-current):hover {
+    background-color: var(--op-surface-3) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-picker-option.is-current {
+    border-color: var(--op-accent-border);
+    background: var(--glass-shine), var(--op-accent-soft);
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    #view-mihomo .xk-mihomo-picker-popover,
+    #view-mihomo .xk-mihomo-connection-inspector,
+    #view-mihomo .xk-mihomo-provider-inspector,
+    #view-mihomo .xk-mihomo-mode-menu,
+    .xk-mihomo-profile-wizard
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(.xk-mihomo-picker-popover, .xk-mihomo-profile-wizard)::backdrop {
+    background: var(--glass-dim);
+    -webkit-backdrop-filter: var(--glass-dim-blur);
+    backdrop-filter: var(--glass-dim-blur);
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-connection-inspector-head {
+    background: var(--glass-sheet-top);
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-connection-inspector-footer {
+    background: var(--op-surface-2);
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-diagnostics-tabs > button {
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-diagnostics-tabs > button[aria-selected="true"] {
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic {
+    --glass-control-sheen: var(--glass-compact-sheen);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic :is(
+    #mihomo-clash-traffic-summary .xk-mihomo-diagnostic-stat,
+    .xk-mihomo-traffic-filter-details, .xkm-panel
+  ) {
+    border-color: var(--glass-edge);
+    border-radius: 12px;
+    background: var(--glass-card-background);
+    box-shadow: var(--glass-card-shadow);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic .xk-mihomo-traffic-status {
+    border-radius: 8px;
+    background-image: var(--glass-compact-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic :is(
+    select, .xk-mihomo-traffic-filters > label > span,
+    .xk-mihomo-traffic-controls > button, .xk-mihomo-traffic-filter-actions > button,
+    .xk-mihomo-mobile-chart-reading > button, .xk-mihomo-device-route-details > summary
+  ) {
+    background-color: var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic :is(
+    button[data-chart-step], .xk-mihomo-device-route-details > summary
+  ) {
+    border: 1px solid var(--op-border);
+    border-radius: 8px;
+    background-image: var(--glass-compact-sheen);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic :is(
+    .xk-mihomo-traffic-controls > button, .xk-mihomo-traffic-filter-actions > button, button[data-chart-step]
+  ):not(:disabled):is(:hover, :focus-visible) {
+    background-color: var(--op-surface-3) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic .xk-mihomo-traffic-filters > label > span {
+    background-image: var(--glass-compact-sheen);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic :is(
+    .xk-mihomo-traffic-filter-details, .xk-mihomo-traffic-quality, .xk-mihomo-device-route-details
+  ) > summary:focus-visible {
+    outline: 2px solid var(--op-accent-border);
+    outline-offset: -2px;
+    border-radius: 8px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic #mihomo-clash-traffic-chart {
+    padding: 6px;
+    border: 1px solid var(--op-border);
+    border-radius: 8px;
+    background: var(--glass-field);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic :is(
+    .xk-mihomo-mobile-bar > i, .xk-mihomo-device-split > i, .xk-mihomo-device-route > i > b
+  ) {
+    background-image: var(--glass-compact-sheen);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic :is(
+    .xk-mihomo-traffic-device, #mihomo-clash-traffic-routes > tr
+  ) {
+    border-color: var(--glass-edge) !important;
+    border-radius: 10px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic #mihomo-clash-traffic-devices {
+    display: grid;
+    gap: 6px;
+    padding: 6px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic .xk-mihomo-traffic-device {
+    margin: 0;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic .xk-mihomo-device-route-details > summary {
+    padding-inline: 8px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic .xk-mihomo-device-routes {
+    margin-top: 6px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-diagnostics-view-traffic .xk-mihomo-device-route {
+    padding: 6px 8px;
+    border: 1px solid var(--op-border);
+    border-radius: 8px;
+    background: var(--glass-compact-sheen), var(--op-surface-2);
   }
 }

@@ -31358,6 +31358,13 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
     background-position: right 9px center !important;
     background-size: 14px 14px !important;
   }
+  @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+    html[data-xk-liquid-glass] body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) {
+      background-image: var(--xk-select-chevron), var(--glass-control-sheen) !important;
+      background-position: right 9px center, center !important;
+      background-size: 14px 14px, 100% 100% !important;
+    }
+  }
 }
 @supports (appearance: base-select) {
   body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size])::picker-icon {
@@ -31378,7 +31385,7 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
       box-sizing: border-box;
       position: fixed;
       position-area: none;
-      inset: var(--xk-mobile-menu-top, max(12px, env(safe-area-inset-top))) 12px auto;
+      inset: var(--xk-mobile-menu-top, max(12px, env(safe-area-inset-top))) var(--xk-mobile-panel-right, 12px) auto var(--xk-mobile-panel-left, 12px);
       width: auto;
       min-width: 0;
       max-width: none;
@@ -31396,5 +31403,49 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
   }
   @media (prefers-reduced-motion: no-preference) {
     .modal.hidden > .modal-content { translate: 0 44px; scale: 0.98; }
+  }
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  html[data-xk-liquid-glass] {
+    --glass-shine: linear-gradient(155deg, #ffffff1f, transparent 72%);
+    --glass-rim: inset 0 1px 0 #ffffff2b, inset 0 -1px 0 #a8abb717;
+    --glass-control-sheen: linear-gradient(155deg, #ffffff26, #ffffff06 52%, #00000016);
+    --glass-active-sheen: linear-gradient(155deg, #ffffff38, #ffffff0a 55%, #00000018);
+    --glass-action-sheen: linear-gradient(155deg, #00000016, #00000035);
+    --glass-control-rim: inset 0 1px 0 #ffffff28, inset 0 -1px 0 #00000029;
+  }
+  html[data-theme="light"][data-xk-liquid-glass] {
+    --glass-shine: linear-gradient(155deg, #fff9, #25293c07);
+    --glass-rim: inset 0 1px 0 #fffc, inset 0 -1px 0 #25293c14;
+    --glass-control-sheen: linear-gradient(155deg, #ffffff6b, #ffffff08 55%, #25293c13);
+    --glass-active-sheen: linear-gradient(155deg, #ffffff50, #ffffff07 55%, #25293c1a);
+    --glass-control-rim: inset 0 1px 0 #fff8, inset 0 -1px 0 #25293c23;
+  }
+  html[data-xk-liquid-glass] body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) .dt-switch:not(.xk-liquid-glass-switch) .dt-switch-slider {
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body:is(.devtools-page, .modules-page, .xkeen-page, .mihomo-generator-page) :is(
+    .xk-page-header, .card, .modal-content, .dt-log-menu-panel, .xk-notification-popover,
+    .modules-summary, .modules-list, .modules-operation, .module-card,
+    .generator-header-menu-panel, .generator-yaml-menu-panel
+  ) {
+    background-image: var(--glass-shine) !important;
+  }
+  html[data-xk-liquid-glass] body:is(.devtools-page, .modules-page, .xkeen-page, .mihomo-generator-page) :is(
+    .btn, .btn-secondary, .btn-icon, .xk-header-btn, .theme-toggle-btn,
+    .terminal-tool-btn, .xkeen-cm-tool, .modal-close, .top-tab-btn
+  ) {
+    background-image: var(--glass-control-sheen) !important;
+  }
+  html[data-theme][data-xk-liquid-glass] body:is(.devtools-page, .modules-page, .xkeen-page, .mihomo-generator-page)
+    header.xk-page-header :is(.header-actions, .xk-notification-title-row) :is(.xk-header-btn, .theme-toggle-btn.xk-header-btn-theme) {
+    background-image: var(--glass-control-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body:is(.devtools-page, .modules-page, .xkeen-page, .mihomo-generator-page) .top-tab-btn.active {
+    background-image: var(--glass-active-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body:is(.devtools-page, .modules-page, .xkeen-page, .mihomo-generator-page) :is(.btn-primary, .btn-danger) {
+    background-image: var(--glass-action-sheen) !important;
   }
 }

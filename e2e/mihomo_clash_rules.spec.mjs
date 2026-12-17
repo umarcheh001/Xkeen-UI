@@ -428,17 +428,19 @@ test.describe('mobile rules', () => {
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       for (const width of [320, 360, 393, 430, 900]) {
         await page.setViewportSize({ width, height: width > 720 ? 360 : 700 });
-        const layout = await rows.evaluateAll(rows => ({
-          overflow: document.documentElement.scrollWidth > innerWidth,
-          cards: rows.map(row => {
+        const layout = await rows.evaluateAll(rows => {
+          const header = document.querySelector('.panel-header-shell').getBoundingClientRect();
+          const cards = rows.map(row => {
             const card = row.getBoundingClientRect(), payload = row.children[2].getBoundingClientRect(), route = row.children[3].getBoundingClientRect();
-            return { height: card.height, right: card.right, payloadRight: payload.right, routeBottom: route.bottom, bottom: card.bottom, font: parseFloat(getComputedStyle(row.children[2].querySelector('strong')).fontSize) };
-          }),
-        }));
+            return { height: card.height, right: card.right, edgeGap: Math.max(Math.abs(card.left - header.left), Math.abs(card.right - header.right)), payloadRight: payload.right, routeBottom: route.bottom, bottom: card.bottom, font: parseFloat(getComputedStyle(row.children[2].querySelector('strong')).fontSize) };
+          });
+          return { overflow: document.documentElement.scrollWidth > innerWidth, cards };
+        });
         expect(layout.overflow).toBe(false);
         expect(layout.cards[0].height).toBeGreaterThanOrEqual(70);
         expect(layout.cards[0].height).toBeLessThanOrEqual(85);
         for (const card of layout.cards) {
+          expect(card.edgeGap).toBeLessThanOrEqual(1);
           expect(card.payloadRight).toBeLessThanOrEqual(card.right);
           expect(card.routeBottom).toBeLessThanOrEqual(card.bottom);
           expect(card.font).toBeGreaterThanOrEqual(14);

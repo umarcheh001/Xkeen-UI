@@ -1,5 +1,6 @@
 import { devices } from '@playwright/test';
-import { test, expect, settleAnimations } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
+import { groupsPayload, statusPayload } from './mihomo_clash_groups_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
 
@@ -14,6 +15,105 @@ async function openSettings(page) {
   await page.locator('#ui-settings-open-btn').click();
   await expect(page.locator('#ui-settings-status')).toHaveText('Готово.');
 }
+
+test('Liquid Glass is a browser preference for the mobile panel', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('xkeen-theme')) localStorage.setItem('xkeen-theme', 'dark');
+  });
+  await page.route('**/api/mihomo/clash/status', route => route.fulfill({ json: statusPayload() }));
+  await page.route('**/api/mihomo/clash/proxy-groups', route => {
+    const payload = groupsPayload();
+    payload.groups[0].icon = '';
+    return route.fulfill({ json: payload });
+  });
+  const root = page.locator('html');
+  const header = page.locator('.panel-header-shell');
+  const menu = page.locator('#xk-mihomo-panel-menu');
+  const trigger = page.locator('[aria-controls="xk-mihomo-panel-menu"]');
+  const toggle = menu.getByRole('switch', { name: 'Liquid Glass' });
+  const card = page.locator('.xk-mihomo-group[data-group-name="AUTO"]');
+
+  async function openPanelMenu() {
+    await expect(async () => {
+      if (await menu.isHidden()) await trigger.click();
+      await settleAnimations(menu);
+      await expect(toggle).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 7000 });
+  }
+
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await expect(card).toBeVisible();
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#14171c');
+  await openPanelMenu();
+  await expect(toggle).not.toBeChecked();
+
+  await menu.getByText('Liquid Glass', { exact: true }).tap();
+  await expect(toggle).toBeChecked();
+  await expect(root).toHaveAttribute('data-xk-liquid-glass', '');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(header).toHaveCSS('background-image', /linear-gradient/);
+  await expect(card).toHaveCSS('background-image', /linear-gradient/);
+
+  await menu.getByRole('button', { name: 'Переключить тему' }).tap();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ffffff');
+  await expect(card).toHaveCSS('background-color', 'rgb(247, 247, 249)');
+  await page.reload();
+  await selectPanelView(page, 'mihomo');
+  await expect(card).toBeVisible();
+  await openPanelMenu();
+  await expect(toggle).toBeChecked();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ffffff');
+
+  await page.setViewportSize({ width: 1100, height: 850 });
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await expect(toggle).toBeHidden();
+  await expect(header).toHaveCSS('background-image', 'none');
+
+  for (const viewport of [{ width: 860, height: 390 }, { width: 320, height: 650 }]) {
+    await page.setViewportSize(viewport);
+    await openPanelMenu();
+    await expect(toggle).toBeChecked();
+    const box = await menu.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+  }
+  await toggle.focus();
+  await toggle.press('Space');
+  await expect(toggle).not.toBeChecked();
+  await expect(root).not.toHaveAttribute('data-xk-liquid-glass', '');
+  await page.reload();
+  await expect(root).not.toHaveAttribute('data-xk-liquid-glass', '');
+});
+
+test('the saved Liquid Glass preference follows mobile navigation and sign-out', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('xkeen-theme', 'dark');
+    localStorage.setItem('xkeen-liquid-glass', '1');
+  });
+  for (const path of ['/modules', '/devtools']) {
+    await page.goto(path);
+    await expect(page.locator('.xk-page-header')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(page.locator('#theme-toggle-btn')).toHaveCSS('background-image', /linear-gradient/);
+  }
+  await context.clearCookies();
+  await page.goto('/login');
+  const card = page.locator('.auth-card');
+  const input = page.getByLabel('Логин');
+  const submit = page.getByRole('button', { name: 'Войти' });
+  await expect(card).toHaveCSS('background-image', /linear-gradient/);
+  await expect(input).toHaveCSS('background-image', /linear-gradient/);
+  await expect(submit).toHaveCSS('background-image', /linear-gradient/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#14171c');
+  await page.evaluate(() => localStorage.setItem('xkeen-liquid-glass', '0'));
+  await page.reload();
+  await expect(card).toHaveCSS('background-image', 'none');
+  await expect(submit).toHaveCSS('background-image', 'none');
+});
 
 for (const theme of ['dark', 'light']) {
   test(`mobile UI settings show one section with reachable navigation in ${theme}`, async ({ page }, testInfo) => {

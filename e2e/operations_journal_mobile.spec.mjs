@@ -19,6 +19,7 @@ async function mockJournal(page) {
 }
 
 test('mobile journal keeps controls and full-width messages readable, including expanded errors', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   await mockJournal(page);
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
@@ -88,6 +89,9 @@ test('mobile journal keeps controls and full-width messages readable, including 
     await fullscreen.click();
     await expect(card).toHaveClass(/is-fullscreen/);
     await settleAnimations(card.locator('.xk-jr-box'));
+    expect(await card.boundingBox()).toMatchObject({ x: 4, y: 4, width: viewport.width - 8, height: viewport.height - 8 });
+    await expect(card).toHaveCSS('box-shadow', /0px 0px 0px/);
+    if (viewport.width === 320) await page.screenshot({ path: testInfo.outputPath('operations-journal-fullscreen.png') });
     const box = await card.locator('.xk-jr-box').boundingBox();
     expect(box.height).toBeGreaterThan(90);
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);

@@ -527,7 +527,9 @@
         },
         {
           "path": "static/js/pages/panel.mihomo_header.js",
-          "globals": [],
+          "globals": [
+            "XKeen.core.storage"
+          ],
           "lazy_features": []
         }
       ],

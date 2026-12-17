@@ -1830,6 +1830,7 @@ test.describe('Router diagnostics on a phone', () => {
   for (const theme of ['dark', 'light']) {
     test(`mobile controls and all diagnostic panels fit in ${theme}`, async ({ page }, testInfo) => {
       test.setTimeout(120_000);
+      await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
       const processes = processesFixture();
       processes.items.push({ pid: 101, name: 'nginx: worker process with a long descriptive name', service: 'Обслуживание запросов веб-интерфейса роутера', cpu_percent: 0.2, memory_bytes: 9 * MB, memory_source: 'rss' });
       const view = await openDashboard(page, { width: 393, sum: withModems(), tools: { clients: clientsFixture(60), lte: lteFixture(), processes, events: eventsFixture(), channel: channelFixture() } });
@@ -1840,7 +1841,8 @@ test.describe('Router diagnostics on a phone', () => {
         await settleAnimations(modal);
         const frame = await rect(modal.locator('.modal-content'));
         expect(frame.top).toBeCloseTo(0, 0);
-        expect(frame.width).toBeCloseTo(size.width, 0);
+        expect(frame.left).toBeCloseTo(4, 0);
+        expect(frame.right).toBeCloseTo(size.width - 4, 0);
         expect(frame.bottom).toBeLessThanOrEqual(size.height + 1);
         expect(frame.height).toBeCloseTo(size.height, 0);
         const buttons = await modal.locator('.xk-resource-dashboard-actions button.btn-icon, .xk-resource-dashboard-actions .modal-close').evaluateAll(buttons => buttons.map(button => {
@@ -1860,6 +1862,9 @@ test.describe('Router diagnostics on a phone', () => {
         const metric = view.locator('[data-chart-metric]');
         const range = view.locator('[data-chart-range]');
         await expect(metric).toBeVisible();
+        await expect(metric).toHaveCSS('background-image', /linear-gradient/);
+        await expect(view.locator('.xkt-root')).toHaveCSS('background-image', /linear-gradient/);
+        await expect(tab(view, 'ping')).toHaveCSS('background-image', /linear-gradient/);
         await range.selectOption('1h');
         await expect(range).toHaveValue('1h');
         await expect(metric).toBeEnabled();

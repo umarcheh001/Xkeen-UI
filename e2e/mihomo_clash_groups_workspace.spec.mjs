@@ -308,6 +308,11 @@ test('Mihomo egress card shows routed IP, refreshes and stays compact on mobile'
   await expect(page.locator('#mihomo-clash-egress-ip')).toHaveText('198.51.100.25');
 
   await page.setViewportSize({ width: 430, height: 800 });
+  const refresh = page.locator('#mihomo-clash-egress-refresh');
+  expect(await refresh.boundingBox()).toMatchObject({ width: 32, height: 32 });
+  await page.evaluate(() => document.documentElement.setAttribute('data-xk-liquid-glass', ''));
+  await expect(refresh).toHaveCSS('background-image', /linear-gradient/);
+  expect(await refresh.boundingBox()).toMatchObject({ width: 32, height: 32 });
   const mobileLayout = await page.locator('.xk-mihomo-egress-details').evaluate((details) => ({
     columns: getComputedStyle(details).gridTemplateColumns.split(' ').length,
     pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,

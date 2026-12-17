@@ -4,9 +4,38 @@ import { animateMenuEnter, cancelAnimation } from './screen_motion.js';
 import { iconHtml, setIcon } from '../ui/operator_icons.js';
 import { syncModulesUpdateBadges } from '../features/module_manager/badge.js';
 let initialized = false;
+const LIQUID_GLASS_KEY = 'xkeen-liquid-glass';
 
 function releaseHeaderPaintGuard() {
   document.body?.classList.remove('xk-operator-header-pending');
+}
+
+function initLiquidGlassSwitch(header) {
+  const toggle = header.querySelector('#xk-liquid-glass-toggle');
+  if (!toggle) return;
+
+  const root = document.documentElement;
+  const storage = window.XKeen.core.storage;
+  function apply(enabled) {
+    root.toggleAttribute('data-xk-liquid-glass', enabled);
+    toggle.checked = enabled;
+  }
+  function restore() {
+    const fallback = root.hasAttribute('data-xk-liquid-glass') ? '1' : '0';
+    apply(storage.get(LIQUID_GLASS_KEY, fallback) === '1');
+  }
+
+  restore();
+  toggle.addEventListener('change', () => {
+    apply(toggle.checked);
+    storage.set(LIQUID_GLASS_KEY, toggle.checked ? '1' : '0');
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.storageArea !== window.localStorage) return;
+    if (event.key === LIQUID_GLASS_KEY) apply(event.newValue === '1');
+    else if (event.key === null) apply(false);
+  });
+  window.addEventListener('pageshow', restore);
 }
 
 export function initPanelOperatorHeader() {
@@ -22,6 +51,7 @@ export function initPanelOperatorHeader() {
     return;
   }
   initialized = true;
+  initLiquidGlassSwitch(header);
   const byId = (id) => document.getElementById(id);
   const create = (tag, className, text) => {
     const el = document.createElement(tag);
@@ -98,9 +128,11 @@ export function initPanelOperatorHeader() {
         content.scrollTop = 0;
         positionMobileMenu();
         content.style.translate = '';
-        const rect = content.getBoundingClientRect();
-        const shift = Math.max(12 - rect.left, Math.min(0, document.documentElement.clientWidth - 12 - rect.right));
-        content.style.translate = `${shift}px 0`;
+        if (!mobileHeader.matches) {
+          const rect = content.getBoundingClientRect();
+          const shift = Math.max(12 - rect.left, Math.min(0, document.documentElement.clientWidth - 12 - rect.right));
+          content.style.translate = `${shift}px 0`;
+        }
         if (!(mobileHeader.matches && discreteTransitions)) animateMenuEnter(content);
       }
     });

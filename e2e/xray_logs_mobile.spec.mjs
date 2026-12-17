@@ -32,6 +32,7 @@ async function toggleTools(page) {
 for (const theme of ['dark', 'light']) {
   test(`Xray mobile logs keep events readable and controls reachable in ${theme}`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
     await openLogs(page, theme);
     const output = page.locator('#xray-log-output');
     const rows = output.locator('.tr:not([hidden])');
@@ -39,6 +40,10 @@ for (const theme of ['dark', 'light']) {
     for (const size of sizes) {
       await page.setViewportSize(size);
       await settleAnimations(card);
+      const head = card.locator('.xk-xlog-head');
+      await expect(head).toHaveCSS('background-image', 'none');
+      await expect(head).toHaveCSS('box-shadow', 'none');
+      await expect(head).toHaveCSS('border-bottom-width', '0px');
       await expect(page.locator('#xray-log-summary')).toBeHidden();
       const frame = await card.boundingBox();
       expect(frame.y).toBeGreaterThanOrEqual(0);
@@ -167,8 +172,9 @@ for (const theme of ['dark', 'light']) {
       await page.locator('#xray-log-fullscreen').tap();
       await expect(card).toHaveClass(/is-fullscreen/);
       const box = await card.boundingBox();
-      expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.y + box.height).toBeLessThanOrEqual(size.height + 1);
+      expect(box).toMatchObject({ x: 4, y: 4, width: size.width - 8, height: size.height - 8 });
+      await expect(card).toHaveCSS('box-shadow', /0px 0px 0px/);
+      if (size.width === 393) await page.screenshot({ path: testInfo.outputPath(`xray-logs-fullscreen-${theme}.png`) });
       await page.locator('#xray-log-fullscreen').tap();
       if (size.width === 393) await card.screenshot({ path: testInfo.outputPath(`xray-logs-${theme}.png`) });
     }

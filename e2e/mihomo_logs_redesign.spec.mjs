@@ -621,12 +621,12 @@ test.describe('phone logs', () => {
         await selection.scrollIntoViewIfNeeded();
         const layout = await selection.evaluate(el => {
           const box = el.getBoundingClientRect(), close = el.querySelector('[data-selection="clear-selection"]').getBoundingClientRect(), icon = el.querySelector('[data-selection="clear-selection"] svg').getBoundingClientRect();
-          return { ...box.toJSON(), close: close.toJSON(), border: getComputedStyle(el.querySelector('[data-selection="clear-selection"]')).borderTopWidth,
+          return { ...box.toJSON(), frame: el.closest('.xk-xlog-box').getBoundingClientRect().toJSON(), close: close.toJSON(), border: getComputedStyle(el.querySelector('[data-selection="clear-selection"]')).borderTopWidth,
             dx: (close.left + close.right - icon.left - icon.right) / 2, dy: (close.top + close.bottom - icon.top - icon.bottom) / 2,
             copies: [...el.querySelectorAll('[data-selection^="copy-"]')].map(button => button.getBoundingClientRect().toJSON()) };
         });
-        expect(layout.left).toBeGreaterThanOrEqual(8);
-        expect(layout.right).toBeLessThanOrEqual(width - 8);
+        expect(layout.left).toBeCloseTo(layout.frame.left, 0);
+        expect(layout.right).toBeCloseTo(layout.frame.right, 0);
         expect(layout.close.width).toBe(32);
         expect(layout.close.height).toBe(32);
         expect(layout.close.top - layout.top).toBeGreaterThanOrEqual(8);

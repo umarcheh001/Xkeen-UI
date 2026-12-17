@@ -610,20 +610,20 @@
       <div class="modal-content xk-modal-width xk-modal-width-980" data-modal-key="xray-snapshot-preview">
         <div class="modal-header">
           <span class="modal-title">Снимок: <span id="xray-snapshot-title">—</span></span>
-          <button type="button" class="modal-close" id="xray-snapshot-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
-        </div>
-        <div class="modal-body">
-          <div class="xk-editor-workbench-toolbar xk-editor-workbench-toolbar--snapshot xk-modal-gap-12 xk-modal-mb-10" style="display:flex; align-items:flex-start; justify-content:space-between;">
-            <p id="xray-snapshot-meta" class="modal-description xk-modal-m-0">—</p>
-            <div class="xk-editor-engine xk-modal-mt-2" id="xray-snapshot-engine">
-              <span class="xk-editor-engine-label">Редактор</span>
+          <div class="xk-modal-header-actions">
+            <div class="xk-editor-engine" id="xray-snapshot-engine">
               <select id="xray-snapshot-engine-select" class="xk-editor-engine-select" title="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" data-tooltip="Выбор движка редактора: CodeMirror или Monaco (общая настройка)" aria-label="Выбор движка редактора">
                 <option value="codemirror">CodeMirror</option>
                 <option value="monaco">Monaco</option>
               </select>
-              {{ mobile_editor_expand_button('#xray-snapshot-modal .modal-body') }}
             </div>
+            {{ modal_expand_button() }}
+            {{ mobile_editor_expand_button('#xray-snapshot-modal .modal-body') }}
+            <button type="button" class="modal-close" id="xray-snapshot-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
           </div>
+        </div>
+        <div class="modal-body">
+          <p id="xray-snapshot-meta" class="modal-description">—</p>
           <div id="xray-snapshot-preview-monaco" class="xk-monaco-editor xray-snapshot-preview-monaco hidden"></div>
           <textarea class="routing-template-preview-code" id="xray-snapshot-preview" readonly>// загрузка…</textarea>
           <div id="xray-snapshot-status" class="modal-hint xk-modal-mt-10"></div>

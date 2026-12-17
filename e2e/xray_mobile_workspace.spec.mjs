@@ -77,9 +77,88 @@ test('mobile Xray section headers stay open and can collapse on desktop', async 
   await expect(page.locator('#routing-backups-arrow')).toBeHidden();
 });
 
+test('Liquid Glass styles Xray backup controls and preserves confirmation states', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openXray(page);
+  await selectPane(page, 'backups');
+  const table = page.locator('#backups-table');
+  const row = table.getByRole('row').filter({ hasText: '05_routing.jsonc' });
+  await expect(row).toHaveCSS('background-image', /linear-gradient/);
+  await expect(row.getByRole('button', { name: 'Просмотреть снимок' })).toHaveCSS('border-radius', '8px');
+  await expect(page.locator('#backups-table .backup-icon-btn').first()).toHaveCSS('background-image', /linear-gradient/);
+  await page.screenshot({ path: testInfo.outputPath('xray-backups-glass.png') });
+
+  await row.getByRole('button', { name: 'Просмотреть снимок' }).tap();
+  const preview = page.locator('#xray-snapshot-modal');
+  await expect(preview).toBeVisible();
+  await expect(preview.locator('#xray-snapshot-title')).toHaveText('05_routing.jsonc');
+  const header = preview.locator('.modal-header');
+  const [engine, expand, close] = ['#xray-snapshot-engine-select', '[data-mobile-editor-expand]', '#xray-snapshot-close-btn'].map(selector => header.locator(selector));
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 850 });
+    const [engineBox, expandBox, closeBox] = await Promise.all([engine.boundingBox(), expand.boundingBox(), close.boundingBox()]);
+    expect(engineBox.x + engineBox.width).toBeLessThanOrEqual(expandBox.x);
+    expect(expandBox.x + expandBox.width).toBeLessThanOrEqual(closeBox.x);
+    expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(width);
+    expect(expandBox.y + expandBox.height / 2).toBeCloseTo(closeBox.y + closeBox.height / 2, 0);
+  }
+  await expect(preview.locator('.xray-snapshot-preview-cm')).toContainText('domainStrategy');
+  await page.screenshot({ path: testInfo.outputPath('xray-snapshot-preview-glass.png') });
+  await expand.tap();
+  const fullscreen = page.getByRole('dialog', { name: 'Редактор на весь экран' });
+  await expect(fullscreen).toContainText('domainStrategy');
+  await fullscreen.getByRole('button', { name: 'Выйти из полного экрана' }).tap();
+  await expect(fullscreen).toBeHidden();
+  await expect(preview.locator('.xray-snapshot-preview-cm')).toContainText('domainStrategy');
+  await preview.locator('#xray-snapshot-close-btn').tap();
+  await expect(preview).toBeHidden();
+
+  const dialog = page.locator('#confirm-modal');
+  const cancel = dialog.getByRole('button', { name: 'Отменить' });
+  const ok = dialog.locator('#confirm-modal-ok-btn');
+  await row.getByRole('button', { name: 'Восстановить снимок' }).tap();
+  await expect(dialog.locator('#confirm-modal-message')).toContainText('05_routing.jsonc');
+  await expect(ok).toHaveText('Восстановить');
+  await expect(ok).toHaveCSS('background-image', /linear-gradient/);
+  const [cancelBox, okBox] = await Promise.all([cancel.boundingBox(), ok.boundingBox()]);
+  expect(okBox.width).toBeCloseTo(cancelBox.width, 0);
+  expect(okBox.height).toBeCloseTo(cancelBox.height, 0);
+  await page.screenshot({ path: testInfo.outputPath('xray-snapshot-restore-glass.png') });
+  await cancel.tap();
+  await expect(dialog).toBeHidden();
+  await row.getByRole('button', { name: 'Удалить снимок' }).tap();
+  await expect(ok).toHaveClass(/btn-danger/);
+  await cancel.tap();
+
+  await page.locator('#backups-mode-history-btn').tap();
+  await expect(table.getByRole('row').filter({ hasText: '05_routing_2026' })).toHaveCSS('background-image', /linear-gradient/);
+  await expect(table.getByRole('button', { name: 'Восстановить бэкап' })).toHaveCSS('border-radius', '8px');
+});
+
+test('restoring a snapshot reloads the selected routing editor', async ({ page }) => {
+  await openXray(page);
+  const restoredText = '// Версия из снимка\n' + config;
+  await page.route('**/api/xray/snapshots/restore', async route => {
+    expect(route.request().postDataJSON()).toEqual({ name: '05_routing.jsonc', restart: false });
+    for (const url of ['**/api/routing', '**/api/routing?*']) {
+      await page.route(url, request => request.fulfill({ body: restoredText, contentType: 'text/plain' }));
+    }
+    await route.fulfill({ json: { ok: true, file: '05_routing.json', restarted: false } });
+  });
+  await page.locator('#global-autorestart-xkeen').evaluate(input => { input.checked = false; });
+  await selectPane(page, 'backups');
+  const row = page.locator('#backups-table').getByRole('row').filter({ hasText: '05_routing.jsonc' });
+  await row.getByRole('button', { name: 'Восстановить снимок' }).tap();
+  await page.locator('#confirm-modal-ok-btn').tap();
+  await expect(page.locator('#backups-status')).toContainText('Снимок восстановлен');
+  await selectPane(page, 'config');
+  await expect(page.locator('#routing-body .cm-content')).toContainText('Версия из снимка');
+});
+
 for (const theme of ['dark', 'light']) {
   test(`Xray mobile sections, lists and DAT explorer fit the viewport in ${theme}`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
     await openXray(page);
     await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
     const view = page.locator('#view-routing');
@@ -122,6 +201,22 @@ for (const theme of ['dark', 'light']) {
           const header = await page.locator('#outbounds-header').boundingBox();
           const filePicker = await page.locator('#outbounds-fragment-select').boundingBox();
           expect(filePicker.y - header.y - header.height).toBeCloseTo(8, 0);
+        }
+        if (pane === 'dat') {
+          const [geosite, geoip] = await Promise.all(
+            ['geosite', 'geoip'].map(kind => view.locator(`.routing-dat-item[data-kind="${kind}"]`).boundingBox()),
+          );
+          for (const item of [geosite, geoip]) {
+            expect(item.x).toBeCloseTo(header.x, 0);
+            expect(item.width).toBeCloseTo(header.width, 0);
+          }
+          expect(geoip.y - (geosite.y + geosite.height)).toBeCloseTo(6, 0);
+          for (const item of await view.locator('.routing-dat-item').all()) {
+            await expect(item).toHaveCSS('background-image', /linear-gradient/);
+            await expect(item.locator('input[type="url"]')).toHaveCSS('background-image', /linear-gradient/);
+            await expect(item.getByRole('button', { name: 'Загрузить' })).toHaveCSS('background-image', /linear-gradient/);
+            await expect(item.getByRole('button', { name: 'Обновить' })).toHaveCSS('background-image', /linear-gradient/);
+          }
         }
         if (pane === 'backups') {
           await expect(page.locator('#backups-table tbody tr')).toHaveCount(3);

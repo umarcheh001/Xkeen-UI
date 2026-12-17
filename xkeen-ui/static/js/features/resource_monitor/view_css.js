@@ -1,6 +1,6 @@
 // Styles of the router diagnostics window. They live inside a shadow root, so the
 // panel stylesheet (panel-operator.css) cannot reach them; colours come from the
-// --op-* variables of the panel, which the shadow host inherits from <body>.
+// variables inherited by the shadow host from the panel.
 
 import { CHART_CSS } from "./chart_css.js";
 import { TOOLS_CSS } from "./tools_css.js";
@@ -45,7 +45,13 @@ a, .xkm-a { color: var(--op-accent-hover, var(--op-accent)); cursor: pointer; te
 }
 
 .xkm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.xkm-card, .xkm-panel { min-width: 0; border: 1px solid var(--op-border); border-radius: var(--op-radius-lg, 10px); background: var(--op-surface-2); }
+.xkm-card, .xkm-panel {
+  min-width: 0;
+  border: 1px solid var(--glass-edge, var(--op-border));
+  border-radius: var(--op-radius-lg, 10px);
+  background: var(--glass-card-background, var(--op-surface-2));
+  box-shadow: var(--glass-card-shadow, none);
+}
 .xkm-card { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; cursor: pointer; }
 .xkm-card:hover { border-color: var(--op-border-strong); }
 .xkm-card:focus-visible { outline: 2px solid var(--op-accent-border); outline-offset: 1px; }

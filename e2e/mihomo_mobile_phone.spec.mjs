@@ -56,6 +56,33 @@ test('phone controller setup actions fill the two-column grid', async ({ page },
   }
 });
 
+test('phone proxy list scrolls by touch with hidden scrollbars', async ({ page, context }) => {
+  const payload = phoneGroups();
+  const group = payload.groups[1];
+  payload.groups.push(...Array.from({ length: 24 }, (_, index) => ({ ...group, name: `Proxy ${index + 1}` })));
+  await openPhone(page, payload);
+  const workspace = page.locator('#view-mihomo');
+  await expect(page.locator('[data-group-name="Proxy 24"]')).toBeAttached();
+  await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'none');
+  await expect(workspace).toHaveCSS('scrollbar-width', 'none');
+
+  const scrollTop = () => workspace.evaluate(element => element.scrollTop + window.scrollY);
+  const initialScroll = await scrollTop();
+  const client = await context.newCDPSession(page);
+  const { x, y, width, height } = await workspace.boundingBox();
+  const start = { x: Math.round(x + width / 2), y: Math.round(y + Math.min(height, 500) - 32) };
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  for (const distance of [22, 44, 66, 88, 110, 132]) {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start.x, y: start.y - distance }] });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await client.detach();
+  await expect.poll(scrollTop).toBeGreaterThan(initialScroll + 30);
+
+  await page.setViewportSize({ width: 900, height: 360 });
+  await expect(workspace).toHaveCSS('scrollbar-width', 'none');
+});
+
 test('phone header stays above controls after scrolling and Smart keeps the same card height', async ({ page }) => {
   await openPhone(page, phoneGroups());
   await expect(page.locator('link[href*="panel-operator.css"]')).toHaveAttribute('href', /v=\d{10,}$/);

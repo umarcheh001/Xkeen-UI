@@ -31,7 +31,10 @@ test('Xkeen Router Universal exposes the compact preset and optional ads package
 
 test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'light'));
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-theme', 'light');
+    localStorage.setItem('xkeen-liquid-glass', '1');
+  });
   await page.goto('/mihomo_generator');
   const source = page.locator('#generator-source');
   const preview = page.locator('#generator-preview');
@@ -72,11 +75,18 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   await headerMenu.click();
   await expect(header.getByRole('link', { name: 'Модули и обновления' })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Переключить тему' })).toBeVisible();
-  const modulesRect = await header.getByRole('link', { name: 'Модули и обновления' }).boundingBox();
-  const logoutRect = await header.getByRole('button', { name: 'Выйти' }).boundingBox();
-  expect(logoutRect).toMatchObject({ x: modulesRect.x, width: modulesRect.width, height: modulesRect.height });
+  const menuPanel = header.locator('.generator-header-menu-panel');
+  const tiles = await menuPanel.locator('.xk-header-btn').evaluateAll(items => items.map(item => {
+    const { x, width, height } = item.getBoundingClientRect();
+    return { x, width, height };
+  }));
+  expect(new Set(tiles.map(tile => tile.x)).size).toBe(2);
+  expect(tiles.every(tile => Math.abs(tile.width - tiles[0].width) < 1 && tile.height === 44)).toBe(true);
+  await expect(menuPanel).toHaveCSS('background-image', /linear-gradient/);
+  await expect(menuPanel).toHaveCSS('background-color', /^rgb\(/);
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-menu-320.png'), animations: 'disabled' });
   const closeHeaderMenu = header.getByRole('button', { name: 'Закрыть меню страницы' });
-  expect(await closeHeaderMenu.boundingBox()).toMatchObject({ width: 26, height: 26 });
+  expect(await closeHeaderMenu.boundingBox()).toMatchObject({ width: 32, height: 32 });
   await closeHeaderMenu.click();
   await expect(header.getByRole('button', { name: 'Выйти' })).toBeHidden();
   await expect(headerMenu).toBeFocused();

@@ -239,3 +239,21 @@ html[data-theme="light"] body.auth-page .auth-error {
     transition: none;
   }
 }
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  html[data-xk-liquid-glass] body.auth-page {
+    background-image: radial-gradient(ellipse at top left, var(--op-surface-2), transparent 68%) !important;
+  }
+  html[data-xk-liquid-glass] body.auth-page .auth-card {
+    border-color: var(--op-border-strong);
+    background: var(--glass-shine), var(--op-surface) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow);
+  }
+  html[data-xk-liquid-glass] body.auth-page .auth-row input {
+    background-image: var(--glass-control-sheen);
+  }
+  html[data-xk-liquid-glass] body.auth-page .auth-btn {
+    background-image: var(--glass-action-sheen) !important;
+    box-shadow: var(--glass-control-rim);
+  }
+}

@@ -99,12 +99,21 @@ let backupsModuleApi = null;
     return api.load();
   }
 
-  async function reloadVisibleConfigEditors(targets) {
-    const items = Array.isArray(targets) ? targets : [];
-    for (const target of items) {
-      await reloadConfigTarget(target);
+  async function reloadRestoredConfig(file, warnings) {
+    if (!file) return;
+    const files = getXkeenPageFilesConfig();
+    const baseName = path => String(path || '').split(/[\\/]/).pop().replace(/\.jsonc$/i, '.json');
+    try {
+      for (const target of ['routing', 'inbounds', 'outbounds']) {
+        const select = el(target + '-fragment-select');
+        if (select && baseName(select.value || files[target]) === file) {
+          if (await reloadConfigTarget(target) === false) throw new Error('Не удалось перечитать ' + file);
+        }
+      }
+    } catch (e) {
+      console.error(e);
+      warnings.push('Редактор не смог перечитать восстановленный файл. Откройте его заново.');
     }
-    return null;
   }
 
   function el(id) {
@@ -542,6 +551,7 @@ let backupsModuleApi = null;
     restoreBtn.type = 'button';
     restoreBtn.className = 'backup-icon-btn';
     restoreBtn.title = 'Восстановить бэкап';
+    restoreBtn.setAttribute('aria-label', restoreBtn.title);
     restoreBtn.setAttribute('data-tooltip', 'Восстановить бэкап');
     restoreBtn.innerHTML = operatorIcon('restore');
     restoreBtn.addEventListener('click', () => restoreBackup(String(b && b.name ? b.name : '')));
@@ -550,6 +560,7 @@ let backupsModuleApi = null;
     deleteBtn.type = 'button';
     deleteBtn.className = 'backup-icon-btn backup-delete-btn';
     deleteBtn.title = 'Удалить бэкап';
+    deleteBtn.setAttribute('aria-label', deleteBtn.title);
     deleteBtn.setAttribute('data-tooltip', 'Удалить бэкап');
     deleteBtn.innerHTML = operatorIcon('trash');
     deleteBtn.addEventListener('click', () => deleteBackup(String(b && b.name ? b.name : '')));
@@ -637,6 +648,7 @@ let backupsModuleApi = null;
       const warnings = [];
       const restartWarning = await requestXkeenRestartWarning();
       if (restartWarning) warnings.push(restartWarning);
+      await reloadRestoredConfig(data.file, warnings);
 
       emitOutcome(el('backups-status'), 'Бэкап восстановлен: ' + name, warnings);
     } catch (e) {
@@ -1084,6 +1096,7 @@ let backupsModuleApi = null;
     viewBtn.type = 'button';
     viewBtn.className = 'backup-icon-btn';
     viewBtn.title = 'Просмотреть снимок';
+    viewBtn.setAttribute('aria-label', viewBtn.title);
     viewBtn.setAttribute('data-tooltip', 'Просмотреть');
     viewBtn.innerHTML = operatorIcon('preview');
     viewBtn.addEventListener('click', () => viewSnapshot(String(s && s.name ? s.name : '')));
@@ -1092,6 +1105,7 @@ let backupsModuleApi = null;
     restoreBtn.type = 'button';
     restoreBtn.className = 'backup-icon-btn';
     restoreBtn.title = 'Восстановить снимок';
+    restoreBtn.setAttribute('aria-label', restoreBtn.title);
     restoreBtn.setAttribute('data-tooltip', 'Восстановить');
     restoreBtn.innerHTML = operatorIcon('restore');
     restoreBtn.addEventListener('click', () => restoreSnapshot(String(s && s.name ? s.name : '')));
@@ -1100,6 +1114,7 @@ let backupsModuleApi = null;
     deleteBtn.type = 'button';
     deleteBtn.className = 'backup-icon-btn backup-delete-btn';
     deleteBtn.title = 'Удалить снимок';
+    deleteBtn.setAttribute('aria-label', deleteBtn.title);
     deleteBtn.setAttribute('data-tooltip', 'Удалить');
     deleteBtn.innerHTML = operatorIcon('trash');
     deleteBtn.addEventListener('click', () => deleteSnapshot(String(s && s.name ? s.name : '')));
@@ -1307,12 +1322,7 @@ let backupsModuleApi = null;
         warnings.push('Список снимков не удалось обновить автоматически.');
       }
 
-      try {
-        await reloadVisibleConfigEditors(['routing', 'inbounds', 'outbounds']);
-      } catch (e) {
-        console.error(e);
-        warnings.push('Открытые редакторы не успели перечитать восстановленный конфиг.');
-      }
+      await reloadRestoredConfig(data.file, warnings);
 
       emitOutcome(el('backups-status'), 'Снимок восстановлен: ' + n, warnings);
     } catch (e) {

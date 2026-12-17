@@ -29,9 +29,8 @@ async function checkMenu(page, menu) {
     headingBackground: getComputedStyle(el.querySelector('.xk-header-popover-heading')).backgroundColor,
     buttons: [...el.querySelectorAll('button, a[href], #last-load')].filter(button => button.getClientRects().length && !button.matches('[data-xk-menu-close]')).map(button => ({ name: button.textContent.trim(), border: getComputedStyle(button).borderTopWidth, radius: getComputedStyle(button).borderRadius })),
   }));
-  const viewport = page.viewportSize();
-  expect(layout.box.left).toBeGreaterThanOrEqual(8);
-  expect(layout.box.right).toBeLessThanOrEqual(viewport.width - 8);
+  expect(layout.box.left).toBeCloseTo(layout.header.left, 0);
+  expect(layout.box.right).toBeCloseTo(layout.header.right, 0);
   expect(layout.box.top).toBeGreaterThanOrEqual(0);
   expect(Math.abs(layout.box.top - Math.max(12, Math.round(layout.header.bottom + 8)))).toBeLessThanOrEqual(1);
   expect(layout.box.bottom).toBeLessThanOrEqual(layout.nav.top);
@@ -66,8 +65,8 @@ async function checkDialog(page, selector) {
         overflow: body.scrollWidth > body.clientWidth + 1, frameOverflow: content.scrollHeight > content.clientHeight + 1,
       };
     });
-    expect(layout.frame.left, selector).toBeGreaterThanOrEqual(0);
-    expect(layout.frame.right, selector).toBeLessThanOrEqual(size.width);
+    expect(layout.frame.left, selector).toBeCloseTo(4, 0);
+    expect(layout.frame.right, selector).toBeCloseTo(size.width - 4, 0);
     const inset = selector === '#xk-resource-dashboard-modal' ? 0 : 6;
     expect(layout.frame.top, selector).toBeCloseTo(inset, 0);
     expect(layout.frame.bottom, selector).toBeLessThanOrEqual(size.height - inset);
@@ -82,6 +81,181 @@ async function checkDialog(page, selector) {
   await modal.locator('.modal-close, [data-core-source-action="close"]').first().tap();
   await expect(modal).toBeHidden();
 }
+
+test('Liquid Glass uses continuous, opaque mobile menus and themed node selection', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await page.route('**/api/system/resources', route => route.fulfill({
+    json: { ok: true, cpu: { percent: 5 }, memory: { percent: 48 } },
+  }));
+  await page.route('**/api/xkeen/status', route => route.fulfill({
+    json: { ok: true, running: true, core: 'mihomo' },
+  }));
+  await page.route('**/api/fs/list?**', route => route.fulfill({ json: {
+    ok: true, path: new URL(route.request().url()).searchParams.get('path'),
+    roots: ['/opt', '/tmp'], items: [{ name: 'settings.json', type: 'file', size: 1024 }],
+  } }));
+  await openPanel(page, { dns_query: true });
+
+  async function expectGlassSheet(sheet) {
+    await expect(sheet).toBeVisible();
+    await settleAnimations(sheet);
+    await expect(sheet).toHaveCSS('background-image', /linear-gradient/);
+    await expect(sheet).toHaveCSS('background-color', /^rgb\(/);
+  }
+
+  async function expectGlassIcon(button) {
+    await expect(button).toBeVisible();
+    await expect(button).toHaveCSS('width', '32px');
+    await expect(button).toHaveCSS('height', '32px');
+    await expect(button).toHaveCSS('border-radius', '8px');
+    await expect(button).toHaveCSS('background-image', /^linear-gradient\(rgb/);
+    await expect(button.locator('.xk-action-icon')).toHaveCSS('width', '16px');
+  }
+
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    await expect(page.locator('.xk-mihomo-workspace-head')).toHaveCSS('background-image', /linear-gradient/);
+    for (const id of ['panel', 'service', 'parameters']) {
+      const menu = page.locator(`#xk-mihomo-${id}-menu`);
+      await page.locator(`[aria-controls="xk-mihomo-${id}-menu"]`).tap();
+      await expectGlassSheet(menu);
+      const seam = await menu.evaluate(sheet => {
+        const heading = sheet.querySelector('.xk-header-popover-heading');
+        const frame = sheet.getBoundingClientRect();
+        const title = heading.getBoundingClientRect();
+        return {
+          left: Math.abs(frame.left - title.left), right: Math.abs(frame.right - title.right),
+          top: Math.abs(frame.top - title.top),
+          matches: getComputedStyle(sheet).backgroundImage.includes(getComputedStyle(heading).backgroundColor),
+        };
+      });
+      expect(seam.matches, id).toBe(true);
+      expect(Math.max(seam.left, seam.right, seam.top), id).toBeLessThanOrEqual(2);
+      if (id === 'parameters') {
+        const ip = menu.locator('#mihomo-clash-egress-toggle');
+        const dns = menu.locator('#mihomo-clash-dns-toggle');
+        const [ipBox, dnsBox] = await Promise.all([ip.boundingBox(), dns.boundingBox()]);
+        expect(ipBox.width).toBeCloseTo(dnsBox.width, 0);
+        expect(ipBox.height).toBeCloseTo(dnsBox.height, 0);
+        const controls = menu.locator(':is(.xk-mihomo-panel-switch, .xk-mihomo-menu-action, .xk-mihomo-groups-hidden-toggle, .xk-mihomo-groups-disconnect-toggle, .xk-mihomo-status-strip):visible');
+        for (const control of await controls.all()) {
+          await expect(control).toHaveCSS('background-image', /linear-gradient/);
+        }
+        const hiddenGroups = menu.locator('.xk-mihomo-groups-hidden-toggle');
+        const toggle = hiddenGroups.locator('input');
+        const unchecked = await hiddenGroups.evaluate(label => getComputedStyle(label).backgroundColor);
+        await hiddenGroups.tap();
+        await expect(toggle).toBeChecked();
+        await expect(hiddenGroups).not.toHaveCSS('background-color', unchecked);
+        await hiddenGroups.tap();
+        await expect(toggle).not.toBeChecked();
+      }
+      if (theme === 'dark') {
+        await page.screenshot({ path: testInfo.outputPath(`liquid-glass-${id}.png`) });
+      }
+      const close = menu.locator('[data-xk-menu-close]');
+      await expectGlassIcon(close);
+      await close.tap();
+    }
+    const picker = page.locator('.xk-mihomo-picker-popover:modal');
+    await page.locator('.xk-mihomo-picker-trigger').first().tap();
+    await expectGlassSheet(picker);
+    await expect(picker.locator('.xk-mihomo-picker-option:not(.is-current)').first()).toHaveCSS('background-image', /linear-gradient/);
+    await expect(picker.locator('.xk-mihomo-picker-option.is-current')).toHaveCSS('background-image', /linear-gradient/);
+    const backdrop = await picker.evaluate(element => getComputedStyle(element, '::backdrop').backgroundColor);
+    expect(backdrop).toBe(theme === 'light' ? 'rgba(35, 38, 46, 0.38)' : 'rgba(12, 13, 17, 0.62)');
+    for (const button of await picker.locator('.xk-mihomo-picker-heading > button:visible').all()) {
+      await expectGlassIcon(button);
+    }
+    await page.screenshot({ path: testInfo.outputPath(`liquid-glass-node-picker-${theme}.png`) });
+    await picker.locator('[data-mihomo-picker-close]').tap();
+    await expect(picker).toBeHidden();
+  }
+
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  await page.locator('.xk-notification-trigger').tap();
+  await expectGlassSheet(page.locator('#xk-notification-popover'));
+  await page.locator('#xk-notification-popover .xk-notification-close').tap();
+  await page.locator('#mihomo-clash-tab-logs').tap();
+  const mihomoLogHead = page.locator('#mihomo-clash-logs .xk-xlog-head');
+  await expect(mihomoLogHead).toHaveCSS('border-radius', '12px');
+  await expect(mihomoLogHead.locator('.xk-xlog-seg')).toHaveCSS('background-image', 'none');
+  await page.setViewportSize(sizes[0]);
+  const [panelBox, logsBox] = await Promise.all([page.locator('.panel-header-shell').boundingBox(), mihomoLogHead.boundingBox()]);
+  expect(Math.abs(logsBox.x - panelBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(logsBox.x + logsBox.width - panelBox.x - panelBox.width)).toBeLessThanOrEqual(1);
+  await page.setViewportSize(sizes[1]);
+  const field = await mihomoLogHead.locator('#mihomo-clash-logs-filter').evaluate(input => getComputedStyle(input).backgroundColor);
+  for (const control of await mihomoLogHead.locator('select:visible, .xk-xlog-icon-btn:visible, .xk-xlog-seg-btn:visible, .xk-header-disclosure-trigger:visible').all()) {
+    await expect(control).toHaveCSS('background-color', field);
+    await expect(control).toHaveCSS('border-radius', '8px');
+  }
+  await page.screenshot({ path: testInfo.outputPath('liquid-glass-mihomo-logs.png') });
+  await page.locator('#mihomo-clash-logs .xk-xlog-menu > summary').tap();
+  const mihomoLogMenu = page.locator('#mihomo-clash-logs .xk-xlog-menu-panel');
+  await expectGlassSheet(mihomoLogMenu);
+  await mihomoLogMenu.locator('[data-xk-menu-close]').tap();
+  await selectPanelView(page, 'xray-logs');
+  const logTools = page.locator('#view-xray-logs .xk-xlog-head');
+  await expect(logTools.locator('.xk-xlog-seg-btn.is-on')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(logTools.locator('#xray-log-mobile-search')).toHaveCSS('background-image', /linear-gradient/);
+  await page.locator('#xray-log-more > summary').tap();
+  await expectGlassSheet(page.locator('#xray-log-more .xk-xlog-menu-panel'));
+  await page.locator('#xray-log-more [data-xk-menu-close]').tap();
+  await selectPanelView(page, 'files');
+  await expect(page.locator('#view-files .fm-header')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(page.locator('#view-files .fm-mobile-panels [aria-selected="true"]')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(page.locator('#fm-fullscreen-btn')).toHaveCSS('background-image', /linear-gradient/);
+  await page.locator('.fm-mobile-menu > summary').tap();
+  const fileMenu = page.locator('.fm-mobile-menu-panel');
+  await expectGlassSheet(fileMenu);
+  await expectGlassIcon(fileMenu.locator('[data-fm-mobile-close]'));
+  await expect(fileMenu.locator('.fm-mobile-menu-actions')).toHaveCSS('background-image', 'none');
+  await expect(fileMenu.locator('#fm-mkdir-btn')).toHaveCSS('border-radius', '8px');
+  await page.screenshot({ path: testInfo.outputPath('liquid-glass-file-menu.png') });
+  await fileMenu.locator('#fm-mkdir-btn').tap();
+  await expectGlassSheet(page.locator('#fm-create-modal .modal-content'));
+  await expectGlassIcon(page.locator('#fm-create-modal .modal-close'));
+  await page.locator('#fm-create-modal .modal-close').tap();
+  await page.locator('.fm-panel-active .fm-row[data-name="settings.json"] [data-fm-row-menu]').tap();
+  await expectGlassSheet(page.locator('#fm-context-menu'));
+  await expectGlassIcon(page.locator('#fm-context-menu .fm-context-heading button'));
+  await page.screenshot({ path: testInfo.outputPath('liquid-glass-file-context.png') });
+});
+
+test('mobile workspaces and their main cards share the header width', async ({ page }) => {
+  test.setTimeout(75_000);
+  await openPanel(page);
+  const header = page.locator('.panel-header-shell');
+  for (const view of ['mihomo', 'routing', 'xkeen', 'commands', 'xray-logs', 'files']) {
+    await selectPanelView(page, view);
+    const workspace = page.locator(`#view-${view}`);
+    for (const size of [sizes[0], sizes[2]]) {
+      await page.setViewportSize(size);
+      await settleAnimations(workspace);
+      const main = workspace.locator({
+        mihomo: '.xk-mihomo-groups-list',
+        routing: '.routing-layout',
+        xkeen: '.commands-card',
+        commands: '.commands-card',
+        'xray-logs': '.xk-xlog-card',
+        files: '.fm-card',
+      }[view]).first();
+      await expect(main).toBeVisible();
+      const [frame, content] = await Promise.all([header.boundingBox(), main.boundingBox()]);
+      expect(Math.abs(content.x - frame.x), view).toBeLessThanOrEqual(1);
+      expect(Math.abs(content.x + content.width - frame.x - frame.width), view).toBeLessThanOrEqual(1);
+      if (view === 'mihomo' || view === 'routing') {
+        const navigation = workspace.locator(view === 'mihomo' ? '.xk-mihomo-workspace-tabs' : '.xk-routing-mobile-nav');
+        await expect(navigation).toBeVisible();
+        const bar = await navigation.boundingBox();
+        expect(bar.x, view).toBeCloseTo(frame.x, 0);
+        expect(bar.x + bar.width, view).toBeCloseTo(frame.x + frame.width, 0);
+      }
+    }
+  }
+});
 
 test('phone menus share a bounded sheet with a reachable close button in both orientations', async ({ page }) => {
   test.setTimeout(90_000);

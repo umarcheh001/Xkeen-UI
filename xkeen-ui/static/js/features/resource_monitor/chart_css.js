@@ -86,7 +86,19 @@ export const CHART_CSS = `
   .xkc-bar { display: none; }
   .xkc-mobile-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 8px; padding: 8px; border-bottom: 1px solid var(--op-border); }
   .xkc-mobile-controls label { display: grid; min-width: 0; gap: 3px; color: var(--op-muted); font-size: 11px; }
-  .xkc-mobile-controls select { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; padding: 0 8px; border: 1px solid var(--op-border); border-radius: 6px; background: var(--op-surface); color: var(--op-text); font-size: 16px; }
+  .xkc-mobile-controls select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 8px;
+    border: 1px solid var(--op-border);
+    border-radius: 8px;
+    background-color: var(--glass-field, var(--op-surface));
+    background-image: var(--glass-compact-sheen, none);
+    color: var(--op-text);
+    font-size: 16px;
+  }
   .xkc-info { gap: 5px 10px; padding: 8px 10px 0; font-size: 11px; }
   .xkc-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; padding: 8px 10px; font-size: 11px; }
   .xkc-summary > * { min-width: 0; overflow-wrap: anywhere; }

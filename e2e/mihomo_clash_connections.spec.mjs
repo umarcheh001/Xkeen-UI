@@ -413,10 +413,12 @@ test('Mihomo connections mobile cards stay dense and keep filtering, sorting and
           const age = row.querySelector('[data-label="Возраст"]').getBoundingClientRect();
           const route = row.querySelector('[data-label="Маршрут"]').getBoundingClientRect();
           const close = row.querySelector('[data-label="Действие"]').getBoundingClientRect();
-          return { display: getComputedStyle(row).display, height: box.height, top: box.top, tabsTop: document.querySelector('.xk-mihomo-connections-view-tabs').getBoundingClientRect().top, headerBottom: document.querySelector('.panel-header').getBoundingClientRect().bottom, hostRight: host.right, ageLeft: age.left, routeRight: route.right, closeLeft: close.left, overflow: document.documentElement.scrollWidth > innerWidth };
+          const header = document.querySelector('.panel-header-shell').getBoundingClientRect();
+          return { display: getComputedStyle(row).display, height: box.height, top: box.top, tabsTop: document.querySelector('.xk-mihomo-connections-view-tabs').getBoundingClientRect().top, headerBottom: header.bottom, edgeGap: Math.max(Math.abs(box.left - header.left), Math.abs(box.right - header.right)), hostRight: host.right, ageLeft: age.left, routeRight: route.right, closeLeft: close.left, overflow: document.documentElement.scrollWidth > innerWidth };
         });
         expect(layout.display).toBe('grid');
         expect(layout.overflow).toBe(false);
+        expect(layout.edgeGap).toBeLessThanOrEqual(1);
         expect(layout.height).toBeLessThanOrEqual(110);
         expect(layout.top).toBeLessThan(240);
         expect(layout.tabsTop).toBeGreaterThanOrEqual(layout.headerBottom);

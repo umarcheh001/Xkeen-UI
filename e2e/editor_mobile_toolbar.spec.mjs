@@ -5,6 +5,95 @@ import { textContrast } from './color_contrast_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1 });
 
+test('Liquid Glass keeps compact header buttons and a flat editor toolbar', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('xkeen.editor.engine', 'codemirror'));
+  await page.route('**/api/mihomo/clash/status', r => r.fulfill({ json: statusPayload() }));
+  await page.route('**/api/mihomo/clash/proxy-groups', r => r.fulfill({ json: groupsPayload() }));
+  await page.goto('/');
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  for (const name of ['routing', 'mihomo']) {
+    await selectPanelView(page, name);
+    if (name === 'mihomo') await openMihomoConfig(page);
+    const toolbar = page.locator(`#${name}-editor-toolbar`);
+    const more = toolbar.locator('details > summary');
+    await expect(more).toBeVisible();
+    const save = toolbar.locator('.xk-save-btn-primary');
+    const original = await save.evaluate(el => getComputedStyle(el).backgroundImage);
+    await page.evaluate(() => document.documentElement.setAttribute('data-xk-liquid-glass', ''));
+    const chrome = page.locator('.panel-header :is(.xk-header-sections-trigger, .xk-header-panel-trigger, .xk-notification-trigger)');
+    for (const button of await chrome.all()) {
+      await expect(button).toHaveCSS('width', '28px');
+      await expect(button).toHaveCSS('height', '28px');
+      await expect(button).toHaveCSS('border-radius', '8px');
+    }
+    for (const strip of [toolbar, toolbar.locator('..')]) {
+      await expect(strip).toHaveCSS('background-image', 'none');
+      await expect(strip).toHaveCSS('border-top-width', '0px');
+      await expect(strip).toHaveCSS('box-shadow', 'none');
+    }
+    await expect(save).toHaveCSS('background-image', /linear-gradient/);
+    await expect(more).toHaveCSS('background-image', /linear-gradient/);
+    if (name === 'routing') {
+      await expect(toolbar.locator('#routing-fragment-select')).toHaveCSS('background-image', /url\(.*linear-gradient/);
+    }
+    await page.screenshot({ path: testInfo.outputPath(`liquid-glass-${name}-editor.png`) });
+    await more.click();
+    const menu = toolbar.locator('.dt-log-menu-panel');
+    await expect(menu.locator('.xkeen-cm-tool:visible').first()).toHaveCSS('background-image', /linear-gradient/);
+    await expect(menu.locator('.terminal-menu-section:visible').first()).toHaveCSS('background-image', /linear-gradient/);
+    const fullscreen = toolbar.locator('.xk-editor-fullscreen-btn');
+    if (name === 'mihomo') {
+      await menu.locator('[data-xk-menu-close]').tap();
+      await fullscreen.tap();
+      await expect(toolbar).toHaveClass(/is-editor-fullscreen/);
+      await more.tap();
+    }
+    await menu.locator('[data-command="findPersistent"]:visible').tap();
+    const searchPanel = page.locator('.cm-search:visible');
+    const query = searchPanel.locator('input[name="search"]');
+    const close = searchPanel.locator('button[name="close"]');
+    await expect(query).toBeFocused();
+    await expect(searchPanel).toHaveCSS('display', 'grid');
+    await expect(searchPanel).toHaveCSS('background-image', /linear-gradient/);
+    await page.setViewportSize({ width: 320, height: 580 });
+    if (name === 'mihomo') {
+      await page.evaluate(() => {
+        Object.defineProperty(visualViewport, 'height', { configurable: true, value: 310 });
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
+    }
+    const [queryBox, closeBox] = await Promise.all([query.boundingBox(), close.boundingBox()]);
+    expect(closeBox).toMatchObject({ width: 36, height: 36 });
+    expect(closeBox.y).toBeCloseTo(queryBox.y, 0);
+    if (name === 'mihomo') expect(closeBox.y + closeBox.height).toBeLessThan(310);
+    const rows = await searchPanel.evaluate(el => {
+      const positions = selector => [...el.querySelectorAll(selector)].map(child => child.getBoundingClientRect().top);
+      return {
+        actions: new Set(positions('button:is([name="next"], [name="prev"], [name="select"])')).size,
+        options: new Set(positions('label')).size,
+        fits: el.scrollWidth <= el.clientWidth + 1,
+      };
+    });
+    expect(rows).toEqual({ actions: 1, options: 1, fits: true });
+    await query.fill('proxy');
+    await page.screenshot({ path: testInfo.outputPath(`liquid-glass-${name}-search.png`) });
+    await close.tap();
+    await expect(searchPanel).toBeHidden();
+    if (name === 'mihomo') {
+      await page.evaluate(() => {
+        delete visualViewport.height;
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
+      await fullscreen.tap();
+      await expect(toolbar).not.toHaveClass(/is-editor-fullscreen/);
+    }
+    await page.setViewportSize({ width: 393, height: 850 });
+    await page.evaluate(() => document.documentElement.removeAttribute('data-xk-liquid-glass'));
+    await expect(save).toHaveCSS('background-image', original);
+  }
+});
+
 test('light mobile editor action labels have readable contrast in both editors', async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   await page.addInitScript(() => {

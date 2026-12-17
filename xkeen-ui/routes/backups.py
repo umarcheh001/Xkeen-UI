@@ -13,12 +13,14 @@ from __future__ import annotations
 import json
 import os
 import time
+from contextlib import nullcontext
 from typing import Any, Callable, Dict, Optional
 
 from flask import Blueprint, jsonify, request
 
 from routes.common.errors import error_response
 
+from services.xray_transactions import MemoryGuard
 from services.xray_backups import (
     is_history_backup_filename,
     is_snapshot_filename,
@@ -30,7 +32,6 @@ from services.xray_backups import (
 
 # JSONC sidecar mapping helpers (Stage 4: Backup/Restore writes JSONC into JSONC_DIR)
 from services.xray_config_files import (
-    ensure_xray_jsonc_dir,
     jsonc_path_for,
     legacy_jsonc_path_for,
 )
@@ -101,49 +102,125 @@ def create_backups_blueprint(
     except Exception:
         _CONFIGS_DIR_REAL = _CONFIGS_DIR
 
-    def _restore_with_rule_dns(path: str, payload: Any) -> tuple[bool, Any]:
-        if not ui_state_dir or not path.lower().endswith(".json"):
+    def _restore_with_rule_dns(dns_over_vless, path: str, data: dict, text: str) -> tuple[bool, Any]:
+        if dns_over_vless is None:
+            return False, None
+        state = dns_over_vless._load_state(ui_state_dir)
+        if not (state.get("enabled") and state.get("rule_dns")):
             return False, None
         try:
-            from services import dns_over_vless
-        except ImportError:
-            return False, None
-        with dns_over_vless.config_update_lock():
-            state = dns_over_vless._load_state(ui_state_dir)
-            if not (state.get("enabled") and state.get("rule_dns")):
+            if os.path.realpath(path) != os.path.realpath(ROUTING_FILE):
+                dns_over_vless.validate_rule_dns_outbound_save(_CONFIGS_DIR, ui_state_dir, path, data)
                 return False, None
-            raw = payload.decode("utf-8-sig", errors="replace") if isinstance(payload, bytes) else ""
-            if isinstance(payload, dict):
-                raw = str(payload.get("__xkeen_raw_jsonc__") or "")
-                payload = payload.get("__xkeen_data__", payload)
-            if raw:
-                try:
-                    payload = json.loads(strip_json_comments_text(raw))
-                except ValueError:
-                    if not isinstance(payload, dict):
-                        return False, error_response("Некорректный снимок JSON/JSONC.", 400, ok=False)
-                    raw = ""
-            if not isinstance(payload, dict):
-                return False, error_response("Некорректный снимок конфигурации Xray.", 400, ok=False)
+            plan = dns_over_vless.plan_rule_dns_routing_save(_CONFIGS_DIR, path, ui_state_dir, data)
+            if not plan:
+                return False, None
+            dns_over_vless._stage_and_test(
+                _CONFIGS_DIR, {os.path.basename(path): plan["routing"], dns_over_vless.MANAGED_FRAGMENT: plan["fragment"]}
+            )
+            dns_over_vless.write_rule_dns_routing_save(
+                plan, _CONFIGS_DIR, path, _raw_restore_path(path), ui_state_dir,
+                text or json.dumps(data, ensure_ascii=False),
+            )
+            return True, None
+        except dns_over_vless.DnsOverVlessError as exc:
+            return False, error_response(str(exc), 409, ok=False, code=exc.code)
+        except OSError:
+            return False, error_response("Не удалось восстановить routing и его DNS-привязки.", 500, ok=False)
+
+    def _raw_restore_path(path: str) -> str:
+        if ROUTING_FILE_RAW and os.path.realpath(path) == os.path.realpath(ROUTING_FILE):
+            return ROUTING_FILE_RAW
+        return jsonc_path_for(path)
+
+    def _stat_or_none(path: str):
+        try:
+            return os.stat(path)
+        except FileNotFoundError:
+            return None
+
+    def _restore_metadata(path: str, metadata) -> None:
+        if metadata is None:
+            return
+        try:
+            os.chmod(path, metadata.st_mode & 0o7777)
+        except OSError:
+            pass
+        try:
+            os.chown(path, metadata.st_uid, metadata.st_gid)
+        except (AttributeError, OSError):
+            pass
+
+    def _restore_config(path: str, data: dict, *, raw: str = "", original: Optional[bytes] = None, source: str = ""):
+        """Commit a restored fragment, including its editor sidecar when present."""
+        dns_over_vless = None
+        if ui_state_dir:
             try:
-                if os.path.realpath(path) != os.path.realpath(ROUTING_FILE):
-                    dns_over_vless.validate_rule_dns_outbound_save(_CONFIGS_DIR, ui_state_dir, path, payload)
-                    return False, None
-                plan = dns_over_vless.plan_rule_dns_routing_save(_CONFIGS_DIR, path, ui_state_dir, payload)
-                if not plan:
-                    return False, None
-                dns_over_vless._stage_and_test(
-                    _CONFIGS_DIR, {os.path.basename(path): plan["routing"], dns_over_vless.MANAGED_FRAGMENT: plan["fragment"]}
-                )
-                dns_over_vless.write_rule_dns_routing_save(
-                    plan, _CONFIGS_DIR, path, jsonc_path_for(path), ui_state_dir,
-                    raw or json.dumps(payload, ensure_ascii=False),
-                )
-                return True, None
-            except dns_over_vless.DnsOverVlessError as exc:
-                return False, error_response(str(exc), 409, ok=False, code=exc.code)
-            except OSError:
-                return False, error_response("Не удалось восстановить routing и его DNS-привязки.", 500, ok=False)
+                from services import dns_over_vless
+            except ImportError:
+                pass
+        lock = dns_over_vless.config_update_lock() if dns_over_vless else nullcontext()
+        try:
+            with lock:
+                raw = raw.lstrip("\ufeff")
+                raw_path = _raw_restore_path(path) if raw else ""
+                if raw_path and os.path.realpath(raw_path) == os.path.realpath(path):
+                    return error_response("bad_destination", 400, ok=False)
+
+                text = original.decode("utf-8-sig") if original is not None else raw
+                handled, error = _restore_with_rule_dns(dns_over_vless, path, data, text)
+                if error or handled:
+                    return error
+
+                metadata = _stat_or_none(path)
+                raw_metadata = _stat_or_none(raw_path) if raw_path else None
+                guard = MemoryGuard(paths=[path]) if raw_path else None
+                main_bytes = original if original is not None else (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+                raw_bytes = raw.encode("utf-8") if raw_path else b""
+                source_metadata = _stat_or_none(source) if source else None
+                if not atomic_write_bytes(path, main_bytes):
+                    return error_response("write_failed", 500, ok=False)
+                _restore_metadata(path, metadata or (source_metadata if not raw else None))
+
+                # Editors prefer the newer file, so write the comment sidecar last.
+                if raw_path:
+                    if not atomic_write_bytes(raw_path, raw_bytes):
+                        guard.restore()
+                        if metadata is not None:
+                            _restore_metadata(path, metadata)
+                            os.utime(path, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
+                        return error_response("write_raw_failed", 500, ok=False)
+                    _restore_metadata(raw_path, raw_metadata or source_metadata)
+        except (OSError, ValueError) as exc:
+            _core_log("error", "backup.restore_failed", file=os.path.basename(path), error=str(exc))
+            return error_response("write_failed", 500, ok=False)
+        return None
+
+    def _parse_config_text(raw: str) -> dict:
+        parsed = json.loads(strip_json_comments_text(raw.lstrip("\ufeff")))
+        if not isinstance(parsed, dict):
+            raise ValueError("expected a JSON object")
+        return parsed
+
+    def _restore_backup_data(path: str, payload: Any):
+        """Read the old plain JSON format and the newer history/auto wrapper."""
+        if not isinstance(payload, dict):
+            return error_response("backup file invalid", 400, ok=False)
+
+        raw = payload.get("__xkeen_raw_jsonc__")
+        data = payload.get("__xkeen_data__") if "__xkeen_raw_jsonc__" in payload else payload.get("__xkeen_data__", payload)
+        if isinstance(raw, str) and raw.strip():
+            try:
+                raw_data = _parse_config_text(raw)
+            except ValueError:
+                pass
+            else:
+                if not isinstance(data, dict) or data == raw_data:
+                    return _restore_config(path, raw_data, raw=raw)
+
+        if not isinstance(data, dict):
+            return error_response("backup file invalid", 400, ok=False)
+        return _restore_config(path, data)
 
     def _resolve_fragment(file_arg: str, fallback_path: str, kind: str = "") -> str:
         """Resolve selectable fragment file within configs dir (safe)."""
@@ -206,7 +283,7 @@ def create_backups_blueprint(
 
     def _read_raw_jsonc_text(main_json: str) -> Optional[str]:
         """Read raw JSONC from JSONC_DIR, with legacy fallback."""
-        candidates = [jsonc_path_for(main_json), legacy_jsonc_path_for(main_json)]
+        candidates = [_raw_restore_path(main_json), legacy_jsonc_path_for(main_json)]
         seen: set[str] = set()
         for p in candidates:
             if not p or p in seen:
@@ -326,7 +403,7 @@ def create_backups_blueprint(
     @bp.post("/api/xray/snapshots/restore")
     def api_xray_snapshots_restore() -> Any:
         payload = request.get_json(silent=True) or {}
-        name = payload.get("name") or ""
+        name = safe_basename(payload.get("name"))
         restart_flag = bool(payload.get("restart", True))
 
         src = _snapshot_realpath(name)
@@ -335,49 +412,31 @@ def create_backups_blueprint(
         if not os.path.isfile(src):
             return error_response("not_found", 404, ok=False)
 
-        dst = _configs_child_realpath(name)
+        is_jsonc = name.endswith(".jsonc")
+        destination_name = _main_json_for(name)
+        if is_jsonc and name == os.path.basename(ROUTING_FILE_RAW or ""):
+            destination_name = os.path.basename(ROUTING_FILE)
+        dst = _configs_child_realpath(destination_name)
         if not dst:
             return error_response("bad_destination", 400, ok=False)
 
-        # Preserve metadata from the existing destination (if any), else from source.
-        st0 = None
-        try:
-            st0 = os.stat(dst) if os.path.exists(dst) else os.stat(src)
-        except Exception:
-            st0 = None
-
-        data: bytes
         try:
             with open(src, "rb") as f:
                 data = f.read()
-        except Exception:
+        except OSError:
             return error_response("read_failed", 400, ok=False)
 
-        handled, error = _restore_with_rule_dns(dst, data)
-        if error:
-            return error
-        ok = handled or atomic_write_bytes(dst, data)
-        if not ok:
-            return error_response("write_failed", 400, ok=False)
-
-        # Best-effort restore mode/owner/group.
         try:
-            if st0 is not None:
-                mode = int(getattr(st0, "st_mode", 0) or 0) & 0o7777
-                if mode:
-                    try:
-                        os.chmod(dst, mode)
-                    except Exception:
-                        pass
-                uid = int(getattr(st0, "st_uid", -1))
-                gid = int(getattr(st0, "st_gid", -1))
-                if uid >= 0 and gid >= 0:
-                    try:
-                        os.chown(dst, uid, gid)
-                    except Exception:
-                        pass
-        except Exception:
-            pass
+            text = data.decode("utf-8-sig")
+            parsed = _parse_config_text(text)
+        except ValueError:
+            return error_response("invalid_snapshot", 400, ok=False)
+
+        restore_error = _restore_config(
+            dst, parsed, raw=text if is_jsonc else "", original=None if is_jsonc else data, source=src,
+        )
+        if restore_error:
+            return restore_error
 
         restarted = restart_flag and restart_xkeen(source="snapshot-restore")
         _core_log(
@@ -640,33 +699,9 @@ def create_backups_blueprint(
         if not target_file:
             return jsonify({"ok": False, "error": "bad target"}), 400
 
-        handled, error = _restore_with_rule_dns(target_file, data)
-        if error:
-            return error
-        # Backups may include raw JSONC with comments.
-        if not handled and isinstance(data, dict) and "__xkeen_raw_jsonc__" in data:
-            raw = data.get("__xkeen_raw_jsonc__") or ""
-            try:
-                # Restore raw JSONC into JSONC_DIR (UI sidecar dir).
-                ensure_xray_jsonc_dir()
-                raw_path = jsonc_path_for(target_file)
-                with open(raw_path, "w", encoding="utf-8") as f:
-                    f.write(raw)
-
-                cleaned = strip_json_comments_text(raw)
-                if cleaned.strip():
-                    obj = json.loads(cleaned)
-                    save_json(target_file, obj)
-            except Exception:
-                cleaned_obj = data.get("__xkeen_data__")
-                if cleaned_obj is not None:
-                    save_json(target_file, cleaned_obj)
-        elif not handled:
-            # If it's a wrapper payload, prefer __xkeen_data__.
-            if isinstance(data, dict) and "__xkeen_data__" in data:
-                save_json(target_file, data.get("__xkeen_data__"))
-            else:
-                save_json(target_file, data)
+        restore_error = _restore_backup_data(target_file, data)
+        if restore_error:
+            return restore_error
 
         _core_log(
             "info",
@@ -676,7 +711,7 @@ def create_backups_blueprint(
             remote_addr=str(request.remote_addr or ""),
         )
 
-        return jsonify({"ok": True}), 200
+        return jsonify({"ok": True, "file": os.path.basename(target_file)}), 200
 
     @bp.post("/api/delete-backup")
     def api_delete_backup() -> Any:
@@ -723,28 +758,9 @@ def create_backups_blueprint(
         if data is None:
             return jsonify({"ok": False, "error": "auto-backup file invalid"}), 400
 
-        # If auto backup contains raw JSONC (rare), restore it too.
-        handled, error = _restore_with_rule_dns(config_path, data)
-        if error:
-            return error
-        if not handled and target == "routing" and isinstance(data, dict) and "__xkeen_raw_jsonc__" in data:
-            raw = data.get("__xkeen_raw_jsonc__") or ""
-            try:
-                ensure_xray_jsonc_dir()
-                raw_path = jsonc_path_for(config_path)
-                with open(raw_path, "w", encoding="utf-8") as f:
-                    f.write(raw)
-
-                cleaned = strip_json_comments_text(raw)
-                if cleaned.strip():
-                    obj = json.loads(cleaned)
-                    save_json(config_path, obj)
-            except Exception:
-                cleaned_obj = data.get("__xkeen_data__")
-                if cleaned_obj is not None:
-                    save_json(config_path, cleaned_obj)
-        elif not handled:
-            save_json(config_path, data)
+        restore_error = _restore_backup_data(config_path, data)
+        if restore_error:
+            return restore_error
 
         filename = os.path.basename(backup_path)
         return (
@@ -777,31 +793,9 @@ def create_backups_blueprint(
         if data is None:
             return jsonify({"ok": False, "error": "auto-backup file invalid"}), 400
 
-        # If auto backup contains raw JSONC, restore it too.
-        handled, error = _restore_with_rule_dns(config_path, data)
-        if error:
-            return error
-        if not handled and isinstance(data, dict) and "__xkeen_raw_jsonc__" in data:
-            raw = data.get("__xkeen_raw_jsonc__") or ""
-            try:
-                ensure_xray_jsonc_dir()
-                raw_path = jsonc_path_for(config_path)
-                with open(raw_path, "w", encoding="utf-8") as f:
-                    f.write(raw)
-
-                cleaned = strip_json_comments_text(raw)
-                if cleaned.strip():
-                    obj = json.loads(cleaned)
-                    save_json(config_path, obj)
-            except Exception:
-                cleaned_obj = data.get("__xkeen_data__")
-                if cleaned_obj is not None:
-                    save_json(config_path, cleaned_obj)
-        elif not handled:
-            if isinstance(data, dict) and "__xkeen_data__" in data and "__xkeen_target_file__" in data:
-                save_json(config_path, data.get("__xkeen_data__"))
-            else:
-                save_json(config_path, data)
+        restore_error = _restore_backup_data(config_path, data)
+        if restore_error:
+            return restore_error
 
         filename = os.path.basename(backup_path)
         _core_log(

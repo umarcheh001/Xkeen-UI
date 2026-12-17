@@ -237,8 +237,9 @@ test('traffic chart remembers selected lines after reload', async ({ page }) => 
 test.describe('phone diagnostics', () => {
   test.use({ userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true, deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
 
-  test('readable bars preserve traffic totals, support touch and keep filters and exports usable', async ({ page }) => {
+  test('readable bars preserve traffic totals, support touch and keep filters and exports usable', async ({ page }, testInfo) => {
     const payload = denseTrafficPayload();
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
     await page.route('**/api/system/resources', r => r.fulfill({ json: { ok: true, cpu: { percent: 3 }, memory: { percent: 47.9 } } }));
     await openDiagnostics(page, { width: 393, height: 700 }, payload);
     const chart = page.locator('#mihomo-clash-traffic-chart');
@@ -252,24 +253,46 @@ test.describe('phone diagnostics', () => {
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       for (const width of [320, 360, 393, 430, 900]) {
         await page.setViewportSize({ width, height: width > 720 ? 360 : 700 });
-        const layout = await page.evaluate(() => ({
-          overflow: document.documentElement.scrollWidth > innerWidth,
-          metrics: getComputedStyle(document.querySelector('#mihomo-clash-traffic-summary')).gridTemplateColumns.split(' ').length,
-          chart: document.querySelector('#mihomo-clash-traffic-chart').getBoundingClientRect().toJSON(),
-          track: document.querySelector('.xk-mihomo-mobile-bars').getBoundingClientRect().toJSON(),
-        }));
+        const layout = await page.evaluate(() => {
+          const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+          const header = box('.panel-header-shell');
+          const sections = ['#mihomo-clash-traffic-summary', '#mihomo-clash-traffic-filter-details',
+            '.xk-mihomo-traffic-chart-section', '.xk-mihomo-traffic-quality'];
+          return {
+            overflow: document.documentElement.scrollWidth > innerWidth,
+            metrics: getComputedStyle(document.querySelector('#mihomo-clash-traffic-summary')).gridTemplateColumns.split(' ').length,
+            chart: box('#mihomo-clash-traffic-chart'),
+            track: box('.xk-mihomo-mobile-bars'),
+            edgeGaps: sections.map(selector => {
+              const section = box(selector);
+              return Math.max(Math.abs(section.left - header.left), Math.abs(section.right - header.right));
+            }),
+          };
+        });
         expect(layout.overflow).toBe(false);
+        expect(Math.max(...layout.edgeGaps)).toBeLessThanOrEqual(1);
         expect(layout.metrics).toBe(3);
         expect(layout.chart.width).toBeLessThan(width);
         expect(layout.track.height).toBeGreaterThanOrEqual(130);
         expect(layout.chart.height).toBeLessThan(280);
       }
       await page.setViewportSize({ width: 393, height: 700 });
+      const glassSurfaces = [
+        '#mihomo-clash-diagnostics-tab-traffic', '#mihomo-clash-traffic-notice',
+        '#mihomo-clash-traffic-summary .xk-mihomo-diagnostic-stat',
+        '#mihomo-clash-traffic-filter-details', '.xk-mihomo-traffic-chart-section',
+        '.xk-mihomo-traffic-quality', '.xk-mihomo-traffic-device', '#mihomo-clash-traffic-routes > tr',
+        '.xk-mihomo-mobile-bar > i',
+      ];
+      for (const selector of glassSurfaces) {
+        await expect(page.locator(selector).first()).toHaveCSS('background-image', /linear-gradient/);
+      }
+      await expect(page.locator('#mihomo-clash-traffic-routes > tr').first()).toHaveCSS('border-radius', '10px');
       await page.evaluate(async () => {
         document.querySelector('#view-mihomo').scrollTop = 0; window.scrollTo(0, 0);
         await Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
       });
-      await page.screenshot({ path: `.tmp/mobile-diagnostics-${theme}.png` });
+      await page.screenshot({ path: testInfo.outputPath(`mihomo-traffic-${theme}.png`) });
     }
     const track = chart.getByRole('slider');
     await track.focus(); await page.keyboard.press('Home');
@@ -293,6 +316,7 @@ test.describe('phone diagnostics', () => {
     await expect(bars).toHaveCount(24);
     await expect(chart.locator('.xk-mihomo-mobile-chart-axis > span').first()).toContainText(':');
     await page.locator('#mihomo-clash-traffic-filter-details > summary').click();
+    await expect(page.locator('#mihomo-clash-traffic-export-csv')).toHaveCSS('background-image', /linear-gradient/);
     for (const width of [320, 393]) {
       await page.setViewportSize({ width, height: 700 });
       expect(await page.locator('.xk-mihomo-traffic-filter-actions > button').evaluateAll(
@@ -320,8 +344,12 @@ test.describe('phone diagnostics', () => {
     await expect(page.locator('#mihomo-clash-traffic-chart-stats .xk-mihomo-traffic-chart-stat')).toHaveCount(4);
   });
 
-  test('empty history, long device routes and domain tracing remain readable on a phone', async ({ page }) => {
+  test('empty history, long device routes and domain tracing remain readable on a phone', async ({ page }, testInfo) => {
     const payload = trafficPayload();
+    await page.addInitScript(() => {
+      localStorage.setItem('xkeen-theme', 'dark');
+      localStorage.setItem('xkeen-liquid-glass', '1');
+    });
     const routeName = '🇲🇩 Молдова [Torrent] — длинное название VPN';
     payload.devices[0].name = 'Очень длинное название устройства в домашней сети';
     const deviceRoute = payload.devices[0].routes[0];
@@ -332,6 +360,7 @@ test.describe('phone diagnostics', () => {
     await openDiagnostics(page, { width: 320, height: 580 }, payload);
     await page.locator('.xk-mihomo-device-route-details > summary').first().click();
     const routeRow = page.locator('.xk-mihomo-device-route').first();
+    await expect(routeRow).toHaveCSS('background-image', /linear-gradient/);
     await expect(routeRow.locator('.xk-sub-node-country-svg')).toHaveCount(2);
     await expect(routeRow.locator('strong')).toHaveText('Молдова [Torrent] — длинное название VPN');
     await expect(routeRow.locator('span')).toHaveText(nodeName);
@@ -341,7 +370,9 @@ test.describe('phone diagnostics', () => {
     await expect(routeFilter.locator('option').nth(1)).toHaveJSProperty('value', JSON.stringify([deviceRoute.route, deviceRoute.node]));
     await page.locator('#mihomo-clash-traffic-devices').scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: '.tmp/mobile-diagnostics-devices.png' });
+    await page.screenshot({ path: testInfo.outputPath('mihomo-traffic-devices.png') });
+    await routeTable.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('mihomo-traffic-routes.png') });
     await page.route('**/api/mihomo/clash/diagnostics/traffic**', r => r.fulfill({ json: emptyTrafficPayload() }));
     await page.locator('#mihomo-clash-traffic-refresh').click();
     await expect(page.locator('#mihomo-clash-traffic-chart')).toContainText('Данных для графика пока нет');

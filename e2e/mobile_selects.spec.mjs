@@ -28,7 +28,7 @@ async function checkSelect(page, select) {
     return { position: css.position, left: css.left, right: css.right, top: parseFloat(css.top),
       expectedTop: Math.max(12, Math.round(header.bottom + 8)) };
   });
-  expect(picker).toMatchObject({ position: 'fixed', left: '12px', right: '12px', top: picker.expectedTop });
+  expect(picker).toMatchObject({ position: 'fixed', left: '4px', right: '4px', top: picker.expectedTop });
   const options = await select.evaluate(el => [...el.options].filter(option => option.getBoundingClientRect().height).map(option => {
     const range = document.createRange();
     range.selectNodeContents(option);

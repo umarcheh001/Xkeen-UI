@@ -208,6 +208,9 @@ export const TOOLS_CSS = `
   .xkt-top { padding: 8px; }
   .xkt-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; padding: 0; gap: 6px; border: 0; background: none; }
   .xkt-tab { min-width: 0; min-height: 36px; justify-content: center; padding: 5px 6px; font-size: 12px; }
+  .xkt-tab:not([aria-selected="true"]) { background-color: var(--glass-field, var(--op-surface-2)); }
+  .xkt-tab, .xkt-btn { background-image: var(--glass-compact-sheen, none); }
+  .xkt-head { overflow-wrap: anywhere; }
   .xkt-hint { display: none; }
   .xkt-bar { padding: 8px 10px; gap: 6px; }
   .xkt-lead { font-size: 11px; }

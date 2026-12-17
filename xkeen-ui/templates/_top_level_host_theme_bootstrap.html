@@ -4,6 +4,7 @@
     try {
       var attr = document.documentElement.getAttribute('data-theme');
       var stored = localStorage.getItem('xkeen-theme');
+      document.documentElement.toggleAttribute('data-xk-liquid-glass', localStorage.getItem('xkeen-liquid-glass') === '1');
       if (attr === 'light' || attr === 'dark') {
         theme = attr;
       } else if (stored === 'light' || stored === 'dark') {
@@ -20,6 +21,8 @@
     }
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.style.colorScheme = theme;
+    var themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor && themeColor.dataset[theme]) themeColor.content = themeColor.dataset[theme];
 
     // The main panel still loads its historical blue compatibility stylesheet
     // before the late Operator override. Cover only that short first-paint

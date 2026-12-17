@@ -36,15 +36,15 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 
 | Module ID | Единиц | Размер | Routes | Background | UI surfaces | Removable |
 |---|---:|---:|---:|---:|---:|---|
-| `core` | 704 | 9.20 МБ | 105 | 3 | 35 | нет |
-| `engine.xray` | 174 | 4.35 МБ | 73 | 3 | 14 | да |
-| `engine.mihomo` | 183 | 4.67 МБ | 108 | 4 | 6 | да |
+| `core` | 704 | 9.26 МБ | 105 | 3 | 35 | нет |
+| `engine.xray` | 174 | 4.36 МБ | 73 | 3 | 14 | да |
+| `engine.mihomo` | 183 | 4.69 МБ | 108 | 4 | 6 | да |
 | `tool.editor` | 25 | 828.4 КБ | 0 | 0 | 2 | да |
 | `tool.terminal` | 47 | 477.0 КБ | 3 | 2 | 2 | да |
 | `tool.files` | 86 | 1.06 МБ | 42 | 1 | 1 | да |
-| `tool.backups` | 8 | 102.9 КБ | 14 | 0 | 0 | да |
+| `tool.backups` | 8 | 103.5 КБ | 14 | 0 | 0 | да |
 | `integration.happ` | 22 | 342.1 КБ | 5 | 0 | 2 | да |
-| `tool.advanced-diagnostics` | 49 | 599.9 КБ | 16 | 0 | 1 | да |
+| `tool.advanced-diagnostics` | 49 | 600.3 КБ | 16 | 0 | 1 | да |
 | `tool.server-diagnostics` | 17 | 370.6 КБ | 10 | 0 | 1 | да |
 
 ## Backend routes и регистрация
@@ -99,7 +99,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | From | To | Units | Примеры |
 |---|---|---:|---|
 | `core` | `engine.mihomo` | 20 | `xkeen-ui/app_factory.py`<br>`xkeen-ui/run_server.py`<br>`xkeen-ui/routes/__init__.py` |
-| `core` | `engine.xray` | 35 | `xkeen-ui/app.py`<br>`xkeen-ui/app_factory.py`<br>`xkeen-ui/routes/__init__.py` |
+| `core` | `engine.xray` | 36 | `xkeen-ui/app.py`<br>`xkeen-ui/app_factory.py`<br>`xkeen-ui/routes/__init__.py` |
 | `core` | `integration.happ` | 8 | `xkeen-ui/routes/__init__.py`<br>`xkeen-ui/services/devtools/env.py`<br>`xkeen-ui/services/subscription_request_profile.py` |
 | `core` | `tool.advanced-diagnostics` | 6 | `xkeen-ui/run_server.py`<br>`xkeen-ui/routes/__init__.py`<br>`xkeen-ui/routes/devtools.py` |
 | `core` | `tool.backups` | 7 | `xkeen-ui/app_factory.py`<br>`xkeen-ui/routes/__init__.py`<br>`tests/test_backup_path_hardening.py` |

@@ -282,6 +282,20 @@ html[data-theme="light"]:has(> body.panel-page)::-webkit-scrollbar-thumb:active 
   background-clip: padding-box;
 }
 
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  html:has(> body.panel-page:not(.mihomo-generator-page)),
+  body.panel-page:not(.mihomo-generator-page),
+  body.panel-page:not(.mihomo-generator-page) * {
+    scrollbar-width: none !important;
+  }
+
+  html:has(> body.panel-page:not(.mihomo-generator-page))::-webkit-scrollbar,
+  body.panel-page:not(.mihomo-generator-page)::-webkit-scrollbar,
+  body.panel-page:not(.mihomo-generator-page) *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* ==========================================================================
  * 2. RESET / LEGACY BOUNDARY
  * ========================================================================== */
@@ -12674,10 +12688,14 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
     --xk-mobile-panel-right: calc(var(--xk-mobile-panel-gutter) + env(safe-area-inset-right, 0px));
     --xk-mobile-panel-bottom: calc(var(--xk-mobile-panel-gutter) + env(safe-area-inset-bottom, 0px));
     --xk-mobile-panel-left: calc(var(--xk-mobile-panel-gutter) + env(safe-area-inset-left, 0px));
+    --xk-mobile-panel-width: calc(100% - var(--xk-mobile-panel-left) - var(--xk-mobile-panel-right));
   }
   body.panel-page:not(.mihomo-generator-page) .container.container-wide {
     max-width: 100% !important;
     padding: var(--xk-mobile-panel-top) var(--xk-mobile-panel-right) var(--xk-mobile-panel-bottom) var(--xk-mobile-panel-left);
+  }
+  body.panel-page:not(.mihomo-generator-page) .view-section {
+    scrollbar-gutter: auto;
   }
   body.panel-page.xk-operator-header-active:not(.xk-mihomo-header-active) .panel-header.panel-header-shell {
     margin-bottom: 6px !important;
@@ -13730,33 +13748,38 @@ body.panel-page :is(#json-editor-modal, #fm-editor-modal, #xray-snapshot-modal) 
   height: var(--xk-workbench-editor-height, 100%);
 }
 
-/* The two in-body editor toolbars have the same 42px operational row. The
- * file editor keeps its engine selector next to its title, but uses this same
- * control grid and height rather than a feature-local button treatment. */
-body.panel-page :is(#json-editor-modal, #xray-snapshot-modal) .xk-editor-workbench-toolbar {
+body.panel-page #json-editor-modal .xk-editor-workbench-toolbar {
   display: grid;
   align-items: center;
   min-height: 42px;
   margin: 0 !important;
   gap: 8px;
-}
-
-body.panel-page #json-editor-modal .xk-editor-workbench-toolbar {
   grid-template-columns: max-content;
   justify-content: start;
 }
 
-body.panel-page #xray-snapshot-modal .xk-editor-workbench-toolbar {
-  grid-template-columns: minmax(0, 1fr) max-content;
-}
-
-body.panel-page :is(#json-editor-modal, #xray-snapshot-modal) .xk-editor-engine,
+body.panel-page #json-editor-modal .xk-editor-engine,
 body.panel-page #fm-editor-modal .xk-editor-workbench-header-tools {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: max-content;
   align-items: center;
   gap: 8px;
+}
+
+body.panel-page #xray-snapshot-modal .modal-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.panel-page #xray-snapshot-modal .modal-header {
+  gap: 6px;
+}
+
+body.panel-page #xray-snapshot-modal .modal-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 body.panel-page #xray-snapshot-modal #xray-snapshot-meta {
@@ -20439,12 +20462,17 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   body.panel-page.mihomo-generator-page { --xk-mobile-overlay-bottom: max(12px, env(safe-area-inset-bottom)); }
   html[data-mobile-editor-keyboard] body.panel-page { --xk-mobile-overlay-bottom: max(12px, env(safe-area-inset-bottom)); }
   body.panel-page .xk-header-disclosure:has(> .xk-header-popover:not([hidden])) { z-index: 100; }
+  body.panel-page .xk-notification-popover {
+    left: var(--xk-mobile-panel-left) !important;
+    right: var(--xk-mobile-panel-right) !important;
+    width: auto !important;
+  }
   body.panel-page .xk-header-popover {
     box-sizing: border-box;
     position: fixed;
-    inset: var(--xk-mobile-menu-top, 76px) 12px auto !important;
+    inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left) !important;
     width: auto !important;
-    max-width: min(420px, calc(100vw - 24px)) !important;
+    max-width: none !important;
     max-height: var(--xk-mobile-menu-height);
     margin: 0 auto;
     overflow: auto;
@@ -20466,8 +20494,18 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   body.panel-page .xk-header-popover-heading strong { color: var(--op-text) !important; font-size: 14px; font-weight: 600; }
   body.panel-page .xk-header-popover-heading button { flex: none; padding: 0; }
   html body.panel-page :is(.modal[data-operator-modal-family], #outbounds-subscriptions-modal) {
-    padding: var(--xk-mobile-dialog-top) 12px var(--xk-mobile-dialog-bottom) !important;
+    padding: var(--xk-mobile-dialog-top) var(--xk-mobile-panel-right) var(--xk-mobile-dialog-bottom) var(--xk-mobile-panel-left) !important;
     align-items: start !important;
+  }
+  html body.panel-page:not(.mihomo-generator-page) .modal:not([data-operator-modal-family]) {
+    padding-left: var(--xk-mobile-panel-left) !important;
+    padding-right: var(--xk-mobile-panel-right) !important;
+  }
+  html body.panel-page:not(.mihomo-generator-page) .modal:not([data-operator-modal-family]) > .modal-content {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0;
   }
   body.panel-page #xk-resource-dashboard-modal {
     --xk-mobile-dialog-gap: 0px;
@@ -20568,8 +20606,6 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   body.panel-page #ui-settings-modal :is(.xk-ui-settings-action, .xk-ui-settings-pill) { min-width: 0; min-height: 36px; padding: 6px 8px; white-space: normal; overflow-wrap: anywhere; }
   html body.panel-page #ui-settings-modal .xk-ui-settings-footer { min-height: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)) !important; }
   body.panel-page #ui-settings-modal .xk-ui-settings-status { min-height: 0; margin: 0; padding: 0; font-size: calc(11px * var(--xk-font-scale, 1)); line-height: 1.4; }
-  html body.panel-page #xk-resource-dashboard-modal { padding-inline: 0 !important; }
-  body.panel-page #xk-resource-dashboard-modal .modal-content { border-radius: 0 !important; }
   body.panel-page #xk-resource-dashboard-modal .xk-resource-dashboard-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   body.panel-page #xk-resource-dashboard-modal .xk-resource-dashboard-heading { padding-right: 0; }
   body.panel-page #xk-resource-dashboard-modal .xk-resource-dashboard-actions { width: auto; flex-wrap: nowrap; margin: 0; }
@@ -20909,6 +20945,85 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page .xk-editor-toolbar-mobile .xk-editor-primary-label { display: none; }
   body.panel-page .xk-editor-topbar-mobile { gap: 0; }
   body.panel-page .xk-editor-topbar-mobile > .xk-routing-fileblock { display: none; }
+  body.panel-page :is(#routing-body, #mihomo-body, #json-editor-modal, .xkeen-cm6-host) .cm-panel.cm-search {
+    --op-touch-target: 36px;
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-content: start;
+    align-items: stretch;
+    gap: 5px !important;
+    max-height: min(240px, calc(var(--xk-editor-viewport-height, 100dvh) * 0.65));
+    padding: 6px !important;
+    overflow-y: auto;
+    background: var(--glass-chrome, var(--op-surface-2));
+    color: var(--op-text);
+    font: 500 calc(12px * var(--xk-font-scale, 1))/1.25 system-ui, sans-serif;
+  }
+  body.panel-page :is(#routing-body, #mihomo-body, #json-editor-modal, .xkeen-cm6-host) .cm-search > br { display: none; }
+  body.panel-page #json-editor-modal .cm-search:has(input[name="replace"])::after { content: none; }
+  body.panel-page :is(#routing-body, #mihomo-body, #json-editor-modal, .xkeen-cm6-host) .cm-search > :is(.cm-textfield, button, label) {
+    box-sizing: border-box;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+  body.panel-page :is(#routing-body, #mihomo-body, #json-editor-modal, .xkeen-cm6-host) .cm-search > :is(.cm-textfield, button) {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 4px 6px !important;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen, none), var(--glass-field, var(--op-surface)) !important;
+    color: var(--op-text) !important;
+    font: inherit;
+  }
+  body.panel-page :is(#routing-body, #mihomo-body, #json-editor-modal, .xkeen-cm6-host) .cm-search > .cm-textfield {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: 16px !important;
+  }
+  body.panel-page .xkeen-cm6-host .cm-search > input[name="search"] { grid-area: 1 / 1 / 2 / 6; }
+  body.panel-page .xkeen-cm6-host .cm-search > button:is([name="next"], [name="prev"], [name="select"]) {
+    grid-row: 2;
+    grid-column: span 2;
+  }
+  body.panel-page .xkeen-cm6-host .cm-search > input[name="replace"] { grid-area: 4 / 1 / 5 / -1; }
+  body.panel-page .xkeen-cm6-host .cm-search > button:is([name="replace"], [name="replaceAll"]) {
+    grid-row: 5;
+    grid-column: span 3;
+  }
+  body.panel-page :is(#routing-body, #mihomo-body, #json-editor-modal, .xkeen-cm6-host) .cm-search > label {
+    display: flex !important;
+    grid-row: 3;
+    grid-column: span 2;
+    align-items: center;
+    gap: 4px;
+    height: auto !important;
+    min-height: 28px !important;
+    color: var(--op-text);
+    font-size: calc(11px * var(--xk-font-scale, 1));
+    line-height: 1.2 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  body.panel-page :is(#routing-body, #mihomo-body, #json-editor-modal, .xkeen-cm6-host) .cm-search > label input[type="checkbox"] {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    min-height: 0;
+    margin: 0;
+    accent-color: var(--op-accent);
+  }
+  body.panel-page :is(#routing-body, #mihomo-body, #json-editor-modal, .xkeen-cm6-host) .cm-search > button[name="close"] {
+    position: static !important;
+    display: grid !important;
+    grid-area: 1 / 6;
+    place-items: center;
+    justify-self: end;
+    width: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    font: 500 22px/1 system-ui, sans-serif !important;
+  }
   body.panel-page .xk-editor-toolbar-mobile > select.xk-editor-file-picker {
     flex: 1 1 76px;
     width: 76px;
@@ -20943,10 +21058,10 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
     box-sizing: border-box;
     position: fixed;
     z-index: 10200;
-    inset: var(--xk-mobile-menu-top, 76px) 12px auto !important;
+    inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left) !important;
     width: auto;
     min-width: 0;
-    max-width: min(420px, calc(100vw - 24px));
+    max-width: none;
     max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-mobile-menu-top, 76px) - var(--xk-mobile-overlay-bottom));
     margin: 0 auto;
     padding: 0 8px 8px;
@@ -21007,7 +21122,7 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page #fm-context-menu [data-action="compare"] { display: none !important; }
   body.panel-page .xk-editor-toolbar-mobile .xkeen-cm-toolbar.is-fullscreen .xkeen-cm-tool:not([data-action-id="compare"], [style*="display: none"]) { display: inline-flex !important; }
   body.panel-page :is(#routing-editor-toolbar, #mihomo-editor-toolbar).xk-editor-toolbar-mobile :is([data-action-id="fs"], [data-action-id="fs_any"], [data-action-id="fs_hdr"]) { display: none !important; }
-  body.panel-page :is(#routing-editor-toolbar, #mihomo-editor-toolbar).is-editor-fullscreen { position: fixed; z-index: 10110; inset: calc(var(--xk-editor-viewport-top, 0px) + max(6px, env(safe-area-inset-top))) 8px auto; width: auto; padding: 6px; border: 1px solid var(--op-border); border-radius: 12px; background: var(--op-surface); }
+  body.panel-page :is(#routing-editor-toolbar, #mihomo-editor-toolbar).is-editor-fullscreen { position: fixed; z-index: 10110; inset: calc(var(--xk-editor-viewport-top, 0px) + max(6px, env(safe-area-inset-top))) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left); width: auto; padding: 6px; border: 1px solid var(--op-border); border-radius: 12px; background: var(--op-surface); }
   body.panel-page .xk-editor-toolbar-mobile.is-editor-fullscreen {
     --xk-mobile-menu-top: calc(var(--xk-editor-viewport-top, 0px) + 54px + env(safe-area-inset-top));
     --xk-mobile-viewport-bottom: calc(var(--xk-editor-viewport-top, 0px) + var(--xk-editor-viewport-height, 100dvh));
@@ -21132,9 +21247,9 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   }
   body.panel-page #terminal-overlay .terminal-window {
     position: fixed !important;
-    left: max(6px, env(safe-area-inset-left)) !important;
+    left: var(--xk-mobile-panel-left) !important;
     top: calc(var(--xk-terminal-viewport-top, 0px) + max(6px, env(safe-area-inset-top))) !important;
-    width: calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
+    width: var(--xk-mobile-panel-width) !important;
     height: calc(var(--xk-terminal-viewport-height, 100dvh) - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
     min-width: 0 !important;
     min-height: 0 !important;
@@ -21166,9 +21281,9 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page #terminal-overlay :is(.terminal-command, .terminal-input) { min-width: 0; font-size: 16px; }
   body.panel-page #terminal-overlay :is(.terminal-overflow-menu, .terminal-view-menu, .terminal-buffer-menu, .terminal-commands-menu) {
     position: fixed;
-    inset: calc(var(--xk-terminal-viewport-top, 0px) + 56px) 12px auto !important;
+    inset: calc(var(--xk-terminal-viewport-top, 0px) + 56px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left) !important;
     width: auto;
-    max-width: 420px;
+    max-width: none;
     min-width: 0;
     max-height: calc(var(--xk-terminal-viewport-height, 100dvh) - 112px) !important;
     margin: 0 auto;
@@ -21293,7 +21408,7 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   }
   body.panel-page #view-xray-logs #xray-log-filter { box-sizing: border-box; height: 32px; min-height: 32px; padding: 0 32px !important; font-size: 16px; }
   body.panel-page #view-xray-logs .xk-xlog-search-clear { top: 1px; right: 1px; width: 30px; min-width: 30px; height: 30px; }
-  body.panel-page #view-xray-logs #xray-log-more .xk-xlog-menu-panel { position: fixed; z-index: 110; inset: var(--xk-mobile-menu-top, 76px) 12px auto; box-sizing: border-box; width: auto; max-width: 420px; max-height: var(--xk-mobile-menu-height); margin: 0 auto; overflow: auto; }
+  body.panel-page #view-xray-logs #xray-log-more .xk-xlog-menu-panel { position: fixed; z-index: 110; inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left); box-sizing: border-box; width: auto; max-width: none; max-height: var(--xk-mobile-menu-height); margin: 0 auto; overflow: auto; }
   body.panel-page #view-xray-logs #xray-log-more[open] { z-index: 100; }
   body.panel-page #view-xray-logs #xray-log-mobile-tools { display: flex; }
   body.panel-page #view-xray-logs #xray-log-privacy { justify-content: flex-start; height: auto; min-height: 40px; padding: 8px !important; white-space: normal; }
@@ -21317,7 +21432,7 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #view-xray-logs .xk-xlog-selbar > span { grid-column: 1; grid-row: 1; }
   body.panel-page #view-xray-logs .xk-xlog-selbar > button { grid-column: 1 / -1; width: 100%; min-width: 0; min-height: 36px; padding: 6px; font-size: 12px; white-space: normal; }
   body.panel-page #view-xray-logs .xk-xlog-selbar > [data-xlog-act="clear-selection"] { grid-column: 2; grid-row: 1; width: 32px; height: 32px; padding: 0; }
-  body.panel-page #view-xray-logs .xk-xlog-card.is-fullscreen { inset: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; min-height: 0; overflow-y: auto; }
+  body.panel-page #view-xray-logs .xk-xlog-card.is-fullscreen { display: flex; flex-direction: column; gap: 6px; padding: 8px; min-height: 0; overflow-y: auto; }
   body.panel-page #view-xray-logs .xk-xlog-card.is-fullscreen .xk-xlog-box { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   body.panel-page #view-xray-logs .xk-xlog-card.is-fullscreen #xray-log-output { flex: 1; height: 100%; min-height: 100px; }
 
@@ -21335,7 +21450,6 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
     inset: auto var(--xk-mobile-panel-right) var(--xk-mobile-panel-bottom) var(--xk-mobile-panel-left);
     display: grid;
     grid-template-columns: repeat(var(--xk-routing-tabs, 6), minmax(0, 1fr));
-    max-width: 540px;
     margin: 0 auto;
     padding: 4px;
     gap: 2px;
@@ -21406,7 +21520,39 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
       padding: 4px !important;
     }
   }
-  body.panel-page #view-routing .routing-dat-grid { grid-template-columns: minmax(0, 1fr); }
+  body.panel-page #view-routing .routing-dat-card {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  body.panel-page #view-routing #routing-dat-header {
+    border: 1px solid var(--op-border);
+    border-bottom: 0;
+  }
+  body.panel-page #view-routing #routing-dat-body {
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  body.panel-page #view-routing .routing-dat-toolbar {
+    padding: 8px 10px;
+    border: 1px solid var(--op-border);
+    border-radius: 0 0 var(--op-radius) var(--op-radius);
+    background: var(--op-surface-2);
+  }
+  body.panel-page #view-routing .routing-dat-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  body.panel-page #view-routing .routing-dat-grid > .routing-dat-item {
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 12px !important;
+    background: var(--op-surface-2) !important;
+  }
   body.panel-page #view-routing .routing-dat-fields-row { grid-template-columns: minmax(0, 1fr); }
   body.panel-page #view-routing .routing-dat-head { flex-wrap: wrap; gap: 4px; }
   body.panel-page #view-routing .routing-dat-title { min-width: 0; flex-wrap: wrap; }
@@ -21434,7 +21580,7 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #view-routing .outbounds-hint-field { min-width: 0; }
   body.panel-page #view-routing #outbounds-body .outbounds-help-popover { grid-column: auto; justify-self: end; }
   body.panel-page #view-routing #outbounds-body .outbounds-help-trigger { box-sizing: border-box; width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
-  body.panel-page #view-routing #outbounds-body .outbounds-help-panel { position: fixed; box-sizing: border-box; inset: var(--xk-mobile-menu-top, 76px) 12px auto; width: auto; max-width: 420px; margin: 0 auto; max-height: var(--xk-mobile-menu-height); overflow: auto; overflow-wrap: anywhere; }
+  body.panel-page #view-routing #outbounds-body .outbounds-help-panel { position: fixed; box-sizing: border-box; inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left); width: auto; max-width: none; margin: 0 auto; max-height: var(--xk-mobile-menu-height); overflow: auto; overflow-wrap: anywhere; }
   body.panel-page #view-routing .xk-backups-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
   body.panel-page #view-routing .xk-backups-clear-btn { width: 32px; padding: 0; }
   body.panel-page #view-routing .xk-backups-clear-btn .xk-action-label { display: none; }
@@ -21603,8 +21749,8 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #routing-template-modal[data-template-selected] .routing-template-mobile-preview-title { display: inline; }
   body.panel-page #routing-template-modal[data-template-selected] .routing-template-back { display: inline-flex; }
   body.panel-page #routing-template-modal[data-template-selected] .modal-title { white-space: nowrap; }
-  body.panel-page #routing-template-modal .xk-modal-header-actions { gap: 4px; }
-  body.panel-page :is(#routing-template-modal, #mihomo-profile-wizard) .xk-modal-header-actions .xk-editor-engine-select {
+  body.panel-page :is(#routing-template-modal, #xray-snapshot-modal) .xk-modal-header-actions { gap: 4px; }
+  body.panel-page :is(#routing-template-modal, #mihomo-profile-wizard, #xray-snapshot-modal) .xk-modal-header-actions .xk-editor-engine-select {
     --op-control-h: 32px;
     box-sizing: border-box;
     height: 32px;
@@ -22218,12 +22364,12 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
     position: fixed;
     z-index: 2200;
     top: var(--xk-fm-menu-top, var(--xk-mobile-menu-top, 76px));
-    right: 12px;
+    right: var(--xk-mobile-panel-right);
     bottom: auto;
-    left: auto;
+    left: var(--xk-mobile-panel-left);
     margin: 0;
     box-sizing: border-box;
-    width: min(360px, calc(100vw - 24px));
+    width: auto;
     max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-fm-menu-top, var(--xk-mobile-menu-top, 76px)) - var(--xk-mobile-overlay-bottom));
     padding: 8px;
     overflow: auto;
@@ -22311,7 +22457,20 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   }
 
   body.panel-page #fm-context-menu:not(.hidden) { display: grid; }
-  body.panel-page #fm-context-menu { z-index: 2400; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; top: var(--xk-fm-menu-top, var(--xk-mobile-menu-top, 76px)) !important; left: auto !important; right: 12px; width: min(420px, calc(100vw - 24px)); min-width: 0; max-width: calc(100vw - 24px) !important; max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-fm-menu-top, var(--xk-mobile-menu-top, 76px)) - var(--xk-mobile-overlay-bottom)) !important; padding: 0 8px 8px; overflow-y: auto; overscroll-behavior: contain; background: var(--op-surface) !important; }
+  body.panel-page #fm-context-menu {
+    z-index: 2400;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    inset: var(--xk-fm-menu-top, var(--xk-mobile-menu-top, 76px)) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left) !important;
+    width: auto;
+    min-width: 0;
+    max-width: none !important;
+    max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-fm-menu-top, var(--xk-mobile-menu-top, 76px)) - var(--xk-mobile-overlay-bottom)) !important;
+    padding: 0 8px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--op-surface) !important;
+  }
   body.panel-page #fm-context-menu .fm-context-item { grid-template-columns: 16px minmax(0, 1fr); min-width: 0; min-height: 42px; padding: 7px 8px; border: 1px solid var(--op-border) !important; background: var(--op-surface-2) !important; font-size: 12px; line-height: 1.35; white-space: normal; }
   body.panel-page #fm-context-menu .fm-context-sep { grid-column: 1 / -1; margin: 2px 0; }
   body.panel-page #fm-context-menu .fm-context-kbd { display: none; }
@@ -22345,7 +22504,7 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page :is(.xk-header-popover-heading, .fm-context-heading, .fm-mobile-menu-heading, .xk-xlog-tools-heading) > button .xk-action-icon { width: 16px; height: 16px; margin: 0 !important; }
 
   body.panel-page .modal[id^="fm-"] { --op-touch-target: 32px; --op-control-h: 36px; }
-  html body.panel-page #fm-editor-modal .modal-content { position: fixed !important; inset: var(--xk-fm-viewport-top, 0px) 0 auto !important; margin: 0; height: var(--xk-fm-viewport-height, 100dvh) !important; max-height: var(--xk-fm-viewport-height, 100dvh) !important; }
+  html body.panel-page #fm-editor-modal .modal-content { position: fixed !important; inset: var(--xk-fm-viewport-top, 0px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left) !important; width: var(--xk-mobile-panel-width) !important; margin: 0; height: var(--xk-fm-viewport-height, 100dvh) !important; max-height: var(--xk-fm-viewport-height, 100dvh) !important; }
   body.panel-page .modal[id^="fm-"] .modal-header { min-height: 48px; padding: 8px 10px !important; gap: 8px; flex-wrap: nowrap; }
   body.panel-page .modal[id^="fm-"] .modal-title { min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body.panel-page .modal[id^="fm-"] .modal-close { flex: none; width: 32px; min-width: 32px; height: 32px; padding: 0 !important; }
@@ -22493,7 +22652,15 @@ body.panel-page .xk-xlog-tools-heading { display: none; }
   body.panel-page #view-xray-logs .xk-xlog-float { right: 8px; bottom: 8px; left: auto; transform: none; z-index: 4; max-width: calc(100% - 16px); }
   body.panel-page #view-xray-logs .xk-xlog-float.is-top { top: 8px !important; }
   body.panel-page #view-xray-logs .xk-xlog-box:has(.xk-xlog-selbar:not([hidden])) .xk-xlog-float { display: none; }
-  body.panel-page #view-xray-logs .xk-xlog-card.is-fullscreen { position: fixed !important; inset: var(--xk-xlog-viewport-top, 0px) 0 auto !important; width: 100%; max-width: none; margin: 0; height: var(--xk-xlog-viewport-height, 100dvh) !important; max-height: var(--xk-xlog-viewport-height, 100dvh); }
+  body.panel-page :is(#view-xray-logs .xk-xlog-card, .xk-restart-log-card).is-fullscreen {
+    --xk-log-fullscreen-height: calc(var(--xk-xlog-viewport-height, 100dvh) - var(--xk-mobile-panel-top) - var(--xk-mobile-panel-bottom));
+    inset: calc(var(--xk-xlog-viewport-top, 0px) + var(--xk-mobile-panel-top)) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left) !important;
+    height: var(--xk-log-fullscreen-height) !important;
+    max-height: var(--xk-log-fullscreen-height) !important;
+    background: var(--glass-sheet-background, var(--op-surface)) !important;
+    /* The gutter has the same backdrop as the fullscreen workspace. */
+    box-shadow: 0 0 0 100vmax var(--op-bg) !important;
+  }
   body.panel-page #view-xray-logs .xk-xlog-card.is-fullscreen .xk-xlog-box { min-height: 0; }
   body.panel-page #view-xray-logs .xk-xlog-card.is-fullscreen #xray-log-output { height: 0 !important; min-height: 0; }
   body.panel-page :is(#view-xray-logs, #mihomo-clash-logs) .xk-xlog-menu-panel {
@@ -22672,5 +22839,461 @@ body.panel-page .xk-mobile-editor-expand { display: none !important; }
     max-height: none !important;
     margin: 0 !important;
     resize: none;
+  }
+}
+
+/* Liquid Glass follows the active Operator palette and mobile layout. */
+body.panel-page .xk-liquid-glass-switch { display: none; }
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.panel-page .xk-liquid-glass-switch {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 34px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 10px;
+    min-height: 58px;
+    padding: 7px 10px;
+    border: 1px solid var(--op-border-strong);
+    border-radius: 13px;
+    background: var(--op-surface-2);
+    color: var(--op-text-strong);
+    line-height: 1.3;
+  }
+  body.panel-page .xk-liquid-glass-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--op-accent-soft);
+    color: var(--op-accent);
+    font-size: 18px;
+  }
+  body.panel-page .xk-liquid-glass-copy { overflow-wrap: anywhere; }
+  body.panel-page .xk-liquid-glass-copy strong {
+    display: block;
+    font-size: calc(14px * var(--xk-font-scale, 1));
+    font-weight: 650;
+  }
+  body.panel-page .xk-liquid-glass-copy small {
+    display: block;
+    margin-top: 3px;
+    color: var(--op-muted);
+    font-size: calc(11px * var(--xk-font-scale, 1));
+  }
+  body.panel-page .xk-liquid-glass-switch .dt-switch-slider {
+    width: 44px;
+    min-width: 44px;
+    height: 25px;
+    border-radius: 999px;
+  }
+  body.panel-page .xk-liquid-glass-switch .dt-switch-slider::after {
+    top: 2px;
+    left: 2px;
+    width: 19px;
+    height: 19px;
+  }
+  body.panel-page .xk-liquid-glass-switch input:checked + .dt-switch-slider {
+    background: linear-gradient(165deg, #8e87d4, #665ba9) !important;
+  }
+  body.panel-page .xk-liquid-glass-switch input:checked + .dt-switch-slider::after {
+    transform: translateX(19px) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page {
+    --glass-edge: color-mix(in srgb, var(--op-border-strong) 85%, var(--op-text) 15%);
+    --glass-chrome: var(--glass-shine), var(--op-surface);
+    --glass-card-background: var(--glass-shine), var(--op-surface-2);
+    --glass-card-shadow: inset 0 1px 0 #fff1, 0 4px 12px #0002;
+    /* Opaque sheets give sticky headings and scrolling lists one surface. */
+    --glass-sheet-top: color-mix(in srgb, var(--op-surface-2), var(--op-surface-3) 75%);
+    --glass-sheet-background: linear-gradient(var(--glass-sheet-top) 52px, var(--op-surface-2) 150px), var(--op-surface-2);
+    --glass-sheet-shadow: var(--glass-rim), var(--op-shadow-float);
+    --glass-field: color-mix(in srgb, var(--op-surface-2), var(--op-editor) 30%);
+    --glass-compact-sheen: linear-gradient(180deg, rgb(255 255 255 / 9%), transparent);
+    --glass-dim: rgb(12 13 17 / 62%);
+    --glass-dim-blur: none;
+    --glass-nav-surface: var(--op-surface);
+    --glass-blur: none;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) {
+    background-image: radial-gradient(ellipse at top left, var(--op-surface-3), transparent 68%) !important;
+  }
+  html[data-theme="light"][data-xk-liquid-glass] body.panel-page {
+    --glass-dim: rgb(35 38 46 / 38%);
+    --glass-sheet-top: color-mix(in srgb, var(--op-surface-2), white 70%);
+  }
+
+  @media not (prefers-reduced-transparency: reduce) {
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page, .xk-perf-lite) {
+        --glass-nav-surface: color-mix(in srgb, var(--op-surface) 92%, transparent);
+        --glass-blur: blur(16px);
+        --glass-dim-blur: blur(5px);
+      }
+    }
+  }
+
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .panel-header.panel-header-shell,
+    #view-files :is(.fm-header, .fm-panel-bar, .fm-mobile-actions),
+    #terminal-overlay .terminal-header, #xk-mobile-editor-dialog > header
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-chrome) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .xk-editor-topbar-mobile, .xk-editor-topbar-mobile > .xk-editor-toolbar-mobile,
+    #view-xray-logs .xk-xlog-head, .xk-restart-log-card .xk-jr-head
+  ) {
+    min-height: 0;
+    padding: 0;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-xray-logs .xk-xlog-head {
+    --glass-control-sheen: var(--glass-compact-sheen);
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-xray-logs .xk-xlog-head > .xk-xlog-seg {
+    padding: 0;
+    gap: 4px;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .xk-editor-toolbar-mobile.is-editor-fullscreen {
+    border-color: var(--glass-edge);
+    background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(.view-section > .card, .routing-layout .routing-side-card) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .xk-header-popover, .dt-log-menu-panel, .xk-notification-popover,
+    .xk-card-help-panel, .outbounds-help-panel, .outbounds-tag-panel,
+    .terminal-overflow-menu, .terminal-view-menu, .terminal-buffer-menu, .terminal-commands-menu,
+    .fm-mobile-menu-panel, #fm-context-menu, #view-xray-logs .xk-xlog-tools, .xk-resource-more-menu,
+    .modal > .modal-content
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .xk-header-popover {
+    --glass-menu-inset: 12px;
+    padding: 0 var(--glass-menu-inset) var(--glass-menu-inset) !important;
+    border-radius: 20px;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#xk-mihomo-service-menu, #xk-mihomo-parameters-menu) {
+    --glass-menu-inset: 10px;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .xk-header-popover > .xk-header-popover-heading {
+    margin: 0 calc(-1 * var(--glass-menu-inset));
+    padding: 8px var(--glass-menu-inset) !important;
+    border-block-end: 1px solid var(--op-border);
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .xk-header-popover-heading, .fm-mobile-menu-heading, .fm-context-heading,
+    .xk-xlog-tools-heading, .modal-content > .modal-header
+  ) {
+    background: var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .modal-content > .modal-actions {
+    background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .modal {
+    background-color: var(--glass-dim) !important;
+    -webkit-backdrop-filter: var(--glass-dim-blur) !important;
+    backdrop-filter: var(--glass-dim-blur) !important;
+  }
+  @supports selector(select::picker(select)) {
+    html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) select::picker(select) {
+      border-color: var(--glass-edge) !important;
+      background: var(--glass-sheet-background) !important;
+      box-shadow: var(--glass-sheet-shadow);
+    }
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-liquid-glass-switch {
+    border-color: var(--glass-edge);
+    background: var(--glass-shine), var(--op-accent-soft);
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-liquid-glass-copy strong { color: var(--op-text-strong); }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #view-routing.xk-routing-mobile-ready .xk-routing-mobile-nav,
+    #view-mihomo .xk-mihomo-workspace-tabs
+  ) {
+    border-color: var(--glass-edge);
+    border-radius: 24px;
+    background: var(--glass-shine), var(--glass-nav-surface) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow-float) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(.xk-routing-mobile-nav, .xk-mihomo-workspace-tabs, .fm-mobile-panels).xk-motion-tabs::before {
+    background: var(--glass-shine), var(--op-accent-soft);
+    box-shadow: var(--glass-rim);
+  }
+
+  /* Apply the surface to controls while retaining their existing status colors. */
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-icon, .xk-header-btn, .modal-close,
+    .terminal-tool-btn, .xkeen-cm-tool, .xk-xlog-menu-item, .xk-xlog-seg-btn, .xk-xlog-float,
+    .xk-mihomo-menu-action, .xk-svc-core, .xkeen-ctrl-btn, .top-tab-btn,
+    .command-item-action, .commands-cores-toggle, .commands-title-action,
+    .xk-notification-close, .xk-notification-action,
+    details:has(> .dt-log-menu-panel, > .fm-mobile-menu-panel) > summary,
+    #fm-context-menu .fm-context-item,
+    #view-files :is(.fm-panel-bar, .fm-mobile-panels, .fm-mobile-actions, .fm-mobile-menu-panel) button,
+    #view-files button[data-fm-row-menu],
+    .xk-editor-toolbar-mobile > button
+  ) {
+    background-image: var(--glass-control-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .xk-xlog-seg-btn.is-on, .xk-svc-core[aria-pressed="true"],
+    #view-files .fm-mobile-panels button[aria-selected="true"]
+  ) {
+    background-image: var(--glass-active-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .btn-primary, .btn-danger, #routing-editor-toolbar .xk-save-btn-primary, #mihomo-editor-toolbar .xk-save-btn-primary
+  ) {
+    background-image: var(--glass-action-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .terminal-menu-section, .xk-xlog-seg, .xk-xlog-selbar
+  ) {
+    background-image: var(--glass-shine) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]) {
+    background-image: var(--glass-control-sheen) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page.xk-operator-header-active .panel-header :is(
+    .xk-header-sections-trigger, .xk-header-panel-trigger, .xk-notification-trigger
+  ) {
+    --op-touch-target: 28px;
+    box-sizing: border-box;
+    align-self: center;
+    width: var(--op-touch-target);
+    min-width: var(--op-touch-target);
+    height: var(--op-touch-target);
+    min-height: var(--op-touch-target);
+    padding: 0;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page.xk-operator-header-active .panel-header .header-right { gap: 4px; }
+  @media (max-width: 360px) {
+    html[data-xk-liquid-glass] body.panel-page.xk-operator-header-active .panel-header :is(
+      .xk-header-sections-trigger, .xk-header-panel-trigger, .xk-notification-trigger
+    ) { --op-touch-target: 26px; }
+  }
+
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .modal-close, .xk-notification-close, [data-xk-menu-close], [data-fm-mobile-close],
+    #fm-context-menu .fm-context-heading > button, #xray-log-tools-close,
+    .btn-icon:is([data-core-source-action="close"], [data-core-source-action="close-confirm"]),
+    .xk-mihomo-picker-heading > button, [data-mihomo-connection-inspector-close],
+    [data-mihomo-provider-inspector-close], #terminal-btn-close,
+    #xk-resource-dashboard-refresh, #xk-resource-more
+  ):not([hidden]) {
+    --op-touch-target: 32px;
+    --op-control-h: 32px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+    color: var(--op-text);
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    .modal-close, .xk-notification-close, [data-xk-menu-close], [data-fm-mobile-close],
+    #fm-context-menu .fm-context-heading > button, #xray-log-tools-close,
+    .btn-icon:is([data-core-source-action="close"], [data-core-source-action="close-confirm"]),
+    .xk-mihomo-picker-heading > button, [data-mihomo-connection-inspector-close],
+    [data-mihomo-provider-inspector-close], #terminal-btn-close,
+    #xk-resource-dashboard-refresh, #xk-resource-more
+  ) .xk-action-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0 !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page :is(#view-files .fm-mobile-menu-panel, #fm-context-menu) {
+    --glass-control-sheen: var(--glass-compact-sheen);
+    padding: 0 8px 8px;
+    border-radius: 16px;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #view-files .fm-mobile-menu-heading, #fm-context-menu .fm-context-heading
+  ) {
+    top: 0;
+    margin: 0 -8px 6px;
+    padding: 6px 8px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #fm-context-menu .fm-context-heading { margin-bottom: 0; }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #view-files .fm-mobile-menu-actions > :is(button, .fm-toggle),
+    #view-files .fm-mobile-menu-panel > button,
+    #fm-context-menu .fm-context-item
+  ) {
+    border: 1px solid var(--op-border) !important;
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #view-files .fm-mobile-menu-actions > :is(button, .fm-toggle),
+    #view-files .fm-mobile-menu-panel > button
+  ):not(:disabled) { color: var(--op-text) !important; }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #view-files .fm-mobile-menu-actions > button, #view-files .fm-mobile-menu-panel > button,
+    #fm-context-menu .fm-context-item
+  ):not(:disabled):hover { background-color: var(--op-surface-3) !important; }
+  html[data-xk-liquid-glass] body.panel-page #view-files .fm-mobile-menu-panel select {
+    border-radius: 8px !important;
+    background-color: var(--glass-field) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-side-card--backups :is(
+    .xk-backups-toolbar-btn, .backup-icon-btn, .xk-card-help-trigger
+  ) {
+    --op-touch-target: 32px;
+    box-sizing: border-box;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-side-card--backups :is(
+    .xk-backups-toolbar-btn, .backup-icon-btn, .xk-card-help-trigger
+  ):not(:disabled):is(:hover, :focus-visible) {
+    border-color: var(--op-border-strong) !important;
+    background-color: var(--op-surface-3) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-side-card--backups :is(
+    .xk-backups-toolbar-btn, .backup-icon-btn, .xk-card-help-trigger
+  ) :is(.xk-action-icon, .backup-action-icon) {
+    width: 16px;
+    height: 16px;
+    margin: 0 !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .xk-backups-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-self: stretch;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--glass-field);
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .xk-backups-mode-tab {
+    border-radius: 8px !important;
+    line-height: 1.3;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .xk-backups-mode-tab[aria-pressed="true"] {
+    background-image: var(--glass-active-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing #backups-table tbody {
+    display: grid;
+    gap: 6px;
+    padding-block: 6px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing #backups-table tbody > tr:not(.backups-empty-row) {
+    padding: 8px;
+    border: 1px solid var(--op-border);
+    border-radius: 10px !important;
+    background: var(--glass-compact-sheen), var(--op-surface-2) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-side-card--backups .xk-card-help-panel {
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal .modal-body {
+    background: transparent !important;
+    padding: 14px 12px !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal .modal-description {
+    margin: 0;
+    color: var(--op-text) !important;
+    overflow-wrap: anywhere;
+  }
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal .modal-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: var(--op-surface-2) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal .modal-actions > button {
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    height: auto !important;
+    min-height: 40px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal #confirm-modal-cancel-btn {
+    border-color: var(--op-border) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+    color: var(--op-text) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal #confirm-modal-ok-btn:not(.btn-danger) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+    color: #fff !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-grid .routing-dat-item {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-item :is(
+    .routing-dat-input, .routing-dat-combo-btn, .routing-dat-actions-inline > button
+  ) {
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-item .routing-dat-actions-inline > button:not(:disabled):is(:hover, :focus-visible) {
+    background-color: var(--op-surface-3) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-actions-inline > button:is(
+    #routing-dat-geosite-update-btn, #routing-dat-geoip-update-btn
+  ):not(:disabled) {
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-actions-inline > button:is(
+    #routing-dat-geosite-update-btn, #routing-dat-geoip-update-btn
+  ):not(:disabled):is(:hover, :focus-visible) {
+    background-color: var(--op-accent-hover) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-found {
+    border-radius: 8px !important;
+    background: var(--glass-sheet-background) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-found-item.is-current {
+    background-image: var(--glass-active-sheen) !important;
   }
 }

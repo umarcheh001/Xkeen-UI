@@ -480,6 +480,7 @@ test('excludes a provider node and creates a Smart group from profile choices', 
 
 test('profiles and backups fit phones with long names and keep their actions reachable', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   const longName = 'very-long-profile-name-without-spaces-for-home-network.yaml';
   const subscriptionState = { managed: true, format: 'xray', enabled: true, interval_hours: 12, warnings: ['Проверка переноса'] };
   const profiles = [{ name: 'default.yaml', is_active: true }, { name: longName, is_active: false, subscription: subscriptionState }];
@@ -513,6 +514,11 @@ test('profiles and backups fit phones with long names and keep their actions rea
   await page.locator('#mihomo-backups-active-only').uncheck();
   await expect(panel.locator('#mihomo-backups-list tr')).toHaveCount(2);
   await expect(panel.locator('#mihomo-backups-list tr').last().getByRole('button', { name: 'Восстановить бэкап' })).toBeDisabled();
+  const activeProfile = panel.locator('#mihomo-profiles-list [data-active]');
+  const rules = activeProfile.getByRole('button', { name: 'Свои правила' });
+  await expect(rules).toHaveCSS('background-image', /linear-gradient/);
+  await expect(activeProfile.getByRole('button', { name: 'Удалить профиль' })).toHaveCSS('background-image', /linear-gradient/);
+  await expect(panel.locator('#mihomo-backups-list [data-action="preview"]').first()).toHaveCSS('background-image', /linear-gradient/);
 
   for (const theme of ['dark', 'light']) {
     await page.evaluate(theme => { window.XKeen.ui.applyTheme(theme); }, theme);

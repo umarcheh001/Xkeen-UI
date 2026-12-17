@@ -45,6 +45,8 @@ import { iconHtml } from './operator_icons.js';
 
     html.setAttribute('data-theme', next);
     html.style.colorScheme = next;
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor?.dataset[next]) themeColor.content = themeColor.dataset[next];
 
     // Sync CodeMirror theme with panel theme (light -> default, dark -> material-darker)
     const cmTheme = next === 'light' ? 'default' : 'material-darker';
