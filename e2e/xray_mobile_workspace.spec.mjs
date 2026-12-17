@@ -212,6 +212,7 @@ for (const theme of ['dark', 'light']) {
           }
           expect(geoip.y - (geosite.y + geosite.height)).toBeCloseTo(6, 0);
           for (const item of await view.locator('.routing-dat-item').all()) {
+            await expect(item).toHaveCSS('border-radius', '12px');
             await expect(item).toHaveCSS('background-image', /linear-gradient/);
             await expect(item.locator('input[type="url"]')).toHaveCSS('background-image', /linear-gradient/);
             await expect(item.getByRole('button', { name: 'Загрузить' })).toHaveCSS('background-image', /linear-gradient/);

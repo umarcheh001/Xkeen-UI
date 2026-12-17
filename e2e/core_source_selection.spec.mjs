@@ -215,8 +215,13 @@ test.describe('Curated core source selection', () => {
     expect((await service.locator('.global-toggle-right').boundingBox()).y).toBeGreaterThan((await mihomo.boundingBox()).y);
     await service.screenshot({ path: testInfo.outputPath('mobile-service.png') });
     await mihomo.click();
+    await page.locator('html').evaluate(html => html.setAttribute('data-xk-liquid-glass', ''));
+    const core = page.locator('#core-modal');
     const card = page.locator('[data-core-source][data-core-engine="mihomo"]');
     await expect(card.locator('[data-core-source-version]')).toHaveText('1.19.32');
+    await expect(core.locator('.modal-content')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(core.getByRole('tab', { selected: true })).toHaveCSS('background-image', /linear-gradient/);
+    await expect(card).toHaveCSS('background-image', /linear-gradient/);
     const [label, value, first, second] = await Promise.all([
       card.locator('dt').first(), card.locator('dd').first(),
       card.locator('[data-core-source-action="open"]'), card.locator('[data-core-source-action="prepare"]'),
@@ -225,11 +230,20 @@ test.describe('Curated core source selection', () => {
     expect(label.x).toBeLessThan(value.x);
     expect(first.y).toBeCloseTo(second.y, 0);
     expect(first.width).toBeCloseTo(second.width, 0);
-    await page.locator('#core-modal').locator('.modal-content').screenshot({ path: testInfo.outputPath('mobile-core.png') });
+    await core.locator('.modal-content').screenshot({ path: testInfo.outputPath('mobile-core.png') });
     await card.getByRole('button', { name: 'Источник' }).click();
     const modal = page.locator('#mihomo-core-source-modal');
     await page.setViewportSize({ width: 320, height: 580 });
     await modal.locator('input[value="prizrak-core"]').check();
+    const selectedFork = modal.locator('.xk-core-source-profile.is-selected');
+    const selectedChannel = modal.locator('.xk-core-source-channel[aria-pressed="true"]');
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(value => window.XKeen.ui.applyTheme(value), theme);
+      await expect(selectedFork).toHaveCSS('background-image', /linear-gradient/);
+      await expect(selectedFork).toHaveCSS('border-radius', '12px');
+      await expect(selectedChannel).toHaveCSS('background-image', /linear-gradient/);
+    }
+    await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
     const [save, install, channels, description] = await Promise.all([
       modal.locator('[data-core-source-action="save"]'), modal.locator('[data-core-source-action="choose-install"]'),
       modal.locator('.xk-core-source-channels'), modal.locator('.xk-core-source-profile-desc').first(),

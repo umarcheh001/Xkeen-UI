@@ -328,6 +328,7 @@ test('core download shows measured bytes and speed and distributes five steps', 
 });
 
 test('active Xray update uses seven full-width steps and stays readable on mobile', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   await serveCores(page, { cores: ['xray', 'mihomo'] });
   await page.route('**/api/xray/core-profiles', route => route.fulfill({ json: { ok: true, data: {
     state: { selected_profile_id: 'official', detected_version: '26.9.9', last_status: 'idle' },
@@ -358,6 +359,7 @@ test('active Xray update uses seven full-width steps and stays readable on mobil
   await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
   await page.setViewportSize({ width: 390, height: 650 });
   await checkMobileFooter();
+  await expect(dialog.locator('.modal-content')).toHaveCSS('background-image', /linear-gradient/);
   await dialog.locator('.modal-content').screenshot({ path: testInfo.outputPath('mobile-confirm-install.png') });
   await dialog.getByRole('button', { name: 'Установить', exact: true }).click();
   await expect(dialog.locator('[data-core-install-progress-note]')).toHaveText('1,0 МБ');
@@ -367,6 +369,7 @@ test('active Xray update uses seven full-width steps and stays readable on mobil
   expect(geometry.steps.reduce((a, b) => a + b, 0)).toBeGreaterThan(geometry.box * 0.9);
   await page.setViewportSize({ width: 390, height: 650 });
   await checkMobileFooter();
+  await expect(dialog.locator('[data-core-install-progress]')).toHaveCSS('background-image', /linear-gradient/);
   await dialog.locator('.modal-content').screenshot({ path: testInfo.outputPath('mobile-install-progress.png') });
   await page.setViewportSize({ width: 320, height: 400 });
   await checkMobileFooter();

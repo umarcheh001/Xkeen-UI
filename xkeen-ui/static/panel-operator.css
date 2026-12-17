@@ -21546,7 +21546,7 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
-  body.panel-page #view-routing .routing-dat-grid > .routing-dat-item {
+  body.panel-page #view-routing #routing-dat-body .routing-dat-grid > .routing-dat-item {
     min-width: 0;
     padding: 10px;
     border: 1px solid var(--op-border) !important;
@@ -23263,7 +23263,62 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     color: #fff !important;
   }
 
-  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-grid .routing-dat-item {
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) {
+    --glass-core-selection: color-mix(in srgb, var(--op-accent) 13%, var(--glass-field));
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) > .modal-content {
+    border-radius: 14px !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) .modal-header {
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) :is(
+    .xk-core-source-control, .xk-core-source-profile, .xk-core-install-progress
+  ) {
+    border-color: var(--glass-edge) !important;
+    border-radius: 12px;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) :is(
+    .xk-core-engine-list, .xk-core-source-channels
+  ) {
+    border-color: var(--glass-edge);
+    border-radius: 10px;
+    background: var(--glass-field);
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) :is(
+    .xk-core-option, .xk-core-source-channel
+  ) {
+    border-color: var(--op-border) !important;
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) :is(
+    .xk-core-option[aria-selected="true"], .xk-core-source-channel[aria-pressed="true"], .xk-core-source-profile.is-selected
+  ) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--glass-core-selection) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) :is(
+    .xk-core-source-profile:focus-within, .xk-core-option:not(:disabled):hover, .xk-core-source-channel:not(:disabled):hover
+  ) {
+    border-color: var(--op-accent-border) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#core-modal, .xk-core-source-modal) :is(
+    .xk-core-title-icon, .xk-core-release, .xk-core-source-arch, .xk-core-source-risk,
+    .xk-core-source-installed, .xk-core-switch-row, .xk-core-source-control-unavailable
+  ) {
+    background-image: var(--glass-compact-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #core-modal .xk-core-source-action.btn-primary:not(:disabled) {
+    background-image: var(--glass-action-sheen) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing #routing-dat-body .routing-dat-grid > .routing-dat-item {
     border-color: var(--glass-edge) !important;
     background: var(--glass-card-background) !important;
     box-shadow: var(--glass-card-shadow) !important;
