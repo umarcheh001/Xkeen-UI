@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9711638,
+      "size_bytes": 9711588,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -6055,7 +6055,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_jsonc_stripping.py",
-      "size_bytes": 7875,
+      "size_bytes": 7825,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
