@@ -18,8 +18,8 @@
   <script src="{{ url_for('static', filename='js/ui/layout.js', v='20260907b') }}"></script>
   <script src="{{ url_for('static', filename='js/ui/xk_brand.js', v='20260104a') }}"></script>
   {% include '_top_level_host_theme_bootstrap.html' %}
-  <link rel="stylesheet" href="{{ frontend_static_url('styles.css') }}">
-  <link rel="stylesheet" href="{{ frontend_static_url('auth-operator.css') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('styles.css') if frontend_static_url is defined else url_for('static', filename='styles.css', v='20261217-glass') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('auth-operator.css') if frontend_static_url is defined else url_for('static', filename='auth-operator.css', v='20261217-glass') }}">
 </head>
 <body class="auth-page">
   <div class="auth-wrap">

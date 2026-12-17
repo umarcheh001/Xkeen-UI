@@ -282,20 +282,6 @@ html[data-theme="light"]:has(> body.panel-page)::-webkit-scrollbar-thumb:active 
   background-clip: padding-box;
 }
 
-@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
-  html:has(> body.panel-page:not(.mihomo-generator-page)),
-  body.panel-page:not(.mihomo-generator-page),
-  body.panel-page:not(.mihomo-generator-page) * {
-    scrollbar-width: none !important;
-  }
-
-  html:has(> body.panel-page:not(.mihomo-generator-page))::-webkit-scrollbar,
-  body.panel-page:not(.mihomo-generator-page)::-webkit-scrollbar,
-  body.panel-page:not(.mihomo-generator-page) *::-webkit-scrollbar {
-    display: none;
-  }
-}
-
 /* ==========================================================================
  * 2. RESET / LEGACY BOUNDARY
  * ========================================================================== */
@@ -12584,6 +12570,20 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
 /* ==========================================================================
  * 8. RESPONSIVE
  * ========================================================================== */
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  html:has(> body.panel-page:not(.mihomo-generator-page)),
+  body.panel-page:not(.mihomo-generator-page),
+  body.panel-page:not(.mihomo-generator-page) * {
+    scrollbar-width: none !important;
+  }
+
+  html:has(> body.panel-page:not(.mihomo-generator-page))::-webkit-scrollbar,
+  body.panel-page:not(.mihomo-generator-page)::-webkit-scrollbar,
+  body.panel-page:not(.mihomo-generator-page) *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @media (width > 720px) and ((height > 520px) or (not (pointer: coarse))) {
   body.panel-page #outbounds-subscriptions-modal .xk-sub-url-row {
     --xk-sub-url-height: calc(var(--op-control-h) + 6px);
@@ -22886,7 +22886,7 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     width: 44px;
     min-width: 44px;
     height: 25px;
-    border-radius: 999px;
+    border-radius: 13px;
   }
   body.panel-page .xk-liquid-glass-switch .dt-switch-slider::after {
     top: 2px;
@@ -22895,7 +22895,7 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     height: 19px;
   }
   body.panel-page .xk-liquid-glass-switch input:checked + .dt-switch-slider {
-    background: linear-gradient(165deg, #8e87d4, #665ba9) !important;
+    background: var(--glass-switch-on, var(--op-accent)) !important;
   }
   body.panel-page .xk-liquid-glass-switch input:checked + .dt-switch-slider::after {
     transform: translateX(19px) !important;
@@ -22908,17 +22908,15 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     --glass-card-shadow: inset 0 1px 0 #fff1, 0 4px 12px #0002;
     /* Opaque sheets give sticky headings and scrolling lists one surface. */
     --glass-sheet-top: color-mix(in srgb, var(--op-surface-2), var(--op-surface-3) 75%);
-    --glass-sheet-background: linear-gradient(var(--glass-sheet-top) 52px, var(--op-surface-2) 150px), var(--op-surface-2);
     --glass-sheet-shadow: var(--glass-rim), var(--op-shadow-float);
     --glass-field: color-mix(in srgb, var(--op-surface-2), var(--op-editor) 30%);
-    --glass-compact-sheen: linear-gradient(180deg, rgb(255 255 255 / 9%), transparent);
     --glass-dim: rgb(12 13 17 / 62%);
     --glass-dim-blur: none;
     --glass-nav-surface: var(--op-surface);
     --glass-blur: none;
   }
   html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) {
-    background-image: radial-gradient(ellipse at top left, var(--op-surface-3), transparent 68%) !important;
+    background-image: var(--glass-page-reflection) !important;
   }
   html[data-theme="light"][data-xk-liquid-glass] body.panel-page {
     --glass-dim: rgb(35 38 46 / 38%);

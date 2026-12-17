@@ -19,8 +19,8 @@
   <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
   <meta name="theme-color" content="#14171c" data-dark="#14171c" data-light="#ffffff">
   {% include '_top_level_host_theme_bootstrap.html' %}
-  <link rel="stylesheet" href="{{ frontend_static_url('styles.css') }}">
-  <link rel="stylesheet" href="{{ frontend_static_url('auth-operator.css') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('styles.css') if frontend_static_url is defined else url_for('static', filename='styles.css', v='20261217-glass') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('auth-operator.css') if frontend_static_url is defined else url_for('static', filename='auth-operator.css', v='20261217-glass') }}">
 </head>
 <body class="auth-page">
   <div class="auth-wrap">
