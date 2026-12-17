@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 704,
-      "size_bytes": 9707584,
+      "size_bytes": 9707577,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -4539,7 +4539,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_cores_status_prereleases.py",
-      "size_bytes": 23732,
+      "size_bytes": 23725,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],

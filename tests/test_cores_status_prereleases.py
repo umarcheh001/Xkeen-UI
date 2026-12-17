@@ -77,9 +77,9 @@ def test_explicit_core_binaries_are_reported_in_status(monkeypatch, tmp_path):
     monkeypatch.setattr(cores_status, "_run_cmd", lambda command, **_kwargs: (
         0, "Xray 26.10.31" if command[0] == binaries["xray"] else "Mihomo Meta v1.19.33"
     ))
-    payload = _make_cores_status_client(tmp_path).get("/api/cores/updates").get_json()
-    assert payload["installed"]["xray"]["version"] == "26.10.31"
-    assert payload["installed"]["mihomo"]["version"] == "1.19.33"
+    payload = _make_cores_status_client(tmp_path).get("/api/cores/versions").get_json()
+    assert payload["cores"]["xray"]["version"] == "26.10.31"
+    assert payload["cores"]["mihomo"]["version"] == "1.19.33"
 
 
 def _wait_for_background_refresh(client, *, timeout_s: float = 2.5):
