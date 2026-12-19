@@ -14365,7 +14365,8 @@
         "xkeen-ui/static/js/features/mihomo_clash/logs.js"
       ],
       "mihomo-clash-logs-list": [
-        "xkeen-ui/static/js/features/mihomo_clash/logs.js"
+        "xkeen-ui/static/js/features/mihomo_clash/logs.js",
+        "xkeen-ui/static/js/pages/panel_touch_motion.js"
       ],
       "mihomo-clash-logs-order": [
         "xkeen-ui/static/js/features/mihomo_clash/logs.js"
@@ -14567,7 +14568,8 @@
         "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js"
       ],
       "mihomo-clash-traffic-devices": [
-        "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js"
+        "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js",
+        "xkeen-ui/static/js/pages/panel_touch_motion.js"
       ],
       "mihomo-clash-traffic-export-csv": [
         "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js"
@@ -14609,7 +14611,8 @@
         "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js"
       ],
       "mihomo-clash-traffic-routes": [
-        "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js"
+        "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js",
+        "xkeen-ui/static/js/pages/panel_touch_motion.js"
       ],
       "mihomo-clash-traffic-summary": [
         "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js"

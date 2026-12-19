@@ -1,8 +1,24 @@
 import { MOBILE_LAYOUT_QUERY } from '../ui/responsive.js';
 
 // Move the scrollport, never virtual rows: their offsets belong to the renderer.
-const LISTS = '.fm-list, #mihomo-clash-logs-list, .xk-mihomo-connections-table-wrap';
+const LISTS = [
+  '.fm-list',
+  '#mihomo-clash-logs-list',
+  '.xk-mihomo-connections-table-wrap',
+  '.xk-mihomo-picker-options',
+  '.xk-mihomo-rules-table-wrap',
+  '.xk-mihomo-providers-list',
+  '.xk-mihomo-provider-rules',
+  '.xk-mihomo-connection-inspector',
+  '#mihomo-clash-traffic-devices',
+  '#mihomo-clash-traffic-routes',
+].join(', ');
 const INPUTS = 'input, textarea, select, button, summary, a, [role="checkbox"], [role="button"], [contenteditable], .cm-editor, .monaco-editor, .xterm';
+const DEFAULT_PHYSICS = Object.freeze({ edgeDistance: 18, resistance: 90, duration: 360 });
+const LIST_PHYSICS = [
+  { selector: '#mihomo-clash-logs-list', edgeDistance: 26, resistance: 104, duration: 440 },
+  { selector: '.xk-mihomo-rules-table-wrap, .xk-mihomo-provider-rules, .xk-mihomo-providers-list', edgeDistance: 23, resistance: 96, duration: 410 },
+];
 let initialized = false;
 
 export function initPanelTouchMotion() {
@@ -20,6 +36,10 @@ export function initPanelTouchMotion() {
     spring = null;
   }
 
+  function physicsFor(host) {
+    return LIST_PHYSICS.find(({ selector }) => host.matches(selector)) || DEFAULT_PHYSICS;
+  }
+
   document.addEventListener('touchstart', event => {
     reset();
     // WebKit already supplies rubber-banding; keep its native edge gesture.
@@ -33,7 +53,15 @@ export function initPanelTouchMotion() {
       if (!node.matches(LISTS) || node.getAnimations().length) return;
       const max = node.scrollHeight - node.clientHeight;
       const edge = node.scrollTop <= 1 ? 1 : node.scrollTop >= max - 1 ? -1 : 0;
-      if (edge) gesture = { host: node, edge, x: event.touches[0].clientX, y: event.touches[0].clientY, translate: node.style.translate, offset: 0 };
+      if (edge) gesture = {
+        host: node,
+        edge,
+        physics: physicsFor(node),
+        x: event.touches[0].clientX,
+        y: event.touches[0].clientY,
+        translate: node.style.translate,
+        offset: 0,
+      };
       return;
     }
   }, { passive: true });
@@ -47,13 +75,14 @@ export function initPanelTouchMotion() {
     const max = gesture.host.scrollHeight - gesture.host.clientHeight;
     const atEdge = gesture.edge === 1 ? gesture.host.scrollTop <= 1 : gesture.host.scrollTop >= max - 1;
     if (!atEdge || dy * gesture.edge < 0) { reset(); return; }
-    gesture.offset = gesture.edge * 18 * (1 - Math.exp(-Math.abs(dy) / 90));
+    gesture.offset = gesture.edge * gesture.physics.edgeDistance
+      * (1 - Math.exp(-Math.abs(dy) / gesture.physics.resistance));
     gesture.host.style.translate = `0 ${gesture.offset}px`;
   }, { passive: true });
 
   document.addEventListener('touchend', () => {
     if (!gesture) return;
-    const { host, offset, translate } = gesture;
+    const { host, offset, translate, physics } = gesture;
     host.style.translate = translate;
     gesture = null;
     if (!offset) return;
@@ -61,7 +90,7 @@ export function initPanelTouchMotion() {
       { translate: `0 ${offset}px`, easing: 'cubic-bezier(0.22, 0.8, 0.25, 1)' },
       { translate: `0 ${-offset * 0.1}px`, offset: 0.72, easing: 'ease-out' },
       { translate: getComputedStyle(host).translate },
-    ], { duration: 360, fill: 'both' });
+    ], { duration: physics.duration, fill: 'both' });
     spring = animation;
     animation.finished.then(() => {
       animation.cancel();

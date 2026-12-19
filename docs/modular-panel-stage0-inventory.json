@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9752631,
+      "size_bytes": 9754889,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4930839,
+      "size_bytes": 4939934,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -13050,7 +13050,7 @@
       "module_id": "core",
       "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/panel_touch_motion.js",
-      "size_bytes": 3786,
+      "size_bytes": 4699,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -13076,7 +13076,7 @@
       "module_id": "core",
       "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/screen_motion.js",
-      "size_bytes": 7990,
+      "size_bytes": 9252,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16337,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 826804,
+      "size_bytes": 826887,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20292,7 +20292,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/connections.js",
-      "size_bytes": 46624,
+      "size_bytes": 47092,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21747,7 +21747,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 478738,
+      "size_bytes": 487365,
       "depends_on": [
         "core",
         "tool.editor"

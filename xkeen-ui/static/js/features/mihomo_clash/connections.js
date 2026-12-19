@@ -530,11 +530,18 @@ function openTelemetry(runGeneration) {
   if (telemetryUnsubscribe) return true;
   telemetryUnsubscribe = subscribeMihomoTelemetry(({ state: nextState, frame, replay }) => {
     if (!active || runGeneration !== generation) return;
+    // Keep the user-facing state on HTTP fallback while the shared telemetry
+    // socket retries in the background. A failed external WebSocket proxy can
+    // otherwise make a healthy HTTP snapshot look permanently stuck at
+    // "Переподключение".
+    const fallbackRetry = telemetryFallbackTriggered
+      && (nextState === 'connecting' || nextState === 'reconnecting');
+    const visibleState = fallbackRetry ? 'fallback' : nextState;
     const copy = {
       live: 'Live', connecting: 'Подключение', reconnecting: 'Переподключение',
       stale: 'Устаревшие данные', error: 'Ошибка', fallback: 'HTTP fallback',
-    }[nextState] || nextState;
-    setStreamState(nextState, copy);
+    }[visibleState] || visibleState;
+    setStreamState(visibleState, copy);
     const receivedConnections = frame?.payload?.connections;
     const freshConnections = !replay && Number(receivedConnections?.schema_version) === 1
       && frame?.payload?.sources?.connections?.state !== 'error'

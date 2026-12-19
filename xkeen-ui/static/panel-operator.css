@@ -23598,7 +23598,9 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     background: var(--glass-compact-sheen), var(--glass-field) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-table tbody tr {
-    background: var(--glass-compact-sheen), var(--op-surface-2) !important;
+    border-color: var(--glass-edge) !important;
+    border-radius: 12px !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-clash-connections .xk-mihomo-connections-table tbody tr:hover {
     background: var(--glass-active-sheen), var(--glass-field) !important;

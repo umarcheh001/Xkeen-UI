@@ -23,7 +23,7 @@ export function cancelAnimation(element) {
   if (element) activeAnimations.delete(element);
 }
 
-function play(element, frames, duration) {
+function play(element, frames, duration, delay = 0) {
   if (!element) return;
   if (activeAnimations.has(element)) {
     const style = getComputedStyle(element);
@@ -33,6 +33,7 @@ function play(element, frames, duration) {
   if (!canAnimate(element)) return;
   const animation = element.animate(frames, {
     duration,
+    delay,
     easing: MOTION_EASE,
     fill: 'both',
   });
@@ -78,12 +79,37 @@ function pickerOrigin(element, origin) {
   };
 }
 
+function pickerChildren(element) {
+  return [
+    element.querySelector('.xk-mihomo-picker-heading'),
+    element.querySelector('.xk-mihomo-picker-current'),
+    element.querySelector('.xk-mihomo-picker-search'),
+    element.querySelector('.xk-mihomo-picker-options'),
+  ].filter(Boolean);
+}
+
+function animatePickerChildren(element, closing = false) {
+  const children = pickerChildren(element);
+  children.forEach((child, index) => {
+    const delay = closing ? 0 : Math.min(120, index * 24);
+    const from = closing
+      ? { opacity: getComputedStyle(child).opacity, translate: getComputedStyle(child).translate }
+      : { opacity: 0, translate: '0 10px' };
+    const to = closing
+      ? { opacity: 0, translate: '0 4px' }
+      : { opacity: 1, translate: '0 0' };
+    play(child, [from, to], closing ? 150 : 260, delay);
+  });
+}
+
 export function animatePickerEnter(element, origin) {
   if (!element) return;
+  element.classList.remove('is-closing');
+  animatePickerChildren(element);
   play(element, [
-    pickerOrigin(element, origin),
-    { opacity: 1, translate: '0 0', scale: '1' },
-  ], 260);
+    { ...pickerOrigin(element, origin), '--xk-picker-backdrop-progress': '0', offset: 0 },
+    { opacity: 1, translate: '0 0', scale: '1', '--xk-picker-backdrop-progress': '1' },
+  ], 300);
 }
 
 export function animateModalEnter(element) {
@@ -184,14 +210,17 @@ export function animateDisclosureChange(body, update) {
 
 export async function animatePickerLeave(element, origin) {
   if (!element) return;
+  element.classList.add('is-closing');
   const style = getComputedStyle(element);
   const from = { opacity: style.opacity, translate: style.translate, scale: style.scale };
+  animatePickerChildren(element, true);
   cancelAnimation(element);
   const animation = play(element, [
-    from,
-    pickerOrigin(element, origin),
-  ], 150);
+    { ...from, '--xk-picker-backdrop-progress': '1', offset: 0 },
+    { ...pickerOrigin(element, origin), '--xk-picker-backdrop-progress': '0', offset: 1 },
+  ], 220);
   try { await animation?.finished; } catch (error) {}
+  element.classList.remove('is-closing');
 }
 
 const tabIndicators = new WeakMap();
