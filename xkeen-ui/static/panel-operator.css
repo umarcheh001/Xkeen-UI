@@ -12732,8 +12732,15 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
   body.panel-page:not(.mihomo-generator-page) .view-section {
     scrollbar-gutter: auto;
   }
-  body.panel-page.xk-operator-header-active:not(.xk-mihomo-header-active) .panel-header.panel-header-shell {
+  body.panel-page.xk-operator-header-active:is(
+    :not(.xk-mihomo-header-active),
+    .xk-mihomo-header-active:has(#mihomo-clash-panel-config:not([hidden]))
+  ) .panel-header.panel-header-shell {
+    border-radius: var(--op-radius-lg) !important;
     margin-bottom: 6px !important;
+  }
+  body.panel-page.xk-mihomo-header-active #view-mihomo #mihomo-clash-panel-config {
+    margin-top: 0;
   }
   html body.panel-page .panel-header.panel-header-shell { position: relative !important; inset: auto !important; }
   body.panel-page.xk-operator-header-active .panel-header-shell-main { flex-wrap: nowrap; gap: 6px; min-height: 48px; padding: 6px 8px; }
@@ -21525,6 +21532,18 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #view-routing [data-tooltip]::before,
   body.panel-page #view-routing [data-tooltip]::after { display: none; }
   body.panel-page #view-routing .card > .commands-header { min-height: 36px; padding: 8px 10px; gap: 6px; }
+  body.panel-page :is(#routing-editor-card, #mihomo-clash-panel-config > .card:has(> #mihomo-body)) {
+    padding-block-start: 4px;
+  }
+  body.panel-page #view-routing #routing-header,
+  body.panel-page #view-mihomo [data-xk-toggle="mihomo-card"] {
+    --op-touch-target: 32px;
+    min-height: 32px;
+    padding-block: 2px 4px;
+  }
+  body.panel-page :is(#routing-arrow, #mihomo-arrow) {
+    display: none;
+  }
   body.panel-page #view-routing [data-routing-mobile-static-header] { cursor: default; }
   body.panel-page #view-routing [data-routing-mobile-static-header] > [id$="-arrow"] { display: none; }
   body.panel-page #view-routing #outbounds-body {
@@ -23005,6 +23024,28 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     border-color: var(--glass-edge) !important;
     background: var(--glass-card-background) !important;
     box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    #routing-editor-card,
+    .xk-restart-log-card,
+    .xk-mihomo-config-subview > .card:has(> #mihomo-body)
+  ):not(.is-fullscreen) {
+    border-color: var(--glass-edge) !important;
+    border-radius: 12px !important;
+    background: var(--glass-chrome) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .xk-restart-log-card.is-fullscreen {
+    background: var(--glass-sheet-background) !important;
+    box-shadow: 0 0 0 100vmax var(--op-bg) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-restart-log-card :is(.xk-jr-seg, .xk-jr-search input) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-restart-log-card .xk-jr-seg-btn.is-on {
+    background: var(--glass-active-sheen), var(--glass-field) !important;
   }
   html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
     .xk-header-popover, .dt-log-menu-panel, .xk-notification-popover,
