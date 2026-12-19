@@ -2705,20 +2705,28 @@ body.panel-page .xk-mihomo-diagnostics-toolbar label {
   flex: 1 1 480px;
   gap: 8px;
   min-width: 0;
-  padding: 0 10px;
+  padding-inline-start: 10px;
   border: 1px solid var(--op-border);
   border-radius: var(--op-control-radius);
   background: var(--op-surface-2);
+}
+body.panel-page .xk-mihomo-diagnostics-toolbar label:focus-within {
+  border-color: var(--op-accent-border);
+  outline: 2px solid var(--op-accent);
+  outline-offset: 1px;
 }
 body.panel-page .xk-mihomo-diagnostics-toolbar label .xk-action-icon {
   flex: 0 0 16px;
   color: var(--op-muted);
 }
-body.panel-page .xk-mihomo-diagnostics-toolbar input {
+body.panel-page .xk-mihomo-diagnostics-toolbar #mihomo-clash-diagnostics-domain {
   width: 100%;
   min-width: 0;
+  margin: 0;
+  padding-inline: 0 10px !important;
   border: 0 !important;
   background: transparent !important;
+  outline: none !important;
   box-shadow: none !important;
 }
 body.panel-page .xk-mihomo-diagnostics-notice {

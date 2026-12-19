@@ -368,6 +368,10 @@ body.devtools-page .dt-tabs::-webkit-scrollbar {
   display: none;
 }
 
+body.devtools-page .dt-tab-mobile-label {
+  display: none;
+}
+
 body.devtools-page .top-tabs.dt-tabs .dt-top-tab {
   position: relative;
   flex: 0 0 auto;
@@ -1208,14 +1212,26 @@ html[data-theme="light"] body.devtools-page {
     display: none !important;
   }
 
-  body.devtools-page .dt-page-header {
-    border-radius: var(--op-radius) var(--op-radius) 0 0 !important;
+  body.devtools-page .dt-page-chrome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 46px;
+    margin-bottom: 8px;
+    padding: 4px 6px;
+    border: 1px solid var(--op-border);
+    border-radius: var(--op-radius);
+    background: var(--op-surface);
+    box-shadow: var(--op-shadow);
   }
 
-  body.devtools-page .dt-page-header-bar {
-    gap: 6px;
-    min-height: 44px;
-    padding: 4px 6px;
+  body.devtools-page :is(.dt-page-header, .dt-page-header-bar) {
+    display: contents !important;
+  }
+
+  body.devtools-page .dt-page-header .header-actions {
+    grid-area: 1 / 3;
   }
 
   body.devtools-page .dt-page-header h1 {
@@ -1228,7 +1244,7 @@ html[data-theme="light"] body.devtools-page {
   :root body.devtools-page .dt-page-header .header-actions,
   body.devtools-page .dt-page-header .xk-notification-title-row {
     width: auto;
-    gap: 6px;
+    gap: 4px;
     padding-top: 0;
     overflow: visible;
   }
@@ -1237,9 +1253,11 @@ html[data-theme="light"] body.devtools-page {
     flex: 1 1 auto;
   }
 
-  :root[data-theme] body.devtools-page .dt-page-header :is(.header-actions, .xk-notification-title-row) .xk-header-btn {
-    min-width: 36px !important;
-    min-height: 36px !important;
+  :root[data-theme] body.devtools-page header.dt-page-chrome :is(.header-actions, .xk-notification-title-row)
+    :is(.xk-header-btn, .theme-toggle-btn.xk-header-btn-theme) {
+    min-width: 32px !important;
+    min-height: 34px !important;
+    padding-inline: 6px !important;
   }
 
   :root body.devtools-page .dt-page-header .header-actions :is(.theme-toggle-btn .theme-toggle-text, .xk-header-btn-back .xk-action-label) {
@@ -1247,15 +1265,50 @@ html[data-theme="light"] body.devtools-page {
   }
 
   body.devtools-page .dt-tabs {
-    gap: 0;
-    margin-bottom: 6px;
-    padding: 0;
+    grid-area: 1 / 2;
+    width: auto;
+    min-height: 34px;
+    gap: 2px;
+    margin: 0;
+    padding: 2px;
+    overflow: visible;
+    border: 1px solid var(--op-border);
+    border-radius: 8px;
+    background: var(--op-surface-2) !important;
+    box-shadow: none !important;
   }
 
   body.devtools-page .top-tabs.dt-tabs .dt-top-tab {
     flex: 1 1 0;
-    min-width: 0;
-    min-height: 36px;
+    min-width: 38px;
+    min-height: 28px;
+    padding-inline: 5px;
+    border-radius: 6px !important;
+  }
+
+  body.devtools-page .top-tabs.dt-tabs .dt-top-tab.active {
+    background: var(--op-accent-soft) !important;
+    box-shadow: inset 0 0 0 1px var(--op-accent-border) !important;
+  }
+
+  body.devtools-page .dt-tab-desktop-label {
+    display: none;
+  }
+
+  body.devtools-page .dt-tab-mobile-label {
+    display: inline;
+  }
+
+  @media (max-width: 360px) {
+    body.devtools-page .dt-page-chrome {
+      gap: 4px;
+      padding-inline: 4px;
+    }
+
+    body.devtools-page .top-tabs.dt-tabs .dt-top-tab {
+      min-width: 36px;
+      padding-inline: 3px;
+    }
   }
 
   body.devtools-page :is(
@@ -2335,5 +2388,159 @@ body.devtools-page.dt-logs-fullscreen {
     left: 0;
     width: auto;
     max-width: none;
+  }
+}
+
+/* Mobile Liquid Glass follows the Mihomo diagnostics hierarchy. The page and
+   workbench cards carry the glass surface, while tables and long text areas
+   keep a denser field so their content stays easy to read. */
+@media (max-width: 720px) {
+  html[data-xk-liquid-glass] body.devtools-page {
+    --glass-edge: color-mix(in srgb, var(--op-border-strong) 85%, var(--op-text) 15%);
+    --glass-chrome: var(--glass-shine), var(--op-surface);
+    --glass-card-background: var(--glass-shine), var(--op-surface-2);
+    --glass-card-shadow: var(--glass-rim), 0 4px 12px #0002;
+    --glass-field: color-mix(in srgb, var(--op-surface-2), var(--op-bg) 30%);
+    --glass-sheet-top: color-mix(in srgb, var(--op-surface-2), var(--op-surface-3) 75%);
+    background-image: var(--glass-page-reflection) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    .card,
+    details.dt-collapsible,
+    details.dt-subcard,
+    .dt-zone > .card,
+    .dt-zone > details.card,
+    .dt-tools-right > .card
+  ) {
+    border-color: var(--glass-edge) !important;
+    border-radius: 12px !important;
+    background: var(--glass-card-background) !important;
+    background-image: var(--glass-shine) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page .dt-page-chrome {
+    border-color: var(--glass-edge);
+    border-radius: 12px !important;
+    background: var(--glass-chrome) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow);
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page .dt-tabs {
+    border-color: var(--glass-edge);
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page .top-tabs.dt-tabs .dt-top-tab.active {
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page #dt-panel-summary :is(.xk-summary-stat, .xk-summary-note) {
+    border-color: var(--glass-edge);
+    border-radius: 12px;
+    background: var(--glass-card-background);
+    box-shadow: var(--glass-card-shadow);
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page #dt-panel-summary :is(.xk-summary-switch, .xk-summary-link:not(.is-primary)) {
+    border-color: var(--glass-edge);
+    border-radius: 8px;
+    background: var(--glass-control-sheen), var(--glass-field);
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    .dt-service-actions button.dt-ui-action,
+    .dt-service-actions-secondary button,
+    .dt-update-actions button,
+    .dt-branding-row button,
+    .dt-logging-actions button,
+    .dt-actions-grid button,
+    .dt-env-actions button
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    .dt-theme-group,
+    .dt-tab-item,
+    .dt-codearea,
+    .dt-branding-preview,
+    .dt-env-group-toggle,
+    .dt-log-filter
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    .dt-env-input,
+    .dt-env-search,
+    .dt-pill-field,
+    .xray-log-select,
+    .xray-log-filter,
+    .dt-log-lines-input,
+    .dt-help-search-input
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    .dt-env-group-toggle[aria-expanded="true"],
+    .dt-tab-item.is-fav
+  ) {
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    .status.ok,
+    .dt-alert.ok,
+    .dt-pill-ok
+  ) {
+    background: var(--glass-compact-sheen), var(--op-success-soft) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page .dt-collapsible[open] > summary,
+  html[data-xk-liquid-glass] body.devtools-page .dt-update-head {
+    border-bottom-color: var(--glass-edge) !important;
+    background: transparent !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    .dt-kv,
+    .dt-logging-field,
+    .dt-happ-formats
+  ) {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page .dt-layout-fields {
+    gap: 8px;
+    padding: 0;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(.dt-env-scroll, .dt-logs-card .xk-plog-card) {
+    border-color: var(--glass-edge) !important;
+    border-radius: 10px !important;
+    background: var(--glass-field) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    #dt-env-card table,
+    #dt-env-card tbody,
+    #dt-env-card tr,
+    #dt-env-card td,
+    .dt-codearea textarea
+  ) {
+    background: transparent !important;
   }
 }

@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9739293,
+      "size_bytes": 9752631,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4929096,
+      "size_bytes": 4930839,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -4637,7 +4637,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_devtools_labels_are_russian.py",
-      "size_bytes": 4129,
+      "size_bytes": 4169,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -13892,7 +13892,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/devtools_operator_theme.spec.mjs",
-      "size_bytes": 10875,
+      "size_bytes": 10995,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16217,7 +16217,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/devtools-operator.css",
-      "size_bytes": 61464,
+      "size_bytes": 67911,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16337,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 820388,
+      "size_bytes": 826804,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16477,7 +16477,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/devtools.html",
-      "size_bytes": 51594,
+      "size_bytes": 51909,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -17571,7 +17571,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_route",
       "path": "xkeen-ui/routes/mihomo_clash.py",
-      "size_bytes": 118467,
+      "size_bytes": 119079,
       "depends_on": [
         "core",
         "tool.editor"
@@ -18850,7 +18850,7 @@
       "module_id": "engine.mihomo",
       "kind": "backend_test",
       "path": "tests/test_mihomo_clash_routes.py",
-      "size_bytes": 74419,
+      "size_bytes": 74991,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20322,7 +20322,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/diagnostics.js",
-      "size_bytes": 52343,
+      "size_bytes": 52613,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21747,7 +21747,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 478449,
+      "size_bytes": 478738,
       "depends_on": [
         "core",
         "tool.editor"

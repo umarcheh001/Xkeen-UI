@@ -914,11 +914,14 @@ async function run() {
     lastResult = await traceMihomoClashDomain(domain);
     render(lastResult);
     const unknown = lastResult?.matched_rule?.result === 'unknown';
+    const dnsUnavailable = lastResult?.dns?.ok === false;
     setNotice(
-      unknown
+      dnsUnavailable
+        ? 'Mihomo не вернул IP-адреса. Результат ограничен правилами, которые можно проверить без DNS.'
+        : unknown
         ? 'Маршрут получен частично: это правило нельзя вычислить только по домену.'
         : 'Трассировка завершена. Уже открытые соединения не изменялись.',
-      unknown ? 'warning' : 'positive',
+      dnsUnavailable || unknown ? 'warning' : 'positive',
     );
   } catch (error) {
     lastResult = null;

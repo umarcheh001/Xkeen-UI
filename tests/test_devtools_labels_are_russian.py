@@ -13,10 +13,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "xkeen-ui/templates/devtools.html"
 
-# Осознанные исключения: значения переменных, имена файлов и шрифтов, схема ссылки.
+# Осознанные исключения: короткие мобильные вкладки и технические значения.
 ALLOWED_LATIN = {
     "Xkeen UI — DevTools",
     "DevTools",
+    "Tools",
+    "Logs",
     "ENV (разрешённые переменные)",
     "happ://crypt…",
     "ERROR",
@@ -73,9 +75,9 @@ def test_key_buttons_carry_their_russian_labels():
     }
 
     for el_id, label in expected.items():
-        # Menu items of the logs tab start with an icon and wrap the label in <span>.
+        # Menu items and adaptive tabs can wrap the Russian label in a span.
         pattern = re.compile(
-            r'id="' + re.escape(el_id) + r'"[^>]*>(?:\s*\{\{ op_icon\([^)]*\) \}\}<span>)?([^<]*)<'
+            r'id="' + re.escape(el_id) + r'"[^>]*>(?:\s*\{\{ op_icon\([^)]*\) \}\}<span>|<span class="dt-tab-desktop-label">)?([^<]*)<'
         )
         found = pattern.search(html)
         assert found, el_id

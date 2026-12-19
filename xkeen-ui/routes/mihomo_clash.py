@@ -306,9 +306,9 @@ def _status_payload(
     return payload
 
 
-def _safe_client_error(exc: MihomoClashClientError):
+def _safe_client_error(exc: MihomoClashClientError, message: str = "Mihomo API не выполнил запрос."):
     return error_response(
-        "Mihomo API не выполнил запрос.",
+        message,
         exc.status,
         ok=False,
         **exc.public_dict(),
@@ -1635,12 +1635,21 @@ def create_mihomo_clash_blueprint(
         client, unavailable = _client_or_response()
         if unavailable:
             return unavailable
+        upstream_error = "Mihomo API не выполнил DNS-запрос."
         try:
             # Keep the trace read-only and use only named, allow-listed client
             # operations. No raw paths or user-supplied upstream URLs cross
             # the facade boundary.
-            dns_response = client.query_dns(domain, "A")
+            dns_payload = None
+            try:
+                dns_payload = client.query_dns(domain, "A").payload
+            except MihomoClashClientError as exc:
+                # A core without an enabled resolver can still provide rules and proxies.
+                if exc.code != "endpoint_not_supported" and exc.upstream_status != 500:
+                    raise
+            upstream_error = "Mihomo API не вернул правила маршрутизации."
             rules_response = client.request_json("rules")
+            upstream_error = "Mihomo API не вернул список прокси."
             proxies_response = client.request_json("proxies")
             def match_rule_set(provider_name: str, trace_domain: str, addresses: Sequence[str]) -> tuple[str, str]:
                 try:
@@ -1657,13 +1666,13 @@ def create_mihomo_clash_blueprint(
                     return "unknown", exc.message
             payload = build_trace_result(
                 domain=domain,
-                dns_payload=dns_response.payload,
+                dns_payload=dns_payload,
                 rules_payload=rules_response.payload,
                 proxies_payload=proxies_response.payload,
                 rule_set_matcher=match_rule_set,
             )
         except MihomoClashClientError as exc:
-            return _safe_client_error(exc)
+            return _safe_client_error(exc, upstream_error)
         except Exception:
             return error_response(
                 "Не удалось построить трассировку маршрута.",

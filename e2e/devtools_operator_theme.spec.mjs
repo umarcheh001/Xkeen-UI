@@ -182,10 +182,12 @@ test.describe('DevTools Operator Console theme', () => {
     await openDevtools(page, 'light', { width: 320, height: 700 });
     const geometry = await readOperatorGeometry(page);
 
-    expect(geometry.headerHeight).toBeLessThanOrEqual(50);
     expect(geometry.pageOverflow).toBeLessThanOrEqual(1);
     expect(geometry.envScrollOverflow).toBeLessThanOrEqual(1);
-    await expect(page.locator('.dt-page-header')).toHaveCSS('border-radius', '9px 9px 0px 0px');
+    const header = page.locator('.dt-page-chrome');
+    expect((await header.boundingBox()).height).toBeLessThanOrEqual(50);
+    await expect(header.getByRole('tab', { name: 'Tools' })).toBeVisible();
+    await expect(header.getByRole('tab', { name: 'Logs' })).toBeVisible();
 
     await page.locator('#dt-env-search').fill('XKEEN_SUBSCRIPTIONS_LOOKAHEAD_SEC');
     const row = page.locator('.dt-env-row');

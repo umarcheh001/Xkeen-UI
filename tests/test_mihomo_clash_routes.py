@@ -489,8 +489,20 @@ def test_status_route_rejects_a_sing_box_controller_on_the_mihomo_port():
     assert client.operations == ["version", "configs"]
 
 
-def test_diagnostics_trace_is_read_only_and_bounded():
-    client = StubClient(
+@pytest.mark.parametrize("dns_status", [200, 404, 500])
+def test_diagnostics_trace_is_read_only_and_bounded(dns_status):
+    class TraceClient(StubClient):
+        def query_dns(self, name, qtype="A"):
+            if dns_status == 200:
+                return super().query_dns(name, qtype)
+            self.operations.append(f"dns:{name}:{qtype}")
+            raise MihomoClashClientError(
+                "endpoint_not_supported" if dns_status == 404 else "upstream_http_error",
+                "DNS unavailable",
+                upstream_status=dns_status,
+            )
+
+    client = TraceClient(
         responses={
             "dns_query": MihomoClashJSONResponse(
                 {"Answer": [{"type": 1, "data": "140.82.121.5"}]},
@@ -528,6 +540,7 @@ def test_diagnostics_trace_is_read_only_and_bounded():
     body = response.get_json()
     assert response.status_code == 200
     assert body["domain"] == "github.com"
+    assert body["dns"]["ok"] is (dns_status == 200)
     assert body["matched_rule"]["type"] == "DOMAIN-SUFFIX"
     assert body["route"]["chain"] == ["AUTO", "node-a"]
     assert client.operations == ["dns:github.com:A", "rules", "proxies"]

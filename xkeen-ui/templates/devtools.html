@@ -47,41 +47,43 @@
   {% include '_top_level_global_spinner.html' %}
 
   <div class="container container-wide dt-container xk-page-container">
-    <header class="dt-page-header xk-page-header">
-      <div class="actions dt-page-actions dt-page-header-bar" style="justify-content: space-between; align-items: center;">
-        <div class="dt-page-title-group">
-          <h1>DevTools</h1>
-        </div>
-        <div class="header-actions">
+    <header class="dt-page-chrome xk-page-header">
+      <div class="dt-page-header">
+        <div class="actions dt-page-actions dt-page-header-bar" style="justify-content: space-between; align-items: center;">
+          <div class="dt-page-title-group">
+            <h1>DevTools</h1>
+          </div>
+          <div class="header-actions">
 
-            <div
-              class="xk-global-header-activity"
-              data-xk-global-spinner-anchor
-              aria-live="polite"
-              aria-atomic="true"
-              aria-label="Операция выполняется…"
-              title="Операция выполняется…"
-            >
-              <span class="xk-global-header-activity__icon" aria-hidden="true"></span>
-              <span class="xk-visually-hidden" data-xk-global-spinner-text>Операция выполняется…</span>
-            </div>
-          <button
-            type="button"
-            id="theme-toggle-btn"
-            class="theme-toggle-btn theme-toggle-header xk-header-btn xk-header-btn-theme"
-            aria-label="Переключить тему" title="Переключить светлую/тёмную тему"
-          >{{ op_icon('sun', 'theme-toggle-icon') }}<span class="theme-toggle-text">Светлая тема</span></button>
-          <a href="{{ url_for('index') }}" class="btn-link xk-header-btn xk-header-btn-back" data-xk-top-nav="1" aria-label="Назад на главную панель" title="Назад на главную панель">{{ op_icon('back') }}<span class="xk-action-label">Назад</span></a>
-          {% set logout_button_class = 'btn-link xk-header-btn xk-header-btn-logout' %}
-          {% include '_logout_button.html' %}
+              <div
+                class="xk-global-header-activity"
+                data-xk-global-spinner-anchor
+                aria-live="polite"
+                aria-atomic="true"
+                aria-label="Операция выполняется…"
+                title="Операция выполняется…"
+              >
+                <span class="xk-global-header-activity__icon" aria-hidden="true"></span>
+                <span class="xk-visually-hidden" data-xk-global-spinner-text>Операция выполняется…</span>
+              </div>
+            <button
+              type="button"
+              id="theme-toggle-btn"
+              class="theme-toggle-btn theme-toggle-header xk-header-btn xk-header-btn-theme"
+              aria-label="Переключить тему" title="Переключить светлую/тёмную тему"
+            >{{ op_icon('sun', 'theme-toggle-icon') }}<span class="theme-toggle-text">Светлая тема</span></button>
+            <a href="{{ url_for('index') }}" class="btn-link xk-header-btn xk-header-btn-back" data-xk-top-nav="1" aria-label="Назад на главную панель" title="Назад на главную панель">{{ op_icon('back') }}<span class="xk-action-label">Назад</span></a>
+            {% set logout_button_class = 'btn-link xk-header-btn xk-header-btn-logout' %}
+            {% include '_logout_button.html' %}
+          </div>
         </div>
       </div>
-    </header>
 
-    <div class="top-tabs dt-tabs" role="tablist" aria-label="DevTools tabs">
-      <button type="button" id="dt-tab-btn-tools" class="top-tab-btn dt-top-tab dt-top-tab-tools active" data-xk-section="tools dt-tab-btn-tools" role="tab" aria-selected="true" aria-controls="dt-tab-tools" title="Открыть вкладку «Инструменты» (настройки и обслуживание панели).">Инструменты</button>
-      <button type="button" id="dt-tab-btn-logs" class="top-tab-btn dt-top-tab dt-top-tab-logs" data-xk-section="logs dt-tab-btn-logs" role="tab" aria-selected="false" aria-controls="dt-tab-logs" title="Открыть вкладку «Логи» (логи панели).">Логи</button>
-    </div>
+      <div class="top-tabs dt-tabs" role="tablist" aria-label="Разделы DevTools">
+        <button type="button" id="dt-tab-btn-tools" class="top-tab-btn dt-top-tab dt-top-tab-tools active" data-xk-section="tools dt-tab-btn-tools" role="tab" aria-selected="true" aria-controls="dt-tab-tools" title="Открыть вкладку «Инструменты» (настройки и обслуживание панели)."><span class="dt-tab-desktop-label">Инструменты</span><span class="dt-tab-mobile-label" lang="en">Tools</span></button>
+        <button type="button" id="dt-tab-btn-logs" class="top-tab-btn dt-top-tab dt-top-tab-logs" data-xk-section="logs dt-tab-btn-logs" role="tab" aria-selected="false" aria-controls="dt-tab-logs" title="Открыть вкладку «Логи» (логи панели)."><span class="dt-tab-desktop-label">Логи</span><span class="dt-tab-mobile-label" lang="en">Logs</span></button>
+      </div>
+    </header>
 
     <div id="dt-tab-tools" class="view-section" data-xk-section="tools dt-tab-tools" role="tabpanel" aria-labelledby="dt-tab-btn-tools">
 
