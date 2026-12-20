@@ -363,7 +363,7 @@
       ],
       "removable": true,
       "unit_count": 49,
-      "size_bytes": 614747,
+      "size_bytes": 614748,
       "kind_counts": {
         "backend_route": 1,
         "backend_service": 9,
@@ -28008,7 +28008,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/resource_monitor/version.js",
-      "size_bytes": 307,
+      "size_bytes": 308,
       "depends_on": [
         "core"
       ],
@@ -39473,7 +39473,7 @@
         },
         "tool.advanced-diagnostics": {
           "unit_count": 49,
-          "size_bytes": 614747
+          "size_bytes": 614748
         }
       },
       "next_stage": "Этапы 4, 5 и 6."
