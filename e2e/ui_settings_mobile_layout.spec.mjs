@@ -203,3 +203,25 @@ test('mobile settings save values and keep controls visible above the keyboard',
   await modal.locator('#ui-settings-close-btn').click();
   await expect(modal).toBeHidden();
 });
+
+test('mobile UI settings keep numeric controls compact in Liquid Glass mode', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-theme', 'dark');
+    localStorage.setItem('xkeen-liquid-glass', '1');
+  });
+  await openSettings(page);
+
+  const modal = page.locator('#ui-settings-modal');
+  const picker = modal.locator('#ui-settings-section-picker');
+  await expect(modal.locator('.xk-ui-settings-modal-content')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(modal.locator('.xk-ui-settings-shell')).toHaveCSS('border-top-width', '1px');
+
+  await picker.selectOption('editor');
+  const input = modal.locator('#ui-settings-section-editor .xk-ui-settings-item-number .xk-ui-settings-input').first();
+  await expect(input).toBeVisible();
+  await expect(input).toHaveCSS('height', '34px');
+  await expect(input).toHaveCSS('background-image', /linear-gradient/);
+  const box = await input.boundingBox();
+  expect(box.width).toBeLessThanOrEqual(98);
+  expect(box.height).toBeLessThanOrEqual(35);
+});

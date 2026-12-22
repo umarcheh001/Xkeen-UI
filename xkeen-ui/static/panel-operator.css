@@ -20629,7 +20629,11 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   body.panel-page #ui-settings-modal .xk-ui-settings-shell { height: 100%; width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); border: 0; border-radius: 0; }
   body.panel-page #ui-settings-modal .xk-ui-settings-nav { display: none; }
   body.panel-page #ui-settings-modal .xk-ui-settings-mobile-nav { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin: 0; padding: 0 4px 8px; color: var(--op-muted); font-size: calc(12px * var(--xk-font-scale, 1)); }
-  body.panel-page #ui-settings-modal .xk-ui-settings-select { font-size: 16px; min-height: 40px; }
+  body.panel-page #ui-settings-modal .xk-ui-settings-select {
+    height: 40px;
+    min-height: 40px;
+    font-size: 15px;
+  }
   body.panel-page #ui-settings-modal .xk-ui-settings-sections { min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 12px; scrollbar-gutter: auto; }
   body.panel-page #ui-settings-modal .xk-ui-settings-section:not(.is-active) { display: none; }
   body.panel-page #ui-settings-modal .xk-ui-settings-section-head { padding-top: 4px; margin-bottom: 0; }
@@ -20646,8 +20650,15 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   body.panel-page #ui-settings-modal :is(.xk-ui-settings-item-copy small, .xk-ui-settings-item-meta) { font-size: calc(12px * var(--xk-font-scale, 1)); line-height: 1.4; overflow-wrap: anywhere; }
   body.panel-page #ui-settings-modal :is(.xk-ui-settings-item-meta, .xk-ui-settings-item-copy small):empty { display: none; }
   body.panel-page #ui-settings-modal :is(.xk-ui-settings-input-wrap, .xk-ui-settings-select-wrap, .xk-ui-settings-valuebox) { min-width: 0; max-width: none; width: 100%; justify-self: start; }
-  body.panel-page #ui-settings-modal .xk-ui-settings-item-number .xk-ui-settings-input-wrap { width: 112px; }
-  body.panel-page #ui-settings-modal .xk-ui-settings-input { min-height: 40px; font-size: 16px; }
+  body.panel-page #ui-settings-modal .xk-ui-settings-item-number .xk-ui-settings-input-wrap { width: 96px; }
+  body.panel-page #ui-settings-modal .xk-ui-settings-input {
+    box-sizing: border-box;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
   body.panel-page #ui-settings-modal .xk-ui-settings-valuebox { align-items: flex-start; }
   body.panel-page #ui-settings-modal :is(.xk-ui-settings-actions, .xk-ui-settings-links) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
   body.panel-page #ui-settings-modal :is(.xk-ui-settings-action, .xk-ui-settings-pill) { min-width: 0; min-height: 36px; padding: 6px 8px; white-space: normal; overflow-wrap: anywhere; }
@@ -24391,5 +24402,182 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-request-profile-help-modal pre {
     border-color: var(--glass-edge) !important;
     background: var(--xk-sub-glass-field) !important;
+  }
+
+  /* Mihomo proxy tools have their own workbench reset above. Reapply the
+     glass hierarchy to the sheet, target panel, empty state and edit cards. */
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal {
+    background: var(--glass-dim) !important;
+    -webkit-backdrop-filter: var(--glass-dim-blur) !important;
+    backdrop-filter: var(--glass-dim-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal > .xk-pt-modal {
+    border-color: var(--glass-edge) !important;
+    border-radius: 16px !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-rim), var(--glass-sheet-shadow) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal :is(
+    .xk-pt-header,
+    .xk-pt-footer
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal .xk-pt-footer {
+    background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal .xk-pt-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal .xk-pt-lead,
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal :is(
+    .xk-pt-panel,
+    .xk-pt-card
+  ) {
+    margin: 0 !important;
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal .xk-pt-shell {
+    gap: 8px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal .xk-pt-empty {
+    margin-top: 8px;
+    padding: 10px !important;
+    border: 1px dashed var(--glass-edge) !important;
+    border-radius: 10px !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal :is(
+    .xk-pt-current,
+    .xk-pt-chip,
+    .xk-pt-status
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal :is(
+    .xk-pt-control,
+    .xk-pt-textarea
+  ) {
+    border-color: var(--glass-edge) !important;
+    background-color: var(--glass-field) !important;
+    background-image: var(--glass-control-sheen) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal .xk-pt-control:is(select) {
+    background-image: var(--xk-select-chevron), var(--glass-control-sheen) !important;
+    background-position: right 9px center, center !important;
+    background-repeat: no-repeat !important;
+    background-size: 14px 14px, 100% 100% !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal :is(
+    .xk-pt-primary-btn,
+    .xk-pt-secondary-btn,
+    .xk-pt-danger-btn,
+    .xk-pt-footer > button
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal .xk-pt-primary-btn {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-action-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-proxy-tools-modal .xk-pt-footer-note {
+    color: var(--op-muted) !important;
+  }
+
+  /* UI settings use a compact mobile sheet with the same glass hierarchy as
+     the other operator dialogs. Keep the selector and numeric controls dense
+     so the section remains usable without sacrificing touch targets. */
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal {
+    background: var(--glass-dim) !important;
+    -webkit-backdrop-filter: var(--glass-dim-blur) !important;
+    backdrop-filter: var(--glass-dim-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal > .xk-ui-settings-modal-content {
+    border-color: var(--glass-edge) !important;
+    border-radius: 16px !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-rim), var(--glass-sheet-shadow) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal :is(
+    .xk-ui-settings-header,
+    .xk-ui-settings-footer
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-footer {
+    background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-shell {
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 12px !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-mobile-nav {
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 10px !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-section {
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 10px !important;
+    padding: 8px !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-items {
+    gap: 6px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-item {
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 8px !important;
+    padding: 7px 8px;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal :is(
+    .xk-ui-settings-input,
+    .xk-ui-settings-select
+  ) {
+    border-color: var(--glass-edge) !important;
+    background-color: var(--glass-field) !important;
+    background-image: var(--glass-control-sheen) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-select {
+    background-image: var(--xk-select-chevron), var(--glass-control-sheen) !important;
+    background-position: right 9px center, center !important;
+    background-repeat: no-repeat !important;
+    background-size: 14px 14px, 100% 100% !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #ui-settings-modal :is(
+    .xk-ui-settings-action,
+    .xk-ui-settings-pill,
+    .xk-ui-settings-value
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
   }
 }

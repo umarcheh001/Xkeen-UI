@@ -330,6 +330,40 @@ test('routing Mihomo proxy tools use a compact operator empty state', async ({ p
 });
 
 
+test('routing Mihomo proxy tools use the glass hierarchy on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-theme', 'dark');
+    localStorage.setItem('xkeen-liquid-glass', '1');
+  });
+  await stubConfigWithoutProxies(page);
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+
+  const menu = page.locator('.xk-mihomo-menu');
+  await menu.locator('summary').click();
+  await page.locator('#mihomo-proxy-tools-btn').click();
+
+  const modal = page.locator('#mihomo-proxy-tools-modal');
+  await expect(modal).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-xk-liquid-glass', '');
+
+  const surfaces = await modal.evaluate((node) => {
+    const style = (selector) => getComputedStyle(node.querySelector(selector)).backgroundImage;
+    return {
+      sheet: style('.xk-pt-modal'),
+      header: style('.xk-pt-header'),
+      panel: style('.xk-pt-panel'),
+      empty: style('.xk-pt-empty'),
+      add: style('#mihomo-proxy-tools-add-static-btn'),
+    };
+  });
+
+  for (const image of Object.values(surfaces)) expect(image).toMatch(/linear-gradient/);
+});
+
+
 test('CM6 search panel stays below the Mihomo proxy tools modal', async ({ page }) => {
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
