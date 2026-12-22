@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9761029,
+      "size_bytes": 9766239,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -180,7 +180,7 @@
       ],
       "removable": true,
       "unit_count": 25,
-      "size_bytes": 848383,
+      "size_bytes": 848473,
       "kind_counts": {
         "frontend_javascript": 3,
         "frontend_ui": 22
@@ -16337,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 833027,
+      "size_bytes": 838237,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -28603,7 +28603,7 @@
       "module_id": "tool.editor",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/dat_contents_modal.js",
-      "size_bytes": 53776,
+      "size_bytes": 53866,
       "depends_on": [
         "core",
         "engine.xray"
@@ -39461,7 +39461,7 @@
       "evidence": {
         "tool.editor": {
           "unit_count": 25,
-          "size_bytes": 848383
+          "size_bytes": 848473
         },
         "tool.terminal": {
           "unit_count": 47,
