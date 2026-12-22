@@ -21718,10 +21718,35 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #routing-dat-contents-modal #routing-dat-contents-routing-status { grid-column: 1 / -1; overflow-wrap: anywhere; }
   body.panel-page #routing-dat-contents-modal .dat-contents-status { font-size: calc(11px * var(--xk-font-scale, 1)); line-height: 1.4; overflow-wrap: anywhere; }
   body.panel-page #routing-dat-contents-modal .dat-contents-status:empty { display: none; }
-  body.panel-page #routing-dat-contents-modal .dat-contents-items-search-row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 0; }
-  body.panel-page #routing-dat-contents-modal #routing-dat-contents-search-items { flex: 1 0 100%; }
-  body.panel-page #routing-dat-contents-modal :is(.dat-contents-search-mode, .dat-contents-ipfilter) { width: auto; margin: 0; flex-wrap: nowrap; padding: 2px; }
-  body.panel-page #routing-dat-contents-modal :is(.dat-contents-search-mode, .dat-contents-ipfilter) button { min-height: 32px; height: 32px; padding: 0 8px; font-size: calc(11px * var(--xk-font-scale, 1)); }
+  body.panel-page #routing-dat-contents-modal .dat-contents-items-search-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+  }
+  body.panel-page #routing-dat-contents-modal #routing-dat-contents-search-items {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  body.panel-page #routing-dat-contents-modal :is(.dat-contents-search-mode, .dat-contents-ipfilter) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 2px;
+  }
+  body.panel-page #routing-dat-contents-modal .dat-contents-items-search-row:not([data-dat-ipfilter-visible="true"]) .dat-contents-search-mode {
+    grid-column: 1 / -1;
+  }
+  body.panel-page #routing-dat-contents-modal :is(.dat-contents-search-mode, .dat-contents-ipfilter) button {
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 8px;
+    font-size: calc(11px * var(--xk-font-scale, 1));
+  }
   body.panel-page #routing-dat-contents-modal .dat-contents-items-list { flex: 1 0 160px; min-height: 160px; max-height: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
   body.panel-page #routing-dat-contents-modal .dat-item-row { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 7px 8px; }
   body.panel-page #routing-dat-contents-modal .dat-item-type { color: var(--op-muted); font-size: calc(10px * var(--xk-font-scale, 1)); }
@@ -23525,6 +23550,148 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   }
   html[data-xk-liquid-glass] body.panel-page #view-routing .routing-dat-found-item.is-current {
     background-image: var(--glass-active-sheen) !important;
+  }
+
+  /* DNS-over-VLESS contains several feature-local surfaces that keep the
+     operator palette in their own declarations. Reapply the glass hierarchy
+     at the modal boundary so the lead card, zones, fields and footer belong to
+     the same sheet. */
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #routing-dns-over-vless-modal,
+    #mihomo-dns-modal
+  ) .routing-dns-over-vless-modal-content {
+    border-color: var(--glass-edge) !important;
+    border-radius: 16px !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-rim), var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #routing-dns-over-vless-modal,
+    #mihomo-dns-modal
+  ) :is(.modal-header, .modal-actions) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #routing-dns-over-vless-modal,
+    #mihomo-dns-modal
+  ) .routing-dns-over-vless-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #routing-dns-over-vless-modal,
+    #mihomo-dns-modal
+  ) :is(
+    .routing-dns-over-vless-lead,
+    .routing-dns-over-vless-safety > div,
+    .xk-dns-zone,
+    .xk-rule-dns-row,
+    .routing-dns-over-vless-picker,
+    .mihomo-dns-filter-field,
+    .mihomo-dns-sources
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #routing-dns-over-vless-modal,
+    #mihomo-dns-modal
+  ) :is(
+    .routing-rule-input,
+    .mihomo-dns-field :is(input, select, textarea),
+    .routing-dns-over-vless-picker-bulk,
+    .routing-dns-over-vless-zone-preset,
+    .mihomo-dns-provider-btn
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(
+    #routing-dns-over-vless-modal,
+    #mihomo-dns-modal
+  ) :is(
+    .routing-dns-over-vless-picker-bulk:hover:not(:disabled),
+    .routing-dns-over-vless-zone-preset:hover:not(:disabled),
+    .mihomo-dns-provider-btn[aria-pressed="true"]
+  ) {
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page :is(#routing-dns-over-vless-modal, #mihomo-dns-modal) .xk-dns-zone-head:hover {
+    background: var(--glass-active-sheen), var(--glass-field) !important;
+  }
+
+  /* DAT Explorer is a full-screen mobile workbench in the opaque theme. Give
+     its glass variant the same inset frame as the compact DNS dialog, then
+     carry the surface through the header, lists and segmented filters. */
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal.xk-dat-modal-shell {
+    background: var(--glass-dim) !important;
+    -webkit-backdrop-filter: var(--glass-dim-blur) !important;
+    backdrop-filter: var(--glass-dim-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal .xk-dat-modal-content {
+    box-sizing: border-box;
+    top: calc(var(--xk-dat-viewport-top, 0px) + 7px) !important;
+    left: 7px !important;
+    width: calc(100vw - 14px) !important;
+    height: calc(var(--xk-dat-viewport-height, 100dvh) - 14px) !important;
+    max-height: calc(var(--xk-dat-viewport-height, 100dvh) - 14px) !important;
+    border: 1px solid var(--glass-edge) !important;
+    border-radius: 18px !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-rim), var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
+    .xk-dat-modal-header,
+    .xk-dat-modal-actions,
+    .xk-dat-head
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal .xk-dat-modal-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
+    .dat-contents-layout,
+    .dat-contents-tags-list,
+    .dat-contents-items-list,
+    .dat-contents-routing-details,
+    .dat-contents-search-mode,
+    .dat-contents-ipfilter
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
+    .routing-dat-input,
+    .dat-contents-select,
+    .dat-contents-mobile-nav,
+    .dat-contents-search-mode .btn-secondary,
+    .dat-contents-ipfilter .btn-secondary,
+    .dat-contents-toolbar > .btn-secondary,
+    .dat-contents-pager-inline .btn-secondary
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
+    .dat-contents-search-mode .btn-secondary.is-active,
+    .dat-contents-ipfilter .btn-secondary.is-active,
+    .dat-contents-mobile-nav [aria-pressed="true"]
+  ) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    color: var(--op-text-strong) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
+    .dat-contents-tags-list,
+    .dat-contents-items-list
+  ) {
+    background: var(--glass-field) !important;
   }
 
   /* Mihomo connections use the same layered surfaces as the traffic dashboard.

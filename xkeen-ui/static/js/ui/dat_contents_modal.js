@@ -483,6 +483,8 @@ import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
     if (!wrap) return;
     const show = (_kind === 'geoip');
     wrap.style.display = show ? '' : 'none';
+    const searchRow = wrap.closest('.dat-contents-items-search-row');
+    if (searchRow) searchRow.toggleAttribute('data-dat-ipfilter-visible', show);
     if (!show) return;
 
     syncIpQuickFromQuery();

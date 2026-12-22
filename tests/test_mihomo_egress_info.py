@@ -93,7 +93,11 @@ def test_egress_info_uses_same_listener_and_caches_fallback_until_retry_after(mo
     primary.getheader.return_value = retry_after
     fallback = MagicMock(status=200)
     fallback.getheader.return_value = "application/json"
-    fallback.read.return_value = b'{"ip":"203.0.113.8"}'
+    fallback.read.return_value = (
+        b'{"ip":"203.0.113.8","country_code":"NL","country_name":"Netherlands",'
+        b'"region_name":"Noord-Holland","city_name":"Amsterdam","asn":"210644",'
+        b'"as":"Aeza Group LLC","time_zone":"+01:00"}'
+    )
     primary_recovered = MagicMock(status=200)
     primary_recovered.getheader.return_value = "application/json"
     primary_recovered.read.return_value = b'{"ip":"203.0.113.9","country_code":"FI"}'
@@ -112,22 +116,76 @@ def test_egress_info_uses_same_listener_and_caches_fallback_until_retry_after(mo
     recovered = get_mihomo_egress_info(7890, force_refresh=True, clock=lambda: 130)
 
     assert result["ip"] == "203.0.113.8"
-    assert result["lookup_host"] == "api.ipify.org"
-    assert result["geo_available"] is False
+    assert result["lookup_host"] == "api.ip2location.io"
+    assert result["geo_available"] is True
     assert result["primary_rate_limited"] is True
-    assert result["country_code"] == ""
+    assert result["country_code"] == "NL"
+    assert result["organization"] == "Aeza Group LLC"
     assert cached == {**result, "cached": True, "cache_age_seconds": 5}
-    assert early["lookup_host"] == "api.ipify.org"
+    assert early["lookup_host"] == "api.ip2location.io"
     assert recovered["lookup_host"] == "ipapi.co"
     assert recovered["country_code"] == "FI"
     assert connect.call_args_list == [call("127.0.0.1", 7890, timeout=7.0)] * 4
     assert connection.set_tunnel.call_args_list == [
         call("ipapi.co", 443),
-        call("api.ipify.org", 443),
-        call("api.ipify.org", 443),
+        call("api.ip2location.io", 443),
+        call("api.ip2location.io", 443),
         call("ipapi.co", 443),
     ]
     fallback.read.assert_called_with(MAX_RESPONSE_BYTES + 1)
+
+
+def test_egress_info_uses_ipify_when_ip2location_is_unavailable(monkeypatch):
+    primary = MagicMock(status=429)
+    primary.getheader.return_value = "60"
+    secondary = MagicMock(status=503)
+    secondary.getheader.return_value = "60"
+    tertiary = MagicMock(status=200)
+    tertiary.getheader.return_value = "application/json"
+    tertiary.read.return_value = b'{"ip":"203.0.113.8"}'
+    connection = MagicMock()
+    connection.getresponse.side_effect = [
+        response_context(response) for response in (primary, secondary, tertiary)
+    ]
+    monkeypatch.setattr("services.mihomo_egress_info.http.client.HTTPSConnection", MagicMock(return_value=connection))
+
+    result = get_mihomo_egress_info(7890, clock=lambda: 100, wall_clock=lambda: 1000)
+
+    assert result["lookup_host"] == "api.ipify.org"
+    assert result["geo_available"] is False
+    assert result["rate_limited_sources"] == ["ipapi.co"]
+    assert result["primary_rate_limited"] is True
+    assert connection.set_tunnel.call_args_list == [
+        call("ipapi.co", 443),
+        call("api.ip2location.io", 443),
+        call("api.ipify.org", 443),
+    ]
+
+
+def test_egress_info_uses_ip2location_when_ipapi_is_forbidden(monkeypatch):
+    primary = MagicMock(status=403)
+    primary.getheader.return_value = "text/html"
+    fallback = MagicMock(status=200)
+    fallback.getheader.return_value = "application/json"
+    fallback.read.return_value = (
+        b'{"ip":"203.0.113.10","country_code":"NL","country_name":"Netherlands",'
+        b'"city_name":"Amsterdam","asn":"210644","as":"Aeza Group LLC"}'
+    )
+    connection = MagicMock()
+    connection.getresponse.side_effect = [response_context(primary), response_context(fallback)]
+    monkeypatch.setattr("services.mihomo_egress_info.http.client.HTTPSConnection", MagicMock(return_value=connection))
+
+    result = get_mihomo_egress_info(7890, clock=lambda: 100, wall_clock=lambda: 1000)
+
+    assert result["lookup_host"] == "api.ip2location.io"
+    assert result["fallback_used"] is True
+    assert result["geo_available"] is True
+    assert result["country_code"] == "NL"
+    assert result.get("primary_rate_limited") is None
+    assert connection.set_tunnel.call_args_list == [
+        call("ipapi.co", 443),
+        call("api.ip2location.io", 443),
+    ]
 
 
 def response_context(response):

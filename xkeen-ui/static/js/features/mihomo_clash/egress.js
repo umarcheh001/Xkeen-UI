@@ -65,7 +65,14 @@ function locationCopy(info) {
 
 function lookupNotice(info) {
   const source = info.lookup_host || 'ipapi.co';
-  const rateLimit = info.primary_rate_limited ? 'ipapi.co ограничил частоту запросов. ' : '';
+  const rateLimitedSources = Array.isArray(info.rate_limited_sources)
+    ? info.rate_limited_sources.filter(Boolean)
+    : (info.primary_rate_limited ? ['ipapi.co'] : []);
+  const rateLimit = rateLimitedSources.length === 1
+    ? `${rateLimitedSources[0]} ограничил частоту запросов. `
+    : rateLimitedSources.length > 1
+      ? `${rateLimitedSources.join(', ')} ограничили частоту запросов. `
+      : '';
   const geo = info.geo_available === false ? ' Геоданные недоступны.' : '';
   return `${rateLimit}IP проверен через ${source}.${geo} Для других доменов маршрут может отличаться.`;
 }

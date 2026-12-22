@@ -8316,7 +8316,10 @@ body.panel-page .xk-mihomo-connections-table th:nth-child(2) { width: 23%; }
 body.panel-page .xk-mihomo-connections-table th:nth-child(3) { width: 31%; }
 body.panel-page .xk-mihomo-connections-table th:nth-child(4) { width: 14%; }
 body.panel-page .xk-mihomo-connections-table th:nth-child(5) { width: 9%; }
-body.panel-page .xk-mihomo-connections-table th:nth-child(6) { width: 42px; }
+body.panel-page .xk-mihomo-connections-table th:nth-child(6) {
+  width: 84px;
+  min-width: 84px;
+}
 body.panel-page .xk-mihomo-connections-table td {
   padding: 7px 8px;
   border-bottom: 1px solid var(--op-border);

@@ -52,6 +52,24 @@ def _own_revision(content, items, draft=None):
     return _hash(content + json.dumps([items, draft], ensure_ascii=False, sort_keys=True))
 
 
+def _removed_manual_group_names(saved, current):
+    """Return Smart groups removed manually from the profile, if any."""
+
+    saved = list(saved or [])
+    current = list(current or [])
+    saved_ids = [item.get("id") for item in saved]
+    current_ids = [item.get("id") for item in current]
+    current_id_set = set(current_ids)
+    if saved_ids == current_ids or len(current_ids) > len(saved_ids):
+        return ()
+    if current_ids != [item_id for item_id in saved_ids if item_id in current_id_set]:
+        return ()
+    removed = [item for item in saved if item.get("id") not in current_id_set]
+    if not removed or any(item.get("type") != "PROXY-GROUP" for item in removed):
+        return ()
+    return tuple(item["value"] for item in removed if isinstance(item.get("value"), str) and item["value"])
+
+
 def _interval(value):
     try:
         return min(168, max(1, int(value)))
@@ -476,9 +494,36 @@ def own_rules(state_dir, name, data=None, *, config_file):
         state = _read(state_dir)
         entry = state.get(name, {})
         try:
+            saved_rows = entry.get("own_rules") if "own_rules" in entry else None
+            if saved_rows is None and not rules.has_marker(original):
+                saved_rows = [row for row in rules.load_records(path) if "id" in row]
             clean, previous = rules.read_profile(path, original, allow_edits=True)
-            if [item["id"] for item in entry.get("own_rules", previous)] != [item["id"] for item in previous]:
-                raise rules.edited_error()
+            if saved_rows is not None and [item["id"] for item in saved_rows] != [item["id"] for item in previous]:
+                removed_group_names = _removed_manual_group_names(saved_rows, previous)
+                if not removed_group_names:
+                    raise rules.edited_error()
+                original_before_reconcile = original
+                records_before_reconcile = rules.load_records(path)
+                state_before_reconcile = json.loads(json.dumps(state))
+                sanitized = rules.remove_proxy_group_references(original, removed_group_names)
+                try:
+                    if sanitized != original:
+                        _atomic_write_text(str(path), sanitized)
+                        original = sanitized
+                        if dns_original is not None:
+                            dns_original = rules.remove_proxy_group_references(dns_original, removed_group_names)
+                        base = dns_original if dns_original is not None else original
+                    entry = {**entry, "own_rules": previous, "revision": _hash(base)}
+                    state[name] = entry
+                    if not rules.has_marker(original):
+                        rules.save_records(path, previous)
+                    _write(state_dir, state)
+                except Exception:
+                    if sanitized != original_before_reconcile:
+                        _atomic_write_text(str(path), original_before_reconcile)
+                    rules.save_records(path, records_before_reconcile)
+                    _write(state_dir, state_before_reconcile)
+                    raise
         except SourceError as exc:
             if exc.code != "profile_edited":
                 raise

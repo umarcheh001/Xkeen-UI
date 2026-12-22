@@ -249,8 +249,16 @@ test('Mihomo egress card shows routed IP, refreshes and stays compact on mobile'
       ok: true,
       ip: '203.0.113.8',
       ip_version: 'IPv4',
-      lookup_host: 'api.ipify.org',
-      geo_available: false,
+      lookup_host: 'api.ip2location.io',
+      city: 'Amsterdam',
+      region: 'Noord-Holland',
+      country: 'Netherlands',
+      country_code: 'NL',
+      asn: 'AS210644',
+      organization: 'Aeza Group LLC',
+      timezone: '+01:00',
+      geo_available: true,
+      rate_limited_sources: ['ipapi.co'],
       primary_rate_limited: true,
       cached: true,
     } : egressPayload() });
@@ -291,10 +299,10 @@ test('Mihomo egress card shows routed IP, refreshes and stays compact on mobile'
   await expect.poll(() => egressRequests.filter((url) => url.includes('refresh=1')).length).toBe(1);
   await expect(page.locator('#mihomo-clash-egress-version')).toContainText('кэш');
   await expect(page.locator('#mihomo-clash-egress-ip')).toHaveText('203.0.113.8');
-  await expect(page.locator('#mihomo-clash-egress-location')).toHaveText('—');
-  await expect(page.locator('#mihomo-clash-egress-country svg')).toHaveCount(0);
+  await expect(page.locator('#mihomo-clash-egress-location')).toHaveText('Amsterdam, Noord-Holland, Netherlands');
+  await expect(page.locator('#mihomo-clash-egress-country[data-country="NL"] svg')).toHaveCount(1);
   await expect(page.locator('#mihomo-clash-egress-notice')).toContainText('ipapi.co ограничил частоту запросов');
-  await expect(page.locator('#mihomo-clash-egress-notice')).toContainText('api.ipify.org. Геоданные недоступны');
+  await expect(page.locator('#mihomo-clash-egress-notice')).toContainText('api.ip2location.io');
 
   expect(await page.evaluate(() => localStorage.getItem('xkeen:mihomo-clash-egress-visible'))).toBe('1');
   await page.reload();

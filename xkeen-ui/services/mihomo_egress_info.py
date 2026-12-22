@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 
 
 IP_LOOKUP_URL = "https://ipapi.co/json/"
-IP_LOOKUP_FALLBACK_URL = "https://api.ipify.org?format=json"
+IP_LOOKUP_FALLBACK_URL = "https://api.ip2location.io/"
+IP_LOOKUP_LAST_RESORT_URL = "https://api.ipify.org?format=json"
 DEFAULT_RETRY_AFTER_SECONDS = 60
 DEFAULT_CACHE_TTL_SECONDS = 300.0
 MIN_FORCE_REFRESH_SECONDS = 10.0
@@ -76,13 +77,13 @@ def _normalize_payload(raw: Any) -> dict[str, Any]:
     return {
         "ip": str(address),
         "ip_version": f"IPv{address.version}",
-        "city": _text(payload.get("city"), 128),
-        "region": _text(payload.get("region"), 128),
+        "city": _text(payload.get("city") or payload.get("city_name"), 128),
+        "region": _text(payload.get("region") or payload.get("region_name"), 128),
         "country": _text(payload.get("country_name"), 128),
         "country_code": country_code if len(country_code) == 2 else "",
         "asn": asn,
-        "organization": _text(payload.get("org"), 256),
-        "timezone": _text(payload.get("timezone"), 128),
+        "organization": _text(payload.get("org") or payload.get("as"), 256),
+        "timezone": _text(payload.get("timezone") or payload.get("time_zone"), 128),
     }
 
 
@@ -185,29 +186,59 @@ def _fetch_source(
 def _lookup_via_mihomo(
     port: int, timeout: float, clock: Callable[[], float], wall_clock: Callable[[], float],
 ) -> dict[str, Any]:
-    try:
-        raw = _fetch_source(port, timeout, IP_LOOKUP_URL, clock, wall_clock)
-    except MihomoEgressInfoError as exc:
-        status = exc.upstream_status or 0
-        if exc.code != "egress_lookup_unreachable" and status not in (408, 429) and status < 500:
-            raise
-        primary_error = exc
-    else:
-        return {**_normalize_payload(raw), "lookup_host": urlsplit(IP_LOOKUP_URL).hostname}
+    sources = (IP_LOOKUP_URL, IP_LOOKUP_FALLBACK_URL, IP_LOOKUP_LAST_RESORT_URL)
+    errors: list[MihomoEgressInfoError] = []
+    rate_limited_sources: list[str] = []
 
-    try:
-        raw = _fetch_source(port, timeout, IP_LOOKUP_FALLBACK_URL, clock, wall_clock)
-        result = _normalize_payload({"ip": raw.get("ip")})
-    except MihomoEgressInfoError as exc:
-        if primary_error.upstream_status == 429 and exc.upstream_status != 429:
-            raise primary_error from exc
-        raise
-    return {
-        **result,
-        "lookup_host": urlsplit(IP_LOOKUP_FALLBACK_URL).hostname,
-        "geo_available": False,
-        "primary_rate_limited": primary_error.upstream_status == 429,
-    }
+    for index, url in enumerate(sources):
+        primary = index == 0
+        try:
+            raw = _fetch_source(port, timeout, url, clock, wall_clock)
+            result = _normalize_payload(raw)
+        except MihomoEgressInfoError as exc:
+            if exc.upstream_status == 429:
+                host = urlsplit(url).hostname
+                if host and host not in rate_limited_sources:
+                    rate_limited_sources.append(host)
+            status = exc.upstream_status or 0
+            primary_failure = primary and exc.code in {
+                "egress_lookup_invalid_response",
+                "egress_lookup_rejected",
+                "egress_lookup_response_too_large",
+                "egress_lookup_upstream_error",
+            }
+            temporary = exc.code == "egress_lookup_unreachable" or status in (408, 429) or status >= 500
+            secondary_failure = not primary and (
+                temporary or exc.code in {
+                    "egress_lookup_invalid_response",
+                    "egress_lookup_rejected",
+                    "egress_lookup_response_too_large",
+                    "egress_lookup_upstream_error",
+                }
+            )
+            if not temporary and not primary_failure and not secondary_failure:
+                raise
+            errors.append(exc)
+            continue
+
+        host = urlsplit(url).hostname or ""
+        response = {**result, "lookup_host": host}
+        if index:
+            response["fallback_used"] = True
+            response["geo_available"] = any(
+                result.get(field) for field in ("city", "region", "country", "country_code", "asn", "organization", "timezone")
+            )
+        if rate_limited_sources:
+            response["rate_limited_sources"] = rate_limited_sources
+            response["primary_rate_limited"] = urlsplit(IP_LOOKUP_URL).hostname in rate_limited_sources
+        return response
+
+    if errors:
+        raise errors[-1]
+    raise MihomoEgressInfoError(
+        "Не удалось проверить IP через Mihomo.",
+        code="egress_lookup_unreachable",
+    )
 
 
 def get_mihomo_egress_info(
@@ -270,6 +301,8 @@ def reset_mihomo_egress_info_cache() -> None:
 __all__ = [
     "DEFAULT_CACHE_TTL_SECONDS",
     "IP_LOOKUP_URL",
+    "IP_LOOKUP_FALLBACK_URL",
+    "IP_LOOKUP_LAST_RESORT_URL",
     "MihomoEgressInfoError",
     "get_mihomo_egress_info",
     "reset_mihomo_egress_info_cache",

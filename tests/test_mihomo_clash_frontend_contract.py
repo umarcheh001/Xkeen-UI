@@ -387,6 +387,7 @@ def test_control_view_has_cached_mihomo_routed_egress_card():
         "mihomoCountryFlag",
         "renderCountry(info)",
         "VISIBILITY_STORAGE_KEY = 'xkeen:mihomo-clash-egress-visible'",
+        "rate_limited_sources",
         "window.localStorage.setItem",
         "if (!active || !expanded) return false;",
         "previewMihomoEgressListener",

@@ -363,6 +363,44 @@ def test_own_rules_survive_managed_dns_and_local_copy(managed, monkeypatch):
     assert yaml.safe_load(copy_path.read_text(encoding="utf-8"))["proxy-providers"][provider]["type"] == "inline"
 
 
+def test_own_rules_accept_manual_smart_group_removal(managed, monkeypatch):
+    from services import mihomo_own_rules
+
+    root, path, source, _ = managed
+    source["content"] = (
+        "mode: rule\n"
+        "proxies: [{name: A, type: direct}]\n"
+        "proxy-groups: [{name: Services, type: select, proxies: [A]}]\n"
+        "rules: ['MATCH,Services']\n"
+    )
+    options = {"config_file": str(runtime.CONFIG_PATH)}
+    assert profiles.refresh(root, path.name, **options)["ok"]
+    monkeypatch.setattr(mihomo_own_rules, "smart_supported", lambda _: True)
+    initial = profiles.own_rules(root, path.name, **options)
+    profiles.own_rules(root, path.name, {"revision": initial["revision"], "rules": [
+        {"type": "PROXY-GROUP", "value": "Smart VPN", "target": "Services", "nodes": ["A"]},
+    ]}, **options)
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    config["proxy-groups"] = [group for group in config["proxy-groups"] if group["name"] != "Smart VPN"]
+    path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+    view = profiles.own_rules(root, path.name, **options)
+    assert view["rules"] == []
+    assert not view["profile_changed"]
+    assert all(group["name"] != "Smart VPN" for group in config.get("proxy-groups") or [])
+
+    updated = profiles.own_rules(root, path.name, {
+        "revision": view["revision"],
+        "rules": [{"type": "DOMAIN", "value": "manual.example", "target": "REJECT"}],
+    }, **options)
+    assert updated["changed"]
+    current = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert "DOMAIN,manual.example,REJECT" in current["rules"]
+    assert all(group["name"] != "Smart VPN" for group in current.get("proxy-groups") or [])
+    assert all("Smart VPN" not in (group.get("proxies") or []) for group in current.get("proxy-groups") or [])
+    assert profiles.refresh(root, path.name, **options)["ok"]
+
+
 def test_template_conflict_saves_rebinding_until_template_is_applied(managed):
     root, path, _, _ = managed
     options = {"config_file": str(path)}

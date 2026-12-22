@@ -250,6 +250,32 @@ def _replace_proxy_groups(content, groups):
     return updated
 
 
+def remove_proxy_group_references(content, names):
+    """Remove deleted panel groups from selector member lists in the YAML."""
+
+    names = {str(name) for name in names if str(name)}
+    if not names:
+        return content
+    config = _config(content)
+    groups = config.get("proxy-groups")
+    if not isinstance(groups, list):
+        return content
+    updated = []
+    changed = False
+    for group in groups:
+        if not isinstance(group, dict):
+            updated.append(group)
+            continue
+        copy = dict(group)
+        members = copy.get("proxies")
+        if isinstance(members, list):
+            filtered = [member for member in members if member not in names]
+            changed = changed or filtered != members
+            copy["proxies"] = filtered
+        updated.append(copy)
+    return _replace_proxy_groups(content, updated) if changed else content
+
+
 def edited_error():
     return SourceError("profile_edited", "Профиль изменён вручную.", status=409,
                        hint="Сохраните текущий YAML как локальную копию.")
@@ -443,15 +469,42 @@ def _read_compact(content, rows, *, allow_edits=False):
         groups = {}
         groups_changed = False
         if group_names:
-            current_groups = config["proxy-groups"]
-            base = [dict(group) for group in current_groups if group["name"] not in group_names]
-            owned = [group for group in current_groups if group["name"] in group_names]
+            current_groups = config.get("proxy-groups") or []
+            current_names = {
+                group.get("name") for group in current_groups
+                if isinstance(group, dict) and isinstance(group.get("name"), str)
+            }
+            missing_names = set(group_names).difference(current_names)
+            if missing_names:
+                if not allow_edits:
+                    raise ValueError
+                rows = [
+                    row for row in rows
+                    if not (row.get("type") == GROUP_ITEM_TYPE and row.get("value") in missing_names)
+                ]
+                group_names = [name for name in group_names if name not in missing_names]
+                current_groups = [dict(group) for group in current_groups if isinstance(group, dict)]
+                groups_sanitized = False
+                for group in current_groups:
+                    members = group.get("proxies")
+                    if isinstance(members, list):
+                        filtered = [name for name in members if name not in missing_names]
+                        groups_sanitized = groups_sanitized or filtered != members
+                        group["proxies"] = filtered
+                config["proxy-groups"] = current_groups
+                if groups_sanitized:
+                    clean = _replace_proxy_groups(clean, current_groups)
+                groups_changed = True
+            if not group_names:
+                current_groups = []
+            base = [dict(group) for group in current_groups if group.get("name") not in group_names]
+            owned = [group for group in current_groups if group.get("name") in group_names]
             if len(owned) != len(group_names) or {group["name"] for group in owned} != set(group_names):
                 raise ValueError
             groups = {group["name"]: group for group in owned}
-            if "managed_groups" in summary:
+            if group_names and "managed_groups" in summary and not groups_changed:
                 groups_changed = _compact_digest(groups) != summary["managed_groups"]
-            else:
+            elif group_names and not groups_changed:
                 groups_changed = _compact_digest(current_groups) != summary["groups"]
             if groups_changed and not allow_edits:
                 raise ValueError
