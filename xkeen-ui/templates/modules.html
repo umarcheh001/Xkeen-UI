@@ -17,7 +17,7 @@
   {% include '_top_level_host_theme_bootstrap.html' %}
   <link rel="stylesheet" href="{{ frontend_static_url('styles.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='operator-tokens.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='modules-manager.css', v='20261209a') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('modules-manager.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='page-shell.css', v='20261209a') }}">
 </head>
 <body class="modules-page" data-xk-top-level-screen="modules" data-xk-devtools-available="{{ '1' if ui_endpoint_available('devtools_page') else '0' }}">

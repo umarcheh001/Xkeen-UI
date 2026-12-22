@@ -156,6 +156,32 @@ test('restoring a snapshot reloads the selected routing editor', async ({ page }
 });
 
 for (const theme of ['dark', 'light']) {
+  test(`mobile GeoDAT header and toolbar share a frame in ${theme}`, async ({ page }, testInfo) => {
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+    await openXray(page);
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    const title = page.locator('#routing-dat-header');
+    const body = page.locator('#routing-dat-body');
+    const toolbar = body.locator('.routing-dat-toolbar');
+    await selectPane(page, 'dat');
+    for (const width of [320, 393]) {
+      await page.setViewportSize({ width, height: 850 });
+      const [top, bottom] = await Promise.all([title.boundingBox(), toolbar.boundingBox()]);
+      expect(top.y + top.height).toBeCloseTo(bottom.y, 0);
+      expect(top.x).toBeCloseTo(bottom.x, 0);
+      expect(top.width).toBeCloseTo(bottom.width, 0);
+      await expect(title).toHaveCSS('border-bottom-width', '0px');
+      await expect(toolbar).toHaveCSS('border-top-width', '1px');
+      for (const side of ['left', 'right']) {
+        await expect(title).toHaveCSS(`border-bottom-${side}-radius`, '0px');
+        await expect(toolbar).toHaveCSS(`border-top-${side}-radius`, '0px');
+      }
+    }
+    await expect(body).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(toolbar).toHaveCSS('background-image', /linear-gradient/);
+    await page.screenshot({ path: testInfo.outputPath(`geodat-frame-${theme}.png`) });
+  });
+
   test(`Xray mobile sections, lists and DAT explorer fit the viewport in ${theme}`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));

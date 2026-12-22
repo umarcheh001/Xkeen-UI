@@ -224,6 +224,38 @@ test('Liquid Glass uses continuous, opaque mobile menus and themed node selectio
   await page.screenshot({ path: testInfo.outputPath('liquid-glass-file-context.png') });
 });
 
+test('Liquid Glass gives the panel, sections, and notification windows one mobile surface', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openPanel(page);
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+
+  for (const [id, trigger] of [
+    ['panel', '[aria-controls="xk-mihomo-panel-menu"]'],
+    ['sections', '[aria-controls="xk-mihomo-sections-menu"]'],
+  ]) {
+    await page.locator(trigger).tap();
+    const menu = page.locator(`#xk-mihomo-${id}-menu`);
+    await expect(menu).toHaveCSS('background-image', /linear-gradient/);
+    await expect(menu).toHaveCSS('border-radius', '20px');
+    await expect(menu.locator('.xk-header-popover-heading')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(menu.locator('button:visible').first()).toHaveCSS('background-image', /linear-gradient/);
+    if (id === 'sections') await expect(menu.locator('.top-tab-btn.active')).toHaveCSS('background-image', /linear-gradient/);
+    await menu.locator('[data-xk-menu-close]').tap();
+  }
+
+  await page.locator('.xk-notification-trigger').tap();
+  const notification = page.locator('.xk-notification-popover');
+  await expect(notification).toHaveCSS('background-image', /linear-gradient/);
+  await expect(notification).toHaveCSS('border-radius', '20px');
+  await expect(notification.locator('.xk-notification-popover__head')).toHaveCSS('background-image', /linear-gradient/);
+  const records = notification.locator('.xk-notification-record:visible');
+  const empty = notification.locator('.xk-notification-empty:visible');
+  if (await records.count()) await expect(records.first()).toHaveCSS('background-image', /linear-gradient/);
+  if (await empty.count()) await expect(empty).toHaveCSS('background-color', /^rgb\(/);
+  await notification.screenshot({ path: testInfo.outputPath('panel-notification-glass.png'), animations: 'disabled' });
+  await notification.locator('.xk-notification-close').tap();
+});
+
 test('mobile workspaces and their main cards share the header width', async ({ page }) => {
   test.setTimeout(75_000);
   await openPanel(page);

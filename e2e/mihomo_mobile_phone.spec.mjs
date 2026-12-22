@@ -1,5 +1,5 @@
 import { devices } from '@playwright/test';
-import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
+import { test, expect, openMihomoConfig, selectPanelView, settleAnimations } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
 test.use({ ...devices['Pixel 7'], deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
@@ -27,6 +27,38 @@ async function openPhone(page, payload) {
   await selectPanelView(page, 'mihomo');
   await expect(page.locator('[data-group-name="YouTube"]')).toBeVisible();
 }
+
+test('Mihomo mobile screens match the configuration header and gap', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openPhone(page, phoneGroups());
+  const header = page.locator('.panel-header-shell');
+  const config = page.locator('#mihomo-clash-panel-config > .card:has(> #mihomo-body)');
+  const screens = {
+    connections: '.xk-mihomo-connections-view-tabs',
+    rules: '.xk-mihomo-rules-views',
+    logs: '#mihomo-clash-logs .xk-xlog-head',
+  };
+  for (const viewport of [{ width: 320, height: 700 }, { width: 393, height: 700 }, { width: 900, height: 360 }]) {
+    await page.setViewportSize(viewport);
+    await openMihomoConfig(page);
+    await expect(config).toBeVisible();
+    const radius = await header.evaluate(el => getComputedStyle(el).borderRadius);
+    const [headerBox, configBox] = await Promise.all([header.boundingBox(), config.boundingBox()]);
+    const gap = configBox.y - headerBox.y - headerBox.height;
+    expect(gap).toBeCloseTo(6, 0);
+
+    for (const [screen, selector] of Object.entries(screens)) {
+      await page.locator(`#mihomo-clash-tab-${screen}`).click();
+      const controls = page.locator(selector);
+      await expect(controls).toBeVisible();
+      await settleAnimations(controls);
+      await expect(header).toHaveCSS('border-radius', radius);
+      const [currentHeader, row] = await Promise.all([header.boundingBox(), controls.boundingBox()]);
+      expect(row.y - currentHeader.y - currentHeader.height, screen).toBeCloseTo(gap, 0);
+      if (viewport.width === 393) await page.screenshot({ path: testInfo.outputPath(`mihomo-header-${screen}.png`) });
+    }
+  }
+});
 
 test('phone controller setup actions fill the two-column grid', async ({ page }, testInfo) => {
   await page.route('**/api/mihomo/clash/status', route => route.fulfill({ json: {

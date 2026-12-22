@@ -152,6 +152,42 @@ test('phone import opens with the keyboard dismissed and fits its advanced actio
   await expect(url).toBeFocused();
 });
 
+test('mobile profile wizard carries Liquid Glass through the source form', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await clickMihomoEditorAction(page, 'mihomo-profile-menu-btn');
+  const wizard = page.getByRole('dialog', { name: 'Новый профиль Mihomo' });
+  const steps = wizard.locator('.xk-mihomo-wizard-steps');
+  const advanced = wizard.locator('#mihomo-profile-advanced');
+  const url = wizard.getByLabel('Ссылка подписки');
+  const next = wizard.getByRole('button', { name: 'Продолжить' });
+  await wizard.getByText('Дополнительные настройки').tap();
+  await expect(wizard).toHaveCSS('border-radius', '16px');
+  await expect(wizard.locator('form')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  for (const surface of [wizard.locator('header'), wizard.locator('footer'), steps.locator('[aria-current="step"]'), advanced, url]) {
+    await expect(surface).toHaveCSS('background-image', /linear-gradient/);
+  }
+  await expect(wizard.getByLabel('Формат', { exact: true })).toHaveCSS('background-image', /url\(.+linear-gradient/);
+  const selected = wizard.locator('.xk-mihomo-wizard-source label:has(:checked)');
+  await expect(selected).toHaveText('Ссылка');
+  await wizard.getByRole('radio', { name: 'Вставить текст' }).check();
+  await expect(selected).toHaveText('Вставить текст');
+  await expect(wizard.getByLabel('Содержимое источника')).toHaveCSS('background-image', /linear-gradient/);
+  await wizard.getByRole('radio', { name: 'Ссылка', exact: true }).check();
+
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    await page.setViewportSize({ width: 320, height: 600 });
+    await expect(next).toBeInViewport();
+    expect(await steps.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.setViewportSize({ width: 393, height: 850 });
+    await settleAnimations(wizard);
+    await wizard.screenshot({ path: testInfo.outputPath(`profile-wizard-glass-${theme}.png`) });
+  }
+});
+
 test('keeps native routing by default and asks which group the external template should use', async ({ page }, testInfo) => {
   await page.route('**/api/mihomo/subscription/catalog', route => route.fulfill({ json: {
     ok: true, items: [{ name: 'external.yaml', id: 'external', title: 'Внешний шаблон', usable: true }],
@@ -280,6 +316,42 @@ test('adds the first own rule using the profile API choices at a short viewport'
     finishSave();
   }
   await expect(dialog).toBeHidden();
+});
+
+test('mobile own rules carries Liquid Glass through fields and actions', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await page.route('**/api/mihomo/profiles/default.yaml/own-rules', route => route.fulfill({ json: {
+    ok: true,
+    revision: 'glass',
+    rules: [{ type: 'PROXY-PROVIDER', value: 'nodes', filter: '(?i)ru|russia', 'exclude-filter': '', 'exclude-type': 'ss|http' }],
+    types: ['DOMAIN', 'PROXY-PROVIDER'],
+    targets: ['DIRECT'],
+    providers: [],
+    proxy_providers: [{ name: 'nodes', nodes: [
+      { name: '🇸🇪 Stockholm', type: 'vless', server: 'stockholm.example' },
+      { name: '🇳🇱 Amsterdam', type: 'vless', server: 'amsterdam.example' },
+    ] }],
+  } }));
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await page.locator('#mihomo-profiles-link').click();
+  await page.locator('tr[data-name="default.yaml"]').getByRole('button', { name: 'Свои правила' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Свои правила · default.yaml' });
+  const fieldset = dialog.getByRole('group', { name: 'Фильтр провайдера 1' });
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  await expect(dialog).toHaveCSS('border-radius', '16px');
+  await expect(dialog.locator('form')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  for (const surface of [dialog.locator('header'), fieldset, fieldset.getByLabel('Провайдер'),
+    fieldset.getByLabel('Фильтр (регулярное выражение)'), fieldset.locator('.xk-mihomo-provider-node-picker'),
+    fieldset.locator('[data-provider-node-row]').first(), dialog.locator('footer'), dialog.getByRole('button', { name: 'Сохранить правила' })]) {
+    await expect(surface).toHaveCSS('background-image', /linear-gradient/);
+  }
+  await expect(dialog.getByRole('link', { name: 'Скачать YAML' })).toHaveCSS('background-image', /linear-gradient/);
+  await page.setViewportSize({ width: 320, height: 600 });
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await fieldset.locator('.xk-mihomo-provider-node-picker').scrollIntoViewIfNeeded();
+  await dialog.screenshot({ path: testInfo.outputPath('mihomo-own-rules-glass-phone.png'), animations: 'disabled' });
 });
 
 test('repairs a subscription rule conflict on a phone', async ({ page }) => {

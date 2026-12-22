@@ -271,6 +271,56 @@ test('Xray toolbar opens server diagnostics and runs selected checks', async ({ 
   expect(Math.abs(restored.height - afterDrag.height)).toBeLessThan(2);
 });
 
+test('mobile server diagnostics frames the dialog and matches its icon buttons', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/provider-diagnostics/targets?core=mihomo', route => route.fulfill({ json: {
+    ok: true, targets: TARGETS,
+  } }));
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await page.locator('#mihomo-editor-toolbar details > summary').click();
+  await page.locator('[data-provider-check-core="mihomo"]').click();
+  const dialog = page.getByRole('dialog', { name: 'Диагностика серверов Mihomo' });
+  const frame = dialog.locator('.xk-provider-check-content');
+  const refresh = dialog.getByRole('button', { name: 'Обновить серверы' });
+  const close = dialog.locator('#provider-check-close');
+  await expect(dialog.locator('.xk-provider-check-row')).toHaveCount(2);
+
+  for (const glass of [false, true]) {
+    await page.locator('html').evaluate((el, glass) => el.toggleAttribute('data-xk-liquid-glass', glass), glass);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(frame).toHaveCSS('border-top-width', '1px');
+      await expect(frame).toHaveCSS('border-radius', '16px');
+      for (const button of [refresh, close]) {
+        await expect(button).toHaveCSS('width', '32px');
+        await expect(button).toHaveCSS('height', '32px');
+      }
+      await expect(dialog.getByRole('button', { name: 'Проверить выбранные' })).toBeInViewport();
+      expect(await dialog.locator('.xk-provider-check-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  }
+
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    for (const surface of [frame, dialog.locator('.modal-header'), dialog.locator('.modal-actions'),
+      dialog.getByRole('tab', { selected: true }), dialog.locator('#provider-check-current-panel'),
+      dialog.locator('#provider-check-resource-url'), dialog.locator('.xk-provider-check-row').first()]) {
+      await expect(surface).toHaveCSS('background-image', /linear-gradient/);
+    }
+    await settleAnimations(frame);
+    await frame.screenshot({ path: testInfo.outputPath(`server-diagnostics-glass-${theme}.png`) });
+  }
+
+  const reloaded = page.waitForResponse('**/api/provider-diagnostics/targets?core=mihomo');
+  await refresh.click();
+  await reloaded;
+  await expect(dialog.locator('.xk-provider-check-row')).toHaveCount(2);
+  await close.click();
+  await expect(dialog).toBeHidden();
+});
+
 test('Mihomo diagnostics accepts manual sources on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/provider-diagnostics/targets?core=mihomo', (route) => route.fulfill({ json: { ok: true, targets: [] } }));

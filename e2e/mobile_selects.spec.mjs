@@ -105,27 +105,40 @@ for (const theme of ['dark', 'light']) {
     const toolbar = page.locator('.xk-outbounds-probe-toolbar');
     await expect(toolbar).toBeVisible();
     await expect(page.locator('#outbounds-nodes-summary')).toHaveText('2');
-    for (const size of sizes) {
-      await page.setViewportSize(size);
-      for (const mode of ['tcp', 'proxy']) {
-        const button = toolbar.locator(`[data-probe-mode="${mode}"]`);
-        await button.click();
-        await expect(button).toHaveAttribute('aria-pressed', 'true');
-        const layout = await toolbar.evaluate(el => {
-          const frame = el.getBoundingClientRect();
-          return [...el.querySelectorAll('button, #outbounds-nodes-summary')].map(control => {
-            const box = control.getBoundingClientRect();
-            const range = document.createRange();
-            range.selectNodeContents(control);
-            const content = control.querySelector('svg')?.getBoundingClientRect() || range.getBoundingClientRect();
-            return { height: box.height, center: box.y + box.height / 2, fits: box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom, centered: Math.abs(content.y + content.height / 2 - box.y - box.height / 2) };
+    const modeSwitch = toolbar.locator('#outbounds-nodes-probe-mode');
+    for (const glass of [false, true]) {
+      await page.evaluate(glass => document.documentElement.toggleAttribute('data-xk-liquid-glass', glass), glass);
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        await expect(modeSwitch).toHaveCSS('border-top-width', '1px');
+        for (const mode of ['tcp', 'proxy']) {
+          const button = toolbar.locator(`[data-probe-mode="${mode}"]`);
+          await button.click();
+          await expect(button).toHaveAttribute('aria-pressed', 'true');
+          const layout = await toolbar.evaluate(el => {
+            const frame = el.getBoundingClientRect();
+            const header = el.parentElement.getBoundingClientRect();
+            const controls = [...el.querySelectorAll('button, #outbounds-nodes-summary')].map(control => {
+              const box = control.getBoundingClientRect();
+              const range = document.createRange();
+              range.selectNodeContents(control);
+              const content = control.querySelector('svg')?.getBoundingClientRect() || range.getBoundingClientRect();
+              return { width: box.width, height: box.height, center: box.y + box.height / 2, fits: box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom, centered: Math.abs(content.y + content.height / 2 - box.y - box.height / 2) };
+            });
+            const edgeDifference = Math.max(Math.abs(frame.left - header.left), Math.abs(frame.right - header.right));
+            return { edgeDifference, controls };
           });
-        });
-        expect(layout).toHaveLength(4);
-        expect(layout.every(control => control.height === 32 && control.fits && control.centered <= 2)).toBe(true);
-        expect(Math.max(...layout.map(control => control.center)) - Math.min(...layout.map(control => control.center))).toBeLessThanOrEqual(1);
+          const { controls } = layout;
+          expect(controls).toHaveLength(4);
+          expect(layout.edgeDifference).toBeLessThanOrEqual(1);
+          expect(controls.every(control => control.height === 32 && control.fits && control.centered <= 2)).toBe(true);
+          expect(Math.max(...controls.map(control => control.center)) - Math.min(...controls.map(control => control.center))).toBeLessThanOrEqual(1);
+          const [tcp, proxy, ping, summary] = controls;
+          expect(tcp.width).toBeCloseTo(proxy.width, 0);
+          expect(ping.width).toBeCloseTo(summary.width, 0);
+        }
+        if (size.width === 393) await toolbar.screenshot({ path: testInfo.outputPath(`outbounds-probe-${theme}${glass ? '-glass' : ''}.png`) });
       }
-      if (size.width === 393) await toolbar.screenshot({ path: testInfo.outputPath(`outbounds-probe-${theme}.png`) });
     }
   });
 

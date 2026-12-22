@@ -12734,7 +12734,12 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
   }
   body.panel-page.xk-operator-header-active:is(
     :not(.xk-mihomo-header-active),
-    .xk-mihomo-header-active:has(#mihomo-clash-panel-config:not([hidden]))
+    .xk-mihomo-header-active:has(:is(
+      #mihomo-clash-panel-config,
+      #mihomo-clash-panel-connections,
+      #mihomo-clash-panel-rules,
+      #mihomo-clash-panel-logs
+    ):not([hidden]))
   ) .panel-header.panel-header-shell {
     border-radius: var(--op-radius-lg) !important;
     margin-bottom: 6px !important;
@@ -21622,17 +21627,43 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #view-routing .routing-rule-actions { flex-wrap: wrap; overflow: visible; }
   body.panel-page #view-routing .routing-rule-actions button { min-width: 32px; }
   body.panel-page #view-routing .xk-sub-panelhead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  body.panel-page #view-routing .xk-outbounds-probe-toolbar { justify-content: flex-start; justify-self: start; margin-left: 0; height: 40px; min-height: 40px; gap: 6px; padding: 3px; }
-  body.panel-page #view-routing .xk-outbounds-probe-toolbar {
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
+  body.panel-page #outbounds-nodes-panel .xk-outbounds-probe-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--op-touch-target) minmax(var(--op-touch-target), max-content);
+    align-items: center;
+    gap: 5px;
+    margin: 0;
     padding: 0;
+    border: 0;
+    background: transparent;
   }
-  body.panel-page #view-routing .xk-outbounds-probe-toolbar .xk-sub-probe-mode { width: 128px; min-width: 128px; height: 32px; min-height: 32px; padding: 0; gap: 2px; }
-  body.panel-page #view-routing .xk-outbounds-probe-toolbar .xk-sub-probe-mode-btn { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-height: 32px !important; max-height: 32px; margin: 0; padding: 0 8px; border-radius: 6px !important; line-height: 1; }
-  body.panel-page #view-routing :is(#outbounds-nodes-pingall, #outbounds-nodes-summary) { height: 32px; min-height: 32px; border-radius: 8px !important; }
+  body.panel-page #outbounds-nodes-panel #outbounds-nodes-probe-mode {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    gap: 2px;
+    padding: 1px;
+    border: 1px solid var(--op-border-strong) !important;
+    border-radius: var(--op-control-radius) !important;
+    background: var(--op-surface-2) !important;
+  }
+  body.panel-page #outbounds-nodes-panel .xk-outbounds-probe-toolbar .xk-sub-probe-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--op-touch-target);
+    min-height: var(--op-touch-target) !important;
+    max-height: none;
+    margin: 0;
+    padding: 0 4px;
+    border-radius: 6px !important;
+  }
+  body.panel-page #outbounds-nodes-panel .xk-outbounds-probe-toolbar :is(#outbounds-nodes-pingall, #outbounds-nodes-summary) {
+    align-self: center;
+    height: var(--op-touch-target);
+    min-height: var(--op-touch-target);
+    border-radius: var(--op-control-radius) !important;
+  }
   body.panel-page #view-routing .xk-outbounds-node-list { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 6px; max-height: none; overflow: visible; }
   body.panel-page #view-routing .xk-outbounds-node-item { display: grid; grid-template-columns: minmax(0, 1fr) 56px; padding: 8px; gap: 6px; }
   body.panel-page #view-routing .xk-sub-node-main { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
@@ -23190,32 +23221,12 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     padding: 0;
     border: 0;
   }
-  html[data-xk-liquid-glass] body.panel-page #outbounds-nodes-panel .xk-outbounds-probe-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 36px minmax(36px, auto);
-    justify-self: stretch;
-    height: auto;
-    min-height: 0;
-    gap: 5px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
   html[data-xk-liquid-glass] body.panel-page #outbounds-nodes-panel .xk-outbounds-probe-toolbar :is(
     #outbounds-nodes-probe-mode, #outbounds-nodes-pingall, #outbounds-nodes-summary
   ) {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    height: 36px;
-    min-height: 36px;
-    border: 1px solid var(--glass-edge) !important;
-    border-radius: 8px !important;
+    border-color: var(--glass-edge) !important;
     background: var(--glass-control-sheen), var(--glass-field) !important;
     box-shadow: var(--glass-rim) !important;
-  }
-  html[data-xk-liquid-glass] body.panel-page #outbounds-nodes-probe-mode {
-    padding: 2px;
   }
   html[data-xk-liquid-glass] body.panel-page #outbounds-nodes-probe-mode .xk-sub-probe-mode-btn[aria-pressed="true"] {
     border-color: transparent !important;
@@ -23267,6 +23278,15 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     --glass-menu-inset: 12px;
     padding: 0 var(--glass-menu-inset) var(--glass-menu-inset) !important;
     border-radius: 20px;
+    overflow: hidden;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    #xk-mihomo-sections-menu,
+    #xk-mihomo-panel-menu
+  ) {
+    border-radius: 20px !important;
   }
   html[data-xk-liquid-glass] body.panel-page :is(#xk-mihomo-service-menu, #xk-mihomo-parameters-menu) {
     --glass-menu-inset: 10px;
@@ -23280,10 +23300,72 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     .xk-header-popover-heading, .fm-mobile-menu-heading, .fm-context-heading,
     .xk-xlog-tools-heading, .modal-content > .modal-header
   ) {
-    background: var(--glass-sheet-top) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
   }
   html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .modal-content > .modal-actions {
     background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) :is(
+    #xk-mihomo-sections-menu .top-tab-btn,
+    #xk-mihomo-panel-menu :is(.xk-header-btn, #last-load)
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) #xk-mihomo-sections-menu .top-tab-btn.active {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+    color: var(--op-text-strong) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) #xk-mihomo-panel-menu .xk-liquid-glass-switch {
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page .xk-notification-popover {
+    padding: 0 12px 12px !important;
+    border-radius: 20px !important;
+    overflow: hidden;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-notification-popover .xk-notification-popover__head {
+    margin: 0 -12px;
+    padding: 10px 12px;
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-notification-popover .xk-notification-popover__foot {
+    margin: 0 -12px -12px;
+    padding: 10px 12px 12px;
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-notification-popover .xk-notification-record {
+    border-color: var(--glass-edge) !important;
+    border-radius: 10px;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow);
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-notification-popover :is(
+    .xk-notification-action,
+    .xk-notification-check
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-notification-popover .xk-notification-action.is-primary {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-action-sheen), var(--op-accent-soft) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page .xk-notification-popover .xk-notification-empty {
+    margin: 10px 0;
+    padding: 10px;
+    border: 1px dashed var(--glass-edge);
+    border-radius: 10px;
+    background: var(--glass-field);
   }
   html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .modal {
     background-color: var(--glass-dim) !important;
@@ -23606,21 +23688,11 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   }
   html[data-xk-liquid-glass] body.panel-page #view-routing #routing-dat-header {
     border-color: var(--glass-edge) !important;
-    border-radius: 12px 12px 0 0 !important;
     background: var(--glass-chrome) !important;
-    box-shadow: var(--glass-rim), var(--op-shadow) !important;
-  }
-  html[data-xk-liquid-glass] body.panel-page #view-routing #routing-dat-body {
-    border-color: var(--glass-edge) !important;
-    border-radius: 0 0 12px 12px !important;
-    background: var(--glass-card-background) !important;
-    box-shadow: var(--glass-card-shadow) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #view-routing #routing-dat-body .routing-dat-toolbar {
     border-color: var(--glass-edge) !important;
-    border-radius: 10px !important;
     background: var(--glass-compact-sheen), var(--glass-field) !important;
-    box-shadow: var(--glass-rim) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #view-routing #routing-dat-body .routing-dat-toolbar :is(
     .btn-secondary,
@@ -23762,13 +23834,19 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal .xk-dat-modal-body {
     background: transparent !important;
   }
+  html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal .dat-contents-navigation {
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
   html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
-    .dat-contents-navigation,
     .dat-contents-items-top,
     .dat-contents-layout,
     .dat-contents-tags-list,
     .dat-contents-items-list,
     .dat-contents-routing-details,
+    .dat-contents-mobile-nav,
     .dat-contents-search-mode,
     .dat-contents-ipfilter
   ) {
@@ -23785,7 +23863,7 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
     .routing-dat-input,
     .dat-contents-select,
-    .dat-contents-mobile-nav,
+    .dat-contents-mobile-nav .btn-secondary,
     .dat-contents-search-mode .btn-secondary,
     .dat-contents-ipfilter .btn-secondary,
     .dat-contents-toolbar > .btn-secondary,
@@ -23796,7 +23874,7 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     box-shadow: var(--glass-control-rim) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
-    .dat-contents-mobile-nav button,
+    .dat-contents-mobile-nav .btn-secondary,
     .dat-contents-search-mode .btn-secondary,
     .dat-contents-ipfilter .btn-secondary
   ) {
@@ -23804,9 +23882,9 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     border-radius: 8px !important;
   }
   html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal .dat-contents-mobile-nav {
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--glass-edge) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #routing-dat-contents-modal :is(
     .dat-contents-search-mode .btn-secondary.is-active,

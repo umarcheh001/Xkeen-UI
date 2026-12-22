@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9766239,
+      "size_bytes": 9782977,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 174,
-      "size_bytes": 4571198,
+      "size_bytes": 4572626,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4951575,
+      "size_bytes": 4967418,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -399,7 +399,7 @@
       "system_requirements": [],
       "removable": true,
       "unit_count": 17,
-      "size_bytes": 379451,
+      "size_bytes": 386674,
       "kind_counts": {
         "backend_route": 1,
         "backend_service": 2,
@@ -14303,7 +14303,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/mobile_overlays.spec.mjs",
-      "size_bytes": 25634,
+      "size_bytes": 27639,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14343,7 +14343,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/mobile_selects.spec.mjs",
-      "size_bytes": 11917,
+      "size_bytes": 12839,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14525,7 +14525,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/modules_panel_update_prepare.spec.mjs",
-      "size_bytes": 15998,
+      "size_bytes": 19631,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16257,7 +16257,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/modules-manager.css",
-      "size_bytes": 47958,
+      "size_bytes": 55477,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16337,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 838237,
+      "size_bytes": 840918,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16519,7 +16519,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/modules.html",
-      "size_bytes": 6511,
+      "size_bytes": 6489,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -21474,7 +21474,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_import_modal_layout.spec.mjs",
-      "size_bytes": 18920,
+      "size_bytes": 20356,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21600,7 +21600,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_mobile_phone.spec.mjs",
-      "size_bytes": 23893,
+      "size_bytes": 25601,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21663,7 +21663,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_profiles_mobile.spec.mjs",
-      "size_bytes": 67888,
+      "size_bytes": 72599,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21747,7 +21747,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 487386,
+      "size_bytes": 495374,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26226,7 +26226,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_mobile_workspace.spec.mjs",
-      "size_bytes": 26257,
+      "size_bytes": 27685,
       "depends_on": [
         "core",
         "tool.editor"
@@ -31566,7 +31566,7 @@
       "module_id": "tool.server-diagnostics",
       "kind": "frontend_test",
       "path": "e2e/provider_diagnostics.spec.mjs",
-      "size_bytes": 42407,
+      "size_bytes": 45073,
       "depends_on": [
         "core"
       ],
@@ -31602,7 +31602,7 @@
       "module_id": "tool.server-diagnostics",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/server-diagnostics.css",
-      "size_bytes": 42100,
+      "size_bytes": 46679,
       "depends_on": [
         "core"
       ],
@@ -31636,7 +31636,7 @@
       "module_id": "tool.server-diagnostics",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/slots/server_diagnostics_head.html",
-      "size_bytes": 190,
+      "size_bytes": 168,
       "depends_on": [
         "core"
       ],

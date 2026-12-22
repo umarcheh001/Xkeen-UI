@@ -543,3 +543,119 @@ body.panel-page .xk-provider-check-details .xk-provider-check-section { margin: 
 body.panel-page .xk-provider-check-profile-attempts { margin: 6px 0; padding: 0 10px; border: 1px solid var(--op-border); border-radius: 5px; }
 body.panel-page .xk-provider-check-profile-attempts > summary { padding: 8px 0; cursor: pointer; font-weight: 600; }
 body.panel-page .xk-provider-check-profile-attempts > dl { margin: 2px 0 10px; }
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.panel-page #provider-check-modal .xk-provider-check-content {
+    border-width: 1px !important;
+    border-radius: 16px !important;
+  }
+  body.panel-page #provider-check-modal #provider-check-current-panel {
+    padding: 8px 12px;
+  }
+  body.panel-page #provider-check-modal :is(#provider-check-close, #provider-check-refresh) {
+    --op-touch-target: 32px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--op-touch-target) !important;
+    min-width: var(--op-touch-target) !important;
+    height: var(--op-touch-target) !important;
+    min-height: var(--op-touch-target) !important;
+    padding: 0 !important;
+    border-radius: var(--op-control-radius) !important;
+  }
+  body.panel-page #provider-check-refresh .xk-action-icon {
+    width: 16px;
+    height: 16px;
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-row-toggle {
+    --op-touch-target: 28px;
+    flex-basis: var(--op-touch-target);
+    width: var(--op-touch-target);
+    height: var(--op-touch-target) !important;
+    min-height: var(--op-touch-target) !important;
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-row-toggle:not(:hover, :focus-visible) {
+    background: transparent !important;
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-actions > button {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal .xk-provider-check-content {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal :is(.modal-header, .xk-provider-check-actions) {
+    border-color: var(--glass-edge);
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal .xk-provider-check-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal .xk-provider-check-modes {
+    border-color: var(--glass-edge);
+    border-radius: 10px;
+    background: var(--glass-field);
+    box-shadow: var(--glass-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal .xk-provider-check-modes button[aria-selected="true"] {
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal :is(.xk-provider-check-advanced-settings, .xk-provider-check-caveat) {
+    padding: 0 8px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 8px;
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal :is(.xk-provider-check-advanced-settings, .xk-provider-check-caveat) > summary {
+    align-content: center;
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal :is(
+    .xk-provider-check-source-panel,
+    .xk-provider-check-stat,
+    .xk-provider-check-advanced-settings,
+    .xk-provider-check-caveat,
+    .xk-provider-check-row:not(.is-registry-blocked)
+  ) {
+    --op-border: var(--glass-edge);
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow);
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal :is(
+    .xk-provider-check-section,
+    .xk-provider-check-row-body > .xk-provider-check-details,
+    #provider-check-count
+  ) {
+    border-color: var(--glass-edge);
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal :is(
+    #provider-check-input,
+    #provider-check-resource-url,
+    #provider-check-ports,
+    #provider-check-close,
+    .btn-secondary,
+    .xk-provider-check-detail-actions > a
+  ) {
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #provider-check-modal :is(
+    #provider-check-input,
+    #provider-check-resource-url,
+    #provider-check-ports,
+    #provider-check-close,
+    .btn-secondary,
+    .xk-provider-check-detail-actions > a
+  ):not(:focus, :hover, [aria-invalid="true"]) {
+    border-color: var(--glass-edge) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+}

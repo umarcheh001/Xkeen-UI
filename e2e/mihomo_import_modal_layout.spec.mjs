@@ -222,31 +222,47 @@ test('Mihomo import opens as a compact source form and expands into the Operator
 });
 
 
-test('Mihomo import stays within a narrow viewport', async ({ page }) => {
+test('Mihomo import keeps its mobile frame and source actions within the viewport', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.removeItem('xk.modal.state.v1.mihomo-import');
+    localStorage.setItem('xkeen-theme', 'dark');
+    localStorage.setItem('xkeen-liquid-glass', '1');
   });
   await page.goto('/');
-  await selectPanelView(page, 'mihomo');
-  await openMihomoConfig(page);
-  await page.locator('.xk-mihomo-menu summary').click();
-  await clickMihomoEditorAction(page, 'mihomo-import-node-btn');
-  await expect(page.locator('#mihomo-import-modal')).toBeVisible();
+  await openMihomoImport(page);
+  const modal = page.locator('#mihomo-import-modal');
+  const frame = modal.locator('.xk-mi-modal');
+  const footer = modal.locator('.xk-mi-footer');
+  const parse = modal.getByRole('button', { name: 'Распознать', exact: true });
+  const cancel = modal.getByRole('button', { name: 'Отмена', exact: true });
+  for (const selector of ['.xk-mi-modal', '.xk-mi-header', '.xk-mi-grid', '#mihomo-import-input', '.xk-mi-footer']) {
+    await expect(modal.locator(selector)).toHaveCSS('background-image', /linear-gradient/);
+  }
+  await expect(frame).toHaveCSS('border-top-width', '1px');
+  await expect(frame).toHaveCSS('border-radius', '16px');
+  await expect(modal.locator('#mihomo-import-mode')).toHaveCSS('background-image', /url\(.+linear-gradient/);
+  await settleAnimations(frame);
+  await frame.screenshot({ path: testInfo.outputPath('mihomo-import-mobile-glass.png') });
 
-  const frame = await page.locator('#mihomo-import-modal .modal-content').evaluate((node) => {
-    const rect = node.getBoundingClientRect();
-    return {
-      left: rect.left,
-      right: rect.right,
-      width: rect.width,
-      viewportWidth: window.innerWidth,
-    };
-  });
-
-  expect(frame.width).toBeGreaterThan(360);
-  expect(frame.left).toBeGreaterThanOrEqual(0);
-  expect(frame.right).toBeLessThanOrEqual(frame.viewportWidth);
+  for (const glass of [true, false]) {
+    await page.locator('html').evaluate((el, enabled) => el.toggleAttribute('data-xk-liquid-glass', enabled), glass);
+    for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 460 }]) {
+      await page.setViewportSize(viewport);
+      await settleAnimations(frame);
+      const [bounds, actions, primary, secondary] = await Promise.all([frame, footer, parse, cancel].map(el => el.boundingBox()));
+      expect(bounds.width).toBeGreaterThan(viewport.width - 30);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+      expect(primary.y).toBeCloseTo(secondary.y, 0);
+      expect(primary.width).toBeCloseTo(secondary.width, 0);
+      expect(primary.height).toBeCloseTo(secondary.height, 0);
+      expect(primary.x + primary.width).toBeLessThan(secondary.x);
+      expect(secondary.x + secondary.width).toBeLessThanOrEqual(actions.x + actions.width);
+      expect(secondary.y + secondary.height).toBeLessThanOrEqual(viewport.height);
+    }
+  }
+  await cancel.click();
+  await expect(modal).toBeHidden();
 });
 
 test('Mihomo import status stays readable and keeps the final action reachable at 390px', async ({ page }) => {

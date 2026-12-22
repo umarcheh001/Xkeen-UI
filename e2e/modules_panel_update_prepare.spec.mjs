@@ -108,6 +108,64 @@ test('архив из кэша', async ({ page }) => {
   await expect(updateDialog(page)).toContainText('План не применён.');
 });
 
+test('мобильное окно обновления использует компактный крестик и Liquid Glass', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'dark'));
+  await installPanelPrepareRoutes(page, { steps: [prepareReady(panelUpdatePlan, { cached: true })] });
+  await openModules(page);
+  await updateButton(page).click();
+  const dialog = updateDialog(page);
+  const close = dialog.getByRole('button', { name: 'Закрыть окно' });
+  await expect(progressBox(page)).toBeVisible();
+
+  for (const glass of [false, true]) {
+    await page.locator('html').evaluate((html, enabled) => html.toggleAttribute('data-xk-liquid-glass', enabled), glass);
+    for (const width of [320, 393]) {
+      await page.setViewportSize({ width, height: 850 });
+      await expect(close).toHaveCSS('width', '32px');
+      await expect(close).toHaveCSS('height', '32px');
+      await expect(dialog.locator('#modules-plan-apply')).toBeInViewport();
+      expect(await dialog.locator('.modules-plan-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  }
+
+  for (const theme of ['dark', 'light']) {
+    await page.locator('html').evaluate((html, theme) => { html.dataset.theme = theme; }, theme);
+    for (const surface of [dialog, dialog.locator('.modules-plan-head'), dialog.locator('.modules-plan-facts'),
+      dialog.locator('.modules-warning'), progressBox(page), dialog.locator('.modules-plan-actions')]) {
+      await expect(surface).toHaveCSS('background-image', /linear-gradient/);
+    }
+    await dialog.screenshot({ path: testInfo.outputPath(`panel-update-glass-${theme}.png`), animations: 'disabled' });
+  }
+
+  await close.click();
+  await expect(dialog).toBeHidden();
+});
+
+test('мобильный экран модулей получает стеклянную иерархию как DevTools', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'dark'));
+  await openModules(page);
+  await expect(page.locator('.modules-summary')).toBeVisible();
+  await expect(page.locator('.modules-list')).toBeVisible();
+
+  await page.locator('html').evaluate((html) => html.setAttribute('data-xk-liquid-glass', ''));
+  const surfaces = page.locator('.modules-header, .modules-summary, .modules-list, .modules-summary .xk-summary-stat');
+  await expect(surfaces).toHaveCount(6);
+  for (const surface of [page.locator('.modules-header'), page.locator('.modules-summary'), page.locator('.modules-list'),
+    page.locator('.modules-summary .xk-summary-stat').first()]) {
+    await expect(surface).toHaveCSS('background-image', /linear-gradient/);
+    await expect(surface).toHaveCSS('border-radius', /(?:10|12)px/);
+  }
+  await expect(page.locator('.modules-tabs .top-tab-btn.active')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(page.locator('.modules-summary .xk-summary-switch')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(page.locator('.modules-header .modules-tabs')).toHaveCSS('border-bottom-left-radius', '10px');
+  await expect(page.locator('.modules-list-header')).toHaveCSS('border-radius', '10px');
+  await expect(page.locator('.modules-tile-menu-button').first()).toHaveCSS('width', '32px');
+  await expect(page.locator('.modules-tile-menu-button').first()).toHaveCSS('height', '32px');
+  await page.screenshot({ path: testInfo.outputPath('modules-glass-mobile.png'), fullPage: true, animations: 'disabled' });
+});
+
 test('Отмена зовёт отмену и закрывает окно', async ({ page }) => {
   const calls = await installPanelPrepareRoutes(page, { steps: [downloading(1048576)] });
   await openModules(page);
