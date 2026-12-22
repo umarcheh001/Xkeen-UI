@@ -23367,6 +23367,73 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     border-radius: 10px;
     background: var(--glass-field);
   }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal > .modal-content {
+    border-color: var(--glass-edge) !important;
+    border-radius: 16px !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-rim), var(--glass-sheet-shadow) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal :is(.modal-header, .modal-actions) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal .modal-actions {
+    background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal .modal-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal .routing-template-list {
+    border-color: var(--glass-edge) !important;
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal .routing-template-item {
+    border-color: var(--glass-edge) !important;
+    border-radius: 10px !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal .routing-template-item.active {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal .routing-template-external {
+    border-color: var(--glass-edge) !important;
+    border-radius: 10px !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal .routing-template-external > summary {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal #routing-template-external-form {
+    border-top-color: var(--glass-edge) !important;
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal :is(
+    .routing-template-external input,
+    .routing-template-external textarea,
+    .routing-template-profile-field select,
+    .routing-template-actions button
+  ) {
+    border-color: var(--glass-edge) !important;
+    background-color: var(--glass-field) !important;
+    background-image: var(--glass-control-sheen) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal :is(
+    #routing-template-import-btn,
+    #routing-template-apply-profile
+  ):not(:disabled) {
+    border-color: var(--op-accent) !important;
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+    box-shadow: var(--glass-control-rim) !important;
+    color: #fff !important;
+  }
   html[data-xk-liquid-glass] body.panel-page:not(.mihomo-generator-page) .modal {
     background-color: var(--glass-dim) !important;
     -webkit-backdrop-filter: var(--glass-dim-blur) !important;

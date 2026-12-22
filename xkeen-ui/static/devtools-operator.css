@@ -2425,6 +2425,46 @@ body.devtools-page.dt-logs-fullscreen {
     border-radius: 12px !important;
     background: var(--glass-chrome) !important;
     box-shadow: var(--glass-rim), var(--op-shadow);
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    #dt-service-card,
+    #dt-update-card,
+    #dt-env-card,
+    .dt-logs-card
+  ) {
+    border-radius: 14px !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page :is(
+    #dt-service-card > h2,
+    #dt-update-card > .dt-update-head,
+    #dt-env-card .dt-env-head
+  ) {
+    border-bottom: 1px solid var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page #dt-panel-summary .xk-summary-channel {
+    padding: 8px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 10px;
+    background: var(--glass-card-background);
+    box-shadow: var(--glass-card-shadow);
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page #dt-panel-summary .xk-summary-channel-hint {
+    padding-inline: 8px;
+  }
+
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-card .dt-env-head-actions :is(input, select, button),
+  html[data-xk-liquid-glass] body.devtools-page #dt-service-card :is(button, .status) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
   }
 
   html[data-xk-liquid-glass] body.devtools-page .dt-tabs {
@@ -2530,7 +2570,7 @@ body.devtools-page.dt-logs-fullscreen {
   html[data-xk-liquid-glass] body.devtools-page :is(.dt-env-scroll, .dt-logs-card .xk-plog-card) {
     border-color: var(--glass-edge) !important;
     border-radius: 10px !important;
-    background: var(--glass-field) !important;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
     box-shadow: var(--glass-rim) !important;
   }
 

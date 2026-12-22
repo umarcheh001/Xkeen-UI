@@ -71,6 +71,23 @@ test.describe('DevTools Operator Console theme', () => {
     });
   }
 
+  test('mobile DevTools uses the Modules-style Liquid Glass hierarchy', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 393, height: 850 });
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+    await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'dark'));
+    await page.goto('/devtools');
+    await expect(page.locator('.dt-page-chrome')).toBeVisible();
+    await expect(page.locator('#dt-env-card')).toBeVisible();
+    for (const surface of [page.locator('.dt-page-chrome'), page.locator('.dt-tabs'), page.locator('#dt-service-card'),
+      page.locator('#dt-update-card'), page.locator('#dt-env-card'), page.locator('#dt-panel-summary .xk-summary-stat').first(),
+      page.locator('#dt-env-card .dt-env-group-toggle').first()]) {
+      await expect(surface).toHaveCSS('background-image', /linear-gradient/);
+    }
+    await expect(page.locator('#dt-panel-summary .xk-summary-channel')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(page.locator('#dt-env-card .dt-env-scroll')).toHaveCSS('background-image', /linear-gradient/);
+    await page.screenshot({ path: testInfo.outputPath('devtools-glass-mobile.png'), fullPage: true, animations: 'disabled' });
+  });
+
   test('logs keep the log canvas dominant without glass effects', async ({ page }) => {
     await openDevtools(page, 'dark', { width: 1440, height: 900 });
     await page.locator('#dt-tab-btn-logs').click();

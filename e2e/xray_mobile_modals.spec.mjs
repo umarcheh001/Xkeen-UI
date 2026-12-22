@@ -165,6 +165,29 @@ test('routing templates fit the phone and import the selected code into the edit
   await expect(page.locator('#view-routing .cm-content')).toContainText('proxy-fallback');
 });
 
+test('routing templates use the mobile Liquid Glass surface', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openXray(page, 'dark');
+  await page.locator('[data-routing-mobile-tab="config"]').click();
+  await page.locator('.xk-routing-menu-trigger').click();
+  await page.locator('#routing-import-template-btn').click();
+
+  const modal = page.locator('#routing-template-modal');
+  await expect(modal.locator('.routing-template-item')).toHaveCount(3);
+  await expect(modal.locator('.modal-content')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(modal.locator('.modal-content')).toHaveCSS('border-radius', '16px');
+  await expect(modal.locator('.modal-header')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(modal.locator('.routing-template-item').first()).toHaveCSS('background-image', /linear-gradient/);
+  await expect(modal.locator('.routing-template-external')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(modal.locator('.routing-template-actions button').first()).toHaveCSS('background-image', /linear-gradient/);
+  await modal.locator('.routing-template-external > summary').click();
+  await expect(modal.locator('#routing-template-external-source')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(modal.locator('.routing-template-tag-field input').first()).toHaveCSS('background-image', /linear-gradient/);
+  await expect(modal.locator('#routing-template-external-form button').first()).toHaveCSS('background-image', /linear-gradient/);
+  expect(await modal.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await modal.screenshot({ path: testInfo.outputPath('routing-templates-glass-mobile.png'), animations: 'disabled' });
+});
+
 test('external routing keeps all three Xray tags on one phone row', async ({ page }, testInfo) => {
   await openXray(page, 'dark');
   await page.locator('[data-routing-mobile-tab="config"]').click();
