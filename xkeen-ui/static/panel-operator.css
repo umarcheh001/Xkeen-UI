@@ -23413,13 +23413,19 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     box-shadow: var(--glass-rim) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #routing-template-modal .routing-template-external {
+    --routing-template-external-radius: 10px;
     border-color: var(--glass-edge) !important;
-    border-radius: 10px !important;
+    border-radius: var(--routing-template-external-radius) !important;
     background: var(--glass-card-background) !important;
     box-shadow: var(--glass-card-shadow) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #routing-template-modal .routing-template-external > summary {
+    border-radius: calc(var(--routing-template-external-radius) - 1px);
     background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #routing-template-modal .routing-template-external[open] > summary {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
   }
   html[data-xk-liquid-glass] body.panel-page #routing-template-modal #routing-template-external-form {
     border-top-color: var(--glass-edge) !important;

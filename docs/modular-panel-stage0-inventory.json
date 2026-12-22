@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9799120,
+      "size_bytes": 9799453,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 174,
-      "size_bytes": 4574449,
+      "size_bytes": 4574738,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -16337,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 852090,
+      "size_bytes": 852423,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -26205,7 +26205,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_mobile_modals.spec.mjs",
-      "size_bytes": 19600,
+      "size_bytes": 19889,
       "depends_on": [
         "core",
         "tool.editor"

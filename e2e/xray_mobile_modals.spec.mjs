@@ -178,9 +178,14 @@ test('routing templates use the mobile Liquid Glass surface', async ({ page }, t
   await expect(modal.locator('.modal-content')).toHaveCSS('border-radius', '16px');
   await expect(modal.locator('.modal-header')).toHaveCSS('background-image', /linear-gradient/);
   await expect(modal.locator('.routing-template-item').first()).toHaveCSS('background-image', /linear-gradient/);
-  await expect(modal.locator('.routing-template-external')).toHaveCSS('background-image', /linear-gradient/);
+  const external = modal.locator('.routing-template-external');
+  const summary = external.locator('summary');
+  await expect(external).toHaveCSS('background-image', /linear-gradient/);
+  await expect(summary).toHaveCSS('border-radius', '9px');
   await expect(modal.locator('.routing-template-actions button').first()).toHaveCSS('background-image', /linear-gradient/);
-  await modal.locator('.routing-template-external > summary').click();
+  await modal.screenshot({ path: testInfo.outputPath('routing-templates-glass-collapsed-mobile.png'), animations: 'disabled' });
+  await summary.click();
+  await expect(summary).toHaveCSS('border-radius', '9px 9px 0px 0px');
   await expect(modal.locator('#routing-template-external-source')).toHaveCSS('background-image', /linear-gradient/);
   await expect(modal.locator('.routing-template-tag-field input').first()).toHaveCSS('background-image', /linear-gradient/);
   await expect(modal.locator('#routing-template-external-form button').first()).toHaveCSS('background-image', /linear-gradient/);
