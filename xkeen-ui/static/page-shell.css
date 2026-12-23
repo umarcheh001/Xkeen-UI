@@ -274,11 +274,24 @@ html body .container.xk-page-container {
 }
 
 :is(body.devtools-page, body.modules-page) .modal .modal-close {
+  display: inline-grid;
+  place-items: center;
   width: 34px;
   min-width: 34px;
   min-height: 34px;
   padding: 0;
   font-size: calc(11px * var(--xk-font-scale, 1));
+}
+
+:is(body.devtools-page, body.modules-page) .modal .modal-close .xk-action-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 :is(body.devtools-page, body.modules-page) .modal :is(.modal-actions button, .modal-close):hover:not(:disabled) {
@@ -326,6 +339,115 @@ html body .container.xk-page-container {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
+  }
+
+  /* Channel changes are short confirmations. Keep this dialog a readable
+     card on a phone instead of turning its empty body into a full-screen page. */
+  :is(body.devtools-page, body.modules-page) #confirm-modal {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)) !important;
+    background: rgb(6 7 10 / 68%) !important;
+  }
+
+  :is(body.devtools-page, body.modules-page) #confirm-modal .modal-content {
+    box-sizing: border-box;
+    width: min(100%, 464px) !important;
+    max-width: min(100%, 464px) !important;
+    gap: 8px;
+    padding: 8px 14px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 32px) !important;
+    border: 1px solid var(--op-border-strong) !important;
+    border-radius: 16px !important;
+    background: var(--op-surface) !important;
+  }
+
+  :is(body.devtools-page, body.modules-page) #confirm-modal .modal-header {
+    padding: 12px 14px !important;
+  }
+
+  :is(body.devtools-page, body.modules-page) #confirm-modal .modal-close {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    border-radius: 8px !important;
+  }
+
+  :is(body.devtools-page, body.modules-page) #confirm-modal .modal-body {
+    flex: 0 1 auto;
+    margin: 0 !important;
+    padding: 16px 14px !important;
+    overflow: auto;
+  }
+
+  :is(body.devtools-page, body.modules-page) #confirm-modal .modal-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 14px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  :is(body.devtools-page, body.modules-page) #confirm-modal .modal-actions button {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    height: auto;
+    padding: 7px 10px;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :is(body.devtools-page, body.modules-page) #confirm-modal :is(.modal-header, .modal-body, .modal-actions) {
+    border-radius: 12px !important;
+  }
+
+  :is(body.devtools-page, body.modules-page) #confirm-modal :is(.modal-header, .modal-actions) {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-xk-liquid-glass] :is(body.devtools-page, body.modules-page) #confirm-modal {
+    -webkit-backdrop-filter: var(--glass-dim-blur, blur(5px)) !important;
+    backdrop-filter: var(--glass-dim-blur, blur(5px)) !important;
+  }
+
+  html[data-xk-liquid-glass] :is(body.devtools-page, body.modules-page) #confirm-modal .modal-content {
+    border-color: var(--glass-edge, var(--op-border-strong)) !important;
+    background: var(--glass-shine), var(--op-surface) !important;
+    box-shadow: var(--glass-rim, inset 0 1px 0 #fff2), var(--op-shadow-float) !important;
+    -webkit-backdrop-filter: var(--glass-blur, none) !important;
+    backdrop-filter: var(--glass-blur, none) !important;
+  }
+
+  html[data-xk-liquid-glass] :is(body.devtools-page, body.modules-page) #confirm-modal .modal-header {
+    border-bottom-color: var(--glass-edge, var(--op-border)) !important;
+    background: var(--glass-compact-sheen), var(--op-surface-2) !important;
+  }
+
+  html[data-xk-liquid-glass] :is(body.devtools-page, body.modules-page) #confirm-modal .modal-body {
+    background: var(--glass-card-background, var(--op-surface-2)) !important;
+  }
+
+  html[data-xk-liquid-glass] :is(body.devtools-page, body.modules-page) #confirm-modal .modal-actions {
+    border-top-color: var(--glass-edge, var(--op-border)) !important;
+    background: var(--glass-compact-sheen), var(--op-surface) !important;
+  }
+
+  html[data-xk-liquid-glass] :is(body.devtools-page, body.modules-page) #confirm-modal #confirm-modal-cancel-btn {
+    border-color: var(--glass-edge, var(--op-border)) !important;
+    background: var(--glass-control-sheen), var(--glass-field, var(--op-surface-2)) !important;
+    color: var(--op-text) !important;
+  }
+
+  html[data-xk-liquid-glass] :is(body.devtools-page, body.modules-page) #confirm-modal #confirm-modal-ok-btn:not(.btn-danger) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+    color: #fff !important;
   }
 }
 

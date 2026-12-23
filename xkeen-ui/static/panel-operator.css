@@ -24587,3 +24587,743 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     box-shadow: var(--glass-control-rim) !important;
   }
 }
+
+/* Mobile Xray rules workspace. Keep the data model and controls intact, but
+ * give the phone a card hierarchy that does not inherit the desktop record
+ * table contract. */
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-card {
+    box-sizing: border-box;
+    padding: 8px !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    background: var(--op-surface) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-header {
+    min-height: 42px;
+    padding: 9px 10px;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 12px !important;
+    background: var(--op-surface-2) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body {
+    padding: 8px 0 0 !important;
+    overflow: visible;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready :is(.routing-rules-toolbar, .routing-rules-config) {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 8px !important;
+    padding: 10px !important;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 12px !important;
+    background: var(--op-surface-2) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-summary {
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    gap: 6px;
+    width: 100%;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-filter {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-refresh-btn {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-config {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-settings .routing-rule-field {
+    grid-template-columns: minmax(112px, max-content) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-settings .routing-rule-input {
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-actions > button {
+    flex: 0 0 36px;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 !important;
+    border-radius: 10px !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-actions > .routing-dns-over-vless-btn {
+    flex: 0 0 auto;
+    width: auto !important;
+    min-width: 58px !important;
+    padding: 0 9px !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-balancers {
+    margin: 0 0 8px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-balancers-grid {
+    border: 1px solid var(--op-border) !important;
+    border-radius: 12px !important;
+    background: var(--op-surface) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-grid {
+    display: block;
+    margin: 0;
+    overflow: visible;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 12px !important;
+    background: var(--op-surface) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-card {
+    min-width: 0;
+    margin: 0 0 8px;
+    overflow: hidden;
+    border: 1px solid var(--op-border) !important;
+    border-left: 3px solid var(--routing-record-tone) !important;
+    border-radius: 12px !important;
+    background: var(--op-surface) !important;
+    box-shadow: var(--op-shadow) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-card:last-child {
+    margin-bottom: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-card:is(:hover, [data-open="1"]) {
+    border-color: var(--op-border-strong) !important;
+    border-left-color: var(--routing-record-tone) !important;
+    background: var(--op-surface-2) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-head {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready :is(.routing-rule-title, .routing-rule-meta, .routing-rule-cond-badges) {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-title {
+    row-gap: 4px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    overflow: visible;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-actions :is(button, .btn-icon) {
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border-radius: 10px !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-body {
+    min-width: 0;
+    margin: 0;
+    padding: 10px;
+    border-top: 1px solid var(--op-border);
+    background: var(--op-surface-2) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-form {
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-form > .routing-rule-field {
+    grid-template-columns: minmax(112px, 132px) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-form > .routing-rule-field.routing-rule-field-optional {
+    grid-template-columns: minmax(112px, 132px) minmax(0, 1fr) 24px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body :is(
+    .routing-rule-target,
+    .routing-rule-field[data-field-key],
+    .routing-rule-add-field
+  ) {
+    min-width: 0;
+    border-radius: 10px !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-target-row {
+    grid-template-columns: 20px minmax(112px, 132px) minmax(0, 1fr);
+    min-width: 0;
+    gap: 8px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-target-pick {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 6px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-add-field {
+    grid-template-columns: minmax(112px, 132px) minmax(0, 1fr);
+    min-width: 0;
+    gap: 8px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-add-field-controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body :is(
+    .routing-rule-input,
+    .routing-rule-textarea,
+    .routing-chip-editor,
+    .routing-selector-chipfield
+  ) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-chip-list {
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-chip {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-chip-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready :is(
+    .routing-side-card--outbounds,
+    .routing-side-card--inbounds
+  ) .xk-fragment-row {
+    margin-top: 4px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready :is(
+    #routing-rules-refresh-btn,
+    .routing-rules-actions > .btn-icon,
+    .routing-rule-actions > .btn-icon
+  ) {
+    display: inline-grid !important;
+    place-items: center;
+    align-content: center;
+    justify-content: center;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready :is(
+    #routing-rules-refresh-btn,
+    .routing-rules-actions > .btn-icon,
+    .routing-rule-actions > .btn-icon
+  ) > .xk-action-icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+    margin: 0 !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-form {
+    gap: 6px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-form > .routing-rule-field,
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-target,
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-add-field {
+    box-sizing: border-box;
+    margin: 0 !important;
+    padding: 9px 10px !important;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 10px !important;
+    background: var(--op-surface-2) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-target {
+    display: grid;
+    gap: 6px;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-target-row {
+    box-sizing: border-box;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 8px !important;
+    background: var(--op-surface) !important;
+  }
+
+  body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-field[data-field-key] {
+    background: var(--op-surface-2) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body :is(
+    .routing-rule-form > .routing-rule-field,
+    .routing-rule-target,
+    .routing-rule-add-field,
+    .routing-rule-target-row
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-target-row:has(input[type="radio"]:checked) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-card {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-chrome) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow-float) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-header {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready :is(
+    .routing-rules-toolbar,
+    .routing-rules-config,
+    .routing-balancers-grid,
+    .routing-rule-card
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-grid {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-toolbar,
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready .routing-rules-config {
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready .routing-rule-body {
+    border-top-color: var(--glass-edge) !important;
+    background: var(--glass-field) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body :is(
+    .routing-rule-target,
+    .routing-rule-field[data-field-key],
+    .routing-rule-add-field,
+    .routing-chip-editor,
+    .routing-selector-chipfield,
+    .routing-selector-panel,
+    .routing-json-pre
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body .routing-rule-target-row:has(input[type="radio"]:checked) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body :is(
+    .routing-rule-input,
+    .routing-rule-textarea
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body :is(
+    .routing-rule-actions button,
+    .routing-rules-actions button,
+    #routing-rules-refresh-btn
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #view-routing.xk-routing-mobile-ready #routing-rules-body :is(
+    #routing-rules-apply-btn,
+    .routing-rules-apply-primary
+  ) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+    box-shadow: var(--glass-rim) !important;
+    color: #fff !important;
+  }
+}
+
+/* Mobile balancer help. The handbook keeps its own article scroller and
+ * gives the horizontal table of contents a glass control surface. */
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.panel-page #routing-balancer-help-modal {
+    padding: 6px 4px !important;
+    align-items: stretch !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .modal-content {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 16px !important;
+    background: var(--op-surface) !important;
+    box-shadow: var(--op-shadow-float) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .modal-header {
+    min-height: 52px;
+    padding: 10px 14px !important;
+    border-bottom: 1px solid var(--op-border) !important;
+    background: var(--op-surface-2) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .modal-title {
+    min-width: 0;
+    max-width: calc(100% - 46px);
+    font-size: calc(15px * var(--xk-font-scale, 1));
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  body.panel-page #routing-balancer-help-modal .modal-close {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .modal-close .xk-action-icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+    margin: 0 !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .modal-body.xk-balancer-help-grid {
+    display: flex;
+    min-height: 0;
+    padding: 0 !important;
+    overflow: hidden !important;
+    flex-direction: column;
+    background: var(--op-surface) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-toc {
+    box-sizing: border-box;
+    flex: none;
+    width: calc(100% - 16px) !important;
+    min-height: 48px;
+    margin: 8px 8px 0 !important;
+    padding: 6px !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 6px;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 12px !important;
+    background: var(--op-surface-2) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-toc a {
+    min-height: 34px;
+    padding: 7px 10px;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 9px !important;
+    background: var(--op-surface-3) !important;
+    color: var(--op-data-muted) !important;
+    font-size: calc(11px * var(--xk-font-scale, 1));
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-toc a[aria-current="location"] {
+    border-color: var(--op-accent-border) !important;
+    background: var(--op-accent-soft) !important;
+    color: var(--op-text-strong) !important;
+    box-shadow: inset 0 -2px 0 var(--op-accent) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-main {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding: 10px 12px 24px;
+    overflow-x: hidden;
+    overflow-y: auto !important;
+    scrollbar-gutter: stable;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-callout {
+    margin: 0 0 10px;
+    padding: 12px !important;
+    border: 1px solid var(--op-accent-border) !important;
+    border-left: 3px solid var(--op-accent) !important;
+    border-radius: 12px !important;
+    background: var(--op-accent-soft) !important;
+    color: var(--op-data-muted) !important;
+    box-shadow: var(--op-shadow) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-section {
+    margin: 0 0 10px;
+    padding: 12px !important;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 12px !important;
+    background: var(--op-surface-2) !important;
+    box-shadow: var(--op-shadow) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-section:first-of-type {
+    padding-top: 12px;
+    border-top: 1px solid var(--op-border) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-section > h3 {
+    margin: 0 0 10px;
+    font-size: calc(14px * var(--xk-font-scale, 1));
+    line-height: 1.3;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-details {
+    margin: 8px 0 0;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 10px !important;
+    background: var(--op-surface) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-details > summary {
+    min-height: 40px;
+    padding: 9px 10px;
+    border-radius: 9px;
+    background: var(--op-surface-3) !important;
+    line-height: 1.3;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-details[open] > summary {
+    border-bottom: 1px solid var(--op-border);
+    border-radius: 9px 9px 0 0;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-details > :not(summary) {
+    margin-right: 10px;
+    margin-left: 10px;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-flow {
+    border-color: var(--op-border) !important;
+    border-radius: 10px;
+    background: var(--op-surface) !important;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-flow > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 10px;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-code {
+    margin: 10px 0;
+    border-color: var(--op-border) !important;
+    border-radius: 10px !important;
+    background: var(--op-editor) !important;
+  }
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .modal-content {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-rim), var(--glass-sheet-shadow) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .modal-header {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .modal-body.xk-balancer-help-grid {
+    background: transparent !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .xk-balancer-help-toc {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .xk-balancer-help-toc a {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .xk-balancer-help-toc a[aria-current="location"] {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal :is(
+    .xk-balancer-help-section,
+    .xk-balancer-help-details,
+    .xk-balancer-help-flow,
+    .xk-balancer-help-code
+  ) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .xk-balancer-help-callout {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen), var(--op-accent-soft) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .xk-balancer-help-details > summary {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .xk-balancer-help-flow > div {
+    border-top-color: var(--glass-edge) !important;
+    background: var(--glass-field) !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .xk-balancer-help-code {
+    background: var(--glass-control-sheen), var(--op-editor) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+}
+
+/* Match UI Settings on mobile by exposing one compact section picker. */
+body.panel-page #routing-balancer-help-modal .xk-balancer-help-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-mobile-nav {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin: 8px 8px 0;
+    padding: 0 4px 8px;
+    color: var(--op-muted);
+    font-size: calc(12px * var(--xk-font-scale, 1));
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 34px 0 11px;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 11px !important;
+    background: var(--op-surface-3) !important;
+    color: var(--op-text-strong) !important;
+    font-size: calc(13px * var(--xk-font-scale, 1));
+    line-height: 1.2;
+  }
+
+  body.panel-page #routing-balancer-help-modal .xk-balancer-help-toc {
+    display: none !important;
+  }
+
+  html[data-xk-liquid-glass] body.panel-page #routing-balancer-help-modal .xk-balancer-help-select {
+    border-color: var(--glass-edge) !important;
+    background-color: var(--glass-field) !important;
+    background-image: var(--xk-select-chevron), var(--glass-control-sheen) !important;
+    background-position: right 9px center, center !important;
+    background-repeat: no-repeat !important;
+    background-size: 14px 14px, 100% 100% !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+}

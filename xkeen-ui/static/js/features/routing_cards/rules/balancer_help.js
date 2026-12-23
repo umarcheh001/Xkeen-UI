@@ -24,6 +24,7 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
   const IDS = {
     close: 'routing-balancer-help-close-btn',
     ok: 'routing-balancer-help-ok-btn',
+    picker: 'routing-balancer-help-section-picker',
   };
 
   let _wired = false;
@@ -82,6 +83,8 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
           if (active) link.setAttribute('aria-current', 'location');
           else link.removeAttribute('aria-current');
         });
+        const picker = $(IDS.picker);
+        if (picker) picker.value = String(targetId || '');
         return;
       } catch (e) {}
     }
@@ -127,6 +130,24 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
     });
 
     // In-modal TOC navigation
+    const picker = $(IDS.picker);
+    const links = Array.from(modal.querySelectorAll('.xk-balancer-help-toc a[data-help-target]'));
+    if (picker) {
+      picker.replaceChildren(...links.map((link) => {
+        const option = document.createElement('option');
+        option.value = String(link.dataset && link.dataset.helpTarget || '');
+        option.textContent = String(link.textContent || '').trim();
+        return option;
+      }));
+      const initial = links.find((link) => link.getAttribute('aria-current') === 'location') || links[0];
+      if (initial) {
+        const target = String(initial.dataset && initial.dataset.helpTarget || '');
+        initial.setAttribute('aria-current', 'location');
+        picker.value = target;
+      }
+      picker.addEventListener('change', () => scrollToTarget(picker.value));
+    }
+
     modal.addEventListener('click', (e) => {
       const a = e.target && e.target.closest ? e.target.closest('a[data-help-target]') : null;
       if (!a) return;
