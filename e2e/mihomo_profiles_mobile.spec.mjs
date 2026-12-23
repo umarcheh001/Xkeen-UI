@@ -877,6 +877,72 @@ test('the common wizard cancels a stale download and adds a template to the cata
   await expect(menu).toBeFocused();
 });
 
+test('Mihomo catalog keeps glass cards and filter reachable on phones', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  const custom = {
+    name: 'Very long custom template for mobile testing.yaml', type: 'template',
+    builtin: false, source: 'https://example.test/templates/router-universal.yaml',
+    refreshable: true, update_interval: 0, usable: true,
+  };
+  const items = [
+    ...['custom.yaml', 'router-universal.yaml', 'template.yaml', 'zkeen.yaml'].map(name => ({
+      name, type: 'template', builtin: true, source: 'В поставке', usable: true,
+    })),
+    custom,
+    { name: 'custom.routing.json', type: 'routing', builtin: false, source: 'Локальный файл', usable: true },
+  ];
+  await page.route('**/api/mihomo/subscription/catalog', route => route.fulfill({ json: { ok: true, items } }));
+  await page.route('**/api/mihomo/subscription/catalog/*/schedule', route => {
+    custom.update_interval = route.request().postDataJSON().interval_hours;
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  await clickMihomoEditorAction(page, 'mihomo-template-catalog-btn');
+  const catalog = page.getByRole('dialog', { name: 'Каталог шаблонов' });
+  const filter = catalog.getByLabel('Тип');
+  const add = catalog.getByRole('button', { name: 'Добавить', exact: true });
+  const rows = catalog.locator('.xk-mihomo-catalog-row');
+  const body = catalog.locator('.xk-mihomo-catalog');
+  const interval = catalog.getByRole('spinbutton', { name: /Интервал обновления/ });
+  const status = catalog.getByRole('status');
+  await expect(rows).toHaveCount(6);
+  await expect(interval).toHaveValue('0');
+  await interval.fill('12');
+  await catalog.getByRole('button', { name: 'Сохранить интервал' }).tap();
+  await expect(status).toContainText('Интервал шаблона сохранён');
+  await expect(interval).toHaveValue('12');
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    for (const size of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await settleAnimations(catalog);
+      for (const control of [catalog, catalog.locator('header'), filter, add, rows.first(), interval]) {
+        await expect(control).toHaveCSS('background-image', /linear-gradient/);
+      }
+      expect((await filter.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect((await add.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect((await catalog.boundingBox()).width).toBeLessThanOrEqual(size.width);
+      expect(await body.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      await body.evaluate(node => { node.scrollTop = node.scrollHeight; });
+      await expect(filter).toBeInViewport();
+      const top = await filter.boundingBox();
+      const header = await catalog.locator('header').boundingBox();
+      expect(top.y).toBeGreaterThanOrEqual(header.y + header.height);
+      await body.evaluate(node => { node.scrollTop = 0; });
+      if (size.width === 393) await catalog.screenshot({ path: testInfo.outputPath(`catalog-glass-${theme}.png`), animations: 'disabled' });
+    }
+  }
+  await filter.selectOption('routing');
+  await expect(rows).toHaveCount(1);
+  await expect(catalog.getByText('Нет записей')).toHaveCSS('background-image', /linear-gradient/);
+  await add.tap();
+  await expect(catalog).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Новый профиль Mihomo' })).toBeVisible();
+});
+
 test('full profiles are discoverable in the editor and Node import forwards a single URL', async ({ page }) => {
   await page.goto('/');
   await selectPanelView(page, 'mihomo');

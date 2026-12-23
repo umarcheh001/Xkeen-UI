@@ -205,7 +205,7 @@ let outboundsModuleApi = null;
       if (btn.dataset && btn.dataset.xkEntwareMarkWired === '1') return;
       const eventName = btn.type === 'checkbox' ? 'change' : 'click';
       btn.addEventListener(eventName, () => {
-        const next = !!btn.checked;
+        const next = btn.type === 'checkbox' ? !!btn.checked : !isEntwareMarkEnabled(id);
         setEntwareMarkButton(id, next);
         try {
           if (typeof onChange === 'function') onChange(next);
@@ -3385,14 +3385,13 @@ let outboundsModuleApi = null;
     function markGeneratorDirty() {
       const previewEl = $('outbounds-gen-preview');
       const insertBtn = $('outbounds-gen-insert-btn');
-      const statusEl = $('outbounds-gen-status');
       const modal = $('outbounds-generator-modal');
       if (!modal || modal.classList.contains('hidden')) return;
       updateGeneratorSummary();
       if (previewEl && String(previewEl.value || '').trim()) {
         previewEl.value = '';
         if (insertBtn) insertBtn.disabled = true;
-        if (statusEl) statusEl.textContent = 'Изменены поля — нажмите «Собрать», чтобы обновить ссылку.';
+        setGeneratorStatus('Параметры изменены. Соберите ссылку заново.');
       }
     }
 
@@ -3467,9 +3466,9 @@ let outboundsModuleApi = null;
         if (statusEl && proto === 'vmess') {
           const rawSec = ($('outbounds-gen-security') && $('outbounds-gen-security').value) || 'auto';
           if (String(rawSec).toLowerCase() == 'reality') {
-            statusEl.textContent = 'VMess не поддерживает Reality — будет использован TLS.';
+            setGeneratorStatus('VMess не поддерживает Reality — будет использован TLS.', 'warning');
           } else if (statusEl.textContent && statusEl.textContent.indexOf('VMess не поддерживает') === 0) {
-            statusEl.textContent = '';
+            setGeneratorStatus('');
           }
         }
       } catch (e) {}
@@ -3751,8 +3750,7 @@ let outboundsModuleApi = null;
         if (preview) preview.value = '';
         const insertBtn = $('outbounds-gen-insert-btn');
         if (insertBtn) insertBtn.disabled = true;
-        const statusEl = $('outbounds-gen-status');
-        if (statusEl) statusEl.textContent = '';
+        setGeneratorStatus('');
       } catch (e) {}
 
       // Auto-prefill from current input (if it is a supported link)
@@ -3773,7 +3771,7 @@ let outboundsModuleApi = null;
             const statusEl = $('outbounds-gen-status');
             const previewEl = $('outbounds-gen-preview');
             if (statusEl && previewEl && !String(previewEl.value || '').trim() && !String(statusEl.textContent || '').trim()) {
-              statusEl.textContent = '↩️ Поля заполнены из текущей ссылки.';
+              setGeneratorStatus('Поля заполнены из текущей ссылки.');
             }
           }
         }
@@ -3784,8 +3782,12 @@ let outboundsModuleApi = null;
       showGeneratorModal(true);
 
       try {
-        const hostEl = $('outbounds-gen-host');
-        if (hostEl) hostEl.focus();
+        if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+          $('outbounds-generator-modal').querySelector('.modal-body').scrollTop = 0;
+          $('outbounds-generator-close-btn').focus({ preventScroll: true });
+        } else {
+          $('outbounds-gen-host').focus();
+        }
       } catch (e) {}
     }
 
@@ -3793,8 +3795,14 @@ let outboundsModuleApi = null;
       showGeneratorModal(false);
     }
 
-    function renderGeneratorResult(result) {
+    function setGeneratorStatus(message, state = '') {
       const statusEl = $('outbounds-gen-status');
+      if (!statusEl) return;
+      statusEl.textContent = message;
+      statusEl.dataset.state = state;
+    }
+
+    function renderGeneratorResult(result) {
       const previewEl = $('outbounds-gen-preview');
       const insertBtn = $('outbounds-gen-insert-btn');
 
@@ -3802,20 +3810,18 @@ let outboundsModuleApi = null;
 
       if (insertBtn) insertBtn.disabled = !(result && result.ok && result.url);
 
-      if (!statusEl) return;
-
       const errs = (result && result.errors) || [];
       const warns = (result && result.warnings) || [];
 
       if (errs.length) {
-        statusEl.textContent = '❌ ' + errs.join(' · ');
+        setGeneratorStatus(errs.join(' · '), 'error');
         return;
       }
       if (warns.length) {
-        statusEl.textContent = '⚠️ ' + warns.join(' · ');
+        setGeneratorStatus(warns.join(' · '), 'warning');
         return;
       }
-      statusEl.textContent = (result && result.ok) ? '✅ Ссылка собрана.' : '';
+      setGeneratorStatus(result && result.ok ? 'Ссылка собрана.' : '', result && result.ok ? 'success' : '');
     }
 
     function generatorGenerate() {
@@ -3844,8 +3850,10 @@ let outboundsModuleApi = null;
       } catch (e) {}
 
       try {
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
+        if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+        }
       } catch (e) {}
 
       closeGeneratorModal();
@@ -3868,8 +3876,7 @@ let outboundsModuleApi = null;
           const input = $('outbounds-url');
           const current = input ? String(input.value || '').trim() : '';
           if (!current) {
-            const statusEl = $('outbounds-gen-status');
-            if (statusEl) statusEl.textContent = 'Поле ссылки на странице пустое.';
+            setGeneratorStatus('Поле ссылки на странице пустое.', 'warning');
             return;
           }
           const ok = prefillGeneratorFromUrl(current);
@@ -3880,16 +3887,20 @@ let outboundsModuleApi = null;
             const statusEl = $('outbounds-gen-status');
             if (statusEl) {
               const prev = String(statusEl.textContent || '').trim();
-              if (!prev) statusEl.textContent = '↩️ Заполнено из поля.';
-              else if (!prev.includes('Заполнено из поля')) statusEl.textContent = prev + '  ↩️ Заполнено из поля.';
+              if (!prev) setGeneratorStatus('Заполнено из поля.');
+              else if (!prev.includes('Заполнено из поля')) statusEl.textContent = prev + ' Заполнено из поля.';
             }
           } else {
-            const statusEl = $('outbounds-gen-status');
-            if (statusEl) statusEl.textContent = '⚠️ Не удалось распознать ссылку из поля.';
+            setGeneratorStatus('Не удалось распознать ссылку из поля.', 'warning');
           }
         } catch (e) {}
       });
-      wireButton('outbounds-gen-generate-btn', generatorGenerate);
+      wireButton('outbounds-gen-generate-btn', () => {
+        generatorGenerate();
+        if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches && !$('outbounds-gen-insert-btn').disabled) {
+          $('outbounds-gen-preview').scrollIntoView({ block: 'nearest' });
+        }
+      });
       wireButton('outbounds-gen-insert-btn', generatorInsert);
 
       const onChange = () => {
@@ -3977,6 +3988,11 @@ let outboundsModuleApi = null;
       const modal = $(POOL_IDS.modal);
       const input = $(POOL_IDS.input);
       if (!modal || !input || modal.classList.contains('hidden')) return;
+      if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+        input.style.removeProperty('height');
+        _poolLastContentHeight = 0;
+        return;
+      }
 
       const panel = input.closest ? input.closest('.xk-pool-input-panel') : null;
       const tail = panel && panel.querySelector ? panel.querySelector('.xk-pool-note') : null;
@@ -4031,7 +4047,7 @@ let outboundsModuleApi = null;
       try {
         el.textContent = String(msg || '');
         if (isErr) appendProviderDiagnosticsHint(el, msg, 'xray', POOL_IDS.input);
-        el.style.color = isErr ? 'var(--danger, #ef4444)' : '';
+        el.classList.toggle('is-error', !!isErr);
       } catch (e) {}
     }
 
@@ -4205,6 +4221,7 @@ let outboundsModuleApi = null;
         inTag.type = 'text';
         inTag.value = String(ent.tag || '');
         inTag.className = 'xray-log-filter';
+        inTag.setAttribute('aria-label', 'Tag ' + (idx + 1));
         inTag.style.width = '100%';
 
         const tdUrl = document.createElement('td');
@@ -4213,6 +4230,7 @@ let outboundsModuleApi = null;
         inUrl.type = 'text';
         inUrl.value = String(ent.url || '');
         inUrl.className = 'xray-log-filter';
+        inUrl.setAttribute('aria-label', 'URL ' + (idx + 1));
         inUrl.style.width = '100%';
 
         const tagWrap = document.createElement('div');
@@ -4254,6 +4272,7 @@ let outboundsModuleApi = null;
         del.addEventListener('click', () => {
           _poolEntries.splice(idx, 1);
           poolRenderTable();
+          poolSetStatus('Строка удалена. Осталось: ' + _poolEntries.length + '.', false);
         });
         tdAct.appendChild(del);
 
@@ -4407,8 +4426,12 @@ let outboundsModuleApi = null;
       try { poolRefreshExistingTagsHint(); } catch (e) {}
       try { poolRenderTable(); } catch (e) {}
       try {
-        const input = $(POOL_IDS.input);
-        if (input) input.focus();
+        if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+          $(POOL_IDS.modal).querySelector('.modal-body').scrollTop = 0;
+          $(POOL_IDS.close).focus({ preventScroll: true });
+        } else {
+          $(POOL_IDS.input).focus();
+        }
       } catch (e) {}
     }
 
@@ -4467,7 +4490,7 @@ let outboundsModuleApi = null;
         poolSetStatus(`Добавлено/обновлено: ${add.length}. Итог строк: ${_poolEntries.length}.`, false);
 
         try {
-          if (input) {
+          if (input && !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
             input.focus();
             input.setSelectionRange(input.value.length, input.value.length);
           }

@@ -214,17 +214,19 @@
     <button id="mihomo-template-catalog-close" class="modal-close" type="button" aria-label="Закрыть каталог" data-tooltip-silent="1">{{ op_icon('close') }}</button>
   </header>
   <div class="xk-mihomo-wizard-content xk-mihomo-catalog">
-    <div class="xk-mihomo-catalog-tools">
-      <label for="mihomo-template-catalog-type">Тип
-        <select id="mihomo-template-catalog-type" class="xkeen-input">
-          <option value="">Все</option>
-          <option value="template">Шаблоны</option>
-          <option value="routing">Маршрутизация</option>
-        </select>
-      </label>
-      <button id="mihomo-template-catalog-add" type="button" class="btn-primary">Добавить</button>
+    <div class="xk-mihomo-catalog-head">
+      <div class="xk-mihomo-catalog-tools">
+        <label for="mihomo-template-catalog-type">Тип
+          <select id="mihomo-template-catalog-type" class="xkeen-input">
+            <option value="">Все</option>
+            <option value="template">Шаблоны</option>
+            <option value="routing">Маршрутизация</option>
+          </select>
+        </label>
+        <button id="mihomo-template-catalog-add" type="button" class="btn-primary">{{ op_icon('add-node') }}<span>Добавить</span></button>
+      </div>
+      <p id="mihomo-template-catalog-status" role="status"></p>
     </div>
-    <p id="mihomo-template-catalog-status" role="status"></p>
     <div id="mihomo-template-catalog-items"></div>
   </div>
 </dialog>

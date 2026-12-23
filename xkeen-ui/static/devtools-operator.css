@@ -1130,7 +1130,34 @@ body.devtools-page #dt-env-help-search {
   flex: 0 0 auto;
   width: 100%;
   height: var(--op-touch-target);
+  margin: 0;
+  padding-inline-start: 36px;
+}
+
+body.devtools-page .dt-env-help-tools {
+  position: relative;
+  flex: none;
   margin-top: 8px;
+}
+
+body.devtools-page .dt-env-help-tools > .xk-action-icon {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--op-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+body.devtools-page #dt-env-help-modal :is(.dt-env-help-tools, .dt-env-help-guide summary) > .xk-action-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 body.devtools-page #dt-env-help-body {
@@ -1141,17 +1168,48 @@ body.devtools-page #dt-env-help-body {
 
 body.devtools-page .dt-env-help-guide {
   margin-bottom: 8px;
-  padding: 0 8px;
+  padding: 0;
   border: 1px solid var(--op-border);
   border-radius: var(--op-radius);
   background: var(--op-surface);
 }
 
 body.devtools-page .dt-env-help-guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
   min-height: var(--op-touch-target);
-  align-content: center;
   font-weight: 650;
   cursor: pointer;
+}
+
+body.devtools-page .dt-env-help-guide summary .xk-action-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+body.devtools-page .dt-env-help-guide[open] summary {
+  border-bottom: 1px solid var(--op-border);
+}
+
+body.devtools-page .dt-env-help-guide[open] summary .xk-action-icon {
+  transform: rotate(180deg);
+}
+
+body.devtools-page .dt-env-help-guide-content {
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+
+body.devtools-page .dt-env-help-guide-content > :first-child {
+  margin-top: 0;
+}
+
+body.devtools-page .dt-env-help-guide-content > :last-child {
+  margin-bottom: 0;
 }
 
 body.devtools-page .dt-env-help-guide ul {
@@ -1663,40 +1721,127 @@ html[data-theme="light"] body.devtools-page {
     margin-left: 0;
   }
 
-  body.devtools-page #dt-env-help-modal .modal-content {
-    width: 100% !important;
-    min-width: 0;
-    max-width: 100% !important;
-    padding-inline: 8px;
+
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.devtools-page #dt-env-help-modal {
+    --dt-help-height: calc(var(--xk-editor-viewport-height, 100dvh) - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    align-items: flex-start !important;
+    padding: calc(var(--xk-editor-viewport-top, 0px) + 6px + env(safe-area-inset-top, 0px)) max(4px, env(safe-area-inset-right, 0px)) 6px max(4px, env(safe-area-inset-left, 0px)) !important;
+    overflow: hidden;
   }
 
-  body.devtools-page #dt-env-help-body {
-    margin-block: 8px;
-    padding: 8px;
+  body.devtools-page #dt-env-help-modal > .modal-content {
+    box-sizing: border-box;
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    width: 100% !important;
+    min-width: 0;
+    max-width: none !important;
+    height: var(--dt-help-height) !important;
+    min-height: 0 !important;
+    max-height: var(--dt-help-height) !important;
+    padding: 0 !important;
+    margin: 0;
+    border: 1px solid var(--op-border) !important;
+    border-radius: 16px !important;
   }
 
   body.devtools-page #dt-env-help-modal .modal-header {
-    padding-block: 6px;
+    min-height: 52px;
+    padding: 6px 12px !important;
+    gap: 8px;
+    background: var(--op-surface-2) !important;
+  }
+
+  body.devtools-page #dt-env-help-modal .modal-title {
+    font-size: calc(15px * var(--xk-font-scale, 1));
+    line-height: 1.25;
+    overflow-wrap: anywhere;
   }
 
   body.devtools-page #dt-env-help-modal .modal-close {
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: var(--op-control-h);
-    min-width: var(--op-control-h);
-    height: var(--op-control-h);
-    min-height: var(--op-control-h);
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
     padding: 0 !important;
+    border-radius: 10px !important;
+  }
+
+  body.devtools-page #dt-env-help-modal .dt-env-help-tools {
+    margin: 0;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--op-border);
+    background: var(--op-surface);
+  }
+
+  body.devtools-page #dt-env-help-modal .dt-env-help-tools > .xk-action-icon {
+    left: 22px;
+  }
+
+  body.devtools-page #dt-env-help-search {
+    height: 44px;
+    min-height: 44px;
+    border-radius: 10px !important;
+    font-size: 16px;
+  }
+
+  body.devtools-page #dt-env-help-modal #dt-env-help-body {
+    min-height: 0;
+    margin: 0 !important;
+    padding: 10px !important;
+    overflow: auto;
+    background: transparent;
+  }
+
+  body.devtools-page .dt-env-help-guide {
+    border-radius: 12px;
+    background: var(--op-surface-2);
+  }
+
+  body.devtools-page .dt-env-help-guide summary {
+    min-height: 44px;
+    line-height: 1.35;
+    font-size: calc(13px * var(--xk-font-scale, 1));
+  }
+
+  body.devtools-page .dt-env-help-guide-content h3 {
+    color: var(--op-text-strong);
+    font-size: calc(14px * var(--xk-font-scale, 1));
+  }
+
+  body.devtools-page .dt-env-help-guide-content li {
+    margin-block: 4px;
+    overflow-wrap: anywhere;
   }
 
   body.devtools-page .dt-env-help-table-wrap {
     overflow: visible;
+    border: 0;
+    background: transparent;
   }
 
-  body.devtools-page .dt-env-help-table :is(tbody, tr:not([hidden]), td),
+  body.devtools-page .dt-env-help-table :is(tr:not([hidden]), td),
   body.devtools-page .dt-env-help-table {
     display: block;
+  }
+
+  body.devtools-page .dt-env-help-table {
+    border: 0;
+    background: transparent;
+  }
+
+  body.devtools-page .dt-env-help-table tbody {
+    display: grid;
+    gap: 6px;
   }
 
   body.devtools-page .dt-env-help-table thead {
@@ -1707,12 +1852,11 @@ html[data-theme="light"] body.devtools-page {
     clip-path: inset(50%);
   }
 
-  body.devtools-page .dt-env-help-table tr + tr {
-    border-top: 1px solid var(--op-border);
-  }
-
-  body.devtools-page .dt-env-help-table tr {
-    padding: 8px;
+  body.devtools-page .dt-env-help-table tbody tr:not([hidden]) {
+    padding: 10px;
+    border: 1px solid var(--op-border);
+    border-radius: 12px;
+    background: var(--op-surface-2);
   }
 
   body.devtools-page .dt-env-help-table td {
@@ -1722,12 +1866,15 @@ html[data-theme="light"] body.devtools-page {
   }
 
   body.devtools-page .dt-env-help-td-key code {
+    color: var(--op-text-strong);
+    font-size: calc(12px * var(--xk-font-scale, 1));
     font-weight: 650;
     white-space: normal;
   }
 
   body.devtools-page .dt-env-help-td-desc {
-    margin: 3px 0;
+    margin: 5px 0;
+    line-height: 1.45;
   }
 
   body.devtools-page .dt-env-help-restart-desktop {
@@ -1736,11 +1883,26 @@ html[data-theme="light"] body.devtools-page {
 
   body.devtools-page .dt-env-help-restart-mobile {
     display: inline-block;
-    padding: 2px 6px;
-    border-radius: var(--op-radius-sm);
-    background: var(--op-surface-2);
+    padding: 3px 7px;
+    border-radius: 8px;
+    background: var(--op-surface-3);
     color: var(--op-muted);
     font-size: calc(11px * var(--xk-font-scale, 1));
+  }
+
+  body.devtools-page .dt-env-help-table tr[data-restart="required"] .dt-env-help-restart-mobile {
+    background: var(--op-warning-soft);
+    color: var(--op-warning);
+  }
+
+  body.devtools-page #dt-env-help-empty:not([hidden]) {
+    margin: 0;
+    padding: 14px;
+    border: 1px dashed var(--op-border);
+    border-radius: 12px;
+    background: var(--op-surface-2);
+    color: var(--op-muted);
+    text-align: center;
   }
 }
 
@@ -2389,7 +2551,7 @@ body.devtools-page.dt-logs-fullscreen {
 /* Mobile Liquid Glass follows the Mihomo diagnostics hierarchy. The page and
    workbench cards carry the glass surface, while tables and long text areas
    keep a denser field so their content stays easy to read. */
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   html[data-xk-liquid-glass] body.devtools-page {
     --glass-edge: color-mix(in srgb, var(--op-border-strong) 85%, var(--op-text) 15%);
     --glass-chrome: var(--glass-shine), var(--op-surface);
@@ -2400,6 +2562,50 @@ body.devtools-page.dt-logs-fullscreen {
     background-image: var(--glass-page-reflection) !important;
   }
 
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal {
+    background: rgb(12 13 17 / 62%) !important;
+    -webkit-backdrop-filter: var(--glass-dim-blur, blur(5px)) !important;
+    backdrop-filter: var(--glass-dim-blur, blur(5px)) !important;
+  }
+  html[data-theme="light"][data-xk-liquid-glass] body.devtools-page #dt-env-help-modal {
+    background: rgb(35 38 46 / 38%) !important;
+  }
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal > .modal-content {
+    border-color: var(--glass-edge) !important;
+    border-radius: 16px !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-rim), var(--op-shadow-float) !important;
+  }
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal .modal-header {
+    border-color: var(--glass-edge);
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal .dt-env-help-tools {
+    border-color: var(--glass-edge);
+    background: var(--glass-chrome) !important;
+  }
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal #dt-env-help-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal :is(.dt-env-help-guide, .dt-env-help-table tbody tr:not([hidden]), #dt-env-help-empty) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal .dt-env-help-guide {
+    overflow: hidden;
+  }
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal :is(.dt-env-help-guide summary, .modal-close, #dt-env-help-search) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-help-modal #dt-env-help-search:focus {
+    border-color: var(--op-accent-border) !important;
+  }
+}
+
+@media (max-width: 720px) {
   html[data-xk-liquid-glass] body.devtools-page :is(
     .card,
     details.dt-collapsible,

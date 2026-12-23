@@ -144,24 +144,35 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   })).toBeLessThanOrEqual(1);
   const commandRects = await preview.locator('.generator-yaml-menu-actions > button').evaluateAll(buttons => buttons.map(button => {
     const rect = button.getBoundingClientRect();
-    return { x: rect.x, width: rect.width, height: rect.height };
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
   }));
   expect(commandRects).toHaveLength(4);
-  for (const rect of commandRects) expect(rect).toEqual(commandRects[0]);
-  expect(commandRects[0].height).toBe(fullscreenBox.height);
+  const [first, second, third, fourth] = commandRects;
+  expect(commandRects.every(rect => rect.height === 44 && Math.abs(rect.width - first.width) < 1)).toBe(true);
+  expect(second.y).toBe(first.y);
+  expect(fourth.y).toBe(third.y);
+  expect(third.x).toBe(first.x);
+  expect(fourth.x).toBe(second.x);
+  expect(second.x).toBeGreaterThan(first.x + first.width);
+  expect(third.y).toBeGreaterThan(first.y + first.height);
+  await expect(preview.locator('.generator-yaml-menu-actions .generator-mobile-only:visible')).toHaveText(['Пересобрать', 'Копировать', 'Скачать', 'Сбросить']);
   const engineRect = await preview.locator('#mihomo-preview-engine-select').boundingBox();
-  expect(engineRect.height).toBe(fullscreenBox.height);
+  const closeYamlMenu = preview.getByRole('button', { name: 'Закрыть меню YAML' });
+  const closeRect = await closeYamlMenu.boundingBox();
+  expect(engineRect).toMatchObject({ y: closeRect.y, height: closeRect.height });
+  expect(engineRect.x + engineRect.width).toBeLessThanOrEqual(closeRect.x);
+  await expect(preview.locator('.generator-menu-heading #mihomo-preview-engine-select')).toBeVisible();
   const searchTools = await preview.locator('#previewToolbarHost button:visible').all();
   for (const tool of searchTools) {
     const box = await tool.boundingBox();
-    expect(box).toMatchObject({ y: engineRect.y, height: fullscreenBox.height });
-    expect(box.x + box.width).toBeLessThanOrEqual(engineRect.x);
+    expect(box.height).toBe(fullscreenBox.height);
+    expect(box.y).toBeGreaterThan(engineRect.y + engineRect.height);
+    expect(box.y + box.height).toBeLessThan(first.y);
   }
   await expect(preview.locator('#previewToolbarHost button[data-action-id="find"]')).toBeVisible();
   await expect(preview.locator('.generator-yaml-menu-panel')).toHaveCSS('background-image', /linear-gradient/);
   await expect(preview.locator('.generator-yaml-menu-actions > button').first()).toHaveCSS('background-image', /linear-gradient/);
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-menu.png'), animations: 'disabled' });
-  const closeYamlMenu = preview.getByRole('button', { name: 'Закрыть меню YAML' });
   expect(await closeYamlMenu.boundingBox()).toMatchObject({ width: fullscreenBox.width, height: fullscreenBox.height });
   await closeYamlMenu.click();
   await expect(actions).toBeFocused();
@@ -188,6 +199,23 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
   await expect(header.getByRole('button', { name: 'Выйти' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-header-menu.png'), animations: 'disabled' });
   await header.getByRole('button', { name: 'Закрыть меню страницы' }).click();
+  await actions.click();
+  await preview.locator('#mihomo-preview-engine-select').selectOption('monaco');
+  await expect(preview.locator('#previewMonaco .monaco-editor')).toBeVisible({ timeout: 30_000 });
+  await expect(preview.locator('.generator-editor-menu-tools')).toBeHidden();
+  await expect(preview.locator('.generator-menu-heading #mihomo-preview-engine-select')).toBeVisible();
+  await closeYamlMenu.click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await actions.click();
+  await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-menu-monaco-dark.png'), animations: 'disabled' });
+  await page.evaluate(() => document.documentElement.removeAttribute('data-xk-liquid-glass'));
+  for (const button of await preview.locator('.generator-yaml-menu-actions > button').all()) {
+    await expect(button).toHaveCSS('height', '44px');
+  }
+  await page.evaluate(() => document.documentElement.setAttribute('data-xk-liquid-glass', ''));
+  await preview.locator('#mihomo-preview-engine-select').selectOption('codemirror');
+  await expect(preview.locator('.cm-content')).toBeVisible();
+  await closeYamlMenu.click();
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-yaml.png'), animations: 'disabled' });
   await views.getByRole('button', { name: 'Настройка' }).click();
   await expect(page.locator('#profileSelect')).toHaveValue('router_universal');

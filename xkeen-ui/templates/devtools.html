@@ -719,13 +719,16 @@
   </section>
 </div>
 
-      <div id="dt-env-help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Справка по разрешённым переменным ENV">
+      <div id="dt-env-help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Справка по разрешённым переменным ENV" data-modal-focus="#dt-env-help-close-btn">
         <div class="modal-content" style="max-width: 980px;" data-modal-key="devtools-env-help">
           <div class="modal-header">
             <span class="modal-title">Справка по ENV</span>
             <button type="button" class="modal-close" id="dt-env-help-close-btn" aria-label="Закрыть справку" title="Закрыть">{{ op_icon('close') }}</button>
           </div>
-          <input type="search" id="dt-env-help-search" class="dt-help-search-input" placeholder="Найти переменную ENV" aria-label="Найти переменную ENV" autocomplete="off" spellcheck="false">
+          <div class="dt-env-help-tools">
+            {{ op_icon('search') }}
+            <input type="search" id="dt-env-help-search" class="dt-help-search-input" placeholder="Найти переменную ENV" aria-label="Найти переменную ENV" autocomplete="off" spellcheck="false">
+          </div>
           <div id="dt-env-help-body" class="modal-body"></div>
         </div>
       </div>

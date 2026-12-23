@@ -4289,6 +4289,8 @@ body.panel-page .xk-mihomo-catalog-tools select { width: 100%; min-width: 0; }
 :where(body.panel-page) .xk-mihomo-catalog p { margin: 6px 0 0; color: var(--op-muted); }
 :where(body.panel-page) #mihomo-template-catalog-status { margin-top: 6px; }
 :where(body.panel-page) #mihomo-template-catalog-status:empty { display: none; }
+#mihomo-template-catalog-status[data-kind="error"] { color: var(--op-danger); }
+#mihomo-template-catalog-status[data-kind="success"] { color: var(--op-success); }
 :where(body.panel-page) .xk-mihomo-catalog-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -4301,6 +4303,13 @@ body.panel-page .xk-mihomo-catalog-tools select { width: 100%; min-width: 0; }
 :where(body.panel-page) .xk-mihomo-catalog-row span { color: var(--op-muted); font-size: 12px; }
 :where(body.panel-page) .xk-mihomo-catalog-row form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 body.panel-page .xk-mihomo-catalog-row input { width: 84px; margin: 0; }
+:where(body.panel-page) .xk-mihomo-catalog-row form label {
+  display: grid;
+  gap: 4px;
+  color: var(--op-data-muted);
+  font-size: calc(11px * var(--xk-font-scale, 1));
+}
+:where(body.panel-page) .xk-mihomo-catalog-row form { align-items: end; }
 :where(body.panel-page) .xk-mihomo-wizard-content section,
 :where(body.panel-page) .xk-mihomo-wizard-fields,
 :where(body.panel-page) .xk-mihomo-profile-field { display: grid; gap: 8px; min-width: 0; }
@@ -9131,8 +9140,10 @@ body.panel-page .xk-mihomo-group-head {
   background: var(--op-surface-2);
   cursor: pointer;
 }
-body.panel-page .xk-mihomo-group-head:hover {
-  background: color-mix(in srgb, var(--op-accent) 5%, var(--op-surface-2));
+@media (min-width: 721px) and (hover: hover) and (pointer: fine) {
+  body.panel-page .xk-mihomo-group-head:hover {
+    background: color-mix(in srgb, var(--op-accent) 5%, var(--op-surface-2));
+  }
 }
 body.panel-page .xk-mihomo-group-head:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--op-accent) 65%, transparent);
@@ -9240,10 +9251,15 @@ body.panel-page .xk-mihomo-picker-trigger {
   text-align: left;
   box-shadow: none !important;
 }
-body.panel-page .xk-mihomo-picker-trigger:hover,
 body.panel-page .xk-mihomo-picker-trigger[aria-expanded="true"] {
   border-color: var(--op-accent-border) !important;
   background: color-mix(in srgb, var(--op-accent) 5%, var(--op-editor)) !important;
+}
+@media (min-width: 721px) and (hover: hover) and (pointer: fine) {
+  body.panel-page .xk-mihomo-picker-trigger:hover {
+    border-color: var(--op-accent-border) !important;
+    background: color-mix(in srgb, var(--op-accent) 5%, var(--op-editor)) !important;
+  }
 }
 body.panel-page .xk-mihomo-picker-trigger:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--op-accent) 65%, transparent);
@@ -11123,6 +11139,7 @@ body.panel-page #mihomo-clash-logs .xk-xlog-live[data-tone=positive] {color:var(
 body.panel-page #mihomo-clash-logs .xk-xlog-live[data-tone=warning] {color:var(--op-warning);}
 body.panel-page #mihomo-clash-logs .is-paused {background:var(--op-warning-soft);color:var(--op-warning);}
 body.panel-page #view-mihomo #mihomo-clash-logs :is(.xk-mihomo-logs-mobile-level, .xk-mihomo-logs-mobile-filter, .xk-mihomo-logs-mobile-label) { display: none; }
+body.panel-page #view-mihomo #mihomo-clash-logs .xk-mihomo-logs-data-actions { display: contents; }
 body.panel-page .xk-mihomo-traffic-mobile-metric,
 body.panel-page .xk-mihomo-traffic-filter-details > summary,
 body.panel-page .xk-mihomo-device-route-details > summary { display: none; }
@@ -11185,7 +11202,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
   html:not([data-xk-liquid-glass]) body.panel-page #view-mihomo #mihomo-clash-runtime {
-    background: transparent;
+    background: transparent !important;
   }
   body.panel-page #view-mihomo #mihomo-clash-runtime:has(
     > #mihomo-clash-panel-control:not([hidden]) .xk-mihomo-group,
@@ -11626,8 +11643,6 @@ body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-menu-panel { position: absolute; z-index: 50; inset: calc(100% + 6px) 0 auto auto; width: min(280px, calc(100vw - 36px)); max-height: min(65dvh, 420px); overflow: auto; }
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-mihomo-logs-view-title { display: none; }
   body.panel-page #view-mihomo #mihomo-clash-logs #mihomo-log-mobile-tools { display: flex; }
-  body.panel-page #view-mihomo #mihomo-log-fullscreen { display: flex; justify-content: flex-start; gap: 9px; width: 100%; padding-inline: 8px !important; border: 0 !important; background: transparent !important; font-size: 12.5px; }
-  body.panel-page #view-mihomo #mihomo-log-fullscreen .xk-mihomo-logs-mobile-label { display: inline; }
   body.panel-page #view-mihomo #mihomo-clash-logs:not(.is-mobile-tools-open) :is(.xk-xlog-summary, .xk-xlog-chips) { display: none; }
   body.panel-page #view-mihomo #mihomo-clash-logs [data-mlog-summary-extra],
   body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-hint { display: none; }
@@ -11924,11 +11939,29 @@ body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
   body.panel-page #view-mihomo .xk-mihomo-menu-panel { padding: 0 8px 8px; border-radius: 16px; background: var(--op-surface-2); }
   body.panel-page #view-mihomo :is(.xk-xlog-menu-panel, .xk-mihomo-menu-panel) .xk-header-popover-heading { position: sticky; top: 0; }
   body.panel-page #view-mihomo :is(.xk-xlog-menu-panel .xk-xlog-menu-item, .xk-mihomo-menu-panel .terminal-tool-btn) { min-height: 40px; width: 100%; justify-content: flex-start; padding: 8px; font-size: 13px; }
-  body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-menu-action,
-  body.panel-page #view-mihomo #mihomo-log-fullscreen { border: 1px solid var(--op-border) !important; border-radius: 8px !important; background: transparent !important; }
-  body.panel-page #view-mihomo #xk-mihomo-parameters-menu { gap: 6px; padding: 10px; }
+  body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-menu-panel .xk-header-popover-heading > strong { margin-inline-end: auto; }
+  body.panel-page #view-mihomo #mihomo-clash-logs .xk-mihomo-logs-data-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  body.panel-page #view-mihomo #mihomo-clash-logs .xk-mihomo-logs-data-actions > button {
+    min-width: 0;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px !important;
+    font-size: calc(12px * var(--xk-font-scale, 1));
+    line-height: 1.25;
+  }
+  body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-menu-action { border: 1px solid var(--op-border) !important; border-radius: 8px !important; background: transparent !important; }
+  body.panel-page #view-mihomo #xk-mihomo-parameters-menu {
+    --op-control-h: 44px;
+    --op-touch-target: var(--op-control-h);
+    gap: 6px;
+    padding: 10px;
+  }
   body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-header-popover-heading { top: 0; padding: 6px 0; }
-  body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-menu-action { min-height: 40px; padding: 8px 10px; }
+  body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-menu-action { min-height: var(--op-control-h); padding: 8px 10px; }
   body.panel-page #view-mihomo #xk-mihomo-parameters-menu :is(button, select, label) { border-radius: 8px !important; }
   body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-toolbar-field :is(.xk-mihomo-mode-trigger, select) { border-radius: 8px !important; }
   body.panel-page #view-mihomo #xk-mihomo-parameters-menu :is(.xk-mihomo-operator-actions button, #mihomo-clash-status-label) { border: 1px solid var(--op-border) !important; }
@@ -11942,8 +11975,8 @@ body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
     border-radius: 10px;
     background: var(--op-editor);
   }
-  body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-status-led { position: absolute; top: 20px; left: 16px; pointer-events: none; }
-  body.panel-page #view-mihomo #xk-mihomo-parameters-menu #mihomo-clash-status-label { grid-column: 1; justify-self: start; min-height: 32px !important; padding: 4px 8px 4px 22px !important; }
+  body.panel-page #view-mihomo #xk-mihomo-parameters-menu .xk-mihomo-status-led { position: absolute; grid-area: 1 / 1 / 2 / 2; top: 50%; left: 8px; transform: translateY(-50%); pointer-events: none; }
+  body.panel-page #view-mihomo #xk-mihomo-parameters-menu #mihomo-clash-status-label { grid-column: 1; justify-self: start; min-height: var(--op-touch-target) !important; padding: 4px 8px 4px 22px !important; }
   body.panel-page #view-mihomo #xk-mihomo-parameters-menu #mihomo-clash-status-version { grid-column: 2; max-width: 150px; overflow-wrap: anywhere; font-size: 10px; }
   body.panel-page #view-mihomo #xk-mihomo-parameters-menu #mihomo-clash-telemetry-state { grid-column: 1 / -1; font-size: 11px; }
   body.panel-page #view-mihomo .xk-mihomo-connections-view-tabs #mihomo-clash-connections-summary-toggle { justify-content: center; gap: 0; }
@@ -12147,6 +12180,140 @@ body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
     text-align: center;
   }
   :where(body.panel-page) :is(#mihomo-profile-wizard, #mihomo-template-catalog) .xk-mihomo-wizard-content { padding: 10px 12px; }
+  body.panel-page #mihomo-template-catalog {
+    border-radius: 16px;
+  }
+  body.panel-page #mihomo-template-catalog > header {
+    min-height: 52px;
+    padding: 6px 12px;
+  }
+  body.panel-page #mihomo-template-catalog header h4 {
+    font-size: calc(15px * var(--xk-font-scale, 1));
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  body.panel-page #mihomo-template-catalog .modal-close {
+    --op-control-h: 40px;
+    --op-touch-target: 40px;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog {
+    padding: 0 10px 10px;
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-head {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    margin: 0 -10px 8px;
+    padding: 10px;
+    border-bottom: 1px solid var(--op-border);
+    background: var(--op-surface);
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: end;
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-tools label {
+    color: var(--op-data-muted);
+    font-size: calc(12px * var(--xk-font-scale, 1));
+  }
+  body.panel-page #mihomo-template-catalog :is(select, button:not(.modal-close), input) {
+    --op-control-h: 44px;
+    --op-touch-target: 44px;
+    min-height: 44px !important;
+    border-radius: 10px !important;
+  }
+  body.panel-page #mihomo-template-catalog :is(select, input) {
+    background-color: var(--op-surface-2);
+    font-size: 16px;
+  }
+  body.panel-page #mihomo-template-catalog #mihomo-template-catalog-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-color: var(--op-accent-border) !important;
+    background: var(--op-accent) !important;
+    color: #fff !important;
+  }
+  body.panel-page #mihomo-template-catalog #mihomo-template-catalog-add .xk-action-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  body.panel-page #mihomo-template-catalog #mihomo-template-catalog-status {
+    max-height: 64px;
+    margin-top: 8px;
+    overflow: auto;
+    font-size: calc(12px * var(--xk-font-scale, 1));
+  }
+  body.panel-page #mihomo-template-catalog-items {
+    display: grid;
+    gap: 14px;
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-group {
+    gap: 6px;
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-group h5 {
+    margin: 0 0 2px;
+    font-size: calc(12px * var(--xk-font-scale, 1));
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px;
+    border: 1px solid var(--op-border);
+    border-radius: 12px;
+    background: var(--op-surface-2);
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-row.is-builtin {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-row strong {
+    min-width: 0;
+    color: var(--op-text-strong);
+    font-size: calc(13px * var(--xk-font-scale, 1));
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-row span {
+    font-size: calc(11.5px * var(--xk-font-scale, 1));
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-row form {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+    align-items: end;
+    padding-top: 8px;
+    border-top: 1px solid var(--op-border);
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-row form input {
+    width: 100%;
+    min-width: 0;
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-row form button {
+    min-width: 0;
+    padding: 6px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-empty {
+    margin: 0;
+    padding: 10px;
+    min-height: 44px;
+    align-content: center;
+    border: 1px dashed var(--op-border);
+    border-radius: 10px;
+    background: var(--op-surface-2);
+    font-size: calc(12px * var(--xk-font-scale, 1));
+  }
   :where(body.panel-page) .xk-mihomo-wizard-source {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -12553,12 +12720,12 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     grid-auto-rows: minmax(44px, auto);
     gap: 6px;
   }
-  body.panel-page.mihomo-generator-page #generator-header-menu .generator-header-menu-panel {
+  body.panel-page.mihomo-generator-page :is(#generator-header-menu .generator-header-menu-panel, #generator-action-menu .generator-yaml-menu-panel) {
     padding: 0 12px 12px;
     gap: 6px;
     border-radius: 16px;
   }
-  body.panel-page.mihomo-generator-page #generator-header-menu .generator-menu-heading {
+  body.panel-page.mihomo-generator-page :is(#generator-header-menu, #generator-action-menu) .generator-menu-heading {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -12763,30 +12930,46 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     padding-inline: 6px !important;
   }
   body.panel-page.mihomo-generator-page .generator-action-menu > summary { min-width: 32px; width: 32px; }
-  body.panel-page.mihomo-generator-page #generator-action-menu .generator-yaml-menu-panel { --op-touch-target: 32px; }
+  body.panel-page.mihomo-generator-page #generator-action-menu .generator-yaml-menu-panel { --op-touch-target: 44px; }
+  body.panel-page.mihomo-generator-page #generator-action-menu .generator-menu-heading { gap: 6px; }
+  body.panel-page.mihomo-generator-page #generator-action-menu .generator-menu-heading > span { flex: 1 1 auto; min-width: 0; }
   body.panel-page.mihomo-generator-page #generator-action-menu .generator-menu-heading .modal-close { --op-touch-target: 32px; }
+  body.panel-page.mihomo-generator-page .generator-editor-menu-engine {
+    display: flex;
+    align-items: center;
+    --op-control-h: 32px;
+    --op-touch-target: 32px;
+  }
+  body.panel-page.mihomo-generator-page .generator-editor-menu-engine select {
+    box-sizing: border-box;
+    height: var(--op-touch-target);
+    font-size: calc(12px * var(--xk-font-scale, 1));
+    padding-block: 0 !important;
+  }
+  body.panel-page.mihomo-generator-page .generator-yaml-menu-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  body.panel-page.mihomo-generator-page #generator-action-menu .generator-yaml-menu-actions > .btn {
+    min-height: var(--op-touch-target) !important;
+    padding: 6px 8px !important;
+    font-size: calc(12px * var(--xk-font-scale, 1)) !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body.panel-page.mihomo-generator-page .generator-yaml-menu-actions .generator-mobile-only { display: inline; }
+  body.panel-page.mihomo-generator-page .generator-yaml-menu-actions .generator-wide-label { display: none; }
   body.panel-page.mihomo-generator-page .generator-editor-menu-tools {
+    --op-touch-target: 32px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 4px;
     padding: 0 0 4px;
     border-bottom: 1px solid var(--op-border);
   }
-  body.panel-page.mihomo-generator-page .generator-editor-menu-tools > .xk-editor-engine {
-    --op-control-h: 32px;
-    margin-inline-start: auto;
-    padding: 0;
-  }
-  body.panel-page.mihomo-generator-page .generator-editor-menu-tools select {
-    box-sizing: border-box;
-    block-size: var(--op-touch-target) !important;
-    min-block-size: var(--op-touch-target) !important;
-    max-block-size: var(--op-touch-target) !important;
-    padding-block: 0 !important;
-  }
-  body.panel-page.mihomo-generator-page .generator-editor-menu-tools .preview-toolbar-host:has(> .is-monaco) {
+  body.panel-page.mihomo-generator-page .generator-editor-menu-tools:not(:has(.xkeen-cm-toolbar:not(.is-monaco))) {
     display: none;
   }
   body.panel-page.mihomo-generator-page .generator-editor-menu-tools .xkeen-cm-toolbar {
@@ -12979,7 +13162,7 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     .generator-action-menu > summary,
     .generator-yaml-menu-actions > .btn,
     .generator-editor-menu-tools .xkeen-cm-tool,
-    .generator-editor-menu-tools .xk-editor-engine-select,
+    .generator-editor-menu-engine .xk-editor-engine-select,
     .generator-validation-body > .btn
   ) {
     border-color: var(--glass-edge) !important;
@@ -13002,7 +13185,7 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     .generator-action-menu > summary,
     .generator-yaml-menu-actions > .btn,
     .generator-editor-menu-tools .xkeen-cm-tool,
-    .generator-editor-menu-tools .xk-editor-engine-select,
+    .generator-editor-menu-engine .xk-editor-engine-select,
     .generator-validation-body > .btn
   ):is(:hover, :focus-visible) {
     border-color: var(--op-border-strong) !important;
@@ -13021,8 +13204,8 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     .generator-editor-menu-tools
   ) {
     border-color: var(--glass-edge) !important;
-    background: var(--glass-sheet-top) !important;
   }
+  html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page .generator-menu-heading { background: var(--glass-sheet-top) !important; }
   html[data-xk-liquid-glass] body.panel-page.mihomo-generator-page :is(
     .generator-menu-heading .modal-close,
     .generator-action-menu .modal-close
@@ -13073,7 +13256,7 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     .xk-mihomo-groups-hidden-toggle, .xk-mihomo-groups-disconnect-toggle
   ) {
     min-width: 0;
-    min-height: 40px;
+    min-height: var(--op-touch-target);
     color: var(--op-text) !important;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -13107,6 +13290,9 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     border-radius: 12px;
     background: var(--glass-chrome) !important;
     box-shadow: inset 0 0 0 1px var(--glass-edge), var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-header-popover-heading #mihomo-log-fullscreen {
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-head :is(
     .xk-xlog-seg-btn:not(.is-paused), .xk-xlog-icon-btn:not(#mihomo-log-fullscreen),
@@ -13184,6 +13370,44 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     background: var(--glass-dim);
     -webkit-backdrop-filter: var(--glass-dim-blur);
     backdrop-filter: var(--glass-dim-blur);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-template-catalog {
+    border-radius: 16px !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-template-catalog > header {
+    border-color: var(--glass-edge);
+    background: var(--glass-compact-sheen), var(--glass-sheet-top);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-template-catalog .xk-mihomo-catalog-head {
+    border-color: var(--glass-edge);
+    background: var(--glass-chrome);
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-template-catalog :is(.xk-mihomo-catalog-row, .xk-mihomo-catalog-empty) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-template-catalog :is(select, input, button) {
+    border-color: var(--glass-edge) !important;
+    background-color: var(--glass-field) !important;
+    background-image: var(--glass-control-sheen) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-template-catalog select {
+    background-image: var(--xk-select-chevron), var(--glass-control-sheen) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-template-catalog #mihomo-template-catalog-add:not(:disabled) {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+    box-shadow: var(--glass-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page dialog#mihomo-template-catalog[open] > header > .modal-close {
+    --op-control-h: 40px;
+    --op-touch-target: 40px;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-profile-wizard {
     border-radius: 16px;

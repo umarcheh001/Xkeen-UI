@@ -40,6 +40,126 @@ test('Xray routing wizards keep stacked steps inside the scrolling body on a pho
   }
 });
 
+test('quick balancer follows the Liquid Glass preference and stays usable on phones', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.route('**/api/xray/outbound-tags**', route => route.fulfill({ json: { ok: true, tags: ['proxy-a', 'proxy-b', 'direct'] } }));
+  await page.route('**/api/xray/observatory/config', route => route.fulfill({ json: { ok: true, exists: false } }));
+  await openXray(page, 'dark');
+  await page.locator('[data-routing-mobile-tab="rules"]').click();
+  const menu = page.locator('#xk-mihomo-panel-menu');
+  await page.locator('[aria-controls="xk-mihomo-panel-menu"]').click();
+  await menu.getByText('Liquid Glass', { exact: true }).tap();
+  await expect(page.locator('html')).toHaveAttribute('data-xk-liquid-glass', '');
+  await menu.locator('[data-xk-menu-close]').click();
+
+  const modal = page.locator('#routing-balancer-quick-modal');
+  const launch = page.locator('#routing-balancer-quick-btn');
+  const field = modal.locator('#routing-balancer-quick-tag');
+  const tags = modal.locator('#routing-balancer-quick-tags');
+  const option = modal.locator('.xk-qb-option-card').first();
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await launch.tap();
+      await expect(tags).toHaveValue('proxy-a\nproxy-b');
+      await checkWorkbench(page, modal, '.xk-qb-panel');
+      await expect(field).not.toBeFocused();
+      for (const selector of ['.modal-content', '.modal-header', '.modal-actions', '.xk-qb-lead', '.xk-qb-panel', '.routing-rule-input', '.xk-qb-option-card', '.xkeen-textarea', '.xk-qb-footer-btn']) {
+        await expect(modal.locator(selector).first()).toHaveCSS('background-image', /linear-gradient/);
+      }
+      expect((await field.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect((await modal.locator('.modal-close').boundingBox()).height).toBeGreaterThanOrEqual(40);
+      const button = modal.locator('#routing-balancer-quick-run-btn');
+      expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      const activeBackground = await option.evaluate(node => getComputedStyle(node).backgroundImage);
+      await option.tap();
+      await expect(option).not.toHaveCSS('background-image', activeBackground);
+      await option.tap();
+      await tags.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport();
+      if (size.width === 393) {
+        await modal.screenshot({ path: testInfo.outputPath(`quick-balancer-glass-${theme}-tags.png`), animations: 'disabled' });
+        await modal.locator('.modal-body').evaluate(node => { node.scrollTop = 0; });
+        await modal.screenshot({ path: testInfo.outputPath(`quick-balancer-glass-${theme}.png`), animations: 'disabled' });
+      }
+      await modal.locator('#routing-balancer-quick-cancel-btn').tap();
+      await expect(modal).toBeHidden();
+    }
+  }
+  await page.setViewportSize(sizes[1]);
+  await page.locator('[aria-controls="xk-mihomo-panel-menu"]').click();
+  await menu.getByText('Liquid Glass', { exact: true }).tap();
+  await expect(page.locator('html')).not.toHaveAttribute('data-xk-liquid-glass', '');
+  await menu.locator('[data-xk-menu-close]').click();
+  await launch.tap();
+  await expect(modal.locator('.modal-content')).toHaveCSS('background-image', 'none');
+  await expect(field).toHaveCSS('background-image', 'none');
+  await checkWorkbench(page, modal, '.xk-qb-panel');
+});
+
+test('forced routing follows Liquid Glass and keeps editing feedback visible on phones', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await page.route('**/api/xray/outbound-tags**', route => route.fulfill({ json: { ok: true, tags: ['proxy-a', 'direct'] } }));
+  await openXray(page, 'dark');
+  await page.locator('[data-routing-mobile-tab="rules"]').click();
+  const modal = page.locator('#routing-forced-rules-modal');
+  const target = modal.locator('#routing-forced-rules-outbound');
+  const values = modal.locator('#routing-forced-rules-values');
+  const add = modal.locator('#routing-forced-rules-add-btn');
+  const status = modal.locator('#routing-forced-rules-status');
+  const run = modal.locator('#routing-forced-rules-run-btn');
+  const domain = 'very-long-service-name-for-mobile-layout-testing.example.com';
+
+  await page.locator('#routing-forced-rules-btn').tap();
+  await expect(target).toBeEnabled();
+  await add.tap();
+  await expect(status).toHaveClass(/is-error/);
+  await expect(status).toBeInViewport();
+  await target.selectOption('direct');
+  await values.fill(`youtube.com\n${domain}\n1.2.3.4/32`);
+  await add.tap();
+  await expect(status).toContainText('Добавлено');
+  await expect(status).not.toHaveClass(/is-error/);
+  await expect(status).toBeInViewport();
+  const card = modal.locator('.xk-forced-rule-card');
+  const collapse = card.locator('.xk-forced-rule-collapse');
+  const chip = card.locator('.xk-chip').filter({ hasText: domain });
+  await expect(chip).toBeVisible();
+  await modal.locator('.xk-forced-advanced > summary').tap();
+
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await checkWorkbench(page, modal, '.xk-forced-wizard-panel');
+      for (const selector of ['.modal-content', '.modal-header', '.modal-actions', '.xk-forced-wizard-lead', '.xk-forced-wizard-panel', '.routing-rule-input', '.xkeen-textarea', '.xk-forced-option-card', '.xk-forced-rule-card', '.xk-chip', '.xk-forced-primary-action']) {
+        await expect(modal.locator(selector).first()).toHaveCSS('background-image', /linear-gradient/);
+      }
+      for (const control of [target, add, run]) expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect((await modal.locator('.modal-close').boundingBox()).height).toBeGreaterThanOrEqual(40);
+      await expect(run).toBeInViewport();
+      await expect(status).toBeInViewport();
+      await collapse.tap();
+      await expect(chip).toBeHidden();
+      await collapse.tap();
+      await expect(chip).toBeVisible();
+      if (size.width === 393) {
+        await modal.locator('.modal-body').evaluate(node => { node.scrollTop = 0; });
+        await modal.screenshot({ path: testInfo.outputPath(`forced-routing-glass-${theme}.png`), animations: 'disabled' });
+        await modal.locator('.modal-body').evaluate(node => { node.scrollTop = node.scrollHeight; });
+        await modal.screenshot({ path: testInfo.outputPath(`forced-routing-glass-${theme}-routes.png`), animations: 'disabled' });
+      }
+    }
+  }
+  await chip.locator('.xk-chip-remove').tap();
+  await expect(chip).toBeHidden();
+  await expect(status).toContainText('Адрес удалён');
+  await modal.locator('#routing-forced-rules-cancel-btn').tap();
+  await expect(modal).toBeHidden();
+});
+
 async function checkWorkbench(page, modal, panels) {
   await settleAnimations(modal);
   const layout = await modal.evaluate((el, panels) => {
@@ -277,6 +397,145 @@ test('custom routing templates can be saved, edited and removed from the phone',
   await expect(page.locator('#confirm-modal-title')).toHaveText('Удалить шаблон?');
   await page.locator('#confirm-modal-ok-btn').click();
   await expect(modal.locator('.routing-template-item')).toHaveCount(3);
+});
+
+test('mini-generator keeps glass form, result and feedback reachable on a phone', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openXray(page, 'dark');
+  await page.locator('#outbounds-build-btn').tap();
+  const modal = page.locator('#outbounds-generator-modal');
+  const host = modal.locator('#outbounds-gen-host');
+  const status = modal.locator('#outbounds-gen-status');
+  const generate = modal.locator('#outbounds-gen-generate-btn');
+  const insert = modal.locator('#outbounds-gen-insert-btn');
+  const preview = modal.locator('#outbounds-gen-preview');
+  const advanced = modal.locator('#outbounds-gen-advanced');
+  await expect(host).not.toBeFocused();
+  await generate.tap();
+  await expect(status).toHaveAttribute('data-state', 'error');
+  await expect(status).toBeInViewport();
+  await expect(insert).toBeDisabled();
+
+  await modal.locator('#outbounds-gen-proto').selectOption('ss');
+  await expect(modal.locator('#outbounds-gen-ss-method')).toBeVisible();
+  await expect(modal.locator('#outbounds-gen-uuid')).toBeHidden();
+  await modal.locator('#outbounds-gen-proto').selectOption('vless');
+  await modal.locator('#outbounds-gen-type').selectOption('tcp');
+  await modal.locator('#outbounds-gen-security').selectOption('tls');
+  await host.fill('very-long-server-hostname.example.test');
+  await modal.locator('#outbounds-gen-port').fill('443');
+  await modal.locator('#outbounds-gen-uuid').fill(uuid);
+  await advanced.locator('summary').tap();
+  await modal.locator('#outbounds-gen-sni').fill('very-long-server-hostname.example.test');
+  await generate.tap();
+  await expect(preview).toHaveValue(/^vless:\/\//);
+  await expect(status).toHaveAttribute('data-state', 'success');
+  await expect(preview).toBeInViewport();
+
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await checkWorkbench(page, modal, '.xk-gen-panel');
+      for (const selector of ['.modal-content', '.modal-header', '.modal-actions', '.xk-gen-lead', '.xk-gen-panel', '.xk-gen-summary', '#outbounds-gen-host', '#outbounds-gen-proto', '#outbounds-gen-advanced', '#outbounds-gen-advanced > summary', '#outbounds-gen-preview', '#outbounds-gen-generate-btn', '#outbounds-gen-insert-btn']) {
+        await expect(modal.locator(selector).first()).toHaveCSS('background-image', /linear-gradient/);
+      }
+      for (const control of [host, generate, insert, advanced.locator('summary')]) {
+        expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      }
+      await expect(status).toBeInViewport();
+      await expect(insert).toBeInViewport();
+      if (size.width === 393) {
+        await modal.locator('.modal-body').evaluate(el => { el.scrollTop = 0; });
+        await modal.screenshot({ path: testInfo.outputPath(`mini-generator-glass-${theme}.png`), animations: 'disabled' });
+        await preview.scrollIntoViewIfNeeded();
+        await modal.screenshot({ path: testInfo.outputPath(`mini-generator-glass-${theme}-result.png`), animations: 'disabled' });
+      }
+    }
+  }
+  await host.fill('edited.example.test');
+  await expect(preview).toHaveValue('');
+  await expect(insert).toBeDisabled();
+  await expect(status).toContainText('Параметры изменены');
+  await generate.tap();
+  await expect(insert).toBeEnabled();
+  await insert.tap();
+  await expect(modal).toBeHidden();
+  await expect(page.locator('#outbounds-url')).toHaveValue(/edited\.example\.test/);
+});
+
+test('proxy pool uses glass cards and full-width link editing on a phone', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openXray(page, 'dark');
+  await page.locator('#outbounds-pool-btn').tap();
+  const modal = page.locator('#outbounds-pool-modal');
+  const input = modal.locator('#outbounds-pool-input');
+  const add = modal.locator('#outbounds-pool-add-btn');
+  const status = modal.locator('#outbounds-pool-status');
+  const save = modal.locator('#outbounds-pool-save-btn');
+  const rows = modal.locator('#outbounds-pool-tbody tr');
+  const mark = modal.locator('#outbounds-pool-entware-mark-btn');
+  await expect(modal.locator('.xk-pool-lead-icon use')).toHaveAttribute('href', /#xk-pool$/);
+  await expect(input).not.toBeFocused();
+  await expect(modal.locator('#outbounds-pool-empty')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(save).toBeDisabled();
+  await add.tap();
+  await expect(status).toHaveClass(/is-error/);
+  await expect(status).toBeInViewport();
+  await input.fill(`mobile | ${link}\nsecond | ${link}`);
+  await add.tap();
+  await expect(input).not.toBeFocused();
+  await expect(rows).toHaveCount(2);
+  await expect(status).not.toHaveClass(/is-error/);
+  await expect(status).toContainText('Итог строк: 2');
+  await expect(save).toBeEnabled();
+  await expect(mark).toHaveAttribute('aria-pressed', 'false');
+  await mark.tap();
+  await expect(mark).toHaveAttribute('aria-pressed', 'true');
+  const replaceCard = modal.locator('.xk-pool-replace-card');
+  await modal.locator('#outbounds-pool-replace').check();
+  await expect(modal.locator('#outbounds-pool-replace')).toBeChecked();
+
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await checkWorkbench(page, modal, '.xk-pool-panel');
+      await expect(rows.first()).toHaveCSS('border-radius', '12px');
+      await expect(modal.locator('.xk-pool-table')).toHaveCSS('border-top-width', '0px');
+      await expect(modal.locator('.xk-pool-table')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      for (const selector of ['.modal-content', '.modal-header', '.modal-actions', '.xk-pool-lead', '.xk-pool-panel', '#outbounds-pool-input', '.xk-pool-action', '#outbounds-pool-tbody tr', '.xray-log-filter', '#outbounds-pool-entware-mark-btn', '#outbounds-pool-save-btn']) {
+        await expect(modal.locator(selector).first()).toHaveCSS('background-image', /linear-gradient/);
+      }
+      for (const control of [add, save, mark, rows.first().locator('.xk-pool-delete-btn')]) {
+        expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      }
+      expect((await replaceCard.boundingBox()).height).toBeLessThanOrEqual(48);
+      const tag = await rows.first().getByRole('textbox', { name: 'Tag 1' }).boundingBox();
+      const url = await rows.first().getByRole('textbox', { name: 'URL 1' }).boundingBox();
+      if (size.width < 600) {
+        expect(url.y).toBeGreaterThanOrEqual(tag.y + tag.height);
+        expect(url.width).toBeGreaterThan(tag.width);
+      }
+      await expect(status).toBeInViewport();
+      await expect(save).toBeInViewport();
+      if (size.width === 393) {
+        await modal.locator('.modal-body').evaluate(el => { el.scrollTop = 0; });
+        await modal.screenshot({ path: testInfo.outputPath(`pool-glass-${theme}.png`), animations: 'disabled' });
+        await rows.last().scrollIntoViewIfNeeded();
+        await modal.screenshot({ path: testInfo.outputPath(`pool-glass-${theme}-result.png`), animations: 'disabled' });
+      }
+    }
+  }
+  await rows.first().getByRole('textbox', { name: 'Tag 1' }).fill('edited');
+  await rows.last().locator('.xk-pool-delete-btn').tap();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole('textbox', { name: 'Tag 1' })).toHaveValue('edited');
+  await expect(status).toContainText('Строка удалена');
+  await modal.locator('.modal-close').tap();
+  await expect(modal).toBeHidden();
 });
 
 for (const theme of ['dark', 'light']) {

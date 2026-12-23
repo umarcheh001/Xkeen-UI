@@ -5275,7 +5275,7 @@ function initEngineToggle() {
         const moveOnMobile = [
           ...Array.from(headerItems, node => [node, headerMenu.querySelector('.generator-header-menu-content')]),
           [document.getElementById('previewToolbarHost'), mobileTools],
-          [document.getElementById('mihomo-preview-engine'), mobileTools],
+          [document.getElementById('mihomo-preview-engine'), actionMenu.querySelector('.generator-editor-menu-engine')],
         ].map(([node, target]) => {
           const home = document.createComment('generator-control-home');
           node.before(home);

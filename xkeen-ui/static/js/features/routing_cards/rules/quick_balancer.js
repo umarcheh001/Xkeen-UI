@@ -2,6 +2,7 @@ import { getRoutingApi } from '../../routing.js';
 
 import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 /*
   routing_cards/rules/quick_balancer.js
@@ -79,9 +80,9 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
             <div class="xk-qb-lead">
               <div class="xk-qb-lead-icon">${iconHtml('quick-start')}</div>
               <div class="xk-qb-lead-text">
-                <div class="xk-qb-lead-title">leastPing + observatory + готовое правило маршрутизации</div>
+                <div class="xk-qb-lead-title">Выбор прокси с минимальной задержкой</div>
                 <p class="modal-description">
-                  Мастер создаст или обновит балансировщик <code>leastPing</code>, сформирует <code>07_observatory.json</code>, при необходимости добавит дефолтное правило и затем выполнит <b>Сохранить + Перезапуск</b> с логом.
+                  Настройте балансировщик и правило маршрутизации. При сохранении с перезапуском мастер подготовит <code>07_observatory.json</code> для проверки узлов.
                 </p>
               </div>
             </div>
@@ -164,7 +165,7 @@ tag2
                   <div>Можно оставить только нужные теги вручную — по одному на строку.</div>
                 </div>
 
-                <div id="routing-balancer-quick-status" class="xk-qb-statusbar"></div>
+                <div id="routing-balancer-quick-status" class="xk-qb-statusbar" role="status"></div>
               </section>
             </div>
           </div>
@@ -205,6 +206,10 @@ tag2
     if (!m) return;
     try { m.classList.remove('hidden'); } catch (e) {}
     _syncBodyScroll();
+    if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+      m.querySelector('.modal-body').scrollTop = 0;
+      $(IDS.close).focus({ preventScroll: true });
+    }
   }
 
   function closeModal() {
@@ -712,7 +717,9 @@ tag2
       if (!prefilledFromRouting) {
         setStatus('Заполните параметры и список тегов. Можно начать с кнопки “Обновить”.', false);
       }
-      try { if ($(IDS.tag) && typeof $(IDS.tag).focus === 'function') $(IDS.tag).focus(); } catch (e4) {}
+      if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches && !modal.classList.contains('hidden')) {
+        try { $(IDS.tag).focus(); } catch (e4) {}
+      }
     });
 
     const closeBtn = $(IDS.close);

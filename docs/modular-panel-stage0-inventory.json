@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9834805,
+      "size_bytes": 9884349,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 174,
-      "size_bytes": 4579849,
+      "size_bytes": 4600879,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4969027,
+      "size_bytes": 4987766,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -11500,7 +11500,7 @@
       "module_id": "core",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/devtools/env.js",
-      "size_bytes": 81005,
+      "size_bytes": 81264,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -13860,7 +13860,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/devtools_env_subscriptions_shots.spec.mjs",
-      "size_bytes": 5134,
+      "size_bytes": 7800,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -14303,7 +14303,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/mobile_overlays.spec.mjs",
-      "size_bytes": 27639,
+      "size_bytes": 32491,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16217,7 +16217,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/devtools-operator.css",
-      "size_bytes": 68978,
+      "size_bytes": 75420,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16337,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 878502,
+      "size_bytes": 913787,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16477,7 +16477,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/devtools.html",
-      "size_bytes": 51957,
+      "size_bytes": 52096,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16779,7 +16779,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/routing.html",
-      "size_bytes": 115612,
+      "size_bytes": 115190,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16899,7 +16899,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/routing.html",
-      "size_bytes": 48424,
+      "size_bytes": 48747,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20594,7 +20594,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/logs.js",
-      "size_bytes": 15720,
+      "size_bytes": 15984,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20804,7 +20804,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_generator.js",
-      "size_bytes": 236180,
+      "size_bytes": 236226,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20955,7 +20955,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_panel.js",
-      "size_bytes": 204704,
+      "size_bytes": 205442,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21453,7 +21453,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_generator_scroll.spec.mjs",
-      "size_bytes": 20870,
+      "size_bytes": 22796,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21600,7 +21600,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_mobile_phone.spec.mjs",
-      "size_bytes": 25601,
+      "size_bytes": 28298,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21663,7 +21663,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_profiles_mobile.spec.mjs",
-      "size_bytes": 73505,
+      "size_bytes": 77328,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21747,7 +21747,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 495298,
+      "size_bytes": 503758,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21768,7 +21768,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/mihomo_generator.html",
-      "size_bytes": 78487,
+      "size_bytes": 79115,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21831,7 +21831,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/mihomo.html",
-      "size_bytes": 67610,
+      "size_bytes": 67655,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21894,7 +21894,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/slots/mihomo_profile_wizard.html",
-      "size_bytes": 18167,
+      "size_bytes": 18279,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24780,7 +24780,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/outbounds.js",
-      "size_bytes": 491195,
+      "size_bytes": 492217,
       "depends_on": [
         "core",
         "tool.editor",
@@ -24811,7 +24811,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing.js",
-      "size_bytes": 220850,
+      "size_bytes": 221119,
       "depends_on": [
         "core",
         "tool.editor"
@@ -25411,7 +25411,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing_cards/rules/forced_rules_wizard.js",
-      "size_bytes": 44938,
+      "size_bytes": 45290,
       "depends_on": [
         "core",
         "tool.editor"
@@ -25501,7 +25501,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing_cards/rules/quick_balancer.js",
-      "size_bytes": 32148,
+      "size_bytes": 32351,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26205,7 +26205,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_mobile_modals.spec.mjs",
-      "size_bytes": 19889,
+      "size_bytes": 34728,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26226,7 +26226,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/xray_mobile_workspace.spec.mjs",
-      "size_bytes": 28017,
+      "size_bytes": 32362,
       "depends_on": [
         "core",
         "tool.editor"

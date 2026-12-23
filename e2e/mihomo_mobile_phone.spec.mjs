@@ -60,6 +60,57 @@ test('Mihomo mobile screens match the configuration header and gap', async ({ pa
   }
 });
 
+test('Mihomo phone screens share the page background in the ordinary theme', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-theme', 'dark');
+    localStorage.setItem('xkeen-liquid-glass', '0');
+  });
+  const payload = phoneGroups();
+  payload.groups.push(...Array.from({ length: 10 }, (_, index) => ({
+    ...payload.groups[1], name: 'Proxy group ' + (index + 1),
+  })));
+  await openPhone(page, payload);
+  const runtime = page.locator('#mihomo-clash-runtime');
+  await expect(page.locator('html')).not.toHaveAttribute('data-xk-liquid-glass', '');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(13, 15, 19)');
+  for (const screen of ['control', 'connections', 'rules', 'logs', 'diagnostics']) {
+    await page.locator('#mihomo-clash-tab-' + screen).click();
+    await expect(runtime).toBeVisible();
+    await expect(runtime).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(runtime).toHaveCSS('background-image', 'none');
+  }
+  await page.locator('#mihomo-clash-tab-control').tap();
+  await page.locator('[data-group-name="Proxy group 10"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('mihomo-phone-dark-page-background.png') });
+  await page.setViewportSize({ width: 900, height: 360 });
+  await expect(runtime).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
+test('Mihomo selectors do not retain hover highlighting on phones', async ({ page }) => {
+  await openPhone(page, phoneGroups());
+  const group = page.locator('[data-group-name="YouTube"]');
+  const head = group.locator('.xk-mihomo-group-head');
+  const trigger = group.locator('.xk-mihomo-picker-trigger');
+  const picker = page.locator('.xk-mihomo-picker-popover:modal');
+  for (const glass of [false, true]) {
+    await page.evaluate(glass => document.documentElement.toggleAttribute('data-xk-liquid-glass', glass), glass);
+    for (const viewport of [{ width: 393, height: 700 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(viewport);
+      await head.hover();
+      await expect(head).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await trigger.hover();
+      await expect(trigger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(trigger).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await trigger.tap();
+      await expect(picker).toBeVisible();
+      await picker.locator('[data-mihomo-picker-close]').tap();
+      await expect(picker).toBeHidden();
+      await expect(trigger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(trigger).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    }
+  }
+});
+
 test('phone controller setup actions fill the two-column grid', async ({ page }, testInfo) => {
   await page.route('**/api/mihomo/clash/status', route => route.fulfill({ json: {
     ...statusPayload(), state: 'controller_missing', capabilities: {}, security: { setup_required: true },

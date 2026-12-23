@@ -750,7 +750,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
     keys = Array.from(new Set(keys)).slice().sort();
 
     const parts = [];
-    parts.push('<details class="dt-env-help-guide"><summary>Как менять значения ENV</summary>');
+    parts.push('<details class="dt-env-help-guide"><summary><span>Как менять значения ENV</span>' + iconHtml('chevron-down') + '</summary><div class="dt-env-help-guide-content">');
 
     parts.push('<p>Значения разрешённых переменных сохраняются в файл <code>devtools.env</code>. Часть настроек применяется сразу.</p>');
 
@@ -788,7 +788,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
     parts.push('<li>Для полного сброса нажмите «Сбросить» для всех заданных значений или удалите <code>devtools.env</code> через файловый менеджер или SSH. Затем перезапустите панель.</li>');
     parts.push('<li>Сброс <code>XKEEN_UI_SECRET_KEY</code> возвращает ключ из <code>&lt;UI_STATE_DIR&gt;/secret.key</code>. Чтобы создать новый ключ, удалите этот файл через SSH и перезапустите панель.</li>');
     parts.push('</ul>');
-    parts.push('</details>');
+    parts.push('</div></details>');
 
     parts.push('<div class="dt-env-help-table-wrap">');
     parts.push('<table class="dt-env-help-table" role="table" aria-label="Разрешённые переменные ENV">');
@@ -803,7 +803,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
       const desc = ENV_HELP[k] || ('Переменная окружения: ' + k);
       const restart = _envRestartHint(k);
       const restartLabel = restart === 'да' ? 'Нужен перезапуск' : 'Без перезапуска';
-      parts.push('<tr role="row">');
+      parts.push('<tr role="row" data-restart="' + (restart === 'да' ? 'required' : 'none') + '">');
       parts.push('<td role="cell" class="dt-env-help-td-key"><code>' + _escapeHtml(k) + '</code></td>');
       parts.push('<td role="cell" class="dt-env-help-td-desc">' + _escapeHtml(desc) + '</td>');
       parts.push('<td role="cell" class="dt-env-help-td-restart"><span class="dt-env-help-restart-desktop">' + restart + '</span><span class="dt-env-help-restart-mobile">' + restartLabel + '</span></td>');
@@ -851,6 +851,8 @@ import { iconHtml } from '../../ui/operator_icons.js';
       const list = body?.querySelector('.dt-env-help-table-wrap');
       if (!list) return;
       const query = _normalSearchText(search.value).trim();
+      const guide = body.querySelector('.dt-env-help-guide');
+      if (guide) guide.hidden = !!query;
       let hasMatches = false;
       for (const row of list.querySelectorAll('tbody tr')) {
         row.hidden = !_normalSearchText(row.cells[0].textContent).includes(query);

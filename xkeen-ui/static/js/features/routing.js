@@ -4212,6 +4212,12 @@ function _setRoutingMode(mode, reason) {
     if (!applyBtn && !normal && !mobile) return;
 
     wireButton(IDS.scenarioApply, applyRoutingScenarioSelection);
+    wireButton('routing-scenario-help-close', () => {
+      const popover = document.querySelector('.routing-scenario-help-popover');
+      if (!popover) return;
+      popover.open = false;
+      popover.querySelector('summary').focus({ preventScroll: true });
+    });
     [normal, mobile].forEach((input) => {
       if (!input || (input.dataset && input.dataset.xkScenarioWired === '1')) return;
       input.addEventListener('change', () => {

@@ -850,10 +850,9 @@
           <div class="xk-gen-lead">
             <div class="xk-gen-lead-icon">{{ op_icon('tools') }}</div>
             <div class="xk-gen-lead-copy">
-              <div class="xk-gen-lead-title">Параметры → аккуратно собранная ссылка</div>
+              <div class="xk-gen-lead-title">Ссылка из параметров подключения</div>
               <p class="modal-description xk-modal-m-0">
-                Выберите <b>протокол</b>, укажите базовые поля и при необходимости заполните дополнительные параметры.
-                Ниже панель соберёт готовую ссылку для <code>04_outbounds.json</code>, которую можно сразу вставить в поле прокси.
+                Укажите протокол, сервер и учётные данные. При необходимости заполните дополнительные параметры.
               </p>
             </div>
           </div>
@@ -975,7 +974,7 @@
               </div>
 
               <details id="outbounds-gen-advanced" class="outbounds-gen-advanced xk-gen-advanced-card">
-                <summary>Дополнительные параметры</summary>
+                <summary><span>Дополнительные параметры</span>{{ op_icon('chevron-down') }}</summary>
                 <div class="xk-gen-fields-grid xk-gen-adv-grid">
                   <label id="outbounds-gen-field-sni">
                     <span class="xk-gen-fieldlabel">SNI</span>
@@ -1084,17 +1083,15 @@
                 </div>
               </details>
 
-              <div id="outbounds-gen-status" class="status xk-gen-statusbar"></div>
-
               <label class="xk-gen-preview-block">
                 <span class="xk-gen-fieldlabel">Готовая ссылка</span>
-                <textarea id="outbounds-gen-preview" class="xkeen-textarea outbounds-gen-preview xk-gen-preview" spellcheck="false" readonly></textarea>
+                <textarea id="outbounds-gen-preview" class="xkeen-textarea outbounds-gen-preview xk-gen-preview" spellcheck="false" placeholder="Ссылка появится после сборки" readonly></textarea>
               </label>
-              <div class="xk-gen-note">Сначала нажмите «Собрать», затем при необходимости сразу вставьте результат в основное поле.</div>
             </section>
           </div>
         </div>
         <div class="modal-actions xk-gen-footer">
+          <div id="outbounds-gen-status" class="status xk-gen-statusbar" role="status"></div>
           <div class="xk-gen-footer-left">
             <button type="button" id="outbounds-gen-prefill-btn" class="btn-secondary btn-compact xk-gen-footer-btn" aria-label="Заполнить из поля" data-tooltip="Заполнить поля генератора из ссылки, вставленной в поле на странице (удобно для редактирования существующего прокси).">{{ op_icon('restore') }}<span>Заполнить из поля</span></button>
           </div>
@@ -1116,7 +1113,7 @@
 	        </div>
 	        <div class="modal-body">
 	          <div class="xk-pool-lead">
-	            <div class="xk-pool-lead-icon">🧱</div>
+	            <div class="xk-pool-lead-icon">{{ op_icon('pool') }}</div>
 	            <div class="xk-pool-lead-text">
 	              <div class="xk-pool-lead-title">Несколько ссылок → готовый пул тегов</div>
 	              <p class="modal-description xk-modal-m-0">
@@ -1143,7 +1140,7 @@ vless://...#mytag"></textarea>
 	              </label>
 
 	              <div class="xk-pool-toolbar">
-	                <button type="button" id="outbounds-pool-add-btn" class="btn-secondary btn-compact xk-pool-action"><span class="xk-btn-inline-glyph" aria-hidden="true">＋</span><span>Добавить в список</span></button>
+	                <button type="button" id="outbounds-pool-add-btn" class="btn-secondary btn-compact xk-pool-action">{{ op_icon('add-node') }}<span>Добавить в список</span></button>
 	                <button type="button" id="outbounds-pool-clear-btn" class="btn-secondary btn-compact xk-pool-action">{{ op_icon('clear') }}<span>Очистить</span></button>
 	                <button type="button" id="outbounds-pool-entware-mark-btn" class="xk-entware-mark-toggle xk-entware-mark-toggle--pool" aria-label="Entware mark 255" aria-pressed="false" title="Добавлять sockopt.mark=255 для проксирования Entware" data-tooltip="Добавлять sockopt.mark=255 для всех proxy-outbound пула и direct.">{{ op_icon('bolt') }}</button>
 	              </div>
@@ -1167,9 +1164,8 @@ vless://...#mytag"></textarea>
 	                <div class="xk-pool-listhead">
 	                  <div class="xk-pool-listtitle">
 	                    <div class="terminal-menu-title xk-modal-m-0">Список для записи</div>
-	                    <div class="xk-pool-list-subtitle">Tag можно поправить вручную, URL — заменить прямо в таблице. Кнопка справа удаляет строку.</div>
+	                    <div class="xk-pool-list-subtitle">Теги и URL можно менять вручную. Крестик удаляет строку. При замене служебные outbounds сохраняются.</div>
 	                  </div>
-	                  <div id="outbounds-pool-status" class="modal-hint xk-pool-status xk-modal-m-0"></div>
 	                </div>
 
 	                <div class="xk-pool-tablewrap">
@@ -1183,7 +1179,7 @@ vless://...#mytag"></textarea>
 	                    </thead>
 	                    <tbody id="outbounds-pool-tbody"></tbody>
 	                  </table>
-	                  <div id="outbounds-pool-empty" class="xk-pool-empty">Пока пусто. Добавьте ссылки слева, чтобы собрать пул.</div>
+	                  <div id="outbounds-pool-empty" class="xk-pool-empty">Пока пусто. Добавьте ссылки, чтобы собрать пул.</div>
 	                </div>
 	              </div>
 	            </section>
@@ -1191,11 +1187,12 @@ vless://...#mytag"></textarea>
 	        </div>
 
 	        <div class="modal-actions xk-pool-footer">
+	          <div id="outbounds-pool-status" class="modal-hint xk-pool-status xk-modal-m-0" role="status"></div>
 	          <label class="xk-pool-replace-card">
 	            <input type="checkbox" id="outbounds-pool-replace" />
 	            <div class="xk-pool-replace-copy">
 	              <strong>Заменить весь пул</strong>
-	              <small>Удалить старые прокси-теги и оставить только текущий список + служебные outbounds.</small>
+	              <small>Удалить старые прокси-теги</small>
 	            </div>
 	          </label>
 	          <div class="xk-pool-footer-actions">

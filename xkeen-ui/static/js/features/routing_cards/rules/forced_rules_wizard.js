@@ -2,6 +2,7 @@ import { getRoutingApi } from '../../routing.js';
 
 import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 /*
   routing_cards/rules/forced_rules_wizard.js
@@ -95,7 +96,7 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 
                 <div class="xk-forced-controls-grid">
                   <div class="xk-forced-fieldgroup">
-                    <span class="xk-forced-fieldlabel">Маршрут</span>
+                    <label class="xk-forced-fieldlabel" for="routing-forced-rules-outbound">Маршрут</label>
                     <div class="xk-forced-outbound-wrap">
                       <select id="routing-forced-rules-outbound" class="routing-rule-input"></select>
                       <button type="button" class="btn-secondary btn-icon xk-icon-btn" id="routing-forced-rules-refresh-tags-btn" data-tooltip="Обновить список outbound-тегов" aria-label="Обновить список outbound-тегов">${iconHtml('refresh')}</button>
@@ -104,7 +105,7 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
                   </div>
 
                   <div class="xk-forced-fieldgroup xk-forced-fieldgroup-compact">
-                    <span class="xk-forced-fieldlabel">Распознать как</span>
+                    <label class="xk-forced-fieldlabel" for="routing-forced-rules-type">Распознать как</label>
                     <select id="routing-forced-rules-type" class="routing-rule-input">
                       <option value="auto">Автоматически</option>
                       <option value="domain">Домены</option>
@@ -114,21 +115,18 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
                 </div>
 
                 <div class="xk-forced-editor-block">
-                  <div class="xk-forced-editor-head">
-                    <span class="xk-forced-fieldlabel">Сервисы, домены и IP</span>
-                    <div class="xk-forced-wizard-toolbar">
-                      <button type="button" class="btn-secondary btn-compact xk-forced-add-btn" id="routing-forced-rules-add-btn" data-tooltip="Добавить значения в выбранный маршрут">${iconHtml('add-node', 'xk-btn-inline-glyph')}<span>Добавить в маршрут</span></button>
-                      <button type="button" class="btn-secondary btn-icon xk-icon-btn" id="routing-forced-rules-clear-proxy-btn" data-tooltip="Очистить значения только у выбранного outbound" aria-label="Очистить выбранный outbound метлой">${iconHtml('broom')}</button>
-                      <button type="button" class="btn-danger btn-icon xk-icon-btn" id="routing-forced-rules-clear-all-btn" data-tooltip="Удалить все записи мастера" aria-label="Удалить все записи мастера">${iconHtml('trash')}</button>
-                    </div>
-                  </div>
-
+                  <label class="xk-forced-fieldlabel" for="routing-forced-rules-values">Сервисы, домены и IP</label>
                   <textarea id="routing-forced-rules-values" class="xkeen-textarea" spellcheck="false" rows="7" placeholder="По одному на строке, можно смешивать:
 youtube.com
 geosite:google
 https://chatgpt.com/
 1.2.3.4/32
 geoip:private"></textarea>
+                    <div class="xk-forced-wizard-toolbar">
+                      <button type="button" class="btn-secondary btn-compact xk-forced-add-btn" id="routing-forced-rules-add-btn" data-tooltip="Добавить значения в выбранный маршрут">${iconHtml('add-node', 'xk-btn-inline-glyph')}<span>Добавить в маршрут</span></button>
+                      <button type="button" class="btn-secondary btn-icon xk-icon-btn" id="routing-forced-rules-clear-proxy-btn" data-tooltip="Очистить значения только у выбранного outbound" aria-label="Очистить выбранный outbound метлой">${iconHtml('broom')}</button>
+                      <button type="button" class="btn-danger btn-icon xk-icon-btn" id="routing-forced-rules-clear-all-btn" data-tooltip="Удалить все записи мастера" aria-label="Удалить все записи мастера">${iconHtml('trash')}</button>
+                    </div>
                 </div>
 
                 <div class="xk-forced-wizard-note">
@@ -147,7 +145,7 @@ geoip:private"></textarea>
 
                 <div class="xk-forced-options-grid">
                   <div class="xk-forced-option-card global-autorestart-toggle xk-forced-router-traffic-option">
-                    <input type="checkbox" id="routing-forced-rules-inbound-only" checked>
+                    <input type="checkbox" id="routing-forced-rules-inbound-only" aria-label="Только трафик этого роутера" checked>
                     <div class="xk-forced-option-copy">
                       <strong>Только трафик этого роутера</strong>
                       <small>Рекомендуется: только <code>redirect</code> / <code>tproxy</code>; другие входящие подключения не затрагиваются</small>
@@ -158,14 +156,14 @@ geoip:private"></textarea>
                     <summary>Дополнительные настройки</summary>
                     <div class="xk-forced-advanced-body">
                       <div class="xk-forced-option-card xk-forced-option-select">
-                        <span class="xk-forced-fieldlabel">Порядок правил</span>
+                        <label class="xk-forced-fieldlabel" for="routing-forced-rules-priority">Порядок правил</label>
                         <select id="routing-forced-rules-priority" class="routing-rule-input">
                           <option value="after_block">Рекомендуемый · после блокировок</option>
                           <option value="before_balancer">После моих правил · перед балансировщиком</option>
                         </select>
                       </div>
                       <div class="xk-forced-option-card global-autorestart-toggle xk-forced-option-wide">
-                        <input type="checkbox" id="routing-forced-rules-import-legacy">
+                        <input type="checkbox" id="routing-forced-rules-import-legacy" aria-label="Импорт старых правил">
                         <div class="xk-forced-option-copy">
                           <strong>Импорт старых правил</strong>
                           <small>Взять под управление похожие правила без <code>ruleTag</code> и убрать дубли</small>
@@ -181,7 +179,6 @@ geoip:private"></textarea>
                       <div class="terminal-menu-title">Карта маршрутов</div>
                       <div class="xk-forced-list-subtitle">Первое совпадение определяет маршрут. Нажмите крестик, чтобы удалить адрес.</div>
                     </div>
-                    <div id="routing-forced-rules-status" class="modal-hint"></div>
                   </div>
                   <div id="routing-forced-rules-list" class="xk-card-desc xk-forced-wizard-list">—</div>
                 </div>
@@ -190,6 +187,7 @@ geoip:private"></textarea>
           </div>
 
           <div class="modal-actions xk-forced-wizard-footer">
+            <div id="routing-forced-rules-status" class="modal-hint" role="status"></div>
             <button type="button" class="btn-compact" id="routing-forced-rules-cancel-btn">Отмена</button>
             <div class="xk-forced-wizard-footer-actions">
               <button type="button" class="btn-secondary btn-compact xk-forced-primary-action" id="routing-forced-rules-dry-btn" data-tooltip="Перенести правила в JSON-редактор без сохранения">${iconHtml('check', 'xk-btn-inline-glyph')}<span>В JSON-редактор</span></button>
@@ -221,6 +219,7 @@ geoip:private"></textarea>
     } catch (e) {}
     try { m.classList.remove('hidden'); } catch (e) {}
     _syncBodyScroll();
+    if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) m.querySelector('.modal-body').scrollTop = 0;
   }
 
   function closeModal() {
@@ -235,7 +234,7 @@ geoip:private"></textarea>
     if (!el) return;
     try {
       el.textContent = String(msg || '');
-      el.style.color = isErr ? 'var(--danger, #ef4444)' : 'var(--modal-muted, var(--muted, #9ca3af))';
+      el.classList.toggle('is-error', !!isErr);
     } catch (e) {}
   }
 
@@ -415,7 +414,7 @@ geoip:private"></textarea>
     const tags = Object.keys(forced);
     updateSummary();
     if (!tags.length) {
-      el.innerHTML = '<div class="xk-forced-wizard-empty"><strong>Маршрутов пока нет</strong><span>Выберите прокси или «Напрямую», вставьте адреса слева и нажмите «Добавить в маршрут».</span></div>';
+      el.innerHTML = '<div class="xk-forced-wizard-empty"><strong>Маршрутов пока нет</strong><span>Выберите прокси или «Напрямую», укажите адреса и нажмите «Добавить в маршрут».</span></div>';
       return;
     }
 
@@ -518,6 +517,7 @@ geoip:private"></textarea>
       try { delete FW._state.collapsed[t]; } catch (e2) {}
     }
     renderList();
+    setStatus(`Адрес удалён из «${t}».`, false);
   }
 
   async function fetchOutboundTags() {

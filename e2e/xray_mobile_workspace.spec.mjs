@@ -77,6 +77,81 @@ test('mobile Xray section headers stay open and can collapse on desktop', async 
   await expect(page.locator('#routing-backups-arrow')).toBeHidden();
 });
 
+test('mobile GeoDAT uses compact toolbar controls and 44px card controls in both themes', async ({ page }, testInfo) => {
+  await openXray(page);
+  await selectPane(page, 'dat');
+  const body = page.locator('#routing-dat-body');
+  for (const glass of [false, true]) {
+    await page.evaluate(glass => document.documentElement.toggleAttribute('data-xk-liquid-glass', glass), glass);
+    for (const size of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await expect(body).toBeVisible();
+      for (const button of await body.locator('.routing-dat-toolbar :is(button, .xk-card-help-trigger):visible').all()) {
+        await expect(button).toHaveCSS('height', '36px');
+      }
+      for (const button of await body.locator('.routing-dat-item button:visible').all()) {
+        await expect(button).toHaveCSS('height', '44px');
+      }
+      for (const input of await body.locator('.routing-dat-input').all()) {
+        await expect(input).toHaveCSS('height', '44px');
+      }
+      expect(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      if (glass && size.width === 393) {
+        await body.locator('.routing-dat-toolbar').screenshot({ path: testInfo.outputPath('xray-geodat-toolbar-mobile-glass.png') });
+        await body.locator('#routing-dat-geoip-content-btn').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath('xray-geodat-mobile-glass.png') });
+      }
+    }
+  }
+});
+
+test('routing scenario help stays above the mobile navigation and scrolls independently', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openXray(page);
+  await selectPane(page, 'rules');
+  const card = page.locator('.routing-side-card--scenario');
+  const header = card.locator('#routing-scenario-header');
+  if (await header.getAttribute('aria-expanded') === 'false') await header.click();
+  const popover = card.locator('.routing-scenario-help-popover');
+  const trigger = popover.locator('summary');
+  const help = popover.locator('.routing-scenario-help-panel');
+  const close = help.getByRole('button', { name: 'Закрыть справку' });
+  const nav = page.locator('.xk-routing-mobile-nav');
+  const options = card.locator('.routing-scenario-options');
+
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    for (const size of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await trigger.scrollIntoViewIfNeeded();
+      await expect(card).toHaveCSS('background-image', /linear-gradient/);
+      await expect(header).toHaveCSS('background-image', /linear-gradient/);
+      await expect(options).toHaveCSS('background-image', /linear-gradient/);
+      await expect(options.locator('label:has(input:checked)')).toHaveCSS('background-image', /linear-gradient/);
+      if (size.width === 393) await page.screenshot({ path: testInfo.outputPath(`scenario-card-${theme}.png`) });
+      await trigger.tap();
+      await expect(help).toBeVisible();
+      await expect(help).toHaveCSS('background-image', /linear-gradient/);
+      const popupBox = await help.boundingBox();
+      const navBox = await nav.boundingBox();
+      expect(popupBox.y).toBeGreaterThanOrEqual(0);
+      expect(popupBox.y + popupBox.height).toBeLessThanOrEqual(navBox.y + 1);
+      expect(popupBox.width).toBeGreaterThanOrEqual(Math.min(size.width - 24, 600));
+      const headBox = await close.boundingBox();
+      await help.evaluate(node => { node.scrollTop = node.scrollHeight; });
+      expect(await help.evaluate(node => node.scrollTop + node.clientHeight >= node.scrollHeight - 1)).toBe(true);
+      await expect(help.locator('p').last()).toBeInViewport();
+      await expect(close).toBeInViewport();
+      expect(Math.abs((await close.boundingBox()).y - headBox.y)).toBeLessThanOrEqual(12);
+      await help.evaluate(node => { node.scrollTop = 0; });
+      if (size.width === 393) await page.screenshot({ path: testInfo.outputPath(`scenario-help-${theme}.png`) });
+      await close.tap();
+      await expect(popover).not.toHaveAttribute('open', '');
+    }
+  }
+});
+
 test('Liquid Glass styles Xray backup controls and preserves confirmation states', async ({ page }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   await openXray(page);

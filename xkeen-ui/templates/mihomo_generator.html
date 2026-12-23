@@ -1989,14 +1989,15 @@
                   <div class="generator-yaml-menu-panel">
                     <div class="generator-menu-heading">
                       <span>Действия с YAML</span>
+                      <div class="generator-editor-menu-engine generator-mobile-only"></div>
                       <button type="button" class="modal-close" data-generator-menu-close aria-label="Закрыть меню YAML" title="Закрыть">{{ op_icon('close') }}</button>
                     </div>
                     <div class="generator-editor-menu-tools generator-mobile-only"></div>
                     <div class="generator-yaml-menu-actions">
-                      <button type="button" id="generateBtn" class="btn">{{ op_icon('refresh') }}<span>Пересобрать YAML</span></button>
-                      <button type="button" id="copyBtn" class="btn">{{ op_icon('duplicate') }}<span>Копировать YAML</span></button>
-                      <button type="button" id="saveBtn" class="btn">{{ op_icon('download') }}<span>Скачать config.yaml</span></button>
-                      <button type="button" id="resetPreviewBtn" class="btn">{{ op_icon('restore') }}<span>Сбросить предпросмотр</span></button>
+                      <button type="button" id="generateBtn" class="btn" aria-label="Пересобрать YAML">{{ op_icon('refresh') }}<span class="generator-wide-label">Пересобрать YAML</span><span class="generator-mobile-only">Пересобрать</span></button>
+                      <button type="button" id="copyBtn" class="btn" aria-label="Копировать YAML">{{ op_icon('duplicate') }}<span class="generator-wide-label">Копировать YAML</span><span class="generator-mobile-only">Копировать</span></button>
+                      <button type="button" id="saveBtn" class="btn" aria-label="Скачать config.yaml">{{ op_icon('download') }}<span class="generator-wide-label">Скачать config.yaml</span><span class="generator-mobile-only">Скачать</span></button>
+                      <button type="button" id="resetPreviewBtn" class="btn" aria-label="Сбросить предпросмотр">{{ op_icon('restore') }}<span class="generator-wide-label">Сбросить предпросмотр</span><span class="generator-mobile-only">Сбросить</span></button>
                     </div>
                   </div>
                 </details>

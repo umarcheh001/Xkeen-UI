@@ -369,11 +369,13 @@
                 <label class="xk-xlog-menu-item">Показывать уровень<select id="mihomo-log-local-level" aria-label="Фильтр уровня"><option value="all">Все</option><option value="debug">Debug</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option></select></label>
                 <label class="xk-xlog-menu-item" title="Минимальный уровень получаемого потока. Настройки ядра не меняются.">Получать события<select id="mihomo-clash-logs-level" aria-label="Уровень потока"><option value="all">Info (обычный)</option><option value="debug">Debug (до 5 минут)</option><option value="info">Info</option><option value="warning">Warning и Error</option><option value="error">Error</option></select></label>
                 <div class="xk-xlog-menu-sep"></div><div class="xk-xlog-menu-title">Данные</div>
-                <button type="button" class="xk-xlog-menu-item" id="mihomo-clash-logs-copy">{{ op_icon('duplicate') }}Копировать видимое</button>
-                <button type="button" class="xk-xlog-menu-item" id="mihomo-clash-logs-clear">{{ op_icon('broom') }}Очистить экран</button>
+                <div class="xk-mihomo-logs-data-actions">
+                  <button type="button" class="xk-xlog-menu-item" id="mihomo-clash-logs-copy">{{ op_icon('duplicate') }}Копировать видимое</button>
+                  <button type="button" class="xk-xlog-menu-item" id="mihomo-clash-logs-clear">{{ op_icon('broom') }}Очистить экран</button>
+                </div>
               </div>
             </details>
-            <button type="button" id="mihomo-log-fullscreen" class="btn-secondary xk-xlog-icon-btn" aria-label="Полный экран" aria-pressed="false">{{ op_icon('fullscreen') }}<span class="xk-mihomo-logs-mobile-label">Полный экран</span></button>
+            <button type="button" id="mihomo-log-fullscreen" class="btn-secondary xk-xlog-icon-btn" aria-label="Полный экран" title="Полный экран" aria-pressed="false">{{ op_icon('fullscreen') }}</button>
           </div>
           <div id="mihomo-log-summary" class="xk-xlog-summary" aria-label="Сводка по соединениям">
             <button type="button" class="xk-xlog-summary-head" data-mlog-summary-toggle aria-expanded="false" aria-controls="mihomo-log-summary-body"><span class="t">Сводка</span><span class="xk-xlog-mini" data-mlog-summary-mini></span><span class="xk-xlog-grp" data-mlog-summary-extra></span><span class="xk-xlog-summary-tog"><span data-label>Развернуть</span>{{ op_icon('chevron-down') }}</span></button>

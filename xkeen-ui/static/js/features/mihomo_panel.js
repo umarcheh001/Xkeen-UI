@@ -3614,13 +3614,17 @@ let mihomoPanelModuleApi = null;
       const list = $('mihomo-template-catalog-items');
       list.replaceChildren();
       for (const [title, builtin] of [['Встроенные', true], ['Ваши', false]]) {
+        const group = document.createElement('section');
+        group.className = 'xk-mihomo-catalog-group';
         const heading = document.createElement('h5');
         heading.textContent = title;
-        list.append(heading);
+        group.append(heading);
+        list.append(group);
         const matching = items.filter((item) => item.builtin === builtin && (!filter.value || item.type === filter.value));
         for (const item of matching) {
           const row = document.createElement('div');
           row.className = 'xk-mihomo-catalog-row';
+          row.classList.toggle('is-builtin', builtin);
           const name = document.createElement('strong');
           name.textContent = item.name;
           const info = document.createElement('span');
@@ -3638,18 +3642,23 @@ let mihomoPanelModuleApi = null;
             hours.min = '0';
             hours.max = '8760';
             hours.required = true;
-            hours.value = item.update_interval || '24';
+            hours.value = item.update_interval ?? '24';
+            hours.inputMode = 'numeric';
             hours.className = 'xkeen-input';
             hours.setAttribute('aria-label', 'Интервал обновления «' + item.name + '», часы');
             const apply = document.createElement('button');
             apply.type = 'submit';
             apply.className = 'btn-secondary';
             apply.textContent = 'Сохранить интервал';
-            schedule.append(hours, apply);
+            const interval = document.createElement('label');
+            interval.textContent = 'Интервал, ч';
+            interval.append(hours);
+            schedule.append(interval, apply);
             schedule.addEventListener('submit', async event => {
               event.preventDefault();
               apply.disabled = true;
               const status = $('mihomo-template-catalog-status');
+              status.dataset.kind = '';
               try {
                 const response = await fetch('/api/mihomo/subscription/catalog/' + encodeURIComponent(item.name) + '/schedule', {
                   method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3658,29 +3667,37 @@ let mihomoPanelModuleApi = null;
                 if (!response.ok) throw new Error('Не удалось сохранить интервал шаблона.');
                 await loadCatalog();
                 status.textContent = hours.valueAsNumber ? 'Интервал шаблона сохранён.' : 'Автообновление шаблона выключено.';
+                status.dataset.kind = 'success';
               } catch (error) {
                 status.textContent = error.message;
+                status.dataset.kind = 'error';
               } finally {
                 apply.disabled = false;
               }
             });
             row.append(schedule);
           }
-          list.append(row);
+          group.append(row);
         }
         if (!matching.length) {
           const empty = document.createElement('p');
+          empty.className = 'xk-mihomo-catalog-empty';
           empty.textContent = 'Нет записей';
-          list.append(empty);
+          group.append(empty);
         }
       }
     }
 
     function openCatalog() {
       catalog.showModal();
+      catalog.querySelector('.xk-mihomo-catalog').scrollTop = 0;
       const status = $('mihomo-template-catalog-status');
+      status.dataset.kind = '';
       status.textContent = 'Загружаем каталог…';
-      loadCatalog().then(() => { status.textContent = ''; }).catch((error) => { status.textContent = error.message; });
+      loadCatalog().then(() => { status.textContent = ''; }).catch((error) => {
+        status.textContent = error.message;
+        status.dataset.kind = 'error';
+      });
     }
 
     $('mihomo-new-profile-btn')?.addEventListener('click', (event) => openWizard({ trigger: event.currentTarget }));

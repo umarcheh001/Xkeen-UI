@@ -180,7 +180,7 @@ test('Liquid Glass uses continuous, opaque mobile menus and themed node selectio
   await page.locator('#mihomo-clash-tab-logs').tap();
   const mihomoLogHead = page.locator('#mihomo-clash-logs .xk-xlog-head');
   await expect(mihomoLogHead).toHaveCSS('border-radius', '12px');
-  await expect(mihomoLogHead.locator('.xk-xlog-seg')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(mihomoLogHead.locator('.xk-xlog-seg')).toHaveCSS('background-image', 'none');
   await page.setViewportSize(sizes[0]);
   const [panelBox, logsBox] = await Promise.all([page.locator('.panel-header-shell').boundingBox(), mihomoLogHead.boundingBox()]);
   expect(Math.abs(logsBox.x - panelBox.x)).toBeLessThanOrEqual(1);
@@ -335,6 +335,96 @@ test('phone menus share a bounded sheet with a reachable close button in both or
     await page.locator('.xk-mihomo-menu > summary').tap();
     await checkMenu(page, page.locator('.xk-mihomo-menu-panel'));
     await page.locator('#mihomo-clash-tab-control').tap();
+  }
+});
+
+test('phone Mihomo parameters use 44px controls in both themes and orientations', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openPanel(page, { dns_query: true });
+  const menu = page.locator('#xk-mihomo-parameters-menu');
+  for (const glass of [false, true]) {
+    await page.evaluate(glass => document.documentElement.toggleAttribute('data-xk-liquid-glass', glass), glass);
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+      for (const size of [sizes[1], sizes[2]]) {
+        await page.setViewportSize(size);
+        await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').tap();
+        await expect(menu).toBeVisible();
+        await settleAnimations(menu);
+        for (const control of await menu.locator('button:not([data-xk-menu-close]):visible, select:visible, .dt-switch:visible').all()) {
+          await expect(control).toHaveCSS('height', '44px');
+        }
+        const [led, status] = await Promise.all([
+          menu.locator('.xk-mihomo-status-led').boundingBox(),
+          menu.locator('#mihomo-clash-status-label').boundingBox(),
+        ]);
+        expect(led.y + led.height / 2).toBeCloseTo(status.y + status.height / 2, 0);
+        const [frame, nav] = await Promise.all([
+          menu.boundingBox(), page.locator('.xk-mihomo-workspace-tabs').boundingBox(),
+        ]);
+        expect(frame.y + frame.height).toBeLessThanOrEqual(nav.y);
+        await menu.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        await menu.locator('[data-xk-menu-close]').tap();
+        await expect(menu).toBeHidden();
+      }
+    }
+  }
+});
+
+test('phone Xray and Mihomo log menus use uniform 44px action rows', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await openPanel(page);
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  for (const engine of ['mihomo', 'xray']) {
+    await selectPanelView(page, engine === 'mihomo' ? 'mihomo' : 'xray-logs');
+    if (engine === 'mihomo') await page.locator('#mihomo-clash-tab-logs').tap();
+    const details = page.locator(engine === 'mihomo' ? '#mihomo-clash-logs .xk-xlog-menu' : '#xray-log-more');
+    const menu = details.locator('.xk-xlog-menu-panel');
+    for (const glass of [false, true]) {
+      await page.evaluate(glass => document.documentElement.toggleAttribute('data-xk-liquid-glass', glass), glass);
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        await details.locator('summary').tap();
+        await expect(menu).toBeVisible();
+        await settleAnimations(menu);
+        const rows = menu.locator('.xk-xlog-menu-item:visible, .xk-xlog-run > button:visible');
+        for (const row of await rows.all()) await expect(row).toHaveCSS('height', '44px');
+        const heading = menu.locator('.xk-header-popover-heading');
+        const close = heading.locator('[data-xk-menu-close]');
+        await expect(close).toHaveCSS('height', '32px');
+        if (engine === 'mihomo') {
+          const fullscreen = heading.locator('#mihomo-log-fullscreen');
+          await expect(fullscreen).toBeVisible();
+          const [fullBox, closeBox, copy, clear] = await Promise.all([
+            fullscreen.boundingBox(), close.boundingBox(),
+            menu.locator('#mihomo-clash-logs-copy').boundingBox(),
+            menu.locator('#mihomo-clash-logs-clear').boundingBox(),
+          ]);
+          expect(fullBox).toMatchObject({ width: 32, height: 32, y: closeBox.y });
+          expect(fullBox.x + fullBox.width).toBeLessThanOrEqual(closeBox.x);
+          expect(copy.y).toBeCloseTo(clear.y, 0);
+          expect(copy.width).toBeCloseTo(clear.width, 0);
+          expect(copy.x + copy.width).toBeLessThanOrEqual(clear.x);
+        }
+        const scroller = engine === 'xray' ? menu.locator('.xk-xlog-menu-scroll') : menu;
+        expect(await scroller.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        if (glass && size.width === 393) await page.screenshot({ path: testInfo.outputPath(`${engine}-logs-menu-mobile-glass.png`) });
+        await scroller.evaluate(el => el.scrollTop = el.scrollHeight);
+        const [last, frame] = await Promise.all([rows.last().boundingBox(), menu.boundingBox()]);
+        expect(last.y + last.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+        await close.tap();
+        await expect(menu).toBeHidden();
+        if (engine === 'mihomo' && glass && size.width === 393) {
+          for (const pressed of ['true', 'false']) {
+            await details.locator('summary').tap();
+            const fullscreen = heading.locator('#mihomo-log-fullscreen');
+            await fullscreen.tap();
+            await expect(fullscreen).toHaveAttribute('aria-pressed', pressed);
+            await expect(menu).toBeHidden();
+          }
+        }
+      }
+    }
   }
 });
 

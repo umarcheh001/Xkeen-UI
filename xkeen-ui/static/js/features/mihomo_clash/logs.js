@@ -315,7 +315,7 @@ function bind() {
   const moves = [
     ['mihomo-clash-logs-level', '.xk-mihomo-logs-mobile-level'],
     ['mihomo-log-local-level', '.xk-mihomo-logs-mobile-filter'],
-    ['mihomo-log-fullscreen', '.xk-xlog-menu-panel'],
+    ['mihomo-log-fullscreen', '.xk-xlog-menu-panel .xk-header-popover-heading'],
   ].map(([id, selector]) => {
     const node = byId(id), anchor = document.createComment('desktop log control');
     node.before(anchor);
@@ -324,7 +324,7 @@ function bind() {
   function syncMobileControls() {
     for (const { node, anchor, host } of moves) {
       node.closest('label')?.classList.add('xk-mihomo-logs-menu-select');
-      if (mobile.matches && node.parentElement !== host) host.append(node);
+      if (mobile.matches && node.parentElement !== host) host.insertBefore(node, host.querySelector(':scope > [data-xk-menu-close]'));
       else if (!mobile.matches && node.parentElement !== anchor.parentElement) anchor.after(node);
     }
     byId('mihomo-clash-logs-filter').placeholder = mobile.matches ? 'Поиск по логам' : 'Поиск: домен, IP, группа, узел…';
@@ -409,12 +409,17 @@ function bind() {
   root
     .querySelector("[data-mlog-new]")
     .addEventListener("click", () => view?.scrollNew());
-  byId("mihomo-log-fullscreen").addEventListener("click", () => {
+  byId("mihomo-log-fullscreen").addEventListener("click", (event) => {
     root.classList.toggle("is-fullscreen");
     byId("mihomo-log-fullscreen").setAttribute(
       "aria-pressed",
       String(root.classList.contains("is-fullscreen")),
     );
+    const menu = event.currentTarget.closest('details');
+    if (menu) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus({ preventScroll: true });
+    }
     view?.refresh();
   });
   root.addEventListener("keydown", (event) => {
