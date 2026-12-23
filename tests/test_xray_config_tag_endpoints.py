@@ -1350,3 +1350,27 @@ def test_api_xray_outbounds_proxies_can_apply_entware_sockopt_mark(tmp_path, mon
     assert saved["outbounds"][0]["streamSettings"]["sockopt"]["mark"] == 255
     assert saved["outbounds"][1]["streamSettings"]["sockopt"]["mark"] == 255
     assert "streamSettings" not in saved["outbounds"][2]
+
+
+def test_api_xray_outbounds_proxies_preserves_existing_mark_on_new_block(tmp_path, monkeypatch):
+    from services import xray_outbounds
+
+    outbounds_path = tmp_path / "04_outbounds.json"
+    outbounds_path.write_text(json.dumps({"outbounds": [
+        {"tag": "existing", "protocol": "vless", "streamSettings": {"sockopt": {"mark": 255}}},
+    ]}), encoding="utf-8")
+    monkeypatch.setattr(xray_outbounds, "supports_freedom_firewall", lambda: True)
+    monkeypatch.setattr(xray_configs_mod, "ensure_xray_jsonc_dir", lambda: None)
+    monkeypatch.setattr(xray_configs_mod, "jsonc_path_for", lambda path: path + "c")
+    monkeypatch.setattr(xray_configs_mod, "resolve_xray_fragment_file", lambda *_args, **_kwargs: str(outbounds_path))
+
+    with _make_app().test_client() as client:
+        response = client.post("/api/xray/outbounds/proxies", json={
+            "entries": [{"tag": "pool-one", "url": _vless_url()}], "restart": False,
+        })
+
+    assert response.status_code == 200
+    saved = {item["tag"]: item for item in json.loads(outbounds_path.read_text(encoding="utf-8"))["outbounds"]}
+    assert saved["block"]["protocol"] == "freedom"
+    for tag in ("pool-one", "direct", "block"):
+        assert saved[tag]["streamSettings"]["sockopt"]["mark"] == 255

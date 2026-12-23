@@ -4709,7 +4709,7 @@ def _load_outbounds_sockopt_mark_profile(xray_configs_dir: str) -> Dict[str, Any
     return collect_sockopt_mark_profile(_read_json_file(path, {}))
 
 
-def _ensure_initial_outbounds(xray_configs_dir: str, snapshot: SnapshotCallback | None) -> bool:
+def _ensure_initial_outbounds(xray_configs_dir: str, snapshot: SnapshotCallback | None, subscription_outbounds) -> bool:
     from services.dns_over_vless import _iter_json_fragments
 
     path = _config_fragment_path(xray_configs_dir, OUTBOUNDS_FILE)
@@ -4732,7 +4732,7 @@ def _ensure_initial_outbounds(xray_configs_dir: str, snapshot: SnapshotCallback 
     if not defaults:
         return False
     config = {"outbounds": defaults}
-    apply_sockopt_mark_profile(config, collect_sockopt_mark_profile(existing))
+    apply_sockopt_mark_profile(config, collect_sockopt_mark_profile([*existing, *subscription_outbounds]))
     changed = _write_json_if_changed(path, config, snapshot=snapshot)
     if os.path.isfile(jsonc_path_for(path)):
         _write_jsonc_sidecar_if_changed(
@@ -6084,7 +6084,18 @@ def _sync_transport_outbounds(configs_dir, transports, snapshot):
             raise SubscriptionConfigRejected("Служебный файл выходов группы транспортов был изменён вручную.")
     if transports:
         block = build_block_outbound(transport_groups.BLOCK)
-        apply_sockopt_mark_profile([block], _load_outbounds_sockopt_mark_profile(configs_dir))
+        if block["protocol"] == "freedom" and not apply_sockopt_mark_profile(
+            [block], _load_outbounds_sockopt_mark_profile(configs_dir)
+        ):
+            from services.dns_over_vless import _iter_json_fragments
+
+            members = {node for nodes in transports.values() for node in nodes}
+            member_outbounds = [
+                item for _, fragment in _iter_json_fragments(configs_dir)
+                for item in _subscription_outbounds_from_obj(fragment)
+                if item.get("tag") in members
+            ]
+            apply_sockopt_mark_profile([block], collect_sockopt_mark_profile(member_outbounds))
         outbounds = [transport_groups.outbound(tag) for tag in sorted(transports)] + [block]
         return _write_json_if_changed(path, {"outbounds": outbounds}, snapshot=snapshot)
     if not os.path.isfile(path):
@@ -7275,7 +7286,7 @@ def _refresh_subscription_impl(
         guard = _operation_guard(ui_state_dir, xray_configs_dir)
         sub_before_writes = copy.deepcopy(sub)
         initialized_outbounds = _read_bool_value(sub, ROUTING_AUTO_RULE_KEYS, True) and _ensure_initial_outbounds(
-            xray_configs_dir, snapshot,
+            xray_configs_dir, snapshot, outbounds,
         )
         changed = _write_subscription_output_if_changed(output_path, output_obj, snapshot=output_snapshot)
         current_file_hash = str(manual_overrides.get("current_hash") or "").strip() if isinstance(manual_overrides, dict) else ""

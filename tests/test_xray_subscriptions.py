@@ -919,6 +919,21 @@ def test_refresh_subscription_preserves_manual_outbound_edits_on_update(tmp_path
     assert refreshed["streamSettings"]["realitySettings"]["shortId"] == "new"
 
 
+def test_managed_transport_block_inherits_mark_from_subscription_without_base_mark(tmp_path, monkeypatch):
+    from services import xray_outbounds as outbounds, xray_subscriptions as subs
+    from services import xray_transport_groups as groups
+
+    monkeypatch.setattr(outbounds, "supports_freedom_firewall", lambda: True)
+    subscription = {"outbounds": [
+        {"tag": "other", "protocol": "vless", "streamSettings": {"sockopt": {"mark": 42}}},
+        {"tag": "proxy", "protocol": "vless", "streamSettings": {"sockopt": {"mark": 255}}},
+    ]}
+    (tmp_path / "04_outbounds.demo.json").write_text(json.dumps(subscription), encoding="utf-8")
+    subs._sync_transport_outbounds(str(tmp_path), {groups.tag_for("demo"): ["proxy"]}, None)
+    config = json.loads((tmp_path / groups.OUTBOUNDS_FILE).read_text(encoding="utf-8"))
+    assert config["outbounds"][-1]["streamSettings"]["sockopt"]["mark"] == 255
+
+
 def test_managed_transport_block_follows_installed_xray_version(tmp_path, monkeypatch):
     from services import dns_over_vless as dns, xray_outbounds as outbounds
     from services import xray_subscriptions as subs, xray_transport_groups as groups
@@ -1056,7 +1071,9 @@ def test_subscription_refresh_and_delete_preserve_outbounds_sockopt_marks(tmp_pa
 
 
 def test_subscription_refresh_can_apply_entware_sockopt_mark(tmp_path: Path, monkeypatch):
-    from services import xray_subscriptions as subs
+    from services import xray_outbounds, xray_subscriptions as subs
+
+    monkeypatch.setattr(xray_outbounds, "supports_freedom_firewall", lambda: True)
 
     ui_state_dir = tmp_path / "state"
     xray_dir = tmp_path / "xray" / "configs"
@@ -1097,6 +1114,9 @@ def test_subscription_refresh_can_apply_entware_sockopt_mark(tmp_path: Path, mon
     sub_path = xray_dir / "04_outbounds.entware-sub.json"
     sub_config = json.loads(sub_path.read_text(encoding="utf-8"))
     assert sub_config["outbounds"][0]["streamSettings"]["sockopt"]["mark"] == 255
+    base_config = json.loads((xray_dir / "04_outbounds.json").read_text(encoding="utf-8"))
+    assert {item["tag"] for item in base_config["outbounds"]} == {"direct", "block"}
+    assert all(item["streamSettings"]["sockopt"]["mark"] == 255 for item in base_config["outbounds"])
 
 
 def test_refresh_subscription_turns_manual_node_deletion_into_saved_exclusion(tmp_path: Path, monkeypatch):

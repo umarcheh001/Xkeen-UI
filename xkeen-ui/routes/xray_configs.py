@@ -1887,11 +1887,14 @@ def create_xray_configs_blueprint(
 
         # Append new proxies before tail
         merged: list[Any] = head + built
+        mark_profile = collect_sockopt_mark_profile(outbounds)
+        apply_sockopt_mark_profile(built, mark_profile)
 
         def _pick_first(tag_name: str, default_obj: dict) -> dict:
             for ob in tail:
                 if isinstance(ob, dict) and str(ob.get("tag") or "").strip().lower() == tag_name:
                     return ob
+            apply_sockopt_mark_profile([default_obj], mark_profile)
             return default_obj
 
         direct_obj = _pick_first("direct", {"tag": "direct", "protocol": "freedom"})

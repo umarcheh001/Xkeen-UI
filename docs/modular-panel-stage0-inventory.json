@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 174,
-      "size_bytes": 4602461,
+      "size_bytes": 4605821,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -22273,7 +22273,7 @@
       "module_id": "engine.xray",
       "kind": "backend_route",
       "path": "xkeen-ui/routes/xray_configs.py",
-      "size_bytes": 94056,
+      "size_bytes": 94243,
       "depends_on": [
         "core",
         "tool.editor",
@@ -23133,7 +23133,7 @@
       "module_id": "engine.xray",
       "kind": "backend_service",
       "path": "xkeen-ui/services/xray_subscriptions.py",
-      "size_bytes": 373717,
+      "size_bytes": 374329,
       "depends_on": [
         "core",
         "tool.editor",
@@ -23689,7 +23689,7 @@
       "module_id": "engine.xray",
       "kind": "backend_test",
       "path": "tests/test_xray_config_tag_endpoints.py",
-      "size_bytes": 45440,
+      "size_bytes": 46713,
       "depends_on": [
         "core",
         "tool.editor"
@@ -24342,7 +24342,7 @@
       "module_id": "engine.xray",
       "kind": "backend_test",
       "path": "tests/test_xray_subscriptions.py",
-      "size_bytes": 267859,
+      "size_bytes": 269147,
       "depends_on": [
         "core",
         "tool.editor"
