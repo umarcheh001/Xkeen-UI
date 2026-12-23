@@ -309,7 +309,7 @@ def test_resume_that_takes_away_the_dns_server_offers_a_mapping(tmp_path: Path, 
 @pytest.mark.parametrize("node_count", [1, 2])
 def test_bound_dns_rule_migrates_to_subscription_and_back(tmp_path, monkeypatch, node_count):
     rig = Rig(tmp_path, monkeypatch, own=("VPS_US",))
-    rig.bench.add("alpha", routing_mode="subscription-only")
+    rig.bench.add("alpha", name="US VPS", routing_mode="subscription-only")
     rig.pause()
     model = json.loads(rig.routing.read_text(encoding="utf-8"))
     domains = ["ext:geosite_v2fly.dat:anthropic", "ext:geosite_v2fly.dat:openai"]
@@ -381,6 +381,10 @@ def test_bound_dns_rule_migrates_to_subscription_and_back(tmp_path, monkeypatch,
         status = rig.dov.get_status(configs_dir=str(rig.bench.xray), routing_file=str(rig.routing),
                                     ui_state_dir=str(rig.bench.state))
         assert [item["kind"] for item in status["candidates"] if item["tag"] == target] == ["outbound"]
+        assert status["rule_dns_candidates"][0] == {
+            "rule_tag": "50_ai_via_us", "domains": domains, "outbound_tag": target,
+            "transport_group": {"name": "US VPS", "transports": ["WebSocket"]},
+        }
     else:
         assert target == nodes[0]["tag"]
     assert_targets(target)

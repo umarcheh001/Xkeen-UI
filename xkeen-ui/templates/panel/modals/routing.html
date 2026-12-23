@@ -177,10 +177,21 @@
                           <input type="text" class="routing-rule-input" placeholder="8.8.8.8, 1.1.1.1" spellcheck="false">
                         </label>
                         <small class="modal-hint" data-rule-dns-help>Укажите адреса через запятую в порядке приоритета. Для резолвера на самом VPS укажите адрес, на котором он слушает, например 127.0.0.53. Для DNS по TCP подойдёт tcp://1.1.1.1, для DoH — https://1.1.1.1/dns-query.</small>
-                        <span class="xk-rule-dns-preview"><small>После включения DNS-over-VLESS трафик к сайтам из правила и их DNS-запросы пойдут только через</small><b data-rule-dns-outbound></b></span>
+                        <span class="xk-rule-dns-preview xk-rule-dns-route"><small>Маршрут для сайтов и DNS A/AAAA</small><b data-rule-dns-outbound></b></span>
                         <div class="modal-hint">
                           <details class="xk-hint-more">
                             <summary>Подробнее</summary>
+                            <div class="xk-rule-dns-route" data-rule-dns-route-details hidden>
+                              <dl class="xk-rule-dns-route-diagram">
+                                <dt>Правило</dt><dd data-rule-dns-route-rule></dd>
+                                <dt>↓ Через</dt><dd data-rule-dns-route-target></dd>
+                                <dt>↳ Сайты</dt><dd>Домены из правила</dd>
+                                <dt>↳ DNS A/AAAA</dt><dd data-rule-dns-route-servers></dd>
+                              </dl>
+                              <div class="xk-rule-dns-route-transports" data-rule-dns-route-group hidden>Транспорты группы <b data-rule-dns-route-transports></b></div>
+                              <small data-rule-dns-route-selection hidden>Доступный транспорт выбирает Xray.</small>
+                            </div>
+                            <p data-rule-dns-route-tag hidden></p>
                             <p>В защищённом туннеле до VPS запросы уже зашифрованы. DoH дополнительно шифрует участок от VPS до DNS-сервера.</p>
                           </details>
                         </div>

@@ -16,7 +16,8 @@ test('отдельный DNS запоминает две привязки к п�
     { rule_tag: 'Портал', upstream: '10.66.0.53, 127.0.0.53' },
   ];
   const candidates = [
-    { rule_tag: 'Стриминг', domains: ['domain:kino.example', 'ext:geosite_v2fly.dat:streaming'], outbound_tag: 'vps-nl' },
+    { rule_tag: 'Стриминг', domains: ['domain:kino.example', 'ext:geosite_v2fly.dat:streaming'], outbound_tag: 'xk-sub-transports-test',
+      transport_group: { name: 'US VPS', transports: ['Reality', 'XHTTP'] } },
     { rule_tag: 'Портал', domains: ['full:portal.example'], outbound_tag: 'vps-de' },
   ];
   await mockClients(page, { available: true, clients: [] });
@@ -38,12 +39,20 @@ test('отдельный DNS запоминает две привязки к п�
   await expect(resolverInput).toHaveAttribute('placeholder', '8.8.8.8, 1.1.1.1');
   await expect(resolverInput).toHaveAccessibleDescription(/через запятую.*127\.0\.0\.53.*tcp:\/\/1\.1\.1\.1.*https:\/\/1\.1\.1\.1\/dns-query/);
   const dohHint = zone.locator('#routing-rule-dns-editor .xk-hint-more');
+  await expect(zone.locator('[data-rule-dns-outbound]')).toHaveText('US VPS · группа транспортов');
+  await expect(dohHint.getByText('Reality · XHTTP')).toBeHidden();
   await dohHint.locator('summary').click();
-  await expect(dohHint.locator('p')).toBeVisible();
+  const dohText = dohHint.getByText(/DoH дополнительно/);
+  await expect(dohText).toBeVisible();
   expect(await typography(dohHint.locator('summary'))).toEqual(standardTypography);
-  expect(await typography(dohHint.locator('p'))).toEqual(standardTypography);
+  expect(await typography(dohText)).toEqual(standardTypography);
+  await expect(dohHint.getByText('Reality · XHTTP')).toBeVisible();
+  await expect(dohHint.getByText(/Служебный тег/)).toContainText('xk-sub-transports-test');
+  await resolverInput.fill('9.9.9.9');
+  await expect(dohHint.getByText('9.9.9.9', { exact: true })).toBeVisible();
+  await resolverInput.clear();
   await dohHint.locator('summary').click();
-  await expect(zone.getByText('После включения DNS-over-VLESS трафик к сайтам из правила и их DNS-запросы пойдут только через')).toBeVisible();
+  await expect(zone.getByText('Маршрут для сайтов и DNS A/AAAA')).toBeVisible();
   await expect(zone.locator('#routing-rule-dns-note')).toContainText('Запасной VPS для этого правила не предусмотрен.');
   const ruleSelect = zone.getByLabel('Правило маршрутизации Xray');
   await page.locator('html').evaluate((html) => { html.dataset.theme = 'light'; });
@@ -52,7 +61,7 @@ test('отдельный DNS запоминает две привязки к п�
   await expect(ruleSelect).toHaveCSS('color-scheme', 'dark');
   await ruleSelect.selectOption('Портал');
   await resolverInput.fill(bindings[1].upstream);
-  await expect(zone.getByText('vps-de', { exact: true })).toBeVisible();
+  await expect(zone.locator('[data-rule-dns-outbound]')).toHaveText('Узел vps-de');
   await expect(bindingsList.getByText('Портал')).toHaveCount(0);
   await save.click();
   await expect(bindingsList.getByText('Портал')).toBeVisible();
@@ -70,6 +79,7 @@ test('отдельный DNS запоминает две привязки к п�
   await resolverInput.fill(bindings[0].upstream);
   await expect(zone.getByText('kino.example и поддомены, ext:geosite_v2fly.dat:streaming', { exact: true })).toBeVisible();
   await save.click();
+  await expect(bindingsList.getByText('US VPS · группа транспортов')).toBeVisible();
   await zone.getByRole('button', { name: 'Изменить', exact: true }).first().click();
   await expect(resolverInput).toHaveValue(bindings[1].upstream);
   await resolverInput.fill('9.9.9.9');

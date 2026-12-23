@@ -474,11 +474,13 @@ def _collect_runtime(
             tag = _clean_tag(item.get("tag"))
             protocol = _clean_tag(item.get("protocol")).lower()
             if tag:
-                stream = item.get("streamSettings")
-                sockopt = stream.get("sockopt") if isinstance(stream, dict) else None
+                stream = item.get("streamSettings") if isinstance(item.get("streamSettings"), dict) else {}
+                sockopt = stream.get("sockopt")
                 mark = sockopt.get("mark") if isinstance(sockopt, dict) else None
                 outbounds.append(
-                    {"tag": tag, "protocol": protocol, "file": name, "mark": mark}
+                    {"tag": tag, "protocol": protocol, "file": name, "mark": mark,
+                     "network": _clean_tag(stream.get("network")).lower(),
+                     "security": _clean_tag(stream.get("security")).lower()}
                 )
             if tag and protocol == "loopback":
                 settings = item.get("settings") if isinstance(item.get("settings"), dict) else {}
@@ -1894,6 +1896,40 @@ def _rule_dns_candidates(runtime: Dict[str, Any], routing: Dict[str, Any]) -> li
             continue
         candidates.append({"rule_tag": tag, "domains": domains, "outbound_tag": outbound})
     return candidates
+
+
+def _rule_dns_transport_groups(runtime, candidates, ui_state_dir):
+    tags = {row["outbound_tag"] for row in candidates} & runtime["transport_groups"]
+    if not tags:
+        return {}
+
+    from services import xray_subscriptions
+
+    state = xray_subscriptions.load_subscription_state(ui_state_dir)
+    subscriptions = {row["id"]: row["name"] for row in state["subscriptions"]}
+    names = {
+        transport_groups.tag_for(tag): subscriptions.get(choice.get("subscription_id")) or tag
+        for tag, choice in state.get(xray_subscriptions.ROUTE_MAPPINGS_KEY, {}).items()
+    }
+    outbounds = {row["tag"]: row for row in runtime["outbounds"]}
+    labels = {"raw": "TCP", "ws": "WebSocket", "grpc": "gRPC", "splithttp": "XHTTP"}
+    groups = {}
+    for balancer in runtime["balancers"]:
+        tag = balancer.get("tag")
+        if tag not in tags:
+            continue
+        transports = {}
+        for node_tag in balancer["selector"]:
+            node = outbounds[node_tag]
+            network = node["network"] or xray_subscriptions._default_transport_for_protocol(node["protocol"])
+            if network in ("tcp", "raw") and node["security"] == "reality":
+                label = "Reality"
+            else:
+                label = labels.get(network, network.upper())
+            if label:
+                transports[label] = None
+        groups[tag] = {"name": names.get(tag, ""), "transports": list(transports)}
+    return groups
 
 
 def _resolve_rule_dns(
@@ -4168,6 +4204,7 @@ def get_status(*, configs_dir: str, routing_file: str, ui_state_dir: str) -> Dic
     state = _load_state(ui_state_dir)
     saved_rule_dns = state.get("rule_dns") or []
     rule_dns_candidates = _rule_dns_candidates(runtime, routing)
+    rule_dns_groups = _rule_dns_transport_groups(runtime, rule_dns_candidates, ui_state_dir)
     presence, facts = _presence_report(configs_dir, routing, saved_rule_dns if state.get("enabled") else [])
     override, override_detail = _dns_override_status()
     running_cores = core_runtime().running
@@ -4276,7 +4313,11 @@ def get_status(*, configs_dir: str, routing_file: str, ui_state_dir: str) -> Dic
         "target": ({k: v for k, v in target.items() if k != "managed_balancer"} if target else None),
         "candidates": candidates,
         "rule_dns": [{"rule_tag": row["rule_tag"], "upstream": row["upstream"]} for row in saved_rule_dns],
-        "rule_dns_candidates": rule_dns_candidates,
+        "rule_dns_candidates": [
+            {**row, "transport_group": rule_dns_groups[row["outbound_tag"]]}
+            if row["outbound_tag"] in rule_dns_groups else row
+            for row in rule_dns_candidates
+        ],
         "rule_dns_drift": _rule_dns_drift(saved_rule_dns, rule_dns_candidates, routing) if state.get("enabled") else "",
         "upstreams": upstreams,
         "default_upstreams": list(DEFAULT_UPSTREAMS),

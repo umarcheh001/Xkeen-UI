@@ -13553,6 +13553,33 @@ body.panel-page .xk-rule-dns-preview small {
   color: var(--op-data-muted);
 }
 
+body.panel-page .xk-rule-dns-route:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  padding: 9px 11px;
+  border: 1px solid var(--op-border);
+  border-radius: 8px;
+  background: var(--op-surface-2);
+  overflow-wrap: anywhere;
+}
+
+body.panel-page .xk-rule-dns-route-diagram {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 5px 8px;
+  margin: 0;
+}
+
+body.panel-page .xk-rule-dns-route-diagram dd {
+  margin: 0;
+  color: var(--op-text-strong);
+}
+
+body.panel-page .xk-rule-dns-route-transports b {
+  margin-inline-start: 4px;
+}
+
 body.panel-page .xk-rule-dns-row .xk-rule-dns-actions button {
   justify-self: stretch;
 }

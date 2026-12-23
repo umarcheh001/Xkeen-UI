@@ -565,6 +565,12 @@ import {
     }
   }
 
+  function ruleDnsRouteLabel(candidate) {
+    const group = candidate.transport_group;
+    if (!group) return candidate.outbound_tag;
+    return group.name ? `${group.name} · группа транспортов` : 'Группа транспортов подписки';
+  }
+
   function renderRuleDns(data) {
     const list = $('routing-rule-dns-list');
     if (!list) return;
@@ -604,7 +610,7 @@ import {
       const item = $('routing-rule-dns-entry').content.firstElementChild.cloneNode(true);
       const current = candidates.find((option) => option.rule_tag === row.rule_tag);
       item.querySelector('[data-rule-dns-name]').textContent = row.rule_tag;
-      item.querySelector('[data-rule-dns-target]').textContent = current ? current.outbound_tag : 'Правило недоступно';
+      item.querySelector('[data-rule-dns-target]').textContent = current ? ruleDnsRouteLabel(current) : 'Правило недоступно';
       item.querySelector('[data-rule-dns-address]').textContent = `DNS ${row.upstream}`;
       item.querySelector('.xk-rule-dns-entry').toggleAttribute('data-unavailable', !current);
       const actions = item.querySelector('.xk-rule-dns-actions');
@@ -652,7 +658,20 @@ import {
           ? `${domain.slice(7)} и поддомены`
           : domain.replace(/^full:/, '')).join(', ')
         : 'Правило недоступно';
-      item.querySelector('[data-rule-dns-outbound]').textContent = current ? current.outbound_tag : '—';
+      const group = current?.transport_group;
+      const route = current ? (group ? ruleDnsRouteLabel(current) : `Узел ${current.outbound_tag}`) : '—';
+      const transports = group?.transports?.join(' · ') || '';
+      item.querySelector('[data-rule-dns-outbound]').textContent = route;
+      item.querySelector('[data-rule-dns-route-details]').hidden = !current;
+      item.querySelector('[data-rule-dns-route-rule]').textContent = row.rule_tag;
+      item.querySelector('[data-rule-dns-route-target]').textContent = route;
+      item.querySelector('[data-rule-dns-route-servers]').textContent = row.upstream.trim() || 'Не указаны';
+      item.querySelector('[data-rule-dns-route-group]').hidden = !transports;
+      item.querySelector('[data-rule-dns-route-transports]').textContent = transports;
+      item.querySelector('[data-rule-dns-route-selection]').hidden = !group;
+      const tag = item.querySelector('[data-rule-dns-route-tag]');
+      tag.hidden = !group;
+      tag.textContent = group ? `Служебный тег: ${current.outbound_tag}` : '';
     };
     const endEdit = () => {
       ruleDnsEditor = null;

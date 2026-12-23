@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9833085,
+      "size_bytes": 9834805,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 174,
-      "size_bytes": 4576053,
+      "size_bytes": 4579849,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -9503,7 +9503,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_subscription_pause_dns.py",
-      "size_bytes": 42678,
+      "size_bytes": 42920,
       "depends_on": [
         "engine.xray"
       ],
@@ -16337,7 +16337,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 877934,
+      "size_bytes": 878502,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16779,7 +16779,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/routing.html",
-      "size_bytes": 114702,
+      "size_bytes": 115612,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -22592,7 +22592,7 @@
       "module_id": "engine.xray",
       "kind": "backend_service",
       "path": "xkeen-ui/services/dns_over_vless.py",
-      "size_bytes": 235181,
+      "size_bytes": 237069,
       "depends_on": [
         "core",
         "tool.editor"
@@ -25351,7 +25351,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/routing_cards/rules/dns_over_vless.js",
-      "size_bytes": 135887,
+      "size_bytes": 137142,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26121,7 +26121,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/dns_over_vless_zones.spec.mjs",
-      "size_bytes": 32264,
+      "size_bytes": 32917,
       "depends_on": [
         "core",
         "tool.editor"
