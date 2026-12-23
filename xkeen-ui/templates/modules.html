@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="{{ frontend_static_url('styles.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='operator-tokens.css') }}">
   <link rel="stylesheet" href="{{ frontend_static_url('modules-manager.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='page-shell.css', v='20261209a') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='page-shell.css', v='20261223a') }}">
 </head>
 <body class="modules-page" data-xk-top-level-screen="modules" data-xk-devtools-available="{{ '1' if ui_endpoint_available('devtools_page') else '0' }}">
   {% set top_level_spinner_text = 'Выполняется операция с модулями…' %}
@@ -79,7 +79,7 @@
       <div class="modal-content">
         <div class="modal-header">
           <span class="modal-title" id="confirm-modal-title">Подтверждение</span>
-          <button type="button" class="modal-close" id="confirm-modal-close-btn" title="Закрыть">×</button>
+          <button type="button" class="modal-close" id="confirm-modal-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
         </div>
         <div class="modal-body">
           <p id="confirm-modal-message" class="modal-description"></p>

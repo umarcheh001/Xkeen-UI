@@ -448,6 +448,10 @@
           <button type="button" class="modal-close" id="routing-balancer-help-close-btn" title="Закрыть" aria-label="Закрыть">{{ op_icon('close') }}</button>
         </div>
         <div class="modal-body routing-help-body xk-balancer-help-grid">
+          <label class="xk-balancer-help-mobile-nav" for="routing-balancer-help-section-picker">
+            <span>Раздел</span>
+            <select id="routing-balancer-help-section-picker" class="xk-balancer-help-select" aria-controls="routing-balancer-help-content"></select>
+          </label>
           <nav class="xk-balancer-help-toc" aria-label="Навигация по справке">
             <div class="terminal-menu-title">Разделы</div>
             <a href="#" data-help-target="xk-bhelp-what">Как связаны компоненты</a>
@@ -460,7 +464,7 @@
             <a href="#" data-help-target="xk-bhelp-troubles">Диагностика</a>
           </nav>
 
-          <div class="xk-balancer-help-main">
+          <div id="routing-balancer-help-content" class="xk-balancer-help-main">
             <div class="xk-balancer-help-callout">
               <strong>Рекомендуемый путь:</strong> добавьте прокси через <b>Подписки</b> или <b>Пул прокси</b>, затем подключите их к routing в форме подписки либо через <b>Быстрый старт</b>. Панель умеет согласованно обновить routing, observatory и выполнить перезапуск.
             </div>
@@ -469,8 +473,8 @@
               <h3 id="xk-bhelp-what">Как связаны компоненты</h3>
               <div class="xk-balancer-help-flow">
                 <div><code>04_outbounds.json</code><span>Ручные proxy-outbound и служебные direct/block/dns.</span></div>
-                <div><code>04_outbounds.&lt;id&gt;.json</code><span>Отдельные generated-фрагменты подписок; ручной файл не перезаписывается.</span></div>
-                <div><code>05_routing*.json</code><span>Правила и балансировщики активного routing-фрагмента.</span></div>
+                <div><code>04_outbounds.&lt;id&gt;.json</code><span>Отдельный файл узлов подписки. Имя по умолчанию строится из id подписки, ручной файл не перезаписывается.</span></div>
+                <div><code>05_routing*.json</code><span>Правила и балансировщики активного routing-файла, включая JSONC-вариант.</span></div>
                 <div><code>07_observatory.json</code><span>Проверка доступности и задержки для <code>leastPing</code>.</span></div>
               </div>
               <p class="modal-hint">Активный routing-файл показан в селекторе над редактором. Изменения карточек сначала попадают в редактор, а Xray начинает использовать сохранённый конфиг после перезапуска.</p>
@@ -499,7 +503,7 @@
                 <summary>Пул, мини-генератор или подписка</summary>
                 <ul>
                   <li><b>Пул прокси</b> принимает несколько share-ссылок, позволяет назначить теги и обновляет ручной <code>04_outbounds.json</code>.</li>
-                  <li><b>Мини-генератор</b> собирает один outbound из параметров протокола и вставляет его в текущий фрагмент.</li>
+                  <li><b>Генератор ссылки прокси</b> собирает один outbound из параметров протокола и вставляет его в текущий фрагмент.</li>
                   <li><b>Подписки</b> создают отдельные generated-фрагменты, поддерживают расписание, фильтры, исключения узлов, проверку задержки и routing-интеграцию.</li>
                 </ul>
                 <p class="modal-hint">Теги должны быть уникальными. Не используйте системные значения <code>direct</code>, <code>block</code> и <code>dns</code> для прокси.</p>
@@ -514,7 +518,7 @@
                   <li><b>Префикс тегов</b> — с него начинаются теги всех узлов подписки: <code>prefix--узел</code>. Балансировщики и замер находят узлы подписки по этому префиксу.</li>
                   <li><b>Замер</b> — Xray в фоне проверяет задержку узлов подписки (префикс попадает в <code>observatory.subjectSelector</code>). Без замера балансировщикам не по чему выбирать быстрый узел. На маршрутизацию сам по себе не влияет.</li>
                   <li><b>Пул</b> пускает трафик клиентов роутера (redirect/tproxy) через самый быстрый узел: узлы подписки попадают в служебный балансировщик <code>proxy</code>, а правило <code>xk_auto_leastPing</code> направляет трафик в него. Работает только вместе с «Замером»; если живых узлов нет, трафик идёт напрямую.</li>
-                  <li><b>Найденные балансировщики</b> — в отмеченные балансировщики из <code>05_routing.json</code> добавляются узлы подписки; узлы, которые там уже были, остаются.</li>
+                  <li><b>Найденные балансировщики</b> — в отмеченные балансировщики активного routing-файла добавляются узлы подписки; существующие узлы сохраняются.</li>
                   <li>Исключённые в списке узлы не попадают в файл узлов подписки при сохранении или следующем обновлении.</li>
                 </ul>
               </details>
@@ -556,7 +560,7 @@
                   <li>Специальные domain/ip-правила размещайте выше общего правила, а catch-all — в конце соответствующей группы.</li>
                 </ul>
                 <div class="xk-balancer-help-code"><code>{ "type": "field", "domain": ["geosite:category-ads-all"], "outboundTag": "block" }</code><br><code>{ "type": "field", "inboundTag": ["redirect", "tproxy"], "balancerTag": "proxy" }</code></div>
-                <p class="modal-hint">После правок в карточках нажмите <b>Применить в JSON</b>, затем сохраните активный routing-файл. Мастера с действием «Применить + Рестарт» выполняют эти шаги сами.</p>
+                <p class="modal-hint">После правок в карточках нажмите <b>Применить в JSON</b>, затем сохраните активный routing-файл. Мастер с действием <b>Применить + Рестарт</b> выполняет эти шаги сам.</p>
               </details>
             </section>
 
