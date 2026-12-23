@@ -2,9 +2,9 @@
   "schema_version": 1,
   "generated_from": "docs/modular-panel-stage0-inventory.json",
   "modules": {
-    "core": 5624200,
+    "core": 5624272,
     "engine.xray": 3311481,
-    "engine.mihomo": 3615483,
+    "engine.mihomo": 3615676,
     "tool.editor": 848502,
     "tool.terminal": 487654,
     "tool.files": 1088725,

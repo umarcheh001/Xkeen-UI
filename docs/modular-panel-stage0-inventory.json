@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 706,
-      "size_bytes": 9888799,
+      "size_bytes": 9888871,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4988250,
+      "size_bytes": 4988443,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -16339,7 +16339,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 913787,
+      "size_bytes": 913859,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -21749,7 +21749,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 503806,
+      "size_bytes": 503999,
       "depends_on": [
         "core",
         "tool.editor"

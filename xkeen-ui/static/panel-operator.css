@@ -2355,7 +2355,7 @@ body.panel-page .routing-dat-found-empty {
 body.panel-page .routing-dat-actions-inline {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+  gap: 6px;
 }
 
 body.panel-page .routing-side-card .routing-dat-actions-inline > button {
@@ -2366,6 +2366,7 @@ body.panel-page .routing-side-card .routing-dat-actions-inline > button {
   min-height: 30px;
   gap: 5px;
   padding: 0 7px !important;
+  border-color: var(--op-border-strong) !important;
   color: var(--op-text) !important;
   font-size: calc(10.5px * var(--xk-font-scale, 1));
   line-height: 1;
@@ -21721,7 +21722,10 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #view-routing .xk-mini-switch .dt-switch-label { white-space: normal; font-size: calc(11px * var(--xk-font-scale, 1)); }
   body.panel-page #view-routing .actions.xk-actions-inline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
   body.panel-page #view-routing .actions.xk-actions-inline > button { width: 100% !important; min-width: 0 !important; padding: 6px 4px !important; gap: 4px; font-size: calc(10px * var(--xk-font-scale, 1)); }
-  body.panel-page #view-routing .actions.routing-dat-actions-inline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.panel-page #view-routing .actions.routing-dat-actions-inline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
   @media (max-width: 360px) {
     body.panel-page #view-routing .routing-side-card--outbounds .outbounds-actions > button {
       flex-direction: column;
