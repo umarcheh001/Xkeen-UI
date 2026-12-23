@@ -1520,20 +1520,8 @@ html body.modules-page .modules-plan-actions button.btn-primary:disabled {
     width: 100%;
   }
 
-  :root body.modules-page .modules-summary .xk-summary-channel {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
-
   :root body.modules-page .modules-summary .xk-summary-stat {
     padding: 6px;
-  }
-
-  :root body.modules-page .modules-summary .xk-summary-switch button {
-    min-width: 0;
-    min-height: 36px !important;
-    padding-inline: 4px !important;
-    overflow-wrap: anywhere;
   }
 
   :root body.modules-page .modules-summary .xk-summary-actions,
@@ -1748,26 +1736,11 @@ html body.modules-page .modules-plan-actions button.btn-primary:disabled {
     box-shadow: var(--glass-card-shadow);
   }
 
-  html[data-xk-liquid-glass] body.modules-page .modules-summary :is(
-    .xk-summary-facts,
-    .xk-summary-switch
-  ) {
+  html[data-xk-liquid-glass] body.modules-page .modules-summary .xk-summary-facts {
     border-color: var(--glass-edge) !important;
     border-radius: 8px;
     background: var(--glass-control-sheen), var(--glass-field) !important;
     box-shadow: var(--glass-control-rim);
-  }
-
-  html[data-xk-liquid-glass] body.modules-page .modules-summary .xk-summary-switch button[aria-pressed="true"] {
-    box-shadow: var(--glass-control-rim) !important;
-  }
-
-  html[data-xk-liquid-glass] body.modules-page .modules-summary .xk-summary-switch button[data-channel="stable"][aria-pressed="true"] {
-    background: var(--glass-active-sheen), var(--op-success-soft) !important;
-  }
-
-  html[data-xk-liquid-glass] body.modules-page .modules-summary .xk-summary-switch button[data-channel="prerelease"][aria-pressed="true"] {
-    background: var(--glass-active-sheen), var(--op-warning-soft) !important;
   }
 
   html[data-xk-liquid-glass] body.modules-page :is(

@@ -1506,11 +1506,6 @@ html[data-theme="light"] body.devtools-page {
     display: inline;
   }
 
-  :root body.devtools-page #dt-panel-summary .xk-summary-switch button {
-    min-height: 36px !important;
-    padding-inline: 4px !important;
-  }
-
   body.devtools-page #dt-happ-decryptor-card .dt-kv {
     align-items: baseline;
     flex-wrap: wrap;
@@ -2441,23 +2436,18 @@ body.devtools-page.dt-logs-fullscreen {
 
   html[data-xk-liquid-glass] body.devtools-page :is(
     #dt-service-card > h2,
-    #dt-update-card > .dt-update-head,
-    #dt-env-card .dt-env-head
+    #dt-update-card > .dt-update-head
   ) {
     border-bottom: 1px solid var(--glass-edge) !important;
     background: var(--glass-compact-sheen), var(--glass-field) !important;
   }
 
-  html[data-xk-liquid-glass] body.devtools-page #dt-panel-summary .xk-summary-channel {
-    padding: 8px;
-    border: 1px solid var(--glass-edge);
-    border-radius: 10px;
-    background: var(--glass-card-background);
-    box-shadow: var(--glass-card-shadow);
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-card .dt-env-group-toggle {
+    padding-block: 6px !important;
   }
 
-  html[data-xk-liquid-glass] body.devtools-page #dt-panel-summary .xk-summary-channel-hint {
-    padding-inline: 8px;
+  html[data-xk-liquid-glass] body.devtools-page #dt-env-card .dt-env-scroll {
+    overflow: clip;
   }
 
   html[data-xk-liquid-glass] body.devtools-page #dt-env-card .dt-env-head-actions :is(input, select, button),
@@ -2484,7 +2474,7 @@ body.devtools-page.dt-logs-fullscreen {
     box-shadow: var(--glass-card-shadow);
   }
 
-  html[data-xk-liquid-glass] body.devtools-page #dt-panel-summary :is(.xk-summary-switch, .xk-summary-link:not(.is-primary)) {
+  html[data-xk-liquid-glass] body.devtools-page #dt-panel-summary .xk-summary-link:not(.is-primary) {
     border-color: var(--glass-edge);
     border-radius: 8px;
     background: var(--glass-control-sheen), var(--glass-field);

@@ -23616,6 +23616,17 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     background-color: var(--glass-field) !important;
   }
 
+  html[data-xk-liquid-glass] body.panel-page #view-routing .routing-side-card--backups {
+    border-color: var(--glass-edge) !important;
+    border-radius: 14px !important;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-routing #routing-backups-header {
+    border-color: var(--glass-edge);
+    border-radius: 13px 13px 0 0;
+    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  }
   html[data-xk-liquid-glass] body.panel-page #view-routing .routing-side-card--backups :is(
     .xk-backups-toolbar-btn, .backup-icon-btn, .xk-card-help-trigger
   ) {
@@ -23648,8 +23659,10 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     justify-self: stretch;
     gap: 4px;
     padding: 3px;
+    border-color: var(--glass-edge);
     border-radius: 12px;
-    background: var(--glass-field);
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim);
   }
   html[data-xk-liquid-glass] body.panel-page #view-routing .xk-backups-mode-tab {
     border-radius: 8px !important;
@@ -23665,9 +23678,9 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   }
   html[data-xk-liquid-glass] body.panel-page #view-routing #backups-table tbody > tr:not(.backups-empty-row) {
     padding: 8px;
-    border: 1px solid var(--op-border);
+    border: 1px solid var(--glass-edge);
     border-radius: 10px !important;
-    background: var(--glass-compact-sheen), var(--op-surface-2) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #view-routing .routing-side-card--backups .xk-card-help-panel {
     background: var(--glass-sheet-background) !important;
@@ -24114,12 +24127,6 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     background: var(--glass-card-background) !important;
     box-shadow: var(--glass-card-shadow) !important;
   }
-  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-seg {
-    border-color: var(--glass-edge) !important;
-    border-radius: 10px;
-    background: var(--glass-field) !important;
-    box-shadow: var(--glass-rim) !important;
-  }
   html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-seg-btn {
     border-radius: 8px !important;
     background: var(--glass-compact-sheen), var(--glass-field) !important;
@@ -24129,7 +24136,6 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     box-shadow: var(--glass-rim) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs :is(
-    .xk-xlog-search,
     .xk-xlog-search .xray-log-filter,
     .xk-mihomo-logs-mobile-level select,
     .xk-mihomo-logs-mobile-filter select
@@ -24163,12 +24169,13 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     background: var(--glass-active-sheen), var(--glass-field) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-box {
-    border-color: var(--glass-edge) !important;
+    border: 0 !important;
     background: transparent !important;
   }
-  html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs .xk-xlog-foot {
-    border-color: var(--glass-edge) !important;
-    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs :is(.xk-xlog-seg, .xk-xlog-search, .xk-xlog-foot) {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-clash-logs :is(
     .xk-xlog-float, .xk-xlog-selbar
@@ -24176,9 +24183,6 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     border-color: var(--glass-edge) !important;
     background: var(--glass-action-sheen), var(--op-accent) !important;
     box-shadow: var(--glass-rim), var(--op-shadow-float) !important;
-  }
-  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-seg {
-    background: var(--glass-compact-sheen), var(--glass-field) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-seg-btn {
     background: var(--glass-compact-sheen), var(--glass-field) !important;

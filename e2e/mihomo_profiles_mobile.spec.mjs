@@ -319,6 +319,7 @@ test('adds the first own rule using the profile API choices at a short viewport'
 });
 
 test('mobile own rules carries Liquid Glass through fields and actions', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 393, height: 710 });
   await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   await page.route('**/api/mihomo/profiles/default.yaml/own-rules', route => route.fulfill({ json: {
     ok: true,
@@ -330,6 +331,9 @@ test('mobile own rules carries Liquid Glass through fields and actions', async (
     proxy_providers: [{ name: 'nodes', nodes: [
       { name: '🇸🇪 Stockholm', type: 'vless', server: 'stockholm.example' },
       { name: '🇳🇱 Amsterdam', type: 'vless', server: 'amsterdam.example' },
+      ...['Berlin', 'Helsinki', 'Warsaw', 'Paris', 'Vienna'].map(city => ({
+        name: city, type: 'vless', server: `${city.toLowerCase()}.example`,
+      })),
     ] }],
   } }));
   await page.goto('/');
@@ -348,6 +352,19 @@ test('mobile own rules carries Liquid Glass through fields and actions', async (
     await expect(surface).toHaveCSS('background-image', /linear-gradient/);
   }
   await expect(dialog.getByRole('link', { name: 'Скачать YAML' })).toHaveCSS('background-image', /linear-gradient/);
+  const nodes = fieldset.locator('[data-provider-nodes]');
+  await expect(nodes.locator('[data-provider-node-row]')).toHaveCount(7);
+  const layout = await dialog.evaluate(el => {
+    const header = el.querySelector('header').getBoundingClientRect();
+    const content = el.querySelector('.xk-mihomo-wizard-content').getBoundingClientRect();
+    const list = el.querySelector('[data-provider-nodes]');
+    const bottom = list.getBoundingClientRect().bottom;
+    return {
+      gap: content.top - header.bottom,
+      fullRows: [...list.children].filter(row => row.getBoundingClientRect().bottom <= bottom + 0.5).length,
+    };
+  });
+  expect(layout).toEqual({ gap: 0, fullRows: 6 });
   await page.setViewportSize({ width: 320, height: 600 });
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await fieldset.locator('.xk-mihomo-provider-node-picker').scrollIntoViewIfNeeded();

@@ -81,9 +81,15 @@ test('Liquid Glass styles Xray backup controls and preserves confirmation states
   await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   await openXray(page);
   await selectPane(page, 'backups');
+  const card = page.locator('.routing-side-card--backups');
+  const tabs = card.locator('.xk-backups-mode-tabs');
+  for (const surface of [card, card.locator('#routing-backups-header'), tabs]) {
+    await expect(surface).toHaveCSS('background-image', /linear-gradient/);
+  }
+  const glass = await tabs.evaluate(el => getComputedStyle(el).backgroundImage);
   const table = page.locator('#backups-table');
   const row = table.getByRole('row').filter({ hasText: '05_routing.jsonc' });
-  await expect(row).toHaveCSS('background-image', /linear-gradient/);
+  await expect(row).toHaveCSS('background-image', glass);
   await expect(row.getByRole('button', { name: 'Просмотреть снимок' })).toHaveCSS('border-radius', '8px');
   await expect(page.locator('#backups-table .backup-icon-btn').first()).toHaveCSS('background-image', /linear-gradient/);
   await page.screenshot({ path: testInfo.outputPath('xray-backups-glass.png') });
@@ -131,7 +137,7 @@ test('Liquid Glass styles Xray backup controls and preserves confirmation states
   await cancel.tap();
 
   await page.locator('#backups-mode-history-btn').tap();
-  await expect(table.getByRole('row').filter({ hasText: '05_routing_2026' })).toHaveCSS('background-image', /linear-gradient/);
+  await expect(table.getByRole('row').filter({ hasText: '05_routing_2026' })).toHaveCSS('background-image', glass);
   await expect(table.getByRole('button', { name: 'Восстановить бэкап' })).toHaveCSS('border-radius', '8px');
 });
 

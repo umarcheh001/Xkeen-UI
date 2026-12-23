@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.mjs';
+import { installIdleLifecycleRoutes, installedSnapshot } from './modules_manager_support.mjs';
 
 
 async function openDevtools(page, theme, viewport) {
@@ -83,9 +84,53 @@ test.describe('DevTools Operator Console theme', () => {
       page.locator('#dt-env-card .dt-env-group-toggle').first()]) {
       await expect(surface).toHaveCSS('background-image', /linear-gradient/);
     }
-    await expect(page.locator('#dt-panel-summary .xk-summary-channel')).toHaveCSS('background-image', /linear-gradient/);
-    await expect(page.locator('#dt-env-card .dt-env-scroll')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(page.locator('#dt-panel-summary .xk-summary-switch')).toHaveCSS('background-image', /linear-gradient/);
+    const env = page.locator('#dt-env-card');
+    await expect(env.locator('.dt-env-group-toggle').first()).toHaveCSS('padding-block', '6px');
+    await expect(env.locator('.dt-env-head')).toHaveCSS('border-bottom-width', '0px');
+    await expect(env.locator('.dt-env-head')).toHaveCSS('background-image', 'none');
+    await expect(env.locator('.dt-env-scroll')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(env.locator('.dt-env-scroll')).toHaveCSS('overflow', 'clip');
     await page.screenshot({ path: testInfo.outputPath('devtools-glass-mobile.png'), fullPage: true, animations: 'disabled' });
+  });
+
+  test('mobile Liquid Glass uses the same update channel switch on both pages', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 710 });
+    await page.addInitScript(() => {
+      localStorage.setItem('xkeen-liquid-glass', '1');
+      localStorage.setItem('xkeen-theme', 'dark');
+    });
+    await installIdleLifecycleRoutes(page);
+    let channel = 'stable';
+    await page.route('**/api/modules/installed', route => route.fulfill({
+      json: { ...installedSnapshot, update_channel: channel },
+    }));
+
+    const styles = summary => summary.evaluate(el => {
+      const row = getComputedStyle(el.querySelector('.xk-summary-channel'));
+      const track = getComputedStyle(el.querySelector('.xk-summary-switch'));
+      const active = getComputedStyle(el.querySelector('.xk-summary-switch [aria-pressed="true"]'));
+      return {
+        frame: row.backgroundImage,
+        padding: row.padding,
+        gap: row.gap,
+        track: track.background,
+        trackShadow: track.boxShadow,
+        active: active.background,
+        activeShadow: active.boxShadow,
+      };
+    });
+    const modules = page.locator('.modules-summary');
+    const devtools = page.locator('#dt-panel-summary');
+    for (channel of ['stable', 'prerelease']) {
+      const active = `[data-channel="${channel}"][aria-pressed="true"]`;
+      await page.goto('/modules');
+      await expect(modules.locator(active)).toBeVisible();
+      const reference = await styles(modules);
+      await page.goto('/devtools');
+      await expect(devtools.locator(active)).toBeVisible();
+      await expect.poll(() => styles(devtools), { timeout: 1500 }).toEqual(reference);
+    }
   });
 
   test('logs keep the log canvas dominant without glass effects', async ({ page }) => {

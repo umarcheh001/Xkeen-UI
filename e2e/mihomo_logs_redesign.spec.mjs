@@ -563,6 +563,19 @@ test("mobile layout stays within viewport and hidden reactivation shows rows", a
 test.describe('phone logs', () => {
   test.use({ userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true, deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
 
+  test('Liquid Glass keeps the Mihomo search and footer free of extra outlines', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+    await open(page, [], null, false);
+    const logs = page.locator('#mihomo-clash-logs');
+    for (const surface of ['.xk-xlog-seg', '.xk-xlog-search', '.xk-xlog-foot']) {
+      await expect(logs.locator(surface)).toHaveCSS('background-image', 'none');
+      await expect(logs.locator(surface)).toHaveCSS('border-top-width', '0px');
+      await expect(logs.locator(surface)).toHaveCSS('box-shadow', 'none');
+    }
+    await expect(logs.locator('#mihomo-clash-logs-filter')).toHaveCSS('border-radius', '8px');
+    await expect(logs.locator('#mihomo-clash-logs-play')).toBeVisible();
+  });
+
   test('summary uses full-width tiles, route filters align and selection has a square close button', async ({ page }) => {
     await open(page);
     const items = [dto(1), dto(2, 'DIRECT'), dto(3, 'REJECT')];

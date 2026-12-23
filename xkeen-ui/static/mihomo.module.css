@@ -12060,7 +12060,7 @@ body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
   body.panel-page #mihomo-own-rules :is(header, footer, .xk-mihomo-wizard-content) {
     padding-inline: 12px;
   }
-  body.panel-page #mihomo-own-rules header { padding-block: 8px; }
+  body.panel-page #mihomo-own-rules header { margin-bottom: 0; padding-block: 8px; }
   body.panel-page #mihomo-own-rules [data-rules-status] { margin-inline: 12px; }
   body.panel-page #mihomo-own-rules .xk-mihomo-wizard-content { padding-block: 12px; }
   body.panel-page #mihomo-own-rules :is(.xk-mihomo-wizard-actions, footer) {
@@ -12097,6 +12097,7 @@ body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
   }
   body.panel-page #mihomo-own-rules .xk-mihomo-provider-node-actions { margin-top: 0; }
   body.panel-page #mihomo-own-rules .xk-mihomo-provider-nodes { grid-template-columns: minmax(0, 1fr); max-height: 180px; }
+  body.panel-page #mihomo-own-rules [data-provider-nodes] { max-height: min(260px, 55dvh); }
   body.panel-page #mihomo-own-rules .xk-mihomo-smart-options { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
   body.panel-page #mihomo-own-rules .xk-mihomo-smart-options label:has([data-smart-key="url"]) { grid-column: 1 / -1; }
   body.panel-page #mihomo-own-rules .xk-mihomo-smart-options input:not([type="checkbox"]) {
@@ -12107,7 +12108,7 @@ body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
   }
   body.panel-page #mihomo-own-rules .xk-mihomo-wizard-content {
     gap: 10px;
-    padding-block: 10px;
+    padding-block: 4px 10px;
   }
   body.panel-page #mihomo-own-rules fieldset {
     padding: 8px 10px 10px;
@@ -13106,10 +13107,6 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     border-radius: 12px;
     background: var(--glass-chrome) !important;
     box-shadow: inset 0 0 0 1px var(--glass-edge), var(--glass-card-shadow) !important;
-  }
-  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-seg {
-    background-image: var(--glass-compact-sheen) !important;
-    box-shadow: var(--glass-rim);
   }
   html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-logs .xk-xlog-head :is(
     .xk-xlog-seg-btn:not(.is-paused), .xk-xlog-icon-btn:not(#mihomo-log-fullscreen),
