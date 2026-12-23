@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import os
 import re
@@ -44,6 +45,24 @@ def _dump_generator_yaml(config):
     content = yaml.dump(ordered, Dumper=_GeneratorDumper, sort_keys=False, allow_unicode=True)
     return re.sub(r"\n(?=(?:profile|hosts|dns|listeners|tun|sniffer|proxies|proxy-providers|proxy-groups|rule-providers|rules):)",
                   "\n\n", content)
+
+
+def _provider_maps_match(left, right):
+    """Compare generated providers while ignoring rotating Reality camouflage."""
+    left = copy.deepcopy(left)
+    right = copy.deepcopy(right)
+    for providers in (left, right):
+        if not isinstance(providers, dict):
+            continue
+        for spec in providers.values():
+            if not isinstance(spec, dict) or not isinstance(spec.get("payload"), list):
+                continue
+            for node in spec["payload"]:
+                if not isinstance(node, dict) or not isinstance(node.get("reality-opts"), dict):
+                    continue
+                node["reality-opts"].pop("short-id", None)
+                node["reality-opts"].pop("spider-x", None)
+    return left == right
 
 
 def fetch_nodes(url, validators=None, *, source_options=None):
@@ -431,8 +450,16 @@ def save_universal(state, config_file, ui_state_dir, *, template_text, save_conf
         _, preview_rows = rules.storage_parts(preview)
         edited = _profile_yaml(rules.read(override, rows=preview_rows)[0])
         generated = _profile_yaml(content)
-        if not isinstance(edited, dict) or edited.get("proxy-providers") != generated["proxy-providers"]:
+        generated_providers = generated.get("proxy-providers")
+        if (
+            not isinstance(edited, dict)
+            or not isinstance(generated_providers, dict)
+            or not _provider_maps_match(
+                edited.get("proxy-providers"), generated_providers,
+            )
+        ):
             raise SourceError("source_changed", "Состав узлов изменился. Обновите предпросмотр и повторите применение.")
+        edited["proxy-providers"] = generated_providers
         for key in (*ROUTER_SETTINGS, "dns", "hosts"):
             edited.pop(key, None)
             if key in generated:
