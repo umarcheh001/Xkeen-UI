@@ -24540,6 +24540,8 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     box-shadow: var(--glass-card-shadow) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #ui-settings-modal .xk-ui-settings-mobile-nav {
+    margin-bottom: 6px;
+    padding: 4px 8px;
     border: 1px solid var(--glass-edge) !important;
     border-radius: 10px !important;
     background: var(--glass-control-sheen), var(--glass-field) !important;

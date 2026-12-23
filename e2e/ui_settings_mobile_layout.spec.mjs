@@ -115,6 +115,29 @@ test('the saved Liquid Glass preference follows mobile navigation and sign-out',
   await expect(submit).toHaveCSS('background-image', 'none');
 });
 
+test('Liquid Glass centers the mobile settings section picker in its frame', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openSettings(page);
+  const modal = page.locator('#ui-settings-modal');
+  const row = modal.locator('.xk-ui-settings-mobile-nav');
+  await row.locator('select').selectOption('editor');
+  await expect(page.locator('html')).toHaveAttribute('data-xk-liquid-glass', '');
+
+  for (const [theme, width] of [['dark', 393], ['light', 320]]) {
+    await page.setViewportSize({ width, height: 708 });
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    await settleAnimations(modal);
+    const { top, bottom, gap } = await row.evaluate(el => {
+      const frame = el.getBoundingClientRect();
+      const picker = el.querySelector('select').getBoundingClientRect();
+      const sections = el.parentElement.querySelector('.xk-ui-settings-sections').getBoundingClientRect();
+      return { top: picker.top - frame.top, bottom: frame.bottom - picker.bottom, gap: sections.top - frame.bottom };
+    });
+    expect(top).toBeCloseTo(bottom, 0);
+    expect(gap).toBeGreaterThan(0);
+  }
+});
+
 for (const theme of ['dark', 'light']) {
   test(`mobile UI settings show one section with reachable navigation in ${theme}`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
