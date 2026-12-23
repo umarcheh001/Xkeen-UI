@@ -55,9 +55,13 @@ from services import xray_transport_groups as transport_groups
 from services.xray_outbounds import (
     LEGACY_VLESS_TAG,
     apply_sockopt_mark_profile,
+    build_block_outbound,
     build_proxy_outbound_from_link,
     collect_sockopt_mark_profile,
-    normalize_vless_outbound_for_compatibility,
+    flatten_proxy_outbound,
+    is_generated_firewall_block,
+    normalize_websocket_host,
+    read_websocket_host,
     set_sockopt_mark,
 )
 from services.xray_observatory import (
@@ -109,7 +113,9 @@ MAX_REFRESH_LOOKAHEAD_SECONDS = 3600
 
 IGNORED_OUTBOUND_PROTOCOLS = {
     "blackhole",
+    "block",
     "dns",
+    "direct",
     "freedom",
     "loopback",
 }
@@ -2940,8 +2946,7 @@ def _json_outbound_node_meta(source: Dict[str, Any], name_hint: str, index: int)
     if transport == "ws" and isinstance(stream.get("wsSettings"), dict):
         ws = stream["wsSettings"]
         path = str(ws.get("path") or "").strip()
-        headers = ws.get("headers") if isinstance(ws.get("headers"), dict) else {}
-        host_header = str(headers.get("Host") or headers.get("host") or "").strip()
+        host_header = read_websocket_host(ws)
     elif transport == "grpc" and isinstance(stream.get("grpcSettings"), dict):
         grpc = stream["grpcSettings"]
         service = str(grpc.get("serviceName") or "").strip()
@@ -3193,18 +3198,18 @@ def _validate_subscription_transport(outbound: Dict[str, Any]) -> None:
         return
     if (outbound.get("streamSettings") or {}).get("security") not in (None, "", "none"):
         return
-    for server in (outbound.get("settings") or {}).get("vnext", []):
-        if any(user.get("encryption") not in (None, "", "none") for user in server.get("users", [])):
-            continue
-        try:
-            address = ipaddress.ip_address(str(server.get("address") or "").strip("[]"))
-        except ValueError:
-            # Xray classifies domain names using its installed geodata.
-            continue
-        if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
-            address = address.ipv4_mapped
-        if not (address.is_loopback or address.is_link_local or any(address in network for network in _VLESS_LOCAL_NETWORKS)):
-            raise ValueError(_VLESS_CLEAR_IP_ERROR)
+    settings = outbound.get("settings") or {}
+    if settings.get("encryption") not in (None, "", "none"):
+        return
+    try:
+        address = ipaddress.ip_address(str(settings.get("address") or "").strip("[]"))
+    except ValueError:
+        # Xray classifies domain names using its installed geodata.
+        return
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    if not (address.is_loopback or address.is_link_local or any(address in network for network in _VLESS_LOCAL_NETWORKS)):
+        raise ValueError(_VLESS_CLEAR_IP_ERROR)
 
 
 def _subscription_transport_warnings(errors: List[Dict[str, Any]]) -> List[str]:
@@ -3355,7 +3360,7 @@ def build_subscription_json_outbounds(
         tag = _unique_tag(prefix, node, used)
         try:
             outbound = copy.deepcopy(source)
-            outbound = normalize_vless_outbound_for_compatibility(outbound)
+            outbound = normalize_websocket_host(flatten_proxy_outbound(outbound))
             _validate_subscription_transport(outbound)
             stream_settings = outbound.get("streamSettings") if isinstance(outbound.get("streamSettings"), dict) else None
             xhttp_settings = stream_settings.get("xhttpSettings") if isinstance(stream_settings, dict) and isinstance(stream_settings.get("xhttpSettings"), dict) else None
@@ -3686,7 +3691,11 @@ def _apply_subscription_manual_overrides(
         current = current_by_key.get(key)
         baseline = baseline_by_key.get(key)
         if isinstance(current, dict) and isinstance(baseline, dict):
-            merged = _merge_user_json_value(baseline, current, outbound)
+            merged = _merge_user_json_value(
+                normalize_websocket_host(flatten_proxy_outbound(baseline)),
+                normalize_websocket_host(flatten_proxy_outbound(current)),
+                outbound,
+            )
             if merged != outbound:
                 merged_count += 1
         else:
@@ -4715,14 +4724,15 @@ def _ensure_initial_outbounds(xray_configs_dir: str, snapshot: SnapshotCallback 
     if any(_is_proxy_outbound(outbound) for outbound in existing):
         return False
     tags = {outbound.get("tag") for outbound in existing if isinstance(outbound.get("tag"), str)}
-    defaults = [
-        {"tag": tag, "protocol": protocol}
-        for tag, protocol in (("direct", "freedom"), ("block", "blackhole"))
-        if tag not in tags
-    ]
+    defaults = []
+    if "direct" not in tags:
+        defaults.append({"tag": "direct", "protocol": "freedom"})
+    if "block" not in tags:
+        defaults.append(build_block_outbound())
     if not defaults:
         return False
     config = {"outbounds": defaults}
+    apply_sockopt_mark_profile(config, collect_sockopt_mark_profile(existing))
     changed = _write_json_if_changed(path, config, snapshot=snapshot)
     if os.path.isfile(jsonc_path_for(path)):
         _write_jsonc_sidecar_if_changed(
@@ -6062,15 +6072,19 @@ def _resolve_route_mappings(groups, saved, requested):
 def _sync_transport_outbounds(configs_dir, transports, snapshot):
     # Xray appends outbounds from a tail fragment so the default exit stays put.
     path = os.path.join(configs_dir, transport_groups.OUTBOUNDS_FILE)
-    block = {"tag": transport_groups.BLOCK, "protocol": "blackhole"}
+    legacy_block = build_block_outbound(transport_groups.BLOCK, firewall=False)
     if os.path.isfile(path):
         cfg = _read_json_file(path, None)
         if (not isinstance(cfg, dict) or set(cfg) != {"outbounds"} or not isinstance(cfg["outbounds"], list)
                 or not all(isinstance(item, dict) and (
-                    item == block or (transport_groups.is_group(item.get("tag")) and item == transport_groups.outbound(item["tag"]))
+                    item == legacy_block
+                    or (item.get("tag") == transport_groups.BLOCK and is_generated_firewall_block(item))
+                    or (transport_groups.is_group(item.get("tag")) and item == transport_groups.outbound(item["tag"]))
                 ) for item in cfg["outbounds"])):
             raise SubscriptionConfigRejected("Служебный файл выходов группы транспортов был изменён вручную.")
     if transports:
+        block = build_block_outbound(transport_groups.BLOCK)
+        apply_sockopt_mark_profile([block], _load_outbounds_sockopt_mark_profile(configs_dir))
         outbounds = [transport_groups.outbound(tag) for tag in sorted(transports)] + [block]
         return _write_json_if_changed(path, {"outbounds": outbounds}, snapshot=snapshot)
     if not os.path.isfile(path):
@@ -8092,7 +8106,7 @@ def _is_probeable_outbound(outbound: Dict[str, Any]) -> bool:
     protocol = str(outbound.get("protocol") or "").strip().lower()
     if not protocol:
         return False
-    return protocol not in {"freedom", "blackhole", "dns", "loopback"}
+    return protocol not in IGNORED_OUTBOUND_PROTOCOLS
 
 
 def _outbound_identity_without_tag(outbound: Dict[str, Any]) -> str:
@@ -8531,7 +8545,7 @@ def _build_batch_probe_config(targets: List[Dict[str, Any]]) -> Dict[str, Any]:
     outbounds.extend(
         [
             {"tag": "direct", "protocol": "freedom"},
-            {"tag": "block", "protocol": "blackhole"},
+            build_block_outbound(),
         ]
     )
     return {

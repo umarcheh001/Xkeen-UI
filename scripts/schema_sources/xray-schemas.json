@@ -36,7 +36,7 @@
             "field"
           ],
           "default": "field",
-          "description": "Тип правила маршрутизации. Для routing rules используется значение field."
+          "description": "Тип правила маршрутизации в старых конфигах. Xray 26.12.22 разбирает правила без type: field."
         },
         "domain": {
           "type": "array",
@@ -172,7 +172,7 @@
             "linear"
           ],
           "default": "hybrid",
-          "description": "Алгоритм сопоставления доменов для этого правила. Обычно задаётся на уровне `routing.domainMatcher`, а не для отдельного правила."
+          "description": "Историческое поле. Xray 26.12.22 игнорирует его внутри правила маршрутизации."
         }
       },
       "additionalProperties": false
@@ -308,133 +308,6 @@
         }
       ]
     },
-    "outboundUserEntry": {
-      "type": "object",
-      "description": "Параметры одной учётки на удалённом сервере. Для VLESS/VMess здесь обычно лежат `id`, `encryption`, `level` и `flow`; для некоторых других протоколов могут использоваться парольные поля.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "UUID или строковый идентификатор пользователя на удалённом сервере. Для VLESS/VMess должен совпадать с серверной учёткой.",
-          "examples": [
-            "f3131569-259f-4c4e-8fd9-67daf2212223"
-          ]
-        },
-        "encryption": {
-          "type": "string",
-          "description": "Режим шифрования учётки. Для VLESS почти всегда `none`; в других legacy-сценариях значение зависит от конкретного протокола/ядра.",
-          "examples": [
-            "none",
-            "auto",
-            "aes-128-gcm"
-          ]
-        },
-        "level": {
-          "type": "integer",
-          "default": 0,
-          "description": "User level для policy. Если политика уровней не используется, обычно оставляют `0`."
-        },
-        "flow": {
-          "type": "string",
-          "description": "Режим XTLS/VLESS. Для Reality/Vision чаще всего используют `xtls-rprx-vision` или `xtls-rprx-vision-udp443`.",
-          "examples": [
-            "xtls-rprx-vision",
-            "xtls-rprx-vision-udp443",
-            ""
-          ]
-        },
-        "email": {
-          "type": "string",
-          "description": "Читаемая метка пользователя. Полезна для статистики и логов, если ядро собирает user-based stats."
-        },
-        "security": {
-          "type": "string",
-          "description": "Legacy-параметр VMess (`auto`, `aes-128-gcm` и т.п.). Для VLESS обычно не нужен.",
-          "examples": [
-            "auto",
-            "aes-128-gcm",
-            "chacha20-poly1305",
-            "none"
-          ]
-        },
-        "alterId": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Legacy-параметр VMess. В современных конфигурациях обычно `0`."
-        },
-        "password": {
-          "type": "string",
-          "description": "Пароль учётки для протоколов, которые используют пароль вместо UUID."
-        }
-      }
-    },
-    "outboundRemoteEndpoint": {
-      "type": "object",
-      "description": "Описание одного удалённого узла назначения для outbound (`vnext`/`servers`).",
-      "properties": {
-        "address": {
-          "type": "string",
-          "description": "Адрес удалённого сервера. Поддерживаются домены, IPv4 и IPv6.",
-          "examples": [
-            "example.com",
-            "1.2.3.4",
-            "2001:db8::1"
-          ]
-        },
-        "port": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 65535,
-          "description": "Порт удалённого сервера.",
-          "examples": [
-            443,
-            8443
-          ]
-        },
-        "users": {
-          "type": "array",
-          "description": "Список учёток для этого узла. Для VLESS/VMess чаще всего здесь один элемент.",
-          "items": {
-            "$ref": "#/definitions/outboundUserEntry"
-          }
-        },
-        "id": {
-          "type": "string",
-          "description": "Прямая client-конфигурация VLESS/VMess без `users[]`: UUID или строковый идентификатор пользователя."
-        },
-        "encryption": {
-          "type": "string",
-          "description": "Прямая client-конфигурация VLESS/VMess без `users[]`: режим шифрования (`none`, `auto` и т.п.)."
-        },
-        "level": {
-          "type": "integer",
-          "description": "Прямая client-конфигурация: user level для policy."
-        },
-        "flow": {
-          "type": "string",
-          "description": "Прямая client-конфигурация: режим XTLS/VLESS (`xtls-rprx-vision` и т.п.)."
-        },
-        "password": {
-          "type": "string",
-          "description": "Пароль сервера/учётки для Trojan, Shadowsocks и других password-based outbound'ов."
-        },
-        "method": {
-          "type": "string",
-          "description": "Метод шифрования/алгоритм для Shadowsocks-подобных outbound'ов.",
-          "examples": [
-            "chacha20-ietf-poly1305",
-            "aes-128-gcm"
-          ]
-        },
-        "ota": {
-          "type": "boolean",
-          "description": "Legacy OTA-флаг для старых Shadowsocks-конфигов."
-        },
-        "email": {
-          "type": "string",
-          "description": "Дополнительная читаемая метка для сервера/учётки."
-        }
-      }
-    },
     "outboundBlackholeResponse": {
       "type": "object",
       "description": "Ответ Blackhole-outbound перед закрытием соединения. Если блок не задан, соединение просто закрывается без ответа.",
@@ -443,16 +316,21 @@
           "type": "string",
           "enum": [
             "none",
-            "http"
+            "http",
+            "custom"
           ],
           "default": "none",
-          "description": "`none` — сразу закрыть соединение; `http` — вернуть простой HTTP 403 и затем закрыть соединение."
+          "description": "Для legacy blackhole/block: none закрывает соединение, http отправляет HTTP 403, custom возвращает указанные данные."
+        },
+        "customResponseData": {
+          "type": "string",
+          "description": "Ответ в Base64 для type: custom."
         }
       }
     },
     "outboundSettings": {
       "type": "object",
-      "description": "Настройки, специфичные для выбранного outbound-протокола. По актуальной документации Xray для VLESS/VMess поддерживается compact-формат с `address`/`port`/`id` прямо в корне `settings`; legacy-массив `vnext` тоже поддерживается для совместимости. Для blackhole используется `response`, для loopback — `inboundTag`.",
+      "description": "Для VLESS, VMess, Trojan, Shadowsocks, HTTP и SOCKS адрес, порт и учётные данные задаются прямо в settings. Xray 26.12.22 отклоняет вложенные vnext и servers у этих протоколов.",
       "properties": {
         "address": {
           "type": "string",
@@ -480,27 +358,6 @@
           "type": "string",
           "description": "Прямой режим XTLS/VLESS в compact client-конфигурации."
         },
-        "users": {
-          "type": "array",
-          "description": "Список учёток для compact client-конфигурации или для вложенного endpoint-объекта.",
-          "items": {
-            "$ref": "#/definitions/outboundUserEntry"
-          }
-        },
-        "vnext": {
-          "type": "array",
-          "description": "Список удалённых узлов для VLESS/VMess outbound в legacy/распространённой схеме Xray-конфигов.",
-          "items": {
-            "$ref": "#/definitions/outboundRemoteEndpoint"
-          }
-        },
-        "servers": {
-          "type": "array",
-          "description": "Список серверов для Trojan, Shadowsocks, HTTP, SOCKS и других outbound'ов, где используется `servers`.",
-          "items": {
-            "$ref": "#/definitions/outboundRemoteEndpoint"
-          }
-        },
         "response": {
           "$ref": "#/definitions/outboundBlackholeResponse"
         },
@@ -510,7 +367,175 @@
         },
         "reverse": {
           "type": "object",
-          "description": "Минималистичная reverse-proxy-конфигурация VLESS. Используется редко."
+          "description": "VLESS Reverse Proxy. Заменяет верхнеуровневый reverse.",
+          "required": [
+            "tag"
+          ],
+          "properties": {
+            "tag": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Тег reverse-подключения."
+            },
+            "sniffing": {
+              "$ref": "#/definitions/inbound/properties/sniffing"
+            }
+          }
+        },
+        "email": {
+          "type": "string",
+          "description": "Имя учётной записи для журналов."
+        },
+        "password": {
+          "type": "string",
+          "description": "Пароль Trojan или Shadowsocks."
+        },
+        "method": {
+          "type": "string",
+          "description": "Метод шифрования Shadowsocks."
+        },
+        "security": {
+          "type": "string",
+          "description": "Режим шифрования VMess."
+        },
+        "user": {
+          "type": "string",
+          "description": "Имя пользователя HTTP или SOCKS."
+        },
+        "pass": {
+          "type": "string",
+          "description": "Пароль HTTP или SOCKS."
+        },
+        "headers": {
+          "type": "object",
+          "description": "Заголовки исходящего HTTP-прокси.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "multiplex": {
+          "type": "object",
+          "description": "Multiplex для VLESS и VMess с Xray 26.12.22. Заменяет верхнеуровневый mux.",
+          "properties": {
+            "maxInnerConns": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767,
+              "default": 0,
+              "description": "Лимит одновременных подключений TCP внутри одного соединения. 0 отключает пул TCP."
+            },
+            "xudpMaxInnerConns": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767,
+              "default": 0,
+              "description": "Лимит одновременных подключений XUDP. 0 отключает пул XUDP."
+            },
+            "xudpProxyUDP443": {
+              "type": "string",
+              "enum": [
+                "reject",
+                "allow",
+                "skip"
+              ],
+              "default": "reject"
+            },
+            "maxReuseTimes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "description": "Лимит повторных использований соединения TCP. 0 выбирает значение ядра."
+            },
+            "xudpMaxReuseTimes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "description": "Лимит повторных использований соединения XUDP. 0 выбирает значение ядра."
+            }
+          }
+        },
+        "firewall": {
+          "type": "array",
+          "description": "Правила Freedom/Direct с Xray 26.12.22. Заменяют finalRules.",
+          "items": {
+            "type": "object",
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "allow",
+                  "block"
+                ]
+              },
+              "network": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "tcp",
+                    "udp"
+                  ]
+                }
+              },
+              "port": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "ip": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "delay": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "Применяется только при action: block."
+              },
+              "logLevel": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "none",
+                  "debug",
+                  "warning",
+                  "error"
+                ],
+                "description": "Применяется только при action: block."
+              },
+              "reply": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "http",
+                      "custom"
+                    ]
+                  },
+                  "customResponseData": {
+                    "type": "string",
+                    "description": "Ответ в Base64 для type: custom."
+                  }
+                },
+                "description": "Применяется только при action: block."
+              }
+            }
+          }
         }
       }
     },
@@ -593,7 +618,7 @@
           "x-ui-explain": "Это настройки обычного TLS: SNI, ALPN, проверка сертификата и fingerprint клиента.",
           "x-ui-use-case": "Нужен почти для всех внешних VLESS/Trojan/VMess соединений на 443 и для большинства CDN-сценариев.",
           "x-ui-example": "{ \"serverName\": \"edge.example.com\", \"fingerprint\": \"chrome\", \"alpn\": [\"h2\", \"http/1.1\"] }",
-          "x-ui-warning": "Обычно нельзя оставлять `allowInsecure: true` в рабочем конфиге — это отключает нормальную проверку сертификата.",
+          "x-ui-warning": "Xray 26.12.22 отклоняет allowInsecure: true.",
           "properties": {
             "serverName": {
               "type": "string",
@@ -616,7 +641,7 @@
             "allowInsecure": {
               "type": "boolean",
               "default": false,
-              "description": "Пропустить проверку сертификата сервера. ОПАСНО — оставляйте `false` в рабочем конфиге, меняйте только для диагностики."
+              "description": "Xray 26.12.22 отклоняет true. Для проверки узла укажите pinnedPeerCertSha256 и при необходимости verifyPeerCertByName."
             },
             "show": {
               "type": "boolean",
@@ -894,7 +919,7 @@
             },
             "headers": {
               "type": "object",
-              "description": "Дополнительные HTTP-заголовки.",
+              "description": "Дополнительные HTTP-заголовки. Host задавайте отдельным полем wsSettings.host.",
               "additionalProperties": {
                 "type": "string"
               }
@@ -903,7 +928,7 @@
         },
         "httpSettings": {
           "type": "object",
-          "description": "Настройки HTTP/2 транспорта. Применимо только если `network = \"http\"`. Для новых конфигов обычно проще `xhttp` или `httpupgrade`.",
+          "description": "Исторические настройки удалённого HTTP/2-транспорта. Xray 26.12.22 отклоняет http, h2 и h3 как транспорт.",
           "properties": {
             "host": {
               "type": "array",
@@ -1067,7 +1092,7 @@
         },
         "finalmask": {
           "type": "object",
-          "description": "Final mask settings for Hysteria2, including salamander UDP masking.",
+          "description": "Настройки Finalmask для TCP/UDP и параметры QUIC.",
           "properties": {
             "udp": {
               "type": "array",
@@ -1099,12 +1124,40 @@
             },
             "quicParams": {
               "type": "object"
+            },
+            "tcp": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "examples": [
+                      "proxy-protocol"
+                    ]
+                  },
+                  "settings": {
+                    "type": "object",
+                    "description": "Для proxy-protocol задайте version: 1 или 2.",
+                    "properties": {
+                      "version": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2
+                        ],
+                        "description": "Версия для TCP-маски proxy-protocol."
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },
         "xdriveSettings": {
           "type": "object",
-          "description": "Настройки XDRIVE в Xray-core v26.11.9. Для исходящего VLESS нужны VLESS Encryption и включённый mux; настройки клиента и сервера должны совпадать.",
+          "description": "Настройки XDRIVE. Xray 26.12.22 автоматически включает Multiplex у клиента VLESS XDRIVE. Настройки клиента и сервера должны совпадать.",
           "properties": {
             "service": {
               "type": "string",
@@ -1840,11 +1893,11 @@
             "loopback",
             "masque"
           ],
-          "description": "Тип исходящего протокола. `freedom` — прямое соединение без прокси, `blackhole` — отбрасывание (для блокировки), `dns` — встроенный DNS-outbound (используется с `DNS`-rule), `vless`/`vmess`/`trojan`/`shadowsocks`/`wireguard` — прокси-протоколы, `loopback` — повторный проход через routing с другим источником."
+          "description": "Тип исходящего протокола. `freedom` — прямое соединение без прокси, `blackhole` — отбрасывание (для блокировки), `dns` — встроенный DNS-outbound (используется с `DNS`-rule), `vless`/`vmess`/`trojan`/`shadowsocks`/`wireguard` — прокси-протоколы, `loopback` — повторный проход через routing с другим источником. В Xray 26.12.22 blackhole и block устарели. Для новых конфигов используйте freedom с блокирующим правилом firewall."
         },
         "settings": {
           "type": "object",
-          "description": "Настройки, специфичные для выбранного протокола (например, `vnext` с адресом сервера для vless/vmess, `servers` для shadowsocks/socks/http, `response` для blackhole). Структура зависит от `protocol`."
+          "description": "Для VLESS, VMess, Trojan, Shadowsocks, HTTP и SOCKS адрес, порт и учётные данные задаются прямо в settings. Xray 26.12.22 отклоняет вложенные vnext и servers у этих протоколов."
         },
         "tag": {
           "type": "string",
@@ -1862,7 +1915,7 @@
         },
         "proxySettings": {
           "type": "object",
-          "description": "Цепочка через другой outbound (chain proxy): текущий протокол будет проходить через указанный `tag` как через промежуточный прокси.",
+          "description": "Историческое поле. Xray 26.12.22 отклоняет proxySettings. Для цепочки используйте streamSettings.sockopt.dialerProxy.",
           "properties": {
             "tag": {
               "type": "string",
@@ -1877,38 +1930,6 @@
               "type": "boolean",
               "default": false,
               "description": "Использовать транспортный слой предыдущего outbound. В подавляющем большинстве случаев оставляется `false`."
-            }
-          }
-        },
-        "mux": {
-          "type": "object",
-          "description": "Мультиплексирование соединений: несколько потоков в одном TCP/WebSocket-соединении. Снижает задержку установки соединения, но может ухудшить throughput больших файлов. НЕ поддерживается gRPC/XHTTP-транспортом и vless с `flow: xtls-rprx-vision`.",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": false,
-              "description": "Включить mux. Для vless с `flow: xtls-rprx-vision` использовать нельзя (flow требует отдельный поток)."
-            },
-            "concurrency": {
-              "type": "integer",
-              "default": 8,
-              "minimum": -1,
-              "maximum": 1024,
-              "description": "Максимальное число подсоединений на одно mux-соединение. `-1` отключает mux TCP, `0` использует дефолт (8). Типовые значения: 8–16."
-            },
-            "xudpConcurrency": {
-              "type": "integer",
-              "default": 0,
-              "description": "Аналог `concurrency`, но для UDP через XUDP. `0` отключает мультиплексирование UDP."
-            },
-            "xudpProxyUDP443": {
-              "type": "string",
-              "enum": [
-                "reject",
-                "allow",
-                "skip"
-              ],
-              "description": "Поведение для UDP/443 (QUIC). `reject` — отбросить, `allow` — пропускать через прокси, `skip` — отправить напрямую мимо прокси (обычно используется `reject`, т.к. QUIC часто вредит throughput через туннель)."
             }
           }
         },
@@ -2077,7 +2098,7 @@
       "root": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "title": "Xray-core Config",
-        "description": "JSON Schema for Xray-core configuration (v1.8+). Covers inbounds, outbounds, routing, DNS, transport, policy, stats, observatory, reverse, fakedns, metrics, burstObservatory.",
+        "description": "JSON Schema для конфигураций Xray-core с учётом изменений v26.12.22.",
         "type": "object",
         "properties": {
           "env": {
@@ -2370,7 +2391,7 @@
                   "linear"
                 ],
                 "default": "hybrid",
-                "description": "Алгоритм сопоставления доменов. `hybrid` — быстрый гибридный (рекомендуется), `linear` — совместимый со старыми V2Ray-правилами, но медленнее."
+                "description": "Историческое поле. Xray 26.12.22 игнорирует его в routing."
               },
               "rules": {
                 "type": "array",
@@ -2497,67 +2518,6 @@
             "description": "Активирует подсистему сбора статистики. Достаточно указать пустой объект `{}` в конфиге. Данные читаются через gRPC API (`StatsService`).",
             "type": "object",
             "properties": {},
-            "additionalProperties": false
-          },
-          "reverse": {
-            "description": "Обратный прокси (reverse proxy) — позволяет выставлять внутренние сервисы наружу через внешний Xray. `bridges` — на стороне, спрятанной за NAT, `portals` — на внешней стороне с публичным IP.",
-            "type": "object",
-            "properties": {
-              "bridges": {
-                "type": "array",
-                "description": "Точки входа обратного прокси на стороне за NAT.",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "tag": {
-                      "type": "string",
-                      "description": "Уникальный тег bridge.",
-                      "examples": [
-                        "bridge"
-                      ]
-                    },
-                    "domain": {
-                      "type": "string",
-                      "description": "Внутренний домен, на который будет ходить внешняя сторона.",
-                      "examples": [
-                        "test.example.com"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "tag",
-                    "domain"
-                  ]
-                }
-              },
-              "portals": {
-                "type": "array",
-                "description": "Точки выхода обратного прокси на внешней стороне.",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "tag": {
-                      "type": "string",
-                      "description": "Уникальный тег portal.",
-                      "examples": [
-                        "portal"
-                      ]
-                    },
-                    "domain": {
-                      "type": "string",
-                      "description": "Тот же домен, что в соответствующем `bridge`.",
-                      "examples": [
-                        "test.example.com"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "tag",
-                    "domain"
-                  ]
-                }
-              }
-            },
             "additionalProperties": false
           },
           "fakedns": {
@@ -2768,8 +2728,6 @@
         "balancer",
         "inboundDokodemoSettings",
         "inboundSettings",
-        "outboundUserEntry",
-        "outboundRemoteEndpoint",
         "outboundBlackholeResponse",
         "outboundSettings",
         "streamSettings",
@@ -3551,37 +3509,6 @@
                     }
                   }
                 },
-                "mux": {
-                  "remove": [
-                    "description"
-                  ],
-                  "edit": {
-                    "properties": {
-                      "edit": {
-                        "enabled": {
-                          "remove": [
-                            "description"
-                          ]
-                        },
-                        "concurrency": {
-                          "remove": [
-                            "description"
-                          ]
-                        },
-                        "xudpConcurrency": {
-                          "remove": [
-                            "description"
-                          ]
-                        },
-                        "xudpProxyUDP443": {
-                          "remove": [
-                            "description"
-                          ]
-                        }
-                      }
-                    }
-                  }
-                },
                 "domainStrategy": {
                   "remove": [
                     "description"
@@ -3740,8 +3667,6 @@
         "realityFallbackRateLimit",
         "routingRule",
         "balancer",
-        "outboundUserEntry",
-        "outboundRemoteEndpoint",
         "outboundBlackholeResponse",
         "outboundSettings",
         "streamSettings",
@@ -3816,7 +3741,7 @@
                       "linear"
                     ],
                     "default": "hybrid",
-                    "description": "Алгоритм сопоставления доменов"
+                    "description": "Историческое поле. Xray 26.12.22 игнорирует его в routing."
                   },
                   "rules": {
                     "type": "array",
@@ -3873,7 +3798,7 @@
                   "linear"
                 ],
                 "default": "hybrid",
-                "description": "Алгоритм сопоставления доменов"
+                "description": "Историческое поле. Xray 26.12.22 игнорирует его в routing."
               },
               "rules": {
                 "type": "array",

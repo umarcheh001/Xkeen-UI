@@ -281,34 +281,22 @@ console.log(JSON.stringify({
     assert '"StatsService"' in payload["insertText"]
 
 
-def test_xray_vless_snippets_use_portable_vnext_settings_format():
-    payload = _run_node_json(
-        """
+def test_xray_proxy_snippets_use_flat_settings():
+    payload = _run_node_json("""
 import { getXraySnippets } from './xkeen-ui/static/js/ui/schema_snippets.js';
 
-const snippets = getXraySnippets({
-  schemaKind: 'xray-outbounds',
-  pointer: '/outbounds',
-});
-
-const realitySnippet = snippets.find((item) => item && item.id === 'xray-outbound-vless-reality');
-const xhttpSnippet = snippets.find((item) => item && item.id === 'xray-outbound-vless-xhttp');
-
-console.log(JSON.stringify({
-  realityInsertText: realitySnippet ? realitySnippet.insertText : '',
-  xhttpInsertText: xhttpSnippet ? xhttpSnippet.insertText : '',
-}));
-"""
-    )
-
-    assert '"vnext"' in payload["realityInsertText"]
-    assert '"users"' in payload["realityInsertText"]
-    assert '"address": "example.com"' in payload["realityInsertText"]
-    assert '"id": "00000000-0000-0000-0000-000000000000"' in payload["realityInsertText"]
-    assert '"vnext"' in payload["xhttpInsertText"]
-    assert '"users"' in payload["xhttpInsertText"]
-    assert '"address": "example.com"' in payload["xhttpInsertText"]
-    assert '"id": "00000000-0000-0000-0000-000000000000"' in payload["xhttpInsertText"]
+const snippets = getXraySnippets({schemaKind: 'xray-outbounds', pointer: '/outbounds'});
+const ids = ['vless-reality', 'vless-xhttp', 'trojan', 'shadowsocks'];
+console.log(JSON.stringify(ids.map((id) => JSON.parse(
+  snippets.find((item) => item.id === 'xray-outbound-' + id).insertText
+))));
+""")
+    for outbound in payload:
+        settings = outbound["settings"]
+        assert settings["address"] == "example.com"
+        assert isinstance(settings["port"], int)
+        assert {"vnext", "servers", "users"}.isdisjoint(settings)
+        assert settings["id" if outbound["protocol"] == "vless" else "password"]
 
 
 def test_mihomo_sniffer_snippet_stays_minimal_for_common_router_setup():

@@ -79,15 +79,16 @@ def convert_outbound_to_mihomo(
 def _convert_vless(
     settings: Dict[str, Any], stream: Dict[str, Any], name: str, outbound: Dict[str, Any]
 ) -> Optional[ProxyParseResult]:
-    vnext_list = settings.get("vnext") if isinstance(settings, dict) else None
-    if not isinstance(vnext_list, list) or not vnext_list:
-        return None
-    vnext = vnext_list[0] if isinstance(vnext_list[0], dict) else {}
-    users = vnext.get("users") if isinstance(vnext, dict) else None
-    user = users[0] if isinstance(users, list) and users and isinstance(users[0], dict) else {}
+    endpoint = _as_mapping(settings)
+    user = endpoint
+    legacy = endpoint.get("vnext")
+    if isinstance(legacy, list) and legacy:
+        endpoint = _as_mapping(legacy[0])
+        users = endpoint.get("users")
+        user = _as_mapping(users[0]) if isinstance(users, list) and users else {}
 
-    server = str(vnext.get("address") or "").strip()
-    raw_port = vnext.get("port")
+    server = str(endpoint.get("address") or "").strip()
+    raw_port = endpoint.get("port")
     uuid = str(user.get("id") or "").strip()
     if not server or not uuid or raw_port in (None, ""):
         return None
@@ -193,12 +194,8 @@ def _convert_vless(
     elif network == "ws":
         ws = stream.get("wsSettings") or {}
         path = str(ws.get("path") or "/")
-        headers = ws.get("headers") or {}
-        host = ""
-        if isinstance(headers, dict):
-            host = str(headers.get("Host") or headers.get("host") or "").strip()
-        if not host:
-            host = sni
+        headers = _as_mapping(ws.get("headers"))
+        host = _first_text(ws.get("host"), headers.get("Host"), headers.get("host"), sni)
         yaml_lines.append("  ws-opts:")
         yaml_lines.append(f"    path: {_yaml_str(path)}")
         if host:
@@ -298,8 +295,10 @@ def _append_prizrak_proxy_options(lines: List[str], stream: Dict[str, Any], outb
 def _convert_trojan(
     settings: Dict[str, Any], stream: Dict[str, Any], name: str, outbound: Dict[str, Any]
 ) -> Optional[ProxyParseResult]:
-    servers = settings.get("servers") if isinstance(settings, dict) else None
-    server_config = servers[0] if isinstance(servers, list) and servers and isinstance(servers[0], dict) else {}
+    server_config = _as_mapping(settings)
+    legacy = server_config.get("servers")
+    if isinstance(legacy, list) and legacy:
+        server_config = _as_mapping(legacy[0])
     server = str(server_config.get("address") or "").strip()
     password = str(server_config.get("password") or "").strip()
     port = _int_port(server_config.get("port"))
@@ -340,7 +339,7 @@ def _convert_trojan(
         ws_settings = _as_mapping(stream.get("wsSettings"))
         path = _first_text(ws_settings.get("path")) or "/"
         headers = _as_mapping(ws_settings.get("headers"))
-        host = _first_text(headers.get("Host"), headers.get("host"))
+        host = _first_text(ws_settings.get("host"), headers.get("Host"), headers.get("host"))
         yaml_lines.append("  ws-opts:")
         yaml_lines.append(f"    path: {_yaml_str(path)}")
         if host:
@@ -529,6 +528,9 @@ def _fallback_name(outbound: Dict[str, Any], idx: int) -> str:
     proto = str(outbound.get("protocol") or "proxy").strip()
     settings = outbound.get("settings") or {}
     if isinstance(settings, dict):
+        address = str(settings.get("address") or "").strip()
+        if address:
+            return f"{proto}-{address}"
         for key in ("vnext", "servers"):
             arr = settings.get(key)
             if isinstance(arr, list) and arr and isinstance(arr[0], dict):

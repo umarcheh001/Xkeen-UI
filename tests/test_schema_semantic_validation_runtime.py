@@ -457,13 +457,13 @@ console.log(JSON.stringify(result.map((item) => ({
 
     assert "/inbounds/0/streamSettings/realitySettings" in pointers
     assert "/outbounds/0/proxySettings/tag" in pointers
-    assert "/outbounds/0/mux/enabled" in pointers
+    assert "/outbounds/0/mux" in pointers
     assert "/outbounds/0/streamSettings/network" in pointers
     assert "/outbounds/1/tag" in pointers
     assert "/routing/balancers/0/selector/0" in pointers
     assert "/routing/balancers/0/fallbackTag" in pointers
     assert "/routing/balancers/0/strategy/type" in pointers
-    assert "outbound-mux-transport-redundant" in codes
+    assert "outbound-legacy-mux" in codes
     assert "outbound-flow-network-incompatible" in codes
     assert any("ghost-upstream" in message for message in messages)
     assert any("leastPing" in message for message in messages)
@@ -747,7 +747,7 @@ console.log(JSON.stringify(result.map((item) => ({
     assert "/outbounds/0/settings/vnext/0/users/0/id" in pointers
     assert "/outbounds/0/settings/vnext/0/users/0/encryption" in pointers
     assert "/outbounds/1/settings/servers/0/password" in pointers
-    assert "/outbounds/2/settings/servers" in pointers
+    assert "/outbounds/2/settings/address" in pointers
     assert "/outbounds/3/settings/servers/0/password" in pointers
     assert "inbound-vless-clients-id-missing" in codes
     assert "outbound-vless-vnext-address-missing" in codes
@@ -813,7 +813,8 @@ const result = validateXrayConfigSemantics({
         port: 443,
         id: '11111111-1111-1111-1111-111111111111',
         encryption: 'none',
-        flow: 'xtls-rprx-vision'
+        flow: 'xtls-rprx-vision',
+        multiplex: { maxInnerConns: 8 }
       },
       streamSettings: {
         network: 'xhttp',
@@ -821,9 +822,6 @@ const result = validateXrayConfigSemantics({
         tlsSettings: {
           serverName: 'edge.example.com'
         }
-      },
-      mux: {
-        enabled: true
       }
     }
   ]
@@ -847,7 +845,7 @@ console.log(JSON.stringify(result.map((item) => ({
     by_code = {str(item["code"]): item for item in payload}
     assert "outbound-flow-mux-performance-hint" in codes
     assert "outbound-flow-network-incompatible" in codes
-    assert "/outbounds/0/mux/enabled" in pointers
+    assert "/outbounds/0/settings/multiplex" in pointers
     assert "/outbounds/0/streamSettings/network" in pointers
     assert any("flow: xtls-rprx-vision" in message for message in messages)
     assert by_code["outbound-flow-mux-performance-hint"]["severity"] == "info"

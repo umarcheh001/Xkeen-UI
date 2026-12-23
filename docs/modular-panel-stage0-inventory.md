@@ -45,7 +45,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | `tool.backups` | 8 | 103.5 КБ | 14 | 0 | 0 | да |
 | `integration.happ` | 22 | 342.1 КБ | 5 | 0 | 2 | да |
 | `tool.advanced-diagnostics` | 49 | 600.3 КБ | 16 | 0 | 1 | да |
-| `tool.server-diagnostics` | 17 | 377.6 КБ | 10 | 0 | 1 | да |
+| `tool.server-diagnostics` | 17 | 377.7 КБ | 10 | 0 | 1 | да |
 
 ## Backend routes и регистрация
 
@@ -99,7 +99,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | From | To | Units | Примеры |
 |---|---|---:|---|
 | `core` | `engine.mihomo` | 20 | `xkeen-ui/app_factory.py`<br>`xkeen-ui/run_server.py`<br>`xkeen-ui/routes/__init__.py` |
-| `core` | `engine.xray` | 36 | `xkeen-ui/app.py`<br>`xkeen-ui/app_factory.py`<br>`xkeen-ui/routes/__init__.py` |
+| `core` | `engine.xray` | 37 | `xkeen-ui/app.py`<br>`xkeen-ui/app_factory.py`<br>`xkeen-ui/routes/__init__.py` |
 | `core` | `integration.happ` | 8 | `xkeen-ui/routes/__init__.py`<br>`xkeen-ui/services/devtools/env.py`<br>`xkeen-ui/services/subscription_request_profile.py` |
 | `core` | `tool.advanced-diagnostics` | 6 | `xkeen-ui/run_server.py`<br>`xkeen-ui/routes/__init__.py`<br>`xkeen-ui/routes/devtools.py` |
 | `core` | `tool.backups` | 7 | `xkeen-ui/app_factory.py`<br>`xkeen-ui/routes/__init__.py`<br>`tests/test_backup_path_hardening.py` |
@@ -132,7 +132,7 @@ python .\scripts\generate_modular_panel_inventory.py --root .
 | `tool.files` | `tool.backups` | 1 | `xkeen-ui/routes/fs/blueprint.py` |
 | `tool.server-diagnostics` | `core` | 17 | `xkeen-ui/routes/provider_diagnostics.py`<br>`xkeen-ui/services/provider_diagnostics.py`<br>`xkeen-ui/services/provider_diagnostics_extended.py` |
 | `tool.server-diagnostics` | `engine.mihomo` | 1 | `xkeen-ui/services/provider_diagnostics.py` |
-| `tool.server-diagnostics` | `engine.xray` | 1 | `xkeen-ui/services/provider_diagnostics.py` |
+| `tool.server-diagnostics` | `engine.xray` | 2 | `xkeen-ui/services/provider_diagnostics.py`<br>`xkeen-ui/services/provider_diagnostics_extended.py` |
 | `tool.terminal` | `core` | 47 | `xkeen-ui/routes/commands.py`<br>`xkeen-ui/services/ws_pty.py`<br>`tests/test_ws_pty_replay.py` |
 
 ## Ключевые выводы

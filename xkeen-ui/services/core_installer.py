@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import io
+import json
 import os
 import posixpath
 import secrets
@@ -511,13 +512,19 @@ class CoreInstaller:
                     os.chmod(temp_path, 0o755)
                 except OSError:
                     pass
-                if first_install or inactive_install:
+                if engine_id == "xray":
                     current_phase = "preflight"
                     self._phase(operation_id, engine_id, current_phase, progress_override=58)
-                    command = [temp_path, "version" if engine_id == "xray" else "-v"]
-                    code, output = self.run_command(command, timeout_s=self.resolve_timeout_s)
-                    if int(code) != 0:
-                        raise CoreInstallError("preflight_failed", "Ядро не прошло проверку версии.")
+                    self._preflight_xray_candidate(temp_path, active=not (first_install or inactive_install))
+                    current_phase = "replace"
+                    self._phase(operation_id, engine_id, current_phase, progress_override=70)
+                if first_install or inactive_install:
+                    if engine_id != "xray":
+                        current_phase = "preflight"
+                        self._phase(operation_id, engine_id, current_phase, progress_override=58)
+                        code, _ = self.run_command([temp_path, "-v"], timeout_s=self.resolve_timeout_s)
+                        if int(code) != 0:
+                            raise CoreInstallError("preflight_failed", "Ядро не прошло проверку версии.")
                     if first_install:
                         self._require_absent(engine_id)
                     else:
@@ -545,11 +552,12 @@ class CoreInstaller:
                 if self._is_core_running(engine_id):
                     raise CoreInstallError("core_already_running", "Ядро запустилось во время установки; проверьте его состояние.")
             if not first_install and not inactive_install:
-                current_phase = "preflight"
-                self._phase(operation_id, engine_id, current_phase)
-                code, output = self.run_command(self._preflight_command(engine_id, target), timeout_s=self.resolve_timeout_s)
-                if int(code) != 0:
-                    raise CoreInstallError("preflight_failed", "Конфигурация не прошла проверку перед установкой.")
+                if engine_id != "xray":
+                    current_phase = "preflight"
+                    self._phase(operation_id, engine_id, current_phase)
+                    code, _ = self.run_command(self._preflight_command(engine_id, target), timeout_s=self.resolve_timeout_s)
+                    if int(code) != 0:
+                        raise CoreInstallError("preflight_failed", "Конфигурация не прошла проверку перед установкой.")
                 current_phase = "restart"
                 self._phase(operation_id, engine_id, current_phase)
                 self._require_active(engine_id)
@@ -661,6 +669,58 @@ class CoreInstaller:
             result = self.restart()
         if result is False:
             raise CoreInstallError("restart_failed", "Не удалось перезапустить сервис ядра.")
+
+    def _preflight_xray_candidate(self, binary: str, *, active: bool) -> None:
+        from services.xray_transactions import xray_version_supports_firewall
+
+        try:
+            files = sorted(name for name in os.listdir(self.xray_configs_dir)
+                           if os.path.splitext(name)[1] in {".json", ".jsonc", ".yaml", ".yml", ".toml"})
+        except FileNotFoundError:
+            files = []
+        version = ""
+        if files or not active:
+            code, version = self.run_command([binary, "version"], timeout_s=self.resolve_timeout_s)
+            if int(code) != 0:
+                raise CoreInstallError("preflight_failed", "Xray не прошёл проверку версии.")
+        if files and not xray_version_supports_firewall(version):
+            affected = self._xray_firewall_tags(binary, "-confdir", self.xray_configs_dir)
+            if affected:
+                for name in files:
+                    tags = self._xray_firewall_tags(binary, "-c", os.path.join(self.xray_configs_dir, name))
+                    for tag in tags:
+                        if tag in affected:
+                            raise CoreInstallError(
+                                "preflight_incompatible",
+                                f"Выбранное ядро не поддерживает settings.firewall в {name} (выход {tag}). Требуется Xray 26.12.22 или новее.",
+                            )
+                raise CoreInstallError("preflight_incompatible", "Активная конфигурация использует settings.firewall. Требуется Xray 26.12.22 или новее.")
+        if active or files:
+            code, _ = self.run_command(self._preflight_command("xray", binary), timeout_s=self.resolve_timeout_s)
+            if int(code) != 0:
+                raise CoreInstallError("preflight_failed", "Конфигурация Xray не прошла проверку перед установкой.")
+
+    def _xray_firewall_tags(self, binary: str, flag: str, path: str) -> set[str]:
+        code, output = self.run_command([binary, "run", "-dump", flag, path], timeout_s=self.resolve_timeout_s)
+        if int(code) != 0:
+            raise CoreInstallError("preflight_failed", "Не удалось прочитать активную конфигурацию выбранным ядром Xray.")
+        try:
+            config = json.loads(output)
+        except ValueError as exc:
+            raise CoreInstallError("preflight_failed", "Xray вернул некорректную конфигурацию при проверке.") from exc
+        if not isinstance(config, dict):
+            raise CoreInstallError("preflight_failed", "Xray вернул некорректную конфигурацию при проверке.")
+        tags = set()
+        for item in config.get("outbounds") or []:
+            if not isinstance(item, dict):
+                continue
+            fields = {key.lower(): value for key, value in item.items()}
+            settings = fields.get("settings")
+            if str(fields.get("protocol") or "").lower() in {"freedom", "direct"} and isinstance(settings, dict) and any(
+                key.lower() == "firewall" and value is not None for key, value in settings.items()
+            ):
+                tags.add(str(fields.get("tag") or "без тега"))
+        return tags
 
     def _preflight_command(self, engine_id: str, target: str) -> list[str]:
         if engine_id == "xray":

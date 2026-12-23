@@ -451,7 +451,7 @@ def test_manual_proxy_probe_uses_cached_outbound_without_exposing_credentials(mo
     assert checked.json["result"]["status"] == "ok"
     assert checked.json["result"]["delay_ms"] == 86
     assert "11111111-1111" not in checked.get_data(as_text=True)
-    assert seen[0]["settings"]["vnext"][0]["users"][0]["id"] == "11111111-1111-1111-1111-111111111111"
+    assert seen[0]["settings"]["id"] == "11111111-1111-1111-1111-111111111111"
     stale = client.post("/api/provider-diagnostics/proxy-probe", json={"ref": "invalid", "index": 0})
     assert stale.status_code == 400
 

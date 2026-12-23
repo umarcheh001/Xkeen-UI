@@ -111,9 +111,12 @@ def _pin_entry(entry: dict, target: dict, ip: str) -> dict:
             security["serverName"] = target["sni"] or target["host"]
     stream = pinned.get("streamSettings") or {}
     if stream.get("network") in {"ws", "websocket"}:
-        headers = stream.setdefault("wsSettings", {}).setdefault("headers", {})
-        if not any(str(key).lower() == "host" for key in headers):
-            headers["Host"] = target["host"]
+        from services.xray_outbounds import normalize_websocket_host
+
+        pinned = normalize_websocket_host(pinned)
+        ws = pinned["streamSettings"].setdefault("wsSettings", {})
+        if not ws.get("host"):
+            ws["host"] = target["host"]
     elif stream.get("network") in {"httpupgrade", "xhttp", "splithttp"}:
         settings_name = "httpupgradeSettings" if stream["network"] == "httpupgrade" else "xhttpSettings"
         transport = stream.setdefault(settings_name, {})

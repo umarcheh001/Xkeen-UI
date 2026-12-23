@@ -1022,23 +1022,6 @@ function hasConfiguredArrayItems(value) {
   return Array.isArray(value) && value.length > 0;
 }
 
-function hasXrayCompactOutboundSettings(settings) {
-  if (!isPlainObject(settings)) return false;
-  return (
-    hasConfiguredScalar(settings.address)
-    || hasConfiguredScalar(settings.port)
-    || hasConfiguredScalar(settings.id)
-    || hasConfiguredArrayItems(settings.users)
-    || hasConfiguredScalar(settings.encryption)
-    || hasConfiguredScalar(settings.security)
-    || hasConfiguredScalar(settings.flow)
-    || hasConfiguredScalar(settings.level)
-    || hasConfiguredScalar(settings.password)
-    || hasConfiguredScalar(settings.method)
-    || hasConfiguredScalar(settings.experiments)
-  );
-}
-
 function validateXraySettingsCollection(diagnostics, pointer, roleLabel, itemLabel, protocol, collection, field, spec) {
   const list = Array.isArray(collection) ? collection : [];
   if (!list.length) {
@@ -1112,8 +1095,6 @@ function validateXrayUserCollection(diagnostics, pointer, roleLabel, itemLabel, 
 }
 
 function validateXrayCompactOutboundSettings(diagnostics, pointer, roleLabel, itemLabel, protocol, settings) {
-  if (!hasXrayCompactOutboundSettings(settings)) return false;
-
   if (!hasConfiguredScalar(settings.address)) {
     pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/address`, `${roleLabel} "${itemLabel}" с \`protocol: ${protocol}\` в актуальном compact-формате ожидает поле \`address\` прямо в \`settings\`. Без адреса Xray не поймёт, к какому серверу подключаться.`, {
       source: 'xray-semantic',
@@ -1128,23 +1109,21 @@ function validateXrayCompactOutboundSettings(diagnostics, pointer, roleLabel, it
     }));
   }
 
-  const compactUsers = hasConfiguredArrayItems(settings.users) ? settings.users : [];
-  if (compactUsers.length) {
-    validateXrayUserCollection(diagnostics, `${pointer}/users`, roleLabel, itemLabel, protocol, compactUsers, 'users', {
-      required: [
-        { key: 'id', hint: 'Это UUID пользователя/клиента на удалённом сервере.' },
-      ],
-    });
-  } else if (!hasConfiguredScalar(settings.id)) {
-    pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/id`, `${roleLabel} "${itemLabel}" с \`protocol: ${protocol}\` в актуальном compact-формате ожидает поле \`id\` прямо в \`settings\`. Это UUID пользователя/клиента на удалённом сервере.`, {
-      source: 'xray-semantic',
-      code: `${roleLabel.toLowerCase()}-${protocol}-id-missing`,
-    }));
+  const required = {
+    vless: ['id'], vmess: ['id'], trojan: ['password'], shadowsocks: ['method', 'password'],
+  }[protocol] || [];
+  for (const field of required) {
+    if (!hasConfiguredScalar(settings[field])) {
+      pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/${field}`, `${roleLabel} "${itemLabel}" с протоколом ${protocol} ожидает поле ${field} прямо в settings.`, {
+        source: 'xray-semantic',
+        code: `outbound-${protocol}-${field}-missing`,
+      }));
+    }
   }
 
   if (protocol === 'vless') {
     const encryption = cleanName(settings.encryption);
-    if (!encryption && !compactUsers.length) {
+    if (!encryption) {
       pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/encryption`, `${roleLabel} "${itemLabel}" использует \`protocol: vless\` в compact-формате, но не указывает \`encryption\`. По актуальной документации Xray это поле нельзя оставлять пустым; чтобы отключить шифрование, задайте \`\"none\"\`.`, {
         source: 'xray-semantic',
         code: `${roleLabel.toLowerCase()}-vless-encryption-missing`,
@@ -1158,7 +1137,6 @@ function validateXrayCompactOutboundSettings(diagnostics, pointer, roleLabel, it
     }
   }
 
-  return true;
 }
 
 function validateXrayOutboundProtocolSettingsItem(item, pointer, diagnostics) {
@@ -1168,11 +1146,43 @@ function validateXrayOutboundProtocolSettingsItem(item, pointer, diagnostics) {
   const itemLabel = cleanName(item.tag) || pointer;
   const roleLabel = 'Outbound';
 
-  if (protocol === 'vless' || protocol === 'vmess') {
-    const hasLegacyVnext = Array.isArray(settings.vnext) && settings.vnext.length > 0;
-    if (!hasLegacyVnext && validateXrayCompactOutboundSettings(diagnostics, `${pointer}/settings`, roleLabel, itemLabel, protocol, settings)) {
-      return;
+  if (Object.hasOwn(item, 'mux')) {
+    pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/mux`, 'Xray 26.12.22 игнорирует mux. Для VLESS и VMess используйте settings.multiplex.', {
+      severity: 'warning', source: 'xray-semantic', code: 'outbound-legacy-mux',
+    }));
+  }
+
+  if (protocol === 'blackhole' || protocol === 'block') {
+    pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/protocol`, 'Этот протокол устарел в Xray 26.12.22. Для новых конфигов используйте freedom с блокирующим правилом settings.firewall.', {
+      severity: 'warning', source: 'xray-semantic', code: 'outbound-legacy-blackhole',
+    }));
+  }
+
+  if (protocol === 'freedom' || protocol === 'direct') {
+    for (const [field, replacement] of [
+      ['finalRules', 'settings.firewall'],
+      ['proxyProtocol', 'streamSettings.finalmask.tcp с типом proxy-protocol'],
+    ]) {
+      if (Object.hasOwn(settings, field)) {
+        pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/settings/${field}`, `Поле ${field} устарело в Xray 26.12.22. Используйте ${replacement}.`, {
+          severity: 'warning', source: 'xray-semantic', code: 'outbound-legacy-' + field,
+        }));
+      }
     }
+  }
+
+  const nestedField = ['vless', 'vmess'].includes(protocol) ? 'vnext'
+    : ['trojan', 'shadowsocks', 'http', 'socks'].includes(protocol) ? 'servers' : '';
+  if (!nestedField) return;
+  if (!Object.hasOwn(settings, nestedField)) {
+    validateXrayCompactOutboundSettings(diagnostics, `${pointer}/settings`, roleLabel, itemLabel, protocol, settings);
+    return;
+  }
+
+  pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/settings/${nestedField}`, `Xray 26.12.22 отклоняет settings.${nestedField} для ${protocol}. Перенесите адрес, порт и учётные данные прямо в settings.`, {
+    severity: 'warning', source: 'xray-semantic', code: 'outbound-legacy-nested-settings',
+  }));
+  if (nestedField === 'vnext') {
     const vnext = validateXraySettingsCollection(diagnostics, `${pointer}/settings/vnext`, roleLabel, itemLabel, protocol, settings.vnext, 'vnext', [
       { key: 'address', hint: 'Без адреса Xray не поймёт, к какому серверу подключаться.' },
       { key: 'port', hint: 'Без порта нельзя собрать endpoint для remote-сервера.' },
@@ -1488,21 +1498,20 @@ function validateXrayStreamSettingsItem(item, pointer, role, diagnostics) {
   }
 
   if (role === 'outbound') {
-    const muxEnabled = !!(item && item.mux && item.mux.enabled === true);
-    if (muxEnabled && (network === 'grpc' || network === 'xhttp')) {
-      pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/mux/enabled`, `Outbound "${itemLabel}" включает mux вместе с HTTP-мультиплексирующим transport \`${configuredTransport}\`. Это может быть избыточно и не всегда ускоряет соединение.`, {
+    const multiplex = item.settings?.multiplex;
+    const muxEnabled = multiplex?.maxInnerConns > 0 || multiplex?.xudpMaxInnerConns > 0;
+    if (muxEnabled && network === 'xhttp') {
+      pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/settings/multiplex`, `Outbound "${itemLabel}" включает Multiplex вместе с XHTTP. Дополнительное мультиплексирование может быть избыточным.`, {
         severity: 'suggestion',
         source: 'xray-semantic',
         code: 'outbound-mux-transport-redundant',
-        hint: 'Конфигурация допустима; сравните задержку и стабильность с `mux.enabled: false` на вашем сервере.',
       }));
     }
     if (muxEnabled && flowValues.includes('xtls-rprx-vision')) {
-      pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/mux/enabled`, `Outbound "${itemLabel}" включает mux вместе с \`flow: xtls-rprx-vision\`. Такой режим поддерживается, но его производительность зависит от профиля трафика.`, {
+      pushDiagnostic(diagnostics, createJsonDiagnostic(`${pointer}/settings/multiplex`, `Outbound "${itemLabel}" включает Multiplex вместе с flow: xtls-rprx-vision. Производительность зависит от профиля трафика.`, {
         severity: 'suggestion',
         source: 'xray-semantic',
         code: 'outbound-flow-mux-performance-hint',
-        hint: 'Это не ошибка конфигурации. Mux уменьшает число рукопожатий, но на загрузках и speed-test может снижать скорость.',
       }));
     }
     if (flowValues.includes('xtls-rprx-vision') && (network === 'grpc' || network === 'xhttp')) {
@@ -1696,6 +1705,11 @@ export function validateXrayConfigSemantics(data, options = {}) {
   if (!shape) return diagnostics;
 
   diagnostics.push(...validateXrayRoutingSemantics(data, options));
+  if (isPlainObject(data) && data.reverse != null && options.kind === 'xray-config') {
+    pushDiagnostic(diagnostics, createJsonDiagnostic('/reverse', 'Xray 26.12.22 отклоняет верхнеуровневый reverse. Используйте VLESS Reverse Proxy.', {
+      severity: 'warning', source: 'xray-semantic', code: 'xray-legacy-reverse',
+    }));
+  }
   validateXrayEndpoints(shape, options, diagnostics);
   validateXrayObservatorySelectors(shape, options, diagnostics);
 

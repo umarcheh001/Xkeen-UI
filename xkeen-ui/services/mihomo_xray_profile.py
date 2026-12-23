@@ -243,13 +243,20 @@ def convert_xray_profile(body, base, *, profile_name="", allow_approximate=False
             raise ValueError(f"Цель маршрута Xray «{tag}» отсутствует.")
         protocol = str(item.get("protocol") or "")
         settings = item.get("settings") or {}
-        if protocol == "freedom":
+        if protocol in {"freedom", "direct"}:
+            if settings in (
+                {"firewall": [{"action": "block", "logLevel": "none"}]},
+                {"firewall": [{"action": "block", "logLevel": "none", "reply": {"type": "http"}}]},
+            ):
+                return "REJECT"
+            if settings.get("firewall") or settings.get("finalRules"):
+                raise ValueError(f"Правила firewall прямого outbound «{tag}» не переносятся в Mihomo.")
             if settings.get("redirect") or item.get("sendThrough") or item.get("proxySettings") or (
                 (item.get("streamSettings") or {}).get("sockopt") or {}
             ).get("dialerProxy"):
                 raise ValueError(f"Прямой outbound «{tag}» содержит перенаправление, привязку или цепочку.")
             return "DIRECT"
-        if protocol == "blackhole":
+        if protocol in {"blackhole", "block"}:
             return "REJECT"
         if protocol == "loopback":
             inbound = settings.get("inboundTag")

@@ -540,7 +540,7 @@ let outboundsModuleApi = null;
       if (!ob || typeof ob !== 'object') return false;
       const protocol = String(ob.protocol || '').trim().toLowerCase();
       if (!protocol) return false;
-      return !['freedom', 'blackhole', 'dns', 'loopback'].includes(protocol);
+      return !['freedom', 'direct', 'blackhole', 'block', 'dns', 'loopback'].includes(protocol);
     }
 
     function summarizeOutboundsConfig(cfg) {

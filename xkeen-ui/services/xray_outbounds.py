@@ -6,8 +6,11 @@ Extracted from app.py as part of PR14 refactor.
 from __future__ import annotations
 
 import base64
+from functools import lru_cache
 import json
+import os
 import re
+import subprocess
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse, parse_qs, unquote, quote
 
@@ -29,9 +32,58 @@ PROXY_OUTBOUND_TAG = "proxy"
 # Исторический tag из ранних версий панели (использовался в подсветке логов).
 # Мы добавляем его как алиас для совместимости.
 LEGACY_VLESS_TAG = "vless-reality"
-SOCKOPT_MARK_EXCLUDED_PROTOCOLS = {"blackhole", "dns"}
+SOCKOPT_MARK_EXCLUDED_PROTOCOLS = {"blackhole", "block", "dns"}
 ENTWARE_SOCKOPT_MARK = 255
 _MISSING_SOCKOPT_MARK = object()
+
+
+@lru_cache(maxsize=4)
+def _supports_firewall_binary(binary: str, identity: tuple[int, ...]) -> bool:
+    from services.xray_transactions import xray_version_supports_firewall
+
+    result = subprocess.run([binary, "version"], capture_output=True, text=True, timeout=2.5, check=True)
+    return xray_version_supports_firewall(result.stdout)
+
+
+def supports_freedom_firewall() -> bool:
+    from services.xray_transactions import xray_binary
+
+    try:
+        binary = xray_binary()
+        if not binary:
+            return False
+        binary = os.path.realpath(binary)
+        stat = os.stat(binary)
+        if not os.path.isfile(binary):
+            return False
+        return _supports_firewall_binary(binary, (stat.st_ino, stat.st_mtime_ns, stat.st_size))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def build_block_outbound(tag="block", *, reply_http=False, firewall=None):
+    if firewall is None:
+        firewall = supports_freedom_firewall()
+    if firewall:
+        rule = {"action": "block", "logLevel": "none"}
+        if reply_http:
+            rule["reply"] = {"type": "http"}
+        return {"tag": tag, "protocol": "freedom", "settings": {"firewall": [rule]}}
+    outbound = {"tag": tag, "protocol": "blackhole"}
+    if reply_http:
+        outbound["settings"] = {"response": {"type": "http"}}
+    return outbound
+
+
+def is_generated_firewall_block(outbound, *, reply_http=False):
+    stream = outbound.get("streamSettings")
+    if "streamSettings" in outbound:
+        sockopt = stream.get("sockopt") if isinstance(stream, dict) else None
+        if not isinstance(sockopt, dict) or set(stream) != {"sockopt"} or set(sockopt) != {"mark"}:
+            return False
+    return {key: value for key, value in outbound.items() if key != "streamSettings"} == build_block_outbound(
+        outbound.get("tag"), reply_http=reply_http, firewall=True
+    )
 
 
 def _clone_json_value(value: Any) -> Any:
@@ -48,43 +100,72 @@ def _config_outbounds_list(config: Any) -> List[Dict[str, Any]]:
     return [item for item in raw if isinstance(item, dict)]
 
 
-def normalize_vless_outbound_for_compatibility(outbound: Dict[str, Any]) -> Dict[str, Any]:
-    """Emit the portable VLESS ``settings.vnext`` shape.
-
-    Xray versions released before the compact outbound form was introduced
-    reject ``settings.address/port/id`` with ``VLESS settings: "vnext" is
-    empty``.  The explicit vnext form remains accepted by both old and new
-    Xray versions, so generated links/subscriptions use it as the wire format.
-    Hand-authored or already-normalized outbounds are returned unchanged.
-    """
-
-    if not isinstance(outbound, dict) or str(outbound.get("protocol") or "").lower() != "vless":
-        return outbound
+def flatten_proxy_outbound(outbound: Dict[str, Any]) -> Dict[str, Any]:
+    """Convert a single legacy endpoint without choosing between servers or users."""
+    protocol = str(outbound.get("protocol") or "").lower()
+    collection = {
+        "vless": "vnext", "vmess": "vnext", "trojan": "servers",
+        "shadowsocks": "servers", "http": "servers", "socks": "servers",
+    }.get(protocol)
     settings = outbound.get("settings")
-    if not isinstance(settings, dict) or isinstance(settings.get("vnext"), list):
+    if not collection or not isinstance(settings, dict):
         return outbound
-
-    address = settings.get("address")
-    port = settings.get("port")
-    user_id = settings.get("id")
-    if address in (None, "") or port in (None, "") or user_id in (None, ""):
+    if collection not in settings:
+        if protocol == "vless" and settings.get("id") and settings.get("encryption") is None:
+            return {**outbound, "settings": {**settings, "encryption": "none"}}
         return outbound
+    endpoints = settings[collection]
+    if (
+        settings.get("address") or not isinstance(endpoints, list)
+        or len(endpoints) != 1 or not isinstance(endpoints[0], dict)
+    ):
+        raise ValueError(f"Для переноса {protocol} из settings.{collection} нужен ровно один сервер без дублирования адреса в settings.")
+    endpoint = dict(endpoints[0])
+    if collection == "vnext" or "users" in endpoint:
+        users = endpoint.pop("users", [])
+        if (
+            not isinstance(users, list) or (collection == "vnext" and not users)
+            or len(users) > 1 or (users and not isinstance(users[0], dict))
+        ):
+            raise ValueError(f"Для переноса {protocol} из settings.{collection} допустима только одна учётная запись на сервер.")
+        if users:
+            endpoint = {**users[0], **endpoint}
+    remaining = {key: value for key, value in settings.items() if key != collection}
+    return {**outbound, "settings": {**endpoint, **remaining}}
 
-    user = {
-        key: _clone_json_value(settings[key])
-        for key in ("id", "encryption", "flow", "level", "email", "seed", "reverse", "testpre", "testseed")
-        if key in settings and settings[key] is not None
-    }
-    user.setdefault("encryption", "none")
-    normalized = _clone_json_value(outbound)
-    normalized["settings"] = {
-        "vnext": [{
-            "address": _clone_json_value(address),
-            "port": _clone_json_value(port),
-            "users": [user],
-        }],
-    }
-    return normalized
+
+def read_proxy_server(settings: Any) -> Dict[str, Any]:
+    if not isinstance(settings, dict):
+        return {}
+    servers = settings.get("servers")
+    if isinstance(servers, list) and servers and isinstance(servers[0], dict):
+        return servers[0]
+    return settings
+
+
+def read_websocket_host(settings: Dict[str, Any]) -> str:
+    headers = settings.get("headers")
+    if not isinstance(headers, dict):
+        headers = {}
+    legacy_host = next((value for key, value in headers.items() if str(key).lower() == "host"), "")
+    return str(settings.get("host") or legacy_host or "").strip()
+
+
+def normalize_websocket_host(outbound: Dict[str, Any]) -> Dict[str, Any]:
+    stream = outbound.get("streamSettings")
+    ws = stream.get("wsSettings") if isinstance(stream, dict) else None
+    headers = ws.get("headers") if isinstance(ws, dict) else None
+    if not isinstance(headers, dict):
+        return outbound
+    remaining = {key: value for key, value in headers.items() if str(key).lower() != "host"}
+    if len(remaining) == len(headers):
+        return outbound
+    ws = {**ws, "host": read_websocket_host(ws)}
+    if remaining:
+        ws["headers"] = remaining
+    else:
+        ws.pop("headers")
+    return {**outbound, "streamSettings": {**stream, "wsSettings": ws}}
 
 
 def _outbound_protocol(outbound: Any) -> str:
@@ -283,19 +364,12 @@ def _extract_vless_endpoint_and_user(settings: Any) -> tuple[str, Any, Dict[str,
 
     address = str(settings.get("address") or "").strip()
     port = settings.get("port")
-    compact_user: Dict[str, Any] = {
-        "id": settings.get("id"),
-        "encryption": settings.get("encryption"),
-        "flow": settings.get("flow"),
-        "level": settings.get("level"),
-    }
     compact_users = settings.get("users") if isinstance(settings.get("users"), list) else []
     first_compact_user = compact_users[0] if compact_users and isinstance(compact_users[0], dict) else {}
 
     if address and port not in (None, ""):
-        compact_id = str(compact_user.get("id") or "").strip()
-        if compact_id:
-            return address, port, compact_user
+        if str(settings.get("id") or "").strip():
+            return address, port, settings
         if str(first_compact_user.get("id") or "").strip():
             return address, port, first_compact_user
 
@@ -413,10 +487,7 @@ def build_vless_url_from_config(cfg):
         if network == "ws":
             ws = stream.get("wsSettings") or {}
             path = ws.get("path") or "/"
-            host_hdr = None
-            hdrs = ws.get("headers") or {}
-            if isinstance(hdrs, dict):
-                host_hdr = hdrs.get("Host") or hdrs.get("host")
+            host_hdr = read_websocket_host(ws)
             if path:
                 params.append("path=" + quote(str(path)))
             if host_hdr:
@@ -495,8 +566,8 @@ def build_trojan_url_from_config(cfg):
         for ob in outbounds:
             try:
                 if ob.get("protocol") == "trojan":
-                    servers = ((ob.get("settings") or {}).get("servers") or [])
-                    if servers and servers[0].get("password"):
+                    srv = read_proxy_server(ob.get("settings"))
+                    if srv.get("password"):
                         main = ob
                         break
             except Exception:
@@ -505,7 +576,6 @@ def build_trojan_url_from_config(cfg):
         if not main:
             return None
 
-        srv = ((main.get("settings") or {}).get("servers") or [{}])[0]
         addr = srv.get("address")
         port = srv.get("port")
         password = srv.get("password")
@@ -540,10 +610,7 @@ def build_trojan_url_from_config(cfg):
         if network == "ws":
             ws = stream.get("wsSettings") or {}
             path = ws.get("path") or "/"
-            hdrs = ws.get("headers") or {}
-            host_hdr = None
-            if isinstance(hdrs, dict):
-                host_hdr = hdrs.get("Host") or hdrs.get("host")
+            host_hdr = read_websocket_host(ws)
             if path:
                 params.append("path=" + quote(str(path)))
             if host_hdr:
@@ -588,8 +655,8 @@ def build_vmess_url_from_config(cfg):
         for ob in outbounds:
             try:
                 if ob.get("protocol") == "vmess":
-                    vnext = (((ob.get("settings") or {}).get("vnext") or [None])[0])
-                    if vnext and (vnext.get("users") or []):
+                    endpoint = _extract_vless_endpoint_and_user(ob.get("settings"))
+                    if endpoint:
                         main = ob
                         break
             except Exception:
@@ -598,10 +665,7 @@ def build_vmess_url_from_config(cfg):
         if not main:
             return None
 
-        vnext = main["settings"]["vnext"][0]
-        addr = vnext.get("address")
-        port = vnext.get("port")
-        user = (vnext.get("users") or [{}])[0]
+        addr, port, user = endpoint
         uid = user.get("id")
         aid = user.get("alterId") if user.get("alterId") is not None else 0
         scy = user.get("security") or "auto"
@@ -623,9 +687,7 @@ def build_vmess_url_from_config(cfg):
         if network == "ws":
             ws = stream.get("wsSettings") or {}
             path = ws.get("path") or "/"
-            hdrs = ws.get("headers") or {}
-            if isinstance(hdrs, dict):
-                host_hdr = hdrs.get("Host") or hdrs.get("host") or ""
+            host_hdr = read_websocket_host(ws)
         elif network == "grpc":
             grpc = stream.get("grpcSettings") or {}
             path = grpc.get("serviceName") or ""
@@ -670,8 +732,8 @@ def build_ss_url_from_config(cfg):
         for ob in outbounds:
             try:
                 if ob.get("protocol") in ("shadowsocks", "ss"):
-                    servers = ((ob.get("settings") or {}).get("servers") or [])
-                    if servers and servers[0].get("method") and servers[0].get("password") is not None:
+                    srv = read_proxy_server(ob.get("settings"))
+                    if srv.get("method") and srv.get("password") is not None:
                         main = ob
                         break
             except Exception:
@@ -680,7 +742,6 @@ def build_ss_url_from_config(cfg):
         if not main:
             return None
 
-        srv = ((main.get("settings") or {}).get("servers") or [{}])[0]
         addr = srv.get("address")
         port = srv.get("port")
         method = srv.get("method")
@@ -1153,7 +1214,7 @@ def build_outbounds_config_from_vless(url, *, proxy_tags: Optional[List[str]] = 
         host_hdr = _first(qs, "host", None)
         ws = {"path": path}
         if host_hdr:
-            ws["headers"] = {"Host": unquote(host_hdr)}
+            ws["host"] = unquote(host_hdr)
         stream_settings["wsSettings"] = ws
 
     elif network == "grpc":
@@ -1234,10 +1295,7 @@ def build_outbounds_config_from_vless(url, *, proxy_tags: Optional[List[str]] = 
         "streamSettings": stream_settings,
     }
 
-    return _wrap_outbounds_with_common(
-        normalize_vless_outbound_for_compatibility(outbound),
-        proxy_tags=proxy_tags,
-    )
+    return _wrap_outbounds_with_common(outbound, proxy_tags=proxy_tags)
 
 
 
@@ -1261,11 +1319,7 @@ def _wrap_outbounds_with_common(outbound: dict, *, proxy_tags: Optional[List[str
 
     outbounds.extend([
         {'tag': 'direct', 'protocol': 'freedom'},
-        {
-            'tag': 'block',
-            'protocol': 'blackhole',
-            'settings': {'response': {'type': 'http'}},
-        },
+        build_block_outbound(reply_http=True),
     ])
     return {'outbounds': outbounds}
 
@@ -1336,7 +1390,7 @@ def _build_stream_settings_from_qs(qs: dict, host_fallback: str, default_securit
         host_hdr = _first(qs, 'host', None)
         ws = {'path': path}
         if host_hdr:
-            ws['headers'] = {'Host': unquote(str(host_hdr))}
+            ws['host'] = unquote(str(host_hdr))
         stream_settings['wsSettings'] = ws
 
     elif network == 'grpc':
@@ -1439,14 +1493,10 @@ def build_outbounds_config_from_trojan(url: str, *, proxy_tags: Optional[List[st
         'tag': PROXY_OUTBOUND_TAG,
         'protocol': 'trojan',
         'settings': {
-            'servers': [
-                {
-                    'address': host,
-                    'port': port,
-                    'password': password,
-                    'level': 0,
-                }
-            ]
+            'address': host,
+            'port': port,
+            'password': password,
+            'level': 0,
         },
         'streamSettings': stream_settings,
     }
@@ -1491,15 +1541,11 @@ def build_outbounds_config_from_ss(url: str, *, proxy_tags: Optional[List[str]] 
         'tag': PROXY_OUTBOUND_TAG,
         'protocol': 'shadowsocks',
         'settings': {
-            'servers': [
-                {
-                    'address': host,
-                    'port': int(port),
-                    'method': method,
-                    'password': password or '',
-                    'level': 0,
-                }
-            ]
+            'address': host,
+            'port': int(port),
+            'method': method,
+            'password': password or '',
+            'level': 0,
         },
     }
 
@@ -1525,7 +1571,6 @@ def build_outbounds_config_from_vmess(url: str, *, proxy_tags: Optional[List[str
     host = str(data.get('add') or data.get('address') or '').strip()
     port = _to_int(data.get('port'), None) or 443
     uid = str(data.get('id') or '').strip()
-    aid = _to_int(data.get('aid'), 0) or 0
     scy = str(data.get('scy') or data.get('cipher') or data.get('security') or 'auto').strip()
 
     if not host:
@@ -1568,7 +1613,7 @@ def build_outbounds_config_from_vmess(url: str, *, proxy_tags: Optional[List[str
         host_hdr = str(data.get('host') or '').strip()
         ws = {'path': path}
         if host_hdr:
-            ws['headers'] = {'Host': host_hdr}
+            ws['host'] = host_hdr
         stream_settings['wsSettings'] = ws
 
     elif network == 'grpc':
@@ -1588,20 +1633,11 @@ def build_outbounds_config_from_vmess(url: str, *, proxy_tags: Optional[List[str
         'tag': PROXY_OUTBOUND_TAG,
         'protocol': 'vmess',
         'settings': {
-            'vnext': [
-                {
-                    'address': host,
-                    'port': int(port),
-                    'users': [
-                        {
-                            'id': uid,
-                            'alterId': int(aid),
-                            'security': scy,
-                            'level': 0,
-                        }
-                    ],
-                }
-            ]
+            'address': host,
+            'port': int(port),
+            'id': uid,
+            'security': scy,
+            'level': 0,
         },
         'streamSettings': stream_settings,
     }

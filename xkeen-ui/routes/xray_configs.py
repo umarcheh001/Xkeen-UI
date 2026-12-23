@@ -55,6 +55,7 @@ from services.xray_inbounds import (
 from services.xray_outbounds import (
     PROXY_OUTBOUND_TAG,
     apply_sockopt_mark_profile,
+    build_block_outbound,
     build_outbounds_config_from_link,
     build_proxy_outbound_from_link,
     build_proxy_url_from_config,
@@ -1894,14 +1895,7 @@ def create_xray_configs_blueprint(
             return default_obj
 
         direct_obj = _pick_first("direct", {"tag": "direct", "protocol": "freedom"})
-        block_obj = _pick_first(
-            "block",
-            {
-                "tag": "block",
-                "protocol": "blackhole",
-                "settings": {"response": {"type": "http"}},
-            },
-        )
+        block_obj = _pick_first("block", build_block_outbound(reply_http=True))
 
         # Ensure there is only one direct/block
         merged = [

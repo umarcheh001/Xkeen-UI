@@ -176,7 +176,7 @@ def test_hysteria_pinning_preserves_implicit_tls_sni_for_udp():
 def test_websocket_pinning_preserves_implicit_host():
     entry = {"protocol": "vless", "settings": {"vnext": [{"address": "node.example", "port": 443}]}, "streamSettings": {"network": "ws"}}
     pinned = extended._pin_entry(entry, base.make_target("node.example", 443), "198.51.100.1")
-    assert pinned["streamSettings"]["wsSettings"]["headers"]["Host"] == "node.example"
+    assert pinned["streamSettings"]["wsSettings"]["host"] == "node.example"
 
 
 def test_paced_transfer_is_requested_from_origin_instead_of_delaying_reads(monkeypatch):

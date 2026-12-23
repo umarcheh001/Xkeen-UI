@@ -340,65 +340,25 @@ def test_outbounds_schema_completion_supports_outbound_object_keys():
     assert "streamSettings" in labels
 
 
-def test_outbounds_schema_completion_supports_protocol_specific_nested_keys():
+def test_outbounds_schema_completion_supports_flat_proxy_settings():
     labels = _run_completion_labels(
-        "\n".join([
-            "{",
-            '  "outbounds": [',
-            "    {",
-            '      "protocol": "vless",',
-            '      "settings": {',
-            '        "vnext": [',
-            "          {",
-            '            __CURSOR__',
-            "          }",
-            "        ]",
-            "      }",
-            "    }",
-            "  ]",
-            "}",
-            "",
-        ]),
+        '{"outbounds":[{"protocol":"vless","settings":{__CURSOR__}}]}',
         schema_path="./xkeen-ui/static/schemas/xray-outbounds.schema.json",
     )
 
     assert labels is not None
-    assert "address" in labels
-    assert "port" in labels
-    assert "users" in labels
+    assert {"address", "port", "id", "encryption", "level", "flow"}.issubset(labels)
+    assert {"vnext", "servers", "users"}.isdisjoint(labels)
 
 
-def test_outbounds_schema_completion_supports_vnext_user_identity_fields():
+def test_outbounds_schema_completion_supports_freedom_firewall_rules():
     labels = _run_completion_labels(
-        "\n".join([
-            "{",
-            '  "outbounds": [',
-            "    {",
-            '      "protocol": "vless",',
-            '      "settings": {',
-            '        "vnext": [',
-            "          {",
-            '            "users": [',
-            "              {",
-            '                __CURSOR__',
-            "              }",
-            "            ]",
-            "          }",
-            "        ]",
-            "      }",
-            "    }",
-            "  ]",
-            "}",
-            "",
-        ]),
+        '{"outbounds":[{"protocol":"freedom","settings":{"firewall":[{__CURSOR__}]}}]}',
         schema_path="./xkeen-ui/static/schemas/xray-outbounds.schema.json",
     )
 
     assert labels is not None
-    assert "id" in labels
-    assert "encryption" in labels
-    assert "level" in labels
-    assert "flow" in labels
+    assert {"action", "ip", "network", "port", "reply"}.issubset(labels)
 
 
 def test_outbounds_schema_completion_supports_reality_shortid_and_blackhole_response():
@@ -446,28 +406,8 @@ def test_outbounds_schema_completion_supports_reality_shortid_and_blackhole_resp
 
 
 def test_outbounds_schema_hover_supports_nested_protocol_specific_fields():
-    vnext_hover = _run_hover_info(
-        "\n".join([
-            "{",
-            '  "outbounds": [',
-            "    {",
-            '      "protocol": "vless",',
-            '      "settings": {',
-            '        "vne__CURSOR__xt": [',
-            "          {",
-            '            "address": "umarwelder.xyz",',
-            '            "port": 443,',
-            '            "users": [',
-            '              { "id": "f3131569-259f-4c4e-8fd9-67daf2212223", "encryption": "none", "level": 0, "flow": "xtls-rprx-vision-udp443" }',
-            "            ]",
-            "          }",
-            "        ]",
-            "      }",
-            "    }",
-            "  ]",
-            "}",
-            "",
-        ]),
+    multiplex_hover = _run_hover_info(
+        '{"outbounds":[{"protocol":"vless","settings":{"multiplex":{"maxInner__CURSOR__Conns":8}}}]}',
         schema_path="./xkeen-ui/static/schemas/xray-outbounds.schema.json",
     )
 
@@ -510,9 +450,9 @@ def test_outbounds_schema_hover_supports_nested_protocol_specific_fields():
         schema_path="./xkeen-ui/static/schemas/xray-outbounds.schema.json",
     )
 
-    assert vnext_hover is not None
-    assert vnext_hover["pointer"] == "/outbounds/0/settings/vnext"
-    assert "legacy/распространённой схеме" in str(vnext_hover["plain"])
+    assert multiplex_hover is not None
+    assert multiplex_hover["pointer"] == "/outbounds/0/settings/multiplex/maxInnerConns"
+    assert "0 отключает пул TCP" in str(multiplex_hover["plain"])
 
     assert shortid_hover is not None
     assert shortid_hover["pointer"] == "/outbounds/0/streamSettings/realitySettings/shortId"

@@ -73,7 +73,8 @@ def _plan(before: dict[str, bytes], after: dict[str, bytes]):
         if tag.startswith("-") or old[tag].get("protocol") != "vless":
             return None
         for entry in (old[tag], new[tag]):
-            if entry.get("mux", {}).get("enabled"):
+            multiplex = (entry.get("settings") or {}).get("multiplex")
+            if (entry.get("mux") or {}).get("enabled") or multiplex:
                 return None
         stripped = []
         for entry in (old[tag], new[tag]):

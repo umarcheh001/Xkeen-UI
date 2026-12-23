@@ -49,7 +49,7 @@ _BODY_POLL_S = 0.2
 _TLS_COMPARE_IP_LIMIT = 2
 _TLS_COMPARE_ROUNDS = 2
 _UDP_PROTOCOLS = {"hysteria", "hysteria2", "hy2", "tuic", "wireguard", "anytls-quic"}
-_SKIP_PROTOCOLS = {"direct", "freedom", "blackhole", "dns", "reject", "selector", "url-test", "fallback", "load-balance"}
+_SKIP_PROTOCOLS = {"direct", "freedom", "blackhole", "block", "dns", "reject", "selector", "url-test", "fallback", "load-balance"}
 _HOST_RE = re.compile(r"^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.?$")
 
 

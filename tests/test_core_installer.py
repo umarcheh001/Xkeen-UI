@@ -342,18 +342,54 @@ def test_bad_checksum_never_replaces_binary_or_creates_rollback_state(tmp_path):
     assert store.get("xray")["installed_profile_id"] is None
 
 
-def test_failed_preflight_restores_binary_and_prior_state(tmp_path):
+def test_xray_preflight_failure_leaves_binary_and_prior_state(tmp_path):
     install, store, target = _installer(tmp_path, preflight=(1, "invalid config"))
     store.set_installed("xray", profile_id="official", release_tag="v26.3.26", asset_name="Xray-linux-64.zip")
     prepared = install.prepare("xray")
     operation = _wait_for_terminal(install, install.apply("xray", prepared["confirmation_id"])["operation_id"])
 
-    assert operation["status"] == "rolled_back"
-    assert operation["phase"] == "rolled_back"
+    assert operation["status"] == "failed"
+    assert operation["phase"] == "preflight"
     assert target.read_bytes() == b"old-xray"
     assert store.get("xray")["installed_release_tag"] == "v26.3.26"
     assert (tmp_path / "state" / "core-profiles" / "backups" / operation["operation_id"] / "state.json").is_file()
     assert "invalid config" not in operation["error"]
+
+
+def test_xray_downgrade_rejects_firewall_before_replacement(tmp_path):
+    install, store, target = _installer(tmp_path)
+    restarts = []
+    install.restart = lambda **_kwargs: restarts.append(True)
+    path = Path(install.xray_configs_dir)
+    path.mkdir()
+    (path / "04_outbounds.yaml").write_text(
+        "outbounds:\n- tag: reject-private\n  protocol: freedom\n  settings:\n    firewall:\n    - action: block\n",
+        encoding="utf-8",
+    )
+    dumped = json.dumps({"outbounds": [
+        {"tag": "reject-private", "protocol": "freedom", "settings": {"firewall": [{"action": "block"}]}},
+    ]})
+    store.set_installed("xray", profile_id="official", release_tag="v26.12.22", asset_name="Xray-linux-64.zip")
+
+    def run_command(command, **_kwargs):
+        assert target.read_bytes() == b"old-xray"
+        if "-dump" in command:
+            return 0, dumped
+        if "version" in command or "-version" in command:
+            return 0, "Xray 26.11.9"
+        return 0, "Configuration OK."
+
+    install.run_command = run_command
+    prepared = install.prepare("xray")
+    operation = _wait_for_terminal(install, install.apply("xray", prepared["confirmation_id"])["operation_id"])
+    assert operation["status"] == "failed"
+    assert operation["phase"] == "preflight"
+    assert "04_outbounds.yaml" in operation["error"]
+    assert "reject-private" in operation["error"]
+    assert "settings.firewall" in operation["error"]
+    assert target.read_bytes() == b"old-xray"
+    assert store.get("xray")["installed_release_tag"] == "v26.12.22"
+    assert restarts == []
 
 
 def test_failed_healthcheck_restores_binary_and_prior_state(tmp_path):
@@ -431,7 +467,7 @@ def test_healthcheck_tolerates_a_transient_process_gap_after_restart(tmp_path):
     assert target.read_bytes() == b"new-xray"
 
 
-def test_rollback_preserves_source_selection_for_other_engine(tmp_path):
+def test_failed_xray_preflight_preserves_source_selection_for_other_engine(tmp_path):
     install, store, _target = _installer(tmp_path, preflight=(1, "invalid config"))
 
     def fail_preflight(*_args, **_kwargs):
@@ -442,7 +478,7 @@ def test_rollback_preserves_source_selection_for_other_engine(tmp_path):
     prepared = install.prepare("xray")
     operation = _wait_for_terminal(install, install.apply("xray", prepared["confirmation_id"])["operation_id"])
 
-    assert operation["status"] == "rolled_back"
+    assert operation["status"] == "failed"
     assert store.get("mihomo")["selected_profile_id"] == "mihomo-enhanced"
 
 

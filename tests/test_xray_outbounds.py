@@ -3,7 +3,7 @@ from __future__ import annotations
 from urllib.parse import parse_qs, quote, urlparse
 
 
-def test_build_outbounds_config_from_vless_uses_portable_vnext_settings_format():
+def test_build_outbounds_config_from_vless_uses_flat_settings_format():
     from services import xray_outbounds as outbounds
 
     cfg = outbounds.build_outbounds_config_from_vless(
@@ -14,12 +14,11 @@ def test_build_outbounds_config_from_vless_uses_portable_vnext_settings_format()
 
     proxy = cfg["outbounds"][0]
     assert proxy["protocol"] == "vless"
-    vnext = proxy["settings"]["vnext"][0]
-    assert vnext["address"] == "example.com"
-    assert vnext["port"] == 443
-    assert vnext["users"][0]["id"] == "11111111-1111-1111-1111-111111111111"
-    assert vnext["users"][0]["encryption"] == "none"
-    assert vnext["users"][0]["flow"] == "xtls-rprx-vision"
+    assert proxy["settings"] == {
+        "address": "example.com", "port": 443,
+        "id": "11111111-1111-1111-1111-111111111111",
+        "encryption": "none", "flow": "xtls-rprx-vision", "level": 0,
+    }
 
 
 def test_vless_tls_share_fields_round_trip():
@@ -217,3 +216,83 @@ def test_build_hysteria2_url_from_config_preserves_tls_fingerprint_and_alpn():
     assert qs["alpn"] == ["h3"]
     assert qs["obfs"] == ["salamander"]
     assert qs["obfs-password"] == ["mask-secret"]
+def test_convert_nested_proxy_settings_without_dropping_credentials():
+    import pytest
+
+    from services.xray_outbounds import flatten_proxy_outbound
+
+    for protocol, collection, account in (
+        ("vless", "vnext", {"id": "user", "encryption": "none"}),
+        ("vmess", "vnext", {"id": "user", "security": "auto"}),
+        ("trojan", "servers", {"password": "example"}),
+        ("shadowsocks", "servers", {"method": "aes-128-gcm", "password": "example"}),
+        ("http", "servers", {"user": "example", "pass": "secret"}),
+        ("socks", "servers", {"user": "example", "pass": "secret"}),
+    ):
+        endpoint = {"address": "example.com", "port": 443}
+        remote = {**endpoint, **({"users": [account]} if collection == "vnext" or protocol in {"http", "socks"} else account)}
+        original = {"protocol": protocol, "settings": {collection: [remote]}}
+        assert flatten_proxy_outbound(original)["settings"] == {**endpoint, **account}
+        assert original["settings"] == {collection: [remote]}
+        with pytest.raises(ValueError):
+            flatten_proxy_outbound({"protocol": protocol, "settings": {collection: [remote, remote]}})
+
+
+def test_websocket_links_write_host_and_export_both_forms():
+    from services import xray_outbounds as outbounds
+
+    link = (
+        "vless://11111111-1111-1111-1111-111111111111@example.com:443"
+        "?security=tls&type=ws&host=edge.example.com&path=%2Fws"
+    )
+    config = outbounds.build_outbounds_config_from_link(link)
+    stream = config["outbounds"][0]["streamSettings"]
+    assert stream["wsSettings"] == {"path": "/ws", "host": "edge.example.com"}
+    assert "host=edge.example.com" in outbounds.build_proxy_url_from_config(config)
+
+    stream["wsSettings"] = {"path": "/ws", "headers": {"Host": "edge.example.com", "X-Test": "1"}}
+    assert "host=edge.example.com" in outbounds.build_proxy_url_from_config(config)
+    normalized = outbounds.normalize_websocket_host(config["outbounds"][0])
+    assert normalized["streamSettings"]["wsSettings"] == {
+        "path": "/ws", "host": "edge.example.com", "headers": {"X-Test": "1"},
+    }
+    assert stream["wsSettings"]["headers"]["Host"] == "edge.example.com"
+
+
+def test_block_outbound_selects_format_and_preserves_http_reply(monkeypatch):
+    from services import xray_outbounds as outbounds
+
+    monkeypatch.setattr(outbounds, "supports_freedom_firewall", lambda: False)
+    assert outbounds.build_block_outbound(reply_http=True) == {
+        "tag": "block", "protocol": "blackhole", "settings": {"response": {"type": "http"}},
+    }
+    monkeypatch.setattr(outbounds, "supports_freedom_firewall", lambda: True)
+    assert outbounds.build_block_outbound(reply_http=True) == {
+        "tag": "block", "protocol": "freedom",
+        "settings": {"firewall": [{"action": "block", "logLevel": "none", "reply": {"type": "http"}}]},
+    }
+
+
+def test_firewall_version_check_follows_binary_replacement(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from services import xray_outbounds as outbounds, xray_transactions
+
+    binary = tmp_path / "xray"
+    monkeypatch.setattr(xray_transactions, "xray_binary", lambda: str(binary))
+    monkeypatch.setattr(
+        outbounds.subprocess, "run",
+        lambda *_args, **_kwargs: SimpleNamespace(stdout=binary.read_text(encoding="utf-8")),
+    )
+    assert not outbounds.supports_freedom_firewall()
+    for banner, expected in (
+        ("Xray 26.12.21 (Xray)", False),
+        ("Xray 26.12.22 (Xray, Windows)", True),
+        ("Xray 27.1.1 (Xray)", True),
+        ("Xray 26.12.22-rc.1", False),
+        ("Unexpected 29.1.1", False),
+    ):
+        replacement = tmp_path / "xray.next"
+        replacement.write_text(banner, encoding="utf-8")
+        replacement.replace(binary)
+        assert outbounds.supports_freedom_firewall() is expected

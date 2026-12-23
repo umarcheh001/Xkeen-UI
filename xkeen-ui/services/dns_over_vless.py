@@ -43,6 +43,7 @@ from services.cores import (
 from services.xray_observatory import KIND_BURST, KIND_PLAIN, LEAST_LOAD_EXPECTED, LEAST_LOAD_TOLERANCE
 from services.io.atomic import _atomic_write_json, _atomic_write_text
 from services.xray_config_files import ROUTING_FILE, jsonc_path_for
+from services.xray_outbounds import is_generated_firewall_block, supports_freedom_firewall
 from services import dns_client_capture
 from services import firmware_resolvers
 from services import xray_subscription_displacement
@@ -473,6 +474,10 @@ def _collect_runtime(
                 continue
             tag = _clean_tag(item.get("tag"))
             protocol = _clean_tag(item.get("protocol")).lower()
+            if protocol == "freedom" and (
+                is_generated_firewall_block(item) or is_generated_firewall_block(item, reply_http=True)
+            ) and supports_freedom_firewall():
+                protocol = "blackhole"
             if tag:
                 stream = item.get("streamSettings") if isinstance(item.get("streamSettings"), dict) else {}
                 sockopt = stream.get("sockopt")
@@ -523,7 +528,7 @@ def _runtime_transport_groups(runtime, rules):
     outbounds = runtime["outbounds"]
     counts = Counter(item["tag"] for item in outbounds)
     owned = {item["tag"]: item["protocol"] for item in outbounds if item["file"] == transport_groups.OUTBOUNDS_FILE}
-    if counts[transport_groups.BLOCK] != 1 or owned.get(transport_groups.BLOCK) != "blackhole":
+    if counts[transport_groups.BLOCK] != 1 or owned.get(transport_groups.BLOCK) not in {"blackhole", "block"}:
         return set()
     dispatch = set()
     for rule in rules if isinstance(rules, list) else ():
@@ -573,7 +578,7 @@ def _service_mark(runtime: Dict[str, Any]) -> Optional[int]:
     """
     found: set[int] = set()
     for item in runtime.get("outbounds", []):
-        if _clean_tag(item.get("protocol")).lower() in {"blackhole", "loopback"}:
+        if _clean_tag(item.get("protocol")).lower() in {"blackhole", "block", "loopback"}:
             continue
         tag = _clean_tag(item.get("tag"))
         if tag == DNS_OUT_TAG or _is_rule_dns_tag(tag.removesuffix("-via")):
@@ -590,7 +595,7 @@ def _service_mark(runtime: Dict[str, Any]) -> Optional[int]:
 
 
 def _proxy_outbounds(runtime: Dict[str, Any]) -> list[Dict[str, str]]:
-    ignored = {"blackhole", "dns", "freedom", "loopback"}
+    ignored = {"blackhole", "block", "dns", "freedom", "direct", "loopback"}
     reserved = {"direct", "block", DNS_OUT_TAG, "dns", "api", "xray-api", "metrics"}
     result: list[Dict[str, str]] = []
     seen: set[str] = set()
@@ -704,8 +709,8 @@ def default_candidate_tag(candidates: list[Dict[str, Any]]) -> str:
     return (balancer or usable[0])["tag"]
 
 
-LEAK_PROTOCOLS = {"freedom"}
-DEAD_END_PROTOCOLS = {"blackhole"}
+LEAK_PROTOCOLS = {"freedom", "direct"}
+DEAD_END_PROTOCOLS = {"blackhole", "block"}
 
 
 def _resolve_outbound_refs(runtime: Dict[str, Any], ref: str) -> list[Dict[str, str]]:

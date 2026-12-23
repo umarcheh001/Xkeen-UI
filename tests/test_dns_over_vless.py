@@ -4967,3 +4967,12 @@ def test_prefer_fast_leaves_a_cloned_least_ping_balancer_as_it_is(tmp_path: Path
     target = dns._select_target(runtime, source["tag"], routing)
 
     assert target["managed_balancer"]["strategy"] == {"type": "leastPing"}
+def test_fallback_classifies_xray_direct_and_block_protocol_aliases():
+    from services import dns_over_vless as dns
+
+    runtime = {"outbounds": [
+        {"tag": "exit", "protocol": "direct"},
+        {"tag": "drop", "protocol": "block"},
+    ]}
+    assert dns._fallback_verdict(runtime, {}, "exit") == "leak"
+    assert dns._fallback_verdict(runtime, {}, "drop") == "safe"

@@ -185,6 +185,22 @@ def test_xray_schemas_offer_masque_protocol():
         assert "masque" in defs["outbound"]["properties"]["protocol"]["enum"], path.name
 
 
+def test_xray_schemas_offer_flat_proxy_settings_and_freedom_firewall():
+    for path in XRAY_SCHEMAS:
+        schema = _load(path)
+        definitions = schema["definitions"]
+        assert "mux" not in definitions["outbound"]["properties"]
+        assert "tcp" in definitions["streamSettings"]["properties"]["finalmask"]["properties"]
+        if "outboundSettings" not in definitions:
+            continue
+        props = definitions["outboundSettings"]["properties"]
+        assert {"vnext", "servers", "users"}.isdisjoint(props)
+        assert {"address", "port", "id", "password", "method", "user", "pass"} <= props.keys()
+        assert props["multiplex"]["properties"]["maxInnerConns"]["minimum"] == 0
+        reply = props["firewall"]["items"]["properties"]["reply"]["properties"]
+        assert reply["type"]["enum"] == ["none", "http", "custom"]
+
+
 def test_xray_schemas_cover_current_dns_and_routing_fields():
     full = _load(SCHEMAS / "xray-config.schema.json")
     dns = full["properties"]["dns"]["properties"]

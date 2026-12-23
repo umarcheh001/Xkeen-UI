@@ -30,12 +30,18 @@ TRANSACTIONS_KEEP = 10
 _TXID_RE = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{8}$")
 
 
+def xray_version_supports_firewall(banner: str) -> bool:
+    match = re.match(r"Xray\s+v?(\d+)\.(\d+)\.(\d+)(?=\s|$)", banner.lstrip())
+    return bool(match and tuple(map(int, match.groups())) >= (26, 12, 22))
+
+
 def xray_binary() -> str:
     configured = str(os.environ.get("XKEEN_XRAY_BINARY") or "")
     if configured and os.path.isfile(configured) and os.access(configured, os.X_OK):
         return configured
-    if os.path.exists("/opt/sbin/xray"):
-        return "/opt/sbin/xray"
+    for candidate in ("/opt/sbin/xray", "/opt/bin/xray"):
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
     return str(shutil.which("xray") or "")
 
 

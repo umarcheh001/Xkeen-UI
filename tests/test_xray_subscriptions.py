@@ -692,9 +692,9 @@ def test_refresh_subscription_writes_generated_fragment_and_observatory(tmp_path
     assert len(generated["outbounds"]) == 1
     assert generated["outbounds"][0]["tag"] == "demo--Fast_Node"
     assert generated["outbounds"][0]["protocol"] == "vless"
-    generated_vnext = generated["outbounds"][0]["settings"]["vnext"][0]
-    assert generated_vnext["address"] == "example.com"
-    assert generated_vnext["users"][0]["id"] == "user"
+    generated_settings = generated["outbounds"][0]["settings"]
+    assert generated_settings["address"] == "example.com"
+    assert generated_settings["id"] == "user"
 
     observatory = json.loads((xray_dir / "07_observatory.json").read_text(encoding="utf-8"))
     assert observatory["observatory"]["subjectSelector"] == ["demo"]
@@ -917,6 +917,59 @@ def test_refresh_subscription_preserves_manual_outbound_edits_on_update(tmp_path
     assert refreshed["sendThrough"] == "127.0.0.1"
     assert refreshed["streamSettings"]["realitySettings"]["fingerprint"] == "firefox"
     assert refreshed["streamSettings"]["realitySettings"]["shortId"] == "new"
+
+
+def test_managed_transport_block_follows_installed_xray_version(tmp_path, monkeypatch):
+    from services import dns_over_vless as dns, xray_outbounds as outbounds
+    from services import xray_subscriptions as subs, xray_transport_groups as groups
+
+    tag = groups.tag_for("demo")
+    path = tmp_path / groups.OUTBOUNDS_FILE
+    settings_path = tmp_path / "04_outbounds.json"
+    settings_path.write_text('{"outbounds":[{"tag":"direct","protocol":"freedom","streamSettings":{"sockopt":{"mark":255}}}]}', encoding="utf-8")
+    for supported in (False, True, False):
+        monkeypatch.setattr(outbounds, "supports_freedom_firewall", lambda: supported)
+        monkeypatch.setattr(dns, "supports_freedom_firewall", lambda: supported)
+        assert subs._sync_transport_outbounds(str(tmp_path), {tag: ["proxy"]}, None)
+        block = json.loads(path.read_text(encoding="utf-8"))["outbounds"][-1]
+        assert block["tag"] == groups.BLOCK
+        assert block["protocol"] == ("freedom" if supported else "blackhole")
+        if supported:
+            assert block["streamSettings"]["sockopt"]["mark"] == 255
+        runtime = dns._collect_runtime(str(tmp_path), {"routing": {}})
+        assert dns._fallback_verdict(runtime, {"routing": {}}, groups.BLOCK) == "safe"
+        if supported:
+            monkeypatch.setattr(dns, "supports_freedom_firewall", lambda: False)
+            runtime = dns._collect_runtime(str(tmp_path), {"routing": {}})
+            assert dns._fallback_verdict(runtime, {"routing": {}}, groups.BLOCK) == "leak"
+
+
+def test_subscription_refresh_migrates_old_settings_and_keeps_manual_websocket_host():
+    from services.xray_subscriptions import _apply_subscription_manual_overrides
+
+    baseline = {
+        "tag": "demo", "protocol": "vless",
+        "settings": {
+            "vnext": [{"address": "old.example", "port": 443, "users": [{"id": "old", "encryption": "none"}]}],
+        },
+        "streamSettings": {"network": "ws", "wsSettings": {"headers": {"Host": "default.example"}}},
+    }
+    current = {
+        **baseline,
+        "streamSettings": {"network": "ws", "wsSettings": {"headers": {"Host": "manual.example"}}},
+    }
+    generated = {
+        "tag": "demo", "protocol": "vless",
+        "settings": {"address": "next.example", "port": 443, "id": "next", "encryption": "none"},
+        "streamSettings": {"network": "ws", "wsSettings": {"host": "provider.example"}},
+    }
+    merged, count = _apply_subscription_manual_overrides(
+        [generated], [{"key": "node", "tag": "demo"}],
+        {"baseline_by_key": {"node": baseline}, "current_by_key": {"node": current}},
+    )
+    assert count == 1
+    assert merged[0]["settings"] == generated["settings"]
+    assert merged[0]["streamSettings"]["wsSettings"] == {"host": "manual.example"}
 
 
 def test_subscription_refresh_and_delete_preserve_outbounds_sockopt_marks(tmp_path: Path, monkeypatch):
@@ -5606,7 +5659,7 @@ def test_build_subscription_json_outbounds_keeps_first_duplicate_name_like_happ(
     assert stats["filtered_out_count"] == 0
     assert len(stats["nodes"]) == 1
     assert stats["nodes"][0]["host"] == "stable.example.com"
-    assert [item["settings"]["vnext"][0]["address"] for item in outbounds] == ["stable.example.com"]
+    assert [item["settings"]["address"] for item in outbounds] == ["stable.example.com"]
 
     stable_key = stats["nodes"][0]["key"]
     outbounds, errors, stats = subs.build_subscription_json_outbounds(
@@ -7357,15 +7410,16 @@ def test_build_subscription_json_outbounds_converts_sing_box_vless_and_trojan_co
         assert "route" not in outbound
         assert "dns" not in outbound
         if protocol == "vless":
-            user = outbound["settings"]["vnext"][0]["users"][0]
-            assert outbound["settings"]["vnext"][0]["address"] == "vless.example.com"
-            assert user == {"id": "11111111-1111-1111-1111-111111111111", "encryption": "none"}
+            assert outbound["settings"] == {
+                "address": "vless.example.com", "port": 443,
+                "id": "11111111-1111-1111-1111-111111111111", "encryption": "none",
+            }
         else:
-            server = outbound["settings"]["servers"][0]
+            server = outbound["settings"]
             assert server == {"address": "trojan.example.com", "port": 443, "password": "test-password"}
 
 
-def test_build_subscription_json_outbounds_normalizes_compact_vless_for_old_xray():
+def test_build_subscription_json_outbounds_preserves_flat_vless():
     from services import xray_subscriptions as subs
 
     body = json.dumps({
@@ -7387,12 +7441,11 @@ def test_build_subscription_json_outbounds_normalizes_compact_vless_for_old_xray
     outbounds, errors, _stats = subs.build_subscription_json_outbounds(body, tag_prefix="sub")
 
     assert errors == []
-    vnext = outbounds[0]["settings"]["vnext"][0]
-    assert vnext["address"] == "legacy.example"
-    assert vnext["port"] == 443
-    assert vnext["users"] == [{
+    assert outbounds[0]["settings"] == {
+        "address": "legacy.example",
+        "port": 443,
         "id": "11111111-1111-1111-1111-111111111111",
         "encryption": "none",
         "flow": "xtls-rprx-vision",
         "level": 0,
-    }]
+    }
