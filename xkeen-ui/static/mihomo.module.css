@@ -4289,8 +4289,8 @@ body.panel-page .xk-mihomo-catalog-tools select { width: 100%; min-width: 0; }
 :where(body.panel-page) .xk-mihomo-catalog p { margin: 6px 0 0; color: var(--op-muted); }
 :where(body.panel-page) #mihomo-template-catalog-status { margin-top: 6px; }
 :where(body.panel-page) #mihomo-template-catalog-status:empty { display: none; }
-#mihomo-template-catalog-status[data-kind="error"] { color: var(--op-danger); }
-#mihomo-template-catalog-status[data-kind="success"] { color: var(--op-success); }
+:where(body.panel-page) #mihomo-template-catalog-status[data-kind="error"] { color: var(--op-danger); }
+:where(body.panel-page) #mihomo-template-catalog-status[data-kind="success"] { color: var(--op-success); }
 :where(body.panel-page) .xk-mihomo-catalog-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
