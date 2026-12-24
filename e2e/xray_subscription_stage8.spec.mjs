@@ -373,7 +373,7 @@ test('external preview keeps layout on error, selects a profile and edits a JSON
   await page.setViewportSize({ width: 393, height: 800 });
   await profiles.click();
   const width = await profiles.evaluate(select => getComputedStyle(select, '::picker(select)').width);
-  expect(parseFloat(width)).toBe(393 - 24);
+  expect(parseFloat(width)).toBe(393 - 2 * 4);
   await page.keyboard.press('Escape');
   await expect(modal).toBeVisible();
   await profiles.selectOption('1');

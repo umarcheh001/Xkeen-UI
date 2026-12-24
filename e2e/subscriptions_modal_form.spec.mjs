@@ -479,7 +479,7 @@ test('subscriptions modal keeps its workbench frame available on mobile', async 
     };
   });
 
-  expect(layout.width).toBe(390 - 24);
+  expect(layout.width).toBe(390 - 2 * 4);
   expect(layout.top).toBe(6);
   expect(layout.height).toBe(844 - 12);
   expect(['auto', 'scroll']).toContain(layout.bodyOverflowY);

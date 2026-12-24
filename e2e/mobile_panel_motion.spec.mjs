@@ -259,21 +259,18 @@ test('one short swipe up the log history leaves the newest edge', async ({ page 
   const x = Math.round(box.x + box.width / 2);
   const y = Math.round(box.y + box.height / 2);
   const client = await page.context().newCDPSession(page);
-  await output.evaluate((node, initialTop) => {
-    function markSwipeEnd() {
-      if (node.scrollTop >= initialTop - 1) return;
-      node.dataset.swipeEnded = '1';
-      node.removeEventListener('scrollend', markSwipeEnd);
-    }
-    node.addEventListener('scrollend', markSwipeEnd);
-  }, before);
   await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
   for (const delta of [12, 24, 36, 48]) {
     await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] });
   }
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect.poll(() => output.evaluate(node => node.scrollTop)).toBeLessThan(before - 1);
-  await expect(output).toHaveAttribute('data-swipe-ended', '1');
+  let previousTop = before;
+  await expect.poll(async () => {
+    const top = await output.evaluate(node => node.scrollTop);
+    const settledAwayFromEdge = top < before - 1 && top === previousTop;
+    previousTop = top;
+    return settledAwayFromEdge;
+  }).toBe(true);
   const jump = page.locator('#xray-log-scroll-bottom');
   await expect(jump).toBeVisible();
   const jumpBox = await jump.boundingBox();

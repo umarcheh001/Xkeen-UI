@@ -11187,6 +11187,9 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     touch-action: pan-y;
   }
 
+  /* The virtual log restores its scroll position synchronously on incoming records. */
+  body.panel-page #view-mihomo #mihomo-clash-logs-list { scroll-behavior: auto; }
+
   body.panel-page #view-mihomo .xk-mihomo-dns-diagnostics { --op-touch-target: 36px; gap: 8px; margin: 8px 0; }
   body.panel-page #view-mihomo .xk-mihomo-dns-head h3 { font-size: 14px; }
   body.panel-page #view-mihomo :is(.xk-mihomo-dns-head p, .xk-mihomo-dns-maintenance span, .xk-mihomo-dns-state) { font-size: 11px; }
@@ -11381,10 +11384,8 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page .xk-mihomo-picker-popover::backdrop { background: #0009; backdrop-filter: blur(3px); }
 @keyframes xk-mihomo-picker-backdrop-in {
   from { background: rgb(0 0 0 / 0); backdrop-filter: blur(0); }
-  to { background: #0009; backdrop-filter: blur(3px); }
 }
 @keyframes xk-mihomo-picker-backdrop-out {
-  from { background: #0009; backdrop-filter: blur(3px); }
   to { background: rgb(0 0 0 / 0); backdrop-filter: blur(0); }
 }
 body.panel-page .xk-mihomo-picker-popover::backdrop {

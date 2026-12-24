@@ -163,8 +163,8 @@ test('Liquid Glass uses continuous, opaque mobile menus and themed node selectio
     await expectGlassSheet(picker);
     await expect(picker.locator('.xk-mihomo-picker-option:not(.is-current)').first()).toHaveCSS('background-image', /linear-gradient/);
     await expect(picker.locator('.xk-mihomo-picker-option.is-current')).toHaveCSS('background-image', /linear-gradient/);
-    const backdrop = await picker.evaluate(element => getComputedStyle(element, '::backdrop').backgroundColor);
-    expect(backdrop).toBe(theme === 'light' ? 'rgba(35, 38, 46, 0.38)' : 'rgba(12, 13, 17, 0.62)');
+    await expect.poll(() => picker.evaluate(element => getComputedStyle(element, '::backdrop').backgroundColor))
+      .toBe(theme === 'light' ? 'rgba(35, 38, 46, 0.38)' : 'rgba(12, 13, 17, 0.62)');
     for (const button of await picker.locator('.xk-mihomo-picker-heading > button:visible').all()) {
       await expectGlassIcon(button);
     }
