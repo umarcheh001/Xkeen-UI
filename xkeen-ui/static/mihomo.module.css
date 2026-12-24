@@ -11369,7 +11369,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     position: fixed;
     inset: var(--xk-mobile-menu-top, 76px) var(--xk-mobile-panel-right) auto var(--xk-mobile-panel-left);
     display: grid;
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
     box-sizing: border-box;
     width: var(--xk-mobile-panel-width);
     max-width: none;
@@ -11414,6 +11414,19 @@ body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
   body.panel-page #view-mihomo .xk-mihomo-picker-heading :is(.xk-mihomo-group-smart-flush, .xk-mihomo-group-unfix) > span { display: none; }
   body.panel-page #view-mihomo [data-mihomo-picker-close] { flex: none; padding: 0; border: 1px solid var(--op-border) !important; border-radius: 8px; background: var(--op-surface-2) !important; }
   body.panel-page #view-mihomo [data-mihomo-picker-close] .xk-action-icon { width: 14px; height: 14px; }
+  body.panel-page .xk-mihomo-picker-delay-summary {
+    margin: 4px 12px 0;
+    padding: 7px 10px;
+    border: 1px solid var(--op-border);
+    border-radius: 9px;
+    background: var(--op-editor);
+    color: var(--op-muted);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  body.panel-page .xk-mihomo-picker-delay-summary[data-delay-tone="success"] { border-color: color-mix(in srgb, var(--op-success) 45%, var(--op-border)); color: var(--op-success); }
+  body.panel-page .xk-mihomo-picker-delay-summary[data-delay-tone="warning"] { border-color: color-mix(in srgb, var(--op-warning) 45%, var(--op-border)); color: var(--op-warning); }
+  body.panel-page .xk-mihomo-picker-delay-summary[data-delay-tone="danger"] { border-color: color-mix(in srgb, var(--op-danger) 45%, var(--op-border)); color: var(--op-danger); }
   body.panel-page .xk-mihomo-picker-current { display: flex; align-items: center; gap: 7px; padding: 8px 14px 0; font-size: 13px; }
   body.panel-page .xk-mihomo-picker-current > span:not(.xk-mihomo-picker-delay) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   body.panel-page .xk-mihomo-picker-current .xk-mihomo-picker-delay { flex: none; margin-left: auto; }

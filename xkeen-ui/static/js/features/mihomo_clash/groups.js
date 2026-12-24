@@ -115,6 +115,8 @@ const delayHistories = new Map();
 let delayHistoryPopover = null;
 let delayHistoryOwner = null;
 let delayHistoryTimer = 0;
+let delaySummary = null;
+let pendingGroupsRefresh = false;
 
 function restorePersistedDelayHistories() {
   try {
@@ -605,6 +607,30 @@ function showDelayHistory(owner) {
   popover.hidden = false;
   owner.setAttribute('aria-describedby', popover.id);
   positionDelayHistory(owner, popover);
+}
+
+function openPickerElement() {
+  const picker = root?.querySelector('dialog.xk-mihomo-picker-popover');
+  return picker?.open ? picker : null;
+}
+
+function delaySummaryMarkup() {
+  if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return '';
+  return `<div class="xk-mihomo-picker-delay-summary" role="status" aria-live="polite"
+    data-delay-tone="${escapeHtml(delaySummary?.tone || 'success')}"${delaySummary ? '' : ' hidden'}>${escapeHtml(delaySummary?.text || '')}</div>`;
+}
+
+function syncPickerDelaySummary() {
+  const summary = openPickerElement()?.querySelector('.xk-mihomo-picker-delay-summary');
+  if (!summary) return;
+  if (!delaySummary) {
+    summary.hidden = true;
+    summary.textContent = '';
+    return;
+  }
+  summary.hidden = false;
+  summary.dataset.delayTone = String(delaySummary.tone || 'success');
+  summary.textContent = delaySummary.text;
 }
 
 function scheduleDelayHistory(owner, immediate = false) {
@@ -1158,6 +1184,7 @@ function renderCollapsedPicker(group, panelId) {
           ${mobile && (group.nodes || []).some(canProbeNode) ? `<button type="button" class="btn-secondary btn-icon xk-mihomo-picker-test" data-mihomo-group-delay="1" data-group="${escapeHtml(group.name)}" aria-label="Проверить пинг всех серверов группы ${escapeHtml(group.name)}" data-tooltip="Проверить пинг всех серверов группы">${iconHtml('ping')}</button>` : ''}
           <button type="button" class="btn-secondary btn-icon" data-mihomo-picker-close aria-label="Закрыть выбор узла" ${mobile ? 'autofocus' : ''}>${iconHtml('close')}</button>
         </div>
+        ${delaySummaryMarkup()}
         <div class="xk-mihomo-picker-current">${selectedNode ? pickerNodeIconHtml(selectedNode) : ''}<span>${escapeHtml(selectedName)}</span>${pickerSelectedDelayHtml(group, selectedNode)}</div>
         <label class="xk-mihomo-picker-search">
           ${iconHtml('search')}
@@ -1285,11 +1312,14 @@ async function closePicker() {
   const name = pickerGroup;
   if (!name) return;
   const picker = root?.querySelector('.xk-mihomo-picker-popover');
+  const refreshAfterClose = pendingGroupsRefresh;
   const origin = window.matchMedia(MOBILE_LAYOUT_QUERY).matches
     ? root?.querySelector(`[data-group-name="${CSS.escape(name)}"]`)?.getBoundingClientRect()
     : null;
   pickerGroup = '';
   pickerQueries.delete(name);
+  delaySummary = null;
+  pendingGroupsRefresh = false;
   if (picker) {
     picker.inert = true;
     await animatePickerLeave(picker, origin);
@@ -1297,10 +1327,12 @@ async function closePicker() {
   if (pickerGroup) return;
   render();
   root?.querySelector(`[data-mihomo-picker-toggle][data-group="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
+  if (refreshAfterClose && active) void refreshMihomoClashGroups();
 }
 
 function togglePicker(name) {
   if (pickerGroup === name) { void closePicker(); return; }
+  delaySummary = null;
   pickerGroup = name;
   render();
   if (pickerGroup && !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) root.querySelector('[data-mihomo-picker-search]')?.focus();
@@ -1946,6 +1978,12 @@ function buildDelaySummary(finished) {
 
 function showDelaySummary(summary) {
   if (!summary?.text) return;
+  const picker = openPickerElement();
+  if (picker && window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+    delaySummary = summary;
+    syncPickerDelaySummary();
+    return;
+  }
   toastXkeen({
     id: 'mihomo-clash-delay-result',
     message: summary.text,
@@ -1957,6 +1995,8 @@ function showDelaySummary(summary) {
 async function runDelayQueue(items, source = {}) {
   if (!active || delayRun || !items.length) return;
   stopSmartDelay();
+  delaySummary = null;
+  syncPickerDelaySummary();
   const queueItems = [...items];
   const identities = new Map();
   const results = new Map();
@@ -2005,12 +2045,23 @@ async function runDelayQueue(items, source = {}) {
   syncDelayProgress();
   const finished = delayRun;
   delayRun = null;
-  render();
-  syncDelayControls();
-  showDelaySummary(buildDelaySummary(finished));
+  const pickerOpen = window.matchMedia(MOBILE_LAYOUT_QUERY).matches && !!openPickerElement();
+  const summary = buildDelaySummary(finished);
+  if (pickerOpen) {
+    // Keep the mobile dialog in the top layer. Rebuilding it replays the
+    // backdrop animation and resets the user's scroll position.
+    renderDelayNodes([...finished.results.keys()]);
+    syncDelayControls();
+    pendingGroupsRefresh = true;
+    showDelaySummary(summary);
+  } else {
+    render();
+    syncDelayControls();
+    showDelaySummary(summary);
+  }
   // Reconcile Mihomo's alive/history snapshot after all explicit probes. This
   // read has no group-delay side effects and must not replace terminal results.
-  await refreshMihomoClashGroups();
+  if (!pickerOpen) await refreshMihomoClashGroups();
 }
 
 function cancelDelayQueue() {
@@ -2272,6 +2323,8 @@ export function deactivateMihomoClashGroups() {
   stopSmartDelay();
   hideDelayHistory();
   pickerGroup = '';
+  delaySummary = null;
+  pendingGroupsRefresh = false;
   selection = null;
   render();
 }
