@@ -37,7 +37,6 @@ let mihomoHwidSubModuleApi = null;
     btnHelp: 'mihomo-hwid-help-btn',
     helpModal: 'mihomo-hwid-help-modal',
     btnHelpClose: 'mihomo-hwid-help-close-btn',
-    btnHelpDone: 'mihomo-hwid-help-done-btn',
 
     url: 'mihomo-hwid-url',
     insecure: 'mihomo-hwid-insecure',
@@ -1829,7 +1828,6 @@ let mihomoHwidSubModuleApi = null;
     wireButton(IDS.btnCancel, () => showModal(false));
     wireButton(IDS.btnHelp, () => showHelp(true));
     wireButton(IDS.btnHelpClose, () => showHelp(false));
-    wireButton(IDS.btnHelpDone, () => showHelp(false));
     $(IDS.helpModal)?.addEventListener('click', (event) => {
       if (event.target === $(IDS.helpModal)) showHelp(false);
     });

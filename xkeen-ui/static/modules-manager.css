@@ -10,7 +10,7 @@ body.modules-page .modules-header-main {
 
 body.modules-page .modules-header-main h1 {
   margin: 0;
-  color: var(--modal-text, #e5e7eb);
+  color: var(--modules-text);
   font-size: calc(18px * var(--xk-font-scale, 1)) !important;
   font-weight: 700;
   line-height: 1.15;
@@ -18,24 +18,11 @@ body.modules-page .modules-header-main h1 {
 }
 
 html[data-theme="dark"] body.modules-page {
-  --accent-color: #7470dd;
-  --border: #2a2f38;
-  --border-color: #2a2f38;
-  --card-bg: #14171c;
-  --header-btn-bg: #181b21;
-  --header-btn-text: #e5e7eb;
-  --header-tab-bg: #181b21;
-  --header-tab-border: #2a2f38;
-  --header-tab-text: #aeb7c5;
-  --header-tab-active-bg: #7470dd;
-  --header-tab-active-text: #ffffff;
   --xk-tooltip-bg: #262b34;
   --xk-tooltip-text: #f1f2f5;
   --xk-tooltip-border: #3b424e;
   --xk-tooltip-shadow: rgba(0, 0, 0, 0.32);
   --xk-tooltip-backdrop: none;
-  background: #0d0f13;
-  color: #e5e7eb;
 }
 
 html[data-theme="light"] body.modules-page {
@@ -50,24 +37,10 @@ body.modules-page .modules-header,
 body.modules-page .modules-summary,
 body.modules-page .modules-list,
 body.modules-page .modules-operation {
-  background: var(--card-bg, #ffffff);
-  border: 1px solid var(--border-color, #d8dde5);
+  background: var(--modules-surface);
+  border: 1px solid var(--modules-border);
   border-radius: 8px;
   box-shadow: none;
-}
-
-html[data-theme="dark"] body.modules-page .modules-header,
-html[data-theme="dark"] body.modules-page .modules-summary,
-html[data-theme="dark"] body.modules-page .modules-list,
-html[data-theme="dark"] body.modules-page .modules-operation {
-  background: #14171c;
-  border-color: #2a2f38;
-  box-shadow: none;
-}
-
-html[data-theme="dark"] body.modules-page .modules-header {
-  border: 1px solid #2a2f38;
-  border-radius: 8px;
 }
 
 body.modules-page .modules-header {
@@ -82,7 +55,7 @@ body.modules-page .modules-tabs {
   min-height: 34px;
   margin: 10px -18px 0;
   padding: 0 18px;
-  border-top: 1px solid var(--border-color, #2a2f38);
+  border-top: 1px solid var(--modules-border);
 }
 
 body.modules-page .modules-header .modules-tabs {
@@ -101,18 +74,18 @@ body.modules-page .modules-tabs .top-tab-btn {
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--header-tab-text, #aeb7c5);
+  color: var(--modules-muted);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
 body.modules-page .modules-tabs .top-tab-btn:hover:not(:disabled) {
-  color: var(--header-btn-text, #e5e7eb);
+  color: var(--modules-text);
 }
 
 body.modules-page .modules-tabs .top-tab-btn.active {
-  border-bottom-color: var(--accent-color, #7470dd) !important;
-  color: var(--header-btn-text, #e5e7eb);
+  border-bottom-color: var(--modules-accent) !important;
+  color: var(--modules-text);
 }
 
 body.modules-page .modules-operation-status {
@@ -129,7 +102,7 @@ body.modules-page .modules-operation-wait {
 
 body.modules-page .modules-error:not(:empty) {
   margin: 0 0 12px;
-  color: var(--danger-color, #ad3030);
+  color: var(--modules-danger);
   overflow-wrap: anywhere;
 }
 
@@ -150,14 +123,14 @@ body.modules-page .modules-alert-detail { display: block; margin-top: 2px; }
 body.modules-page .modules-card-host > .modules-alert,
 body.modules-page .modules-card-host > .modules-warning { font-size: calc(13px * var(--xk-font-scale, 1)); }
 body.modules-page .modules-meta,
-body.modules-page .modules-empty { color: var(--header-tab-text, #6b7480); }
+body.modules-page .modules-empty { color: var(--modules-muted); }
 body.modules-page .modules-chip {
   display: inline-block;
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 4px;
   background: rgba(116, 112, 221, 0.16);
-  color: var(--accent-color, #7470dd);
+  color: var(--modules-accent);
   font-size: calc(11px * var(--xk-font-scale, 1));
   font-weight: 600;
   vertical-align: 1px;
@@ -173,7 +146,7 @@ body.modules-page .modules-command {
 }
 body.modules-page .modules-command code {
   padding: 2px 6px;
-  border: 1px solid var(--border-color, #c9d0da);
+  border: 1px solid var(--modules-border);
   border-radius: 4px;
   font-family: Consolas, monospace;
   font-size: calc(12px * var(--xk-font-scale, 1));
@@ -190,10 +163,10 @@ body.modules-page .modules-inline-action { margin-left: 8px; }
 
 body.modules-page .modules-operation {
   position: relative;
-  border-left: 3px solid var(--accent-color, #247b76);
+  border-left: 3px solid var(--modules-accent);
   border-radius: 6px;
   padding: 10px 12px;
-  background: var(--card-bg, #f5f7f8);
+  background: var(--modules-surface);
 }
 
 body.modules-page .modules-operation h2 { font-size: calc(13px * var(--xk-font-scale, 1)); margin: 0 0 6px; }
@@ -217,7 +190,7 @@ body.modules-page .modules-operation-log {
   overflow-wrap: anywhere;
 }
 body.modules-page .modules-operation-log time {
-  color: var(--header-tab-text, #6b7480);
+  color: var(--modules-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -243,7 +216,7 @@ body.modules-page .modules-list h2 { font-size: calc(13px * var(--xk-font-scale,
 body.modules-page .modules-summary p { margin: 4px 0; font-size: calc(13px * var(--xk-font-scale, 1)); }
 
 body.modules-page .modules-card {
-  border: 1px solid var(--border-color, #77818c);
+  border: 1px solid var(--modules-border);
   border-radius: 6px;
   padding: 10px 12px;
   margin-bottom: 6px;
@@ -267,7 +240,7 @@ body.modules-page .modules-plan-confirm {
   max-height: calc(100vh - 32px);
   overflow: auto;
   padding: 0;
-  border: 1px solid var(--border-color, #c9d0da);
+  border: 1px solid var(--modules-border);
   border-radius: 8px;
 }
 body.modules-page .modules-plan-facts {
@@ -277,7 +250,7 @@ body.modules-page .modules-plan-facts {
   margin: 0;
   font-size: calc(12.5px * var(--xk-font-scale, 1));
 }
-body.modules-page .modules-plan-facts dt { color: var(--header-tab-text, #6b7480); }
+body.modules-page .modules-plan-facts dt { color: var(--modules-muted); }
 body.modules-page .modules-plan-facts dd { margin: 0; overflow-wrap: anywhere; }
 body.modules-page .modules-plan-facts dd.is-mono { font-family: var(--font-mono, ui-monospace, monospace); font-size: calc(12px * var(--xk-font-scale, 1)); }
 
@@ -290,7 +263,7 @@ body.modules-page .modules-plan-actions {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px;
-  border-top: 1px solid var(--border-color, #c9d0da);
+  border-top: 1px solid var(--modules-border);
 }
 /* «Отменить операцию» stands apart, on the left. */
 body.modules-page .modules-plan-actions #modules-plan-abort { margin-right: auto; }
@@ -298,15 +271,6 @@ body.modules-page .modules-plan-actions #modules-plan-abort { margin-right: auto
 body.modules-page .modules-plan-confirm p { margin: 0; overflow-wrap: anywhere; }
 body.modules-page .modules-plan-confirm [hidden] { display: none !important; }
 
-/* ==========================================================================
- * Operator refresh
- *
- * The manager used to inherit several legacy button and switch surfaces:
- * blue borders, oversized action groups and a status label detached from the
- * module name. Keep the existing DOM/API contract, but make the screen read
- * as one calm operator workspace: one accent for focus, green for healthy
- * state, amber/red only for attention and destructive actions.
- * ========================================================================== */
 /* The screen's own names for the shared Operator palette (operator-tokens.css):
  * both themes come from there, so this page cannot drift from DevTools. */
 body.modules-page {

@@ -34,12 +34,10 @@
 
   {% include '_top_level_host_theme_bootstrap.html' %}
   <link rel="stylesheet" href="{{ frontend_static_url('styles.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='devtools.css', v='20260517a') }}">
-  {# Flat Operator Console presentation. Keep it last: DevTools still ships the
-     legacy component layer above for runtime compatibility. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='operator-tokens.css') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('devtools.css') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('operator-tokens.css') }}">
   <link rel="stylesheet" href="{{ frontend_static_url('devtools-operator.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='page-shell.css') }}">
+  <link rel="stylesheet" href="{{ frontend_static_url('page-shell.css') }}">
   {# Global Custom CSS (DevTools) — last in order so it can override everything. #}
 </head>
 <body class="devtools-page">

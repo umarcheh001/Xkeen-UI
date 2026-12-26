@@ -1,18 +1,12 @@
 /*
  * XKeen — оболочка отдельных страниц: DevTools, «Модули и обновления»,
- * генератор Mihomo.
+ * генератор Mihomo и настройки XKeen.
  *
  * Одна ширина контейнера (следует настройке ширины панели) и одни кнопки
- * шапки на всех трёх страницах. Разметка: контейнер `.xk-page-container`,
+ * шапки на всех страницах. Разметка: контейнер `.xk-page-container`,
  * шапка `.xk-page-header`, кнопки `.xk-header-btn` (+ `-theme`, `-back`,
- * `-logout`). Цвета — палитра --op-*: operator-tokens.css (DevTools, модули)
+ * `-logout`). Цвета — палитра --op-*: operator-tokens.css (DevTools, модули, XKeen)
  * или panel-operator.css (генератор).
- *
- * Файл подключается последним: старые правила styles.css для тех же кнопок
- * перекрываются здесь, пока старый синий дизайн не вынесен целиком. Самые
- * цепкие из них (`html[data-theme="dark"] body.panel-page header
- * .header-actions .xk-header-btn.xk-header-btn-ui`, с !important) сильнее
- * обычного селектора на один тег, поэтому здесь :root и header.
  */
 
 html body .container.xk-page-container {
@@ -153,36 +147,151 @@ html body .container.xk-page-container {
     display: none;
   }
 
-  html body.modules-page .container.xk-page-container {
+  html body:is(.modules-page, .xkeen-page) .container.xk-page-container {
     max-width: 100% !important;
   }
 
-  :root body.modules-page header.xk-page-header .header-actions {
+  :root body:is(.modules-page, .xkeen-page) header.xk-page-header .header-actions {
     position: relative;
     width: auto;
     gap: 4px;
     overflow: visible;
   }
 
-  :root[data-theme] body.modules-page header.xk-page-header :is(.header-actions, .xk-notification-title-row) .xk-header-btn {
+  :root[data-theme] body:is(.modules-page, .xkeen-page) header.xk-page-header :is(.header-actions, .xk-notification-title-row) .xk-header-btn {
     min-width: 36px !important;
     min-height: 36px !important;
     padding-inline: 6px !important;
   }
 
-  :root body.modules-page header.xk-page-header .header-actions .xk-header-btn-devtools > .xk-action-icon {
+  :root body:is(.modules-page, .xkeen-page) header.xk-page-header .header-actions .xk-header-btn-devtools > .xk-action-icon {
     display: block;
   }
 
-  :root body.modules-page header.xk-page-header .header-actions :is(.theme-toggle-btn .theme-toggle-text, .xk-header-btn .xk-action-label) {
+  :root body:is(.modules-page, .xkeen-page) header.xk-page-header .header-actions :is(.theme-toggle-btn .theme-toggle-text, .xk-header-btn .xk-action-label) {
     display: none !important;
   }
 
-  :root body.modules-page header.xk-page-header .header-actions .xk-global-header-activity {
+  :root body:is(.modules-page, .xkeen-page) header.xk-page-header .header-actions .xk-global-header-activity {
     position: absolute;
     z-index: 1;
     inset-inline-end: 100%;
     inset-block-start: 100%;
+  }
+}
+
+/* Standalone port and address editors. */
+body.xkeen-page .xk-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius);
+  background: var(--op-surface);
+}
+body.xkeen-page .xk-page-header h1 {
+  margin: 0;
+  color: var(--op-text-strong);
+  font-size: calc(18px * var(--xk-font-scale, 1));
+}
+body.xkeen-page .xkeen-mini-editor {
+  background: var(--op-surface);
+  border-color: var(--op-border);
+}
+body.xkeen-page .xkeen-cm6-host {
+  --xk-cm-bg: var(--op-editor);
+  --xk-cm-gutter-bg: var(--op-editor);
+  --xk-cm-surface: var(--op-editor);
+  border-color: var(--op-border-strong);
+}
+body.xkeen-page .xkeen-mini-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--op-border);
+}
+body.xkeen-page .xkeen-mini-footer .status {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: calc(10.5px * var(--xk-font-scale, 1));
+  line-height: 16px;
+}
+body.xkeen-page .xkeen-mini-footer .actions {
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+}
+body.xkeen-page .xkeen-mini-footer button,
+body.xkeen-page #xk-mobile-editor-dialog > header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: calc(12px * var(--xk-font-scale, 1));
+}
+body.xkeen-page .xkeen-mini-footer .xk-mini-save-btn {
+  width: auto;
+  flex: none;
+}
+body.xkeen-page .xkeen-mini-footer .xk-mobile-editor-expand { display: none; }
+body.xkeen-page .xk-action-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.xkeen-page .commands-card { padding: 8px; margin-top: 6px; }
+  body.xkeen-page .commands-header { justify-content: space-between; }
+  body.xkeen-page #xkeen-body > p { font-size: 13px; color: var(--op-muted); }
+  body.xkeen-page .xkeen-files-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  body.xkeen-page .xkeen-mini-editor {
+    padding: 10px;
+    height: auto;
+  }
+  body.xkeen-page .xkeen-mini-head { min-height: 0; }
+  body.xkeen-page .xkeen-mini-head h3 { font-size: calc(12px * var(--xk-font-scale, 1)); }
+  body.xkeen-page .xkeen-mini-head .xk-card-desc {
+    display: block;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    font-size: calc(13px * var(--xk-card-desc-scale, 1));
+    color: var(--op-muted);
+    line-height: 1.4;
+  }
+  body.xkeen-page .xkeen-mini-editor :is(.xkeen-textarea, .CodeMirror, .xkeen-cm6-host) {
+    flex: none;
+    height: clamp(190px, 32dvh, 260px) !important;
+    min-height: 0 !important;
+  }
+  body.xkeen-page .xkeen-mini-footer .xk-mobile-editor-expand,
+  body.xkeen-page #xk-mobile-editor-dialog > header button {
+    display: inline-grid;
+    flex: none;
+    width: 32px;
+    padding: 0;
+  }
+  html[data-xk-liquid-glass] body.xkeen-page .xkeen-mini-footer button {
+    background: var(--glass-control-sheen), var(--op-surface-2);
+    box-shadow: var(--glass-control-rim);
   }
 }
 

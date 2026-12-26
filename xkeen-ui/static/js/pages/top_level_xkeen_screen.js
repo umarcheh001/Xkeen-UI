@@ -61,11 +61,10 @@ function createXkeenScreen() {
 
   return {
     async mount() {
-      await ensureSnapshot();
+      await ensureScreenStyles(await ensureSnapshot());
     },
     async activate(context) {
       const nextSnapshot = await ensureSnapshot();
-      ensureScreenStyles(nextSnapshot);
       applyScreenDocumentState(nextSnapshot);
       attachScreenRoot(nextSnapshot);
 

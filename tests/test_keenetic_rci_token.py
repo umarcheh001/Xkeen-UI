@@ -174,7 +174,10 @@ def test_panel_explains_keeneticos_52_rci_token_location():
         text = (
             compose_panel_template(project_root)
             if name == "panel.html"
-            else (root / name).read_text(encoding="utf-8")
+            else (root / name).read_text(encoding="utf-8").replace(
+                '{% include "panel/xkeen_editors.html" %}',
+                (root / "panel/xkeen_editors.html").read_text(encoding="utf-8"),
+            )
         )
         assert "KeeneticOS 5.2+" in text
         assert "rci_token" in text

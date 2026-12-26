@@ -402,7 +402,6 @@ import { animateScreenEnter, cancelAnimation, syncTabIndicator } from 'xk-core/j
       style.setProperty('--xk-fm-viewport-height', `${height}px`);
       if (isFs) style.setProperty('--xk-fm-menu-top', `${Math.ceil(top) + 12}px`);
       else style.removeProperty('--xk-fm-menu-top');
-      if (!isFs) style.setProperty('--xk-fm-card-height', `${Math.max(220, height - Math.max(0, card.getBoundingClientRect().top - top) - 12)}px`);
     }
 
     function closeMenu(focus = false) {

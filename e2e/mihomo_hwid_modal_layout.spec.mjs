@@ -15,8 +15,12 @@ test('HWID profile help explains mobile device fields and stays usable on a phon
   await expect(helpButton.locator('..')).toHaveClass(/xk-hw-device-actions/);
   expect(await helpButton.evaluate((node) => node.previousElementSibling?.id)).toBe('mihomo-hwid-reset-btn');
   const help = page.locator('#mihomo-hwid-help-modal');
+  const close = help.locator('.modal-header').getByRole('button', { name: 'Закрыть справку' });
   await helpButton.click();
   await expect(help).toBeVisible();
+  await expect(help.getByRole('button', { name: /^Закрыть/ })).toHaveCount(1);
+  await expect(help.locator('.modal-actions')).toHaveCount(0);
+  await expect(close).toBeFocused();
   await expect(help).toContainText('Android, iPhone');
   await expect(help).toContainText('User-Agent');
   await expect(help).toContainText('proxy-provider');
@@ -37,7 +41,26 @@ test('HWID profile help explains mobile device fields and stays usable on a phon
       <= node.querySelector('.xk-hw-help-body').getBoundingClientRect().top,
     closeRight: node.querySelector('.modal-close').getBoundingClientRect().right > innerWidth / 2,
   }))).toEqual({ page: true, body: true, header: true, closeRight: true });
-  await help.locator('#mihomo-hwid-help-done-btn').click();
+  for (const [width, theme] of [[393, 'dark'], [320, 'light']]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(value => {
+      document.documentElement.dataset.theme = value;
+      document.documentElement.toggleAttribute('data-xk-liquid-glass', true);
+    }, theme);
+    const body = help.locator('.xk-hw-help-body');
+    await body.evaluate(el => { el.scrollTop = 0; });
+    await settleAnimations(help);
+    await expect(help.locator('.xk-hw-help-content')).toHaveCSS('background-image', /gradient/);
+    await expect(help.locator('section').first()).toHaveCSS('background-image', /gradient/);
+    await page.screenshot({ path: testInfo.outputPath(`hwid-help-glass-${theme}.png`), animations: 'disabled' });
+    const before = await close.boundingBox();
+    expect(await body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(help.locator('section').last()).toBeInViewport();
+    await expect(close).toBeInViewport();
+    expect((await close.boundingBox()).y).toBeCloseTo(before.y);
+  }
+  await close.click();
   await expect(help).toBeHidden();
   await expect(helpButton).toBeFocused();
   await expect(page.locator('#mihomo-hwid-modal')).toBeVisible();

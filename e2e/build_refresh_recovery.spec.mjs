@@ -163,6 +163,30 @@ test('a stalled status response body does not leave the panel checking forever',
   await expect(page.locator('#xkeen-service-text')).toHaveText('Ошибка статуса');
 });
 
+test('a fresh install skips old revision URLs and resources already downloaded on this visit', async ({ page }) => {
+  await page.goto('/devtools');
+  const result = await page.evaluate(async () => {
+    const seen = ['/static/styles.css?v=1766716500000000000', '/static/panel-operator.css?v=1766716500000000000'];
+    const downloaded = performance.getEntriesByType('resource').find(entry =>
+      entry.name.includes('/static/js/ui/sections.js') && entry.transferSize && entry.decodedBodySize);
+    if (!downloaded) throw new Error('Expected sections.js from the network');
+    const url = new URL(downloaded.name);
+    seen.push(url.pathname + url.search);
+    localStorage.setItem('xkeen-ui-static-seen-v1', JSON.stringify(seen));
+    localStorage.setItem('xkeen-ui-build-stamp', 'before-install');
+    const script = document.createElement('script');
+    script.src = '/static/js/ui/build_refresh.js?install-test=1';
+    script.dataset.buildStamp = 'after-install';
+    await new Promise(resolve => {
+      script.onload = resolve;
+      document.head.append(script);
+    });
+    const reloading = await window.XKeen.buildRefresh.done;
+    return { reloading, stamp: localStorage.getItem('xkeen-ui-build-stamp') };
+  });
+  expect(result).toEqual({ reloading: false, stamp: 'after-install' });
+});
+
 test('interrupted cache refresh retries without overloading the panel', async ({ page }) => {
   await page.goto('/devtools');
   const keys = Array.from({ length: 12 }, (_, index) => `/static/cache-probe-${index}.js`);

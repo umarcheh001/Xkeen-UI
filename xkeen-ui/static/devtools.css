@@ -86,7 +86,7 @@ details.dt-collapsible:not([open]) .dt-collapsible-icon {
 details.dt-theme-group{
   border: 1px solid var(--border, #1f2937);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--card-bg, #020617) 92%, var(--text, #e5e7eb) 8%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--text, #e5e7eb) 8%);
 }
 
 details.dt-theme-group > summary{
@@ -171,7 +171,7 @@ details.dt-theme-group .dt-collapsible-icon{
 
 .dt-env-help-table thead th{
   font-weight: 600;
-  background: color-mix(in srgb, var(--card-bg, #020617) 92%, var(--text, #e5e7eb) 8%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--text, #e5e7eb) 8%);
 }
 
 .dt-env-help-col-key{ width: 28%; }
@@ -247,7 +247,7 @@ details.dt-theme-group .dt-collapsible-icon{
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--border, #1f2937);
-  background: color-mix(in srgb, var(--card-bg, #020617) 92%, var(--text, #e5e7eb) 8%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--text, #e5e7eb) 8%);
   color: var(--text);
   outline: none;
 }
@@ -312,7 +312,7 @@ details.dt-theme-group .dt-collapsible-icon{
   padding: 8px 10px;
   border: 1px solid var(--border, #1f2937);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--card-bg, #020617) 92%, var(--text, #e5e7eb) 8%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--text, #e5e7eb) 8%);
 }
 
 .dt-tab-handle{
@@ -456,11 +456,10 @@ details.dt-theme-group .dt-collapsible-icon{
   padding: 6px 14px;
   font-size: calc(14px * var(--xk-font-scale));
   cursor: pointer;
-  background: var(--editor-btn-bg, #020617);
+  background: var(--editor-btn-bg);
   border: 1px solid var(--editor-btn-border, #1f2937);
   color: var(--editor-btn-text, #e5e7eb);
   /* fallback */
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.7);
   /* prefer theme-aware */
   box-shadow: 0 4px 10px color-mix(in srgb, var(--editor-btn-border, #1f2937) 55%, transparent);
   transition:
@@ -477,15 +476,14 @@ details.dt-theme-group .dt-collapsible-icon{
 }
 
 .dt-btn-like:hover {
-  background: var(--editor-btn-hover-bg, var(--editor-btn-bg, #020617));
+  background: var(--editor-btn-hover-bg, var(--editor-btn-bg));
   border-color: var(--editor-btn-hover-border, var(--editor-btn-border-hover, var(--editor-btn-border, #1f2937)));
   color: var(--editor-btn-hover-text, var(--editor-btn-text, #e5e7eb));
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.9);
   transform: translateY(-1px);
 }
 
 .dt-btn-like:active {
-  background: linear-gradient(135deg, var(--editor-btn-active-from, #1d4ed8), var(--editor-btn-active-to, #2563eb));
+  background: var(--accent);
   border-color: var(--editor-btn-active-to, #2563eb);
   transform: translateY(1px) scale(0.99);
   /* fallback */
@@ -536,7 +534,7 @@ details.dt-theme-group .dt-collapsible-icon{
 details.dt-subcard {
   border: 1px solid var(--border, #1f2937);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--card-bg, #020617) 92%, var(--text, #e5e7eb) 8%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--text, #e5e7eb) 8%);
 }
 
 details.dt-subcard > summary {
@@ -564,7 +562,7 @@ details.dt-subcard .dt-collapsible-body {
   padding:2px 8px;
   border-radius:999px;
   border:1px solid var(--border, #1f2937);
-  background: color-mix(in srgb, var(--card-bg, #020617) 92%, var(--text, #e5e7eb) 8%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--text, #e5e7eb) 8%);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: calc(12px * var(--xk-font-scale));
 }
@@ -590,14 +588,14 @@ details.dt-subcard .dt-collapsible-body {
   padding:4px 10px;
   border-radius:999px;
   border:1px solid var(--border, #1f2937);
-  background: color-mix(in srgb, var(--card-bg, #020617) 92%, var(--text, #e5e7eb) 8%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--text, #e5e7eb) 8%);
   font-size: calc(12px * var(--xk-font-scale));
   line-height: 1.2;
 }
 .dt-pill-muted{ opacity:0.9; }
-.dt-pill-ok{ border-color: color-mix(in srgb, var(--sem-success, #34d399) 55%, var(--border, #1f2937)); background: color-mix(in srgb, var(--sem-success, #34d399) 10%, var(--card-bg, #020617)); }
-.dt-pill-warn{ border-color: color-mix(in srgb, var(--sem-warning, #fbbf24) 55%, var(--border, #1f2937)); background: color-mix(in srgb, var(--sem-warning, #fbbf24) 10%, var(--card-bg, #020617)); }
-.dt-pill-bad{ border-color: color-mix(in srgb, var(--sem-error, #fca5a5) 55%, var(--border, #1f2937)); background: color-mix(in srgb, var(--sem-error, #fca5a5) 10%, var(--card-bg, #020617)); }
+.dt-pill-ok{ border-color: color-mix(in srgb, var(--sem-success, #34d399) 55%, var(--border, #1f2937)); background: color-mix(in srgb, var(--sem-success, #34d399) 10%, var(--card-bg)); }
+.dt-pill-warn{ border-color: color-mix(in srgb, var(--sem-warning, #fbbf24) 55%, var(--border, #1f2937)); background: color-mix(in srgb, var(--sem-warning, #fbbf24) 10%, var(--card-bg)); }
+.dt-pill-bad{ border-color: color-mix(in srgb, var(--sem-error, #fca5a5) 55%, var(--border, #1f2937)); background: color-mix(in srgb, var(--sem-error, #fca5a5) 10%, var(--card-bg)); }
 
 /* Progress bar (indeterminate + step mapping) */
 .dt-progress{
@@ -605,7 +603,7 @@ details.dt-subcard .dt-collapsible-body {
   height: 10px;
   border-radius: 999px;
   border: 1px solid var(--border, #1f2937);
-  background: color-mix(in srgb, var(--card-bg, #020617) 85%, var(--text, #e5e7eb) 15%);
+  background: color-mix(in srgb, var(--card-bg) 85%, var(--text, #e5e7eb) 15%);
   overflow: hidden;
 }
 .dt-progress-bar{
@@ -632,7 +630,7 @@ details.dt-subcard .dt-collapsible-body {
   padding: 10px 12px;
   border-radius: 14px;
   border: 1px solid var(--border, #1f2937);
-  background: color-mix(in srgb, var(--card-bg, #020617) 92%, var(--text, #e5e7eb) 8%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--text, #e5e7eb) 8%);
   font-size: calc(12px * var(--xk-font-scale));
   line-height: 1.35;
 }
@@ -688,7 +686,7 @@ details.dt-subcard .dt-collapsible-body {
   word-break: break-word;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--border, #1f2937) 72%, transparent);
-  background: color-mix(in srgb, var(--page-bg, #020617) 78%, transparent);
+  background: color-mix(in srgb, var(--page-bg) 78%, transparent);
   color: color-mix(in srgb, var(--text, #e5e7eb) 82%, var(--muted, #94a3b8));
   font-size: calc(11px * var(--xk-font-scale));
   line-height: 1.35;
@@ -696,43 +694,20 @@ details.dt-subcard .dt-collapsible-body {
 
 .dt-alert.ok{
   border-color: color-mix(in srgb, var(--sem-success, #34d399) 45%, var(--border, #1f2937));
-  background: color-mix(in srgb, var(--sem-success, #34d399) 12%, var(--card-bg, #020617));
+  background: color-mix(in srgb, var(--sem-success, #34d399) 12%, var(--card-bg));
 }
 
 .dt-alert.warn{
   border-color: color-mix(in srgb, var(--sem-warning, #fbbf24) 45%, var(--border, #1f2937));
-  background: color-mix(in srgb, var(--sem-warning, #fbbf24) 12%, var(--card-bg, #020617));
+  background: color-mix(in srgb, var(--sem-warning, #fbbf24) 12%, var(--card-bg));
 }
 
 .dt-alert.bad{
   border-color: color-mix(in srgb, var(--sem-error, #fca5a5) 45%, var(--border, #1f2937));
-  background: color-mix(in srgb, var(--sem-error, #fca5a5) 12%, var(--card-bg, #020617));
+  background: color-mix(in srgb, var(--sem-error, #fca5a5) 12%, var(--card-bg));
 }
 
-/* DevTools premium glass redesign */
-body.devtools-page {
-  --dt-glass-border: rgba(96, 165, 250, 0.14);
-  --dt-glass-border-strong: rgba(148, 197, 255, 0.22);
-  --dt-glass-top: rgba(17, 27, 46, 0.78);
-  --dt-glass-bottom: rgba(6, 12, 24, 0.7);
-  --dt-glow: rgba(59, 130, 246, 0.18);
-  background:
-    radial-gradient(circle at top center, rgba(59, 130, 246, 0.08), transparent 24%),
-    radial-gradient(circle at 16% 12%, rgba(14, 165, 233, 0.06), transparent 18%),
-    linear-gradient(180deg, #030816 0%, #020617 100%);
-}
-
-body.devtools-page::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.58;
-  background:
-    radial-gradient(circle at top left, rgba(147, 197, 253, 0.08), transparent 18%),
-    linear-gradient(125deg, transparent 0 40%, rgba(255, 255, 255, 0.028) 50%, transparent 60%);
-}
+/* DevTools layout and control sizing */
 
 body.devtools-page .dt-container {
   position: relative;
@@ -747,26 +722,7 @@ body.devtools-page .dt-page-header {
   margin-bottom: 12px;
   padding: 12px 18px;
   border-radius: 24px;
-  border: 1px solid var(--dt-glass-border);
-  background:
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.12), transparent 30%),
-    linear-gradient(180deg, rgba(7, 15, 30, 0.94), rgba(3, 8, 23, 0.9));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 28px 70px rgba(2, 8, 23, 0.42);
-  backdrop-filter: blur(24px) saturate(155%);
-  -webkit-backdrop-filter: blur(24px) saturate(155%);
   overflow: hidden;
-}
-
-body.devtools-page .dt-page-header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 36%),
-    linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.06), transparent);
 }
 
 body.devtools-page .dt-page-header > * {
@@ -778,8 +734,6 @@ body.devtools-page .dt-page-header h1 {
   margin: 0;
   font-size: clamp(1.7rem, 2vw, 2.35rem);
   letter-spacing: -0.05em;
-  color: #f8fbff;
-  text-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
 }
 
 body.devtools-page .dt-page-header-bar {
@@ -795,7 +749,6 @@ body.devtools-page .dt-page-title-group {
 
 body.devtools-page .dt-page-header p {
   margin-top: 6px;
-  color: rgba(191, 219, 254, 0.74);
   font-size: calc(1rem * var(--xk-font-scale));
 }
 
@@ -817,56 +770,13 @@ body.devtools-page .dt-tabs {
   padding: 6px;
   gap: 8px;
   border-radius: 22px;
-  border: 1px solid rgba(96, 165, 250, 0.12);
-  background: rgba(2, 8, 23, 0.44);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.04),
-    0 12px 28px rgba(2,8,23,0.2);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 body.devtools-page .dt-top-tab {
   position: relative;
   min-height: 42px;
   border-radius: 15px;
-  border: 1px solid rgba(96, 165, 250, 0.14);
-  background:
-    linear-gradient(180deg, rgba(13, 22, 40, 0.86), rgba(6, 12, 24, 0.82));
-  color: rgba(219, 234, 254, 0.82);
   overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
-}
-
-body.devtools-page .dt-top-tab::before {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent 36%);
-}
-
-body.devtools-page .dt-top-tab-tools:hover:not(.active) {
-  background:
-    linear-gradient(180deg, rgba(17, 42, 88, 0.92), rgba(8, 19, 41, 0.88)),
-    radial-gradient(circle at 18% 24%, rgba(96, 165, 250, 0.16), transparent 38%);
-}
-
-body.devtools-page .dt-top-tab-logs:hover:not(.active) {
-  background:
-    linear-gradient(180deg, rgba(26, 36, 80, 0.92), rgba(11, 17, 38, 0.88)),
-    radial-gradient(circle at 18% 24%, rgba(167, 139, 250, 0.14), transparent 38%);
-}
-
-body.devtools-page .dt-top-tab.active {
-  color: #f8fbff;
-  border-color: rgba(125, 211, 252, 0.28);
-  background:
-    linear-gradient(180deg, rgba(37, 99, 235, 0.96), rgba(29, 78, 216, 0.94));
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.14),
-    0 14px 28px rgba(29, 78, 216, 0.24);
 }
 
 body.devtools-page .dt-tools-layout {
@@ -884,15 +794,6 @@ body.devtools-page .dt-tools-left {
   padding: 6px;
   gap: 6px;
   border-radius: 24px;
-  border: 1px solid rgba(96, 165, 250, 0.1);
-  background:
-    radial-gradient(circle at top left, rgba(56, 189, 248, 0.08), transparent 34%),
-    linear-gradient(180deg, rgba(6, 12, 25, 0.72), rgba(2, 8, 22, 0.54));
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.04),
-    0 18px 40px rgba(2,8,23,0.18);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 body.devtools-page .card,
@@ -900,28 +801,6 @@ body.devtools-page details.dt-collapsible,
 body.devtools-page details.dt-subcard {
   position: relative;
   border-radius: 24px;
-  border: 1px solid var(--dt-glass-border);
-  background:
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 34%),
-    linear-gradient(180deg, rgba(5, 11, 25, 0.96), rgba(2, 8, 23, 0.92));
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.04),
-    0 24px 54px rgba(2,8,23,0.34);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-body.devtools-page .card::before,
-body.devtools-page details.dt-collapsible::before,
-body.devtools-page details.dt-subcard::before {
-  content: "";
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  top: 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
 }
 
 /* У `.dt-main-card` здесь когда-то стоял `min-height: 100%`. В верхнем ряду
@@ -974,29 +853,7 @@ body.devtools-page .dt-tools-left > .card,
 body.devtools-page .dt-tools-left > details.card,
 body.devtools-page .dt-zone > .card,
 body.devtools-page .dt-zone > details.card {
-  --dt-side-accent: rgba(96, 165, 250, 0.88);
-  --dt-card-glyph: "◌";
   margin-bottom: 0;
-  border-color: rgba(96, 165, 250, 0.12);
-  background:
-    radial-gradient(circle at top right, rgba(14, 165, 233, 0.06), transparent 34%),
-    linear-gradient(180deg, rgba(4, 10, 22, 0.96), rgba(2, 8, 22, 0.92));
-}
-
-body.devtools-page #dt-service-card { --dt-card-glyph: "◉"; --dt-side-accent: rgba(74, 222, 128, 0.9); }
-body.devtools-page #dt-update-card { --dt-card-glyph: "↻"; --dt-side-accent: rgba(96, 165, 250, 0.92); }
-body.devtools-page #dt-logging-card { --dt-card-glyph: "≡"; --dt-side-accent: rgba(56, 189, 248, 0.88); }
-body.devtools-page #dt-ui-prefs-card { --dt-card-glyph: "⌘"; --dt-side-accent: rgba(125, 211, 252, 0.88); }
-body.devtools-page #dt-branding-card { --dt-card-glyph: "✦"; --dt-side-accent: rgba(251, 191, 36, 0.88); }
-body.devtools-page #dt-ui-prefs-io-card { --dt-card-glyph: "⇄"; --dt-side-accent: rgba(167, 139, 250, 0.9); }
-body.devtools-page #dt-layout-card { --dt-card-glyph: "▦"; --dt-side-accent: rgba(52, 211, 153, 0.9); }
-
-body.devtools-page .dt-tools-right > .card,
-body.devtools-page .dt-logs-card {
-  border-color: rgba(125, 211, 252, 0.16);
-  background:
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.1), transparent 36%),
-    linear-gradient(180deg, rgba(4, 11, 25, 0.98), rgba(2, 8, 23, 0.94));
 }
 
 body.devtools-page .card h2,
@@ -1004,49 +861,7 @@ body.devtools-page details.dt-collapsible > summary h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #f8fbff;
   letter-spacing: -0.03em;
-}
-
-body.devtools-page .dt-tools-left > section.card > h2::before,
-body.devtools-page .dt-tools-left > details.card > summary h2::before,
-body.devtools-page .dt-zone > section.card > h2::before,
-body.devtools-page .dt-zone > details.card > summary h2::before {
-  content: var(--dt-card-glyph);
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--dt-side-accent) 44%, transparent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--dt-side-accent) 22%, rgba(15, 23, 42, 0.94)), rgba(4, 10, 22, 0.9));
-  color: color-mix(in srgb, var(--dt-side-accent) 88%, #f8fbff 12%);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.08),
-    0 8px 16px color-mix(in srgb, var(--dt-side-accent) 18%, transparent);
-}
-
-body.devtools-page .dt-zone-head {
-  color: #8fb0e0;
-}
-
-body.devtools-page .dt-zone-head::after {
-  background: linear-gradient(90deg, rgba(96, 165, 250, 0.38), rgba(96, 165, 250, 0.04));
-}
-
-body.devtools-page .small,
-body.devtools-page .dt-k,
-body.devtools-page .dt-sub,
-body.devtools-page .dt-logging-label,
-body.devtools-page .dt-switch-label,
-body.devtools-page .dt-page-header p {
-  color: rgba(191, 219, 254, 0.74);
 }
 
 body.devtools-page .dt-collapsible-summary,
@@ -1055,15 +870,8 @@ body.devtools-page .dt-update-head {
   padding: 0 4px;
 }
 
-body.devtools-page details.dt-collapsible[open] > summary,
-body.devtools-page details.dt-subcard[open] > summary,
-body.devtools-page .dt-update-head {
-  border-bottom: 1px solid rgba(96, 165, 250, 0.1);
-}
-
 body.devtools-page .dt-collapsible-icon {
   opacity: 0.88;
-  color: #bfdbfe;
 }
 
 body.devtools-page .dt-service-actions button.dt-ui-action {
@@ -1071,43 +879,6 @@ body.devtools-page .dt-service-actions button.dt-ui-action {
   overflow: hidden;
   border-width: 1px;
   border-radius: 14px;
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-}
-
-body.devtools-page .dt-service-actions button.dt-ui-action::before {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.16), transparent 34%),
-    linear-gradient(180deg, rgba(255,255,255,0.05), transparent 58%);
-}
-
-body.devtools-page .dt-ui-action-start {
-  border-color: rgba(74, 222, 128, 0.32);
-  background:
-    linear-gradient(180deg, rgba(8, 61, 36, 0.92), rgba(5, 31, 20, 0.9)),
-    radial-gradient(circle at 22% 22%, rgba(74, 222, 128, 0.22), transparent 38%);
-  color: #ebfff1;
-}
-
-body.devtools-page .dt-ui-action-stop {
-  border-color: rgba(248, 113, 113, 0.32);
-  background:
-    linear-gradient(180deg, rgba(88, 19, 31, 0.92), rgba(48, 10, 18, 0.9)),
-    radial-gradient(circle at 22% 22%, rgba(248, 113, 113, 0.2), transparent 38%);
-  color: #fff0f2;
-}
-
-body.devtools-page .dt-ui-action-restart {
-  border-color: rgba(251, 191, 36, 0.28);
-  background:
-    linear-gradient(180deg, rgba(92, 55, 13, 0.92), rgba(43, 25, 7, 0.9)),
-    radial-gradient(circle at 22% 22%, rgba(251, 191, 36, 0.18), transparent 38%);
-  color: #fff7e8;
 }
 
 body.devtools-page .dt-ui-refresh-btn,
@@ -1116,22 +887,6 @@ body.devtools-page .dt-btn-like,
 body.devtools-page .dt-log-btn,
 body.devtools-page .dt-log-menu > summary {
   border-radius: 14px;
-  border-color: rgba(96, 165, 250, 0.16);
-  background:
-    linear-gradient(180deg, rgba(15, 23, 42, 0.72), rgba(6, 12, 24, 0.68));
-  color: #dbeafe;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.04),
-    0 10px 22px rgba(2,8,23,0.16);
-}
-
-body.devtools-page .btn-secondary:hover,
-body.devtools-page .dt-btn-like:hover,
-body.devtools-page .dt-log-btn:hover,
-body.devtools-page .dt-log-menu > summary:hover {
-  border-color: rgba(125, 211, 252, 0.28);
-  background:
-    linear-gradient(180deg, rgba(16, 29, 56, 0.82), rgba(8, 17, 35, 0.78));
 }
 
 body.devtools-page .dt-pill-field,
@@ -1141,32 +896,7 @@ body.devtools-page .xray-log-select,
 body.devtools-page .xray-log-filter,
 body.devtools-page .dt-log-lines-input {
   border-radius: 14px;
-  border-color: rgba(96, 165, 250, 0.14);
-  background:
-    linear-gradient(180deg, rgba(3, 10, 24, 0.96), rgba(2, 8, 20, 0.92));
-  color: #e5eefc;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
   color-scheme: dark;
-}
-
-body.devtools-page select.dt-pill-field option,
-body.devtools-page select.dt-pill-field optgroup,
-body.devtools-page select.xray-log-select option,
-body.devtools-page select.xray-log-select optgroup {
-  background-color: #071225;
-  color: #e5eefc;
-}
-
-body.devtools-page .dt-pill-field:focus,
-body.devtools-page .dt-env-input:focus,
-body.devtools-page .dt-env-search:focus,
-body.devtools-page .xray-log-select:focus,
-body.devtools-page .xray-log-filter:focus,
-body.devtools-page .dt-log-lines-input:focus {
-  border-color: rgba(96, 165, 250, 0.44);
-  box-shadow:
-    0 0 0 1px rgba(59, 130, 246, 0.24),
-    0 0 0 4px rgba(59, 130, 246, 0.12);
 }
 
 body.devtools-page .dt-env-inline-examples {
@@ -1174,13 +904,8 @@ body.devtools-page .dt-env-inline-examples {
   flex-direction: column;
   gap: 6px;
   margin-top: 8px;
-  color: rgba(191, 219, 254, 0.74);
   font-size: calc(11px * var(--xk-font-scale));
   line-height: 1.35;
-}
-
-body.devtools-page .dt-env-inline-examples-label {
-  color: rgba(148, 163, 184, 0.92);
 }
 
 body.devtools-page .dt-env-inline-example {
@@ -1191,58 +916,24 @@ body.devtools-page .dt-env-inline-example {
 }
 
 body.devtools-page .dt-env-inline-example-link {
-  color: rgba(191, 219, 254, 0.88);
-  text-decoration: none;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
-body.devtools-page .dt-env-inline-example-link:hover {
-  color: #dbeafe;
-  text-decoration: underline;
-}
-
 body.devtools-page .dt-env-inline-example-fill {
-  border: 0;
   padding: 0;
-  background: none;
-  color: rgba(125, 211, 252, 0.92);
   font: inherit;
   cursor: pointer;
-}
-
-body.devtools-page .dt-env-inline-example-fill:hover {
-  color: #e0f2fe;
-  text-decoration: underline;
-}
-
-body.devtools-page .dt-env-inline-example-note {
-  color: rgba(148, 163, 184, 0.88);
 }
 
 body.devtools-page .dt-switch,
 body.devtools-page .dt-log-stats {
   border-radius: 999px;
-  border-color: rgba(96, 165, 250, 0.14);
-  background: rgba(8, 16, 31, 0.58);
-}
-
-body.devtools-page .dt-switch-slider {
-  background: rgba(30, 41, 59, 0.88);
-  border-color: rgba(96, 165, 250, 0.14);
-}
-
-body.devtools-page .dt-switch input:checked + .dt-switch-slider {
-  background: linear-gradient(180deg, rgba(37, 99, 235, 0.96), rgba(29, 78, 216, 0.94));
 }
 
 body.devtools-page .dt-env-scroll {
-  border: 1px solid rgba(96, 165, 250, 0.1);
   border-radius: 20px;
-  background:
-    linear-gradient(180deg, rgba(2, 8, 23, 0.58), rgba(2, 8, 23, 0.36));
   padding: 4px 0;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
 }
 
 body.devtools-page #dt-env-card table {
@@ -1255,29 +946,18 @@ body.devtools-page #dt-env-card thead th {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: rgba(3, 10, 24, 0.96);
-  color: #cfe3ff;
-  border-bottom: 1px solid rgba(96, 165, 250, 0.14);
 }
 
 body.devtools-page #dt-env-card th,
 body.devtools-page #dt-env-card td {
   padding: 12px 14px;
-  border-bottom: 1px solid rgba(96, 165, 250, 0.08);
-}
-
-body.devtools-page #dt-env-card tbody tr:hover td {
-  background: rgba(12, 24, 48, 0.34);
 }
 
 body.devtools-page #dt-env-card tbody tr.dt-env-group-row td {
   padding: 12px 12px 8px;
-  border-bottom: 0;
-  background: transparent;
 }
 
 body.devtools-page .dt-env-group-toggle {
-  --dt-env-group-accent: #60a5fa;
   width: 100%;
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr) auto;
@@ -1285,17 +965,8 @@ body.devtools-page .dt-env-group-toggle {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--dt-env-group-accent) 24%, rgba(96, 165, 250, 0.08));
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--dt-env-group-accent) 12%, transparent), transparent 58%),
-    linear-gradient(180deg, rgba(8, 18, 38, 0.92), rgba(4, 11, 26, 0.82));
-  color: #f8fbff;
   text-align: left;
   cursor: pointer;
-}
-
-body.devtools-page .dt-env-group-toggle:hover {
-  border-color: color-mix(in srgb, var(--dt-env-group-accent) 42%, rgba(96, 165, 250, 0.1));
 }
 
 body.devtools-page .dt-env-group-icon {
@@ -1304,9 +975,6 @@ body.devtools-page .dt-env-group-icon {
   width: 24px;
   height: 24px;
   border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--dt-env-group-accent) 38%, transparent);
-  background: color-mix(in srgb, var(--dt-env-group-accent) 16%, rgba(2, 8, 23, 0.88));
-  color: color-mix(in srgb, var(--dt-env-group-accent) 88%, #ffffff 12%);
   font-weight: 800;
   line-height: 1;
 }
@@ -1319,7 +987,6 @@ body.devtools-page .dt-env-group-text {
 }
 
 body.devtools-page .dt-env-group-desc {
-  color: rgba(191, 219, 254, 0.72);
   font-size: calc(12px * var(--xk-font-scale));
   line-height: 1.3;
 }
@@ -1328,97 +995,18 @@ body.devtools-page .dt-env-group-count {
   white-space: nowrap;
   padding: 4px 9px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--dt-env-group-accent) 28%, transparent);
-  background: color-mix(in srgb, var(--dt-env-group-accent) 12%, rgba(2, 8, 23, 0.76));
-  color: #dbeafe;
   font-size: calc(12px * var(--xk-font-scale));
   font-weight: 700;
 }
 
-body.devtools-page tr.dt-env-group-row[data-group="mihomo"] .dt-env-group-toggle { --dt-env-group-accent: #2dd4bf; }
-body.devtools-page tr.dt-env-group-row[data-group="dat"] .dt-env-group-toggle { --dt-env-group-accent: #a78bfa; }
-body.devtools-page tr.dt-env-group-row[data-group="updates"] .dt-env-group-toggle { --dt-env-group-accent: #60a5fa; }
-body.devtools-page tr.dt-env-group-row[data-group="visibility"] .dt-env-group-toggle { --dt-env-group-accent: #fbbf24; }
-body.devtools-page tr.dt-env-group-row[data-group="logs"] .dt-env-group-toggle { --dt-env-group-accent: #38bdf8; }
-body.devtools-page tr.dt-env-group-row[data-group="github"] .dt-env-group-toggle { --dt-env-group-accent: #34d399; }
-body.devtools-page tr.dt-env-group-row[data-group="terminal"] .dt-env-group-toggle { --dt-env-group-accent: #fb7185; }
-body.devtools-page tr.dt-env-group-row[data-group="files"] .dt-env-group-toggle { --dt-env-group-accent: #22c55e; }
-body.devtools-page tr.dt-env-group-row[data-group="fileops"] .dt-env-group-toggle { --dt-env-group-accent: #f97316; }
-body.devtools-page tr.dt-env-group-row[data-group="xray"] .dt-env-group-toggle { --dt-env-group-accent: #818cf8; }
-
 body.devtools-page #dt-env-card tbody tr.dt-env-row td:first-child {
-  color: #eaf2ff;
   font-weight: 600;
-}
-
-body.devtools-page .dt-log-menu-panel {
-  border-color: rgba(96, 165, 250, 0.12);
-  background:
-    linear-gradient(180deg, rgba(10, 18, 34, 0.82), rgba(4, 10, 22, 0.78));
 }
 
 body.devtools-page .dt-badge,
 body.devtools-page .dt-pill,
 body.devtools-page .dt-custom-css-badge {
   border-radius: 999px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
-}
-
-html[data-theme="light"] body.devtools-page {
-  --dt-glass-border: rgba(63, 111, 203, 0.12);
-  --dt-glass-border-strong: rgba(63, 111, 203, 0.18);
-  background:
-    radial-gradient(circle at top center, rgba(119, 155, 227, 0.18), transparent 28%),
-    radial-gradient(circle at 18% 18%, rgba(191, 219, 254, 0.38), transparent 28%),
-    linear-gradient(180deg, #eef4ff 0%, #e7eefb 52%, #dde6f5 100%);
-}
-
-html[data-theme="light"] body.devtools-page::before {
-  opacity: 0.72;
-  background:
-    radial-gradient(circle at top left, rgba(255,255,255,0.58), transparent 18%),
-    linear-gradient(125deg, transparent 0 40%, rgba(63, 111, 203, 0.05) 50%, transparent 60%);
-}
-
-html[data-theme="light"] body.devtools-page .dt-page-header,
-html[data-theme="light"] body.devtools-page .card,
-html[data-theme="light"] body.devtools-page details.dt-collapsible,
-html[data-theme="light"] body.devtools-page details.dt-subcard,
-html[data-theme="light"] body.devtools-page .dt-tabs,
-html[data-theme="light"] body.devtools-page .dt-tools-left,
-html[data-theme="light"] body.devtools-page .dt-env-scroll {
-  border-color: rgba(63, 111, 203, 0.12);
-  background:
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.08), transparent 34%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(244, 248, 255, 0.96));
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.76),
-    0 18px 42px rgba(59, 91, 154, 0.08);
-}
-
-html[data-theme="light"] body.devtools-page .dt-page-header h1,
-html[data-theme="light"] body.devtools-page .card h2,
-html[data-theme="light"] body.devtools-page details.dt-collapsible > summary h2 {
-  color: #162033;
-  text-shadow: none;
-}
-
-html[data-theme="light"] body.devtools-page .dt-tools-left > section.card > h2::before,
-html[data-theme="light"] body.devtools-page .dt-tools-left > details.card > summary h2::before,
-html[data-theme="light"] body.devtools-page .dt-zone > section.card > h2::before,
-html[data-theme="light"] body.devtools-page .dt-zone > details.card > summary h2::before {
-  border-color: color-mix(in srgb, var(--dt-side-accent) 26%, rgba(63, 111, 203, 0.12));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--dt-side-accent) 12%, rgba(255,255,255,0.98)), rgba(243,248,255,0.92));
-}
-
-html[data-theme="light"] body.devtools-page .dt-page-header p,
-html[data-theme="light"] body.devtools-page .small,
-html[data-theme="light"] body.devtools-page .dt-k,
-html[data-theme="light"] body.devtools-page .dt-sub,
-html[data-theme="light"] body.devtools-page .dt-logging-label,
-html[data-theme="light"] body.devtools-page .dt-switch-label {
-  color: rgba(59, 75, 103, 0.82);
 }
 
 html[data-theme="light"] body.devtools-page .dt-top-tab,
@@ -1436,188 +1024,7 @@ html[data-theme="light"] body.devtools-page .dt-switch,
 html[data-theme="light"] body.devtools-page .dt-log-stats,
 html[data-theme="light"] body.devtools-page .dt-log-menu-panel,
 html[data-theme="light"] body.devtools-page #dt-env-card thead th {
-  border-color: rgba(63, 111, 203, 0.12);
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.98), rgba(243,248,255,0.94));
-  color: #162033;
   color-scheme: light;
-}
-
-html[data-theme="light"] body.devtools-page select.dt-pill-field option,
-html[data-theme="light"] body.devtools-page select.dt-pill-field optgroup,
-html[data-theme="light"] body.devtools-page select.xray-log-select option,
-html[data-theme="light"] body.devtools-page select.xray-log-select optgroup {
-  background-color: #f8fbff;
-  color: #162033;
-}
-
-html[data-theme="light"] body.devtools-page .dt-env-group-toggle {
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--dt-env-group-accent) 10%, transparent), transparent 58%),
-    linear-gradient(180deg, rgba(255,255,255,0.98), rgba(241,247,255,0.94));
-  color: #162033;
-}
-
-html[data-theme="light"] body.devtools-page .dt-env-group-desc {
-  color: rgba(59, 75, 103, 0.78);
-}
-
-html[data-theme="light"] body.devtools-page .dt-env-group-count {
-  color: #1f3658;
-  background: color-mix(in srgb, var(--dt-env-group-accent) 10%, rgba(255,255,255,0.86));
-}
-
-html[data-theme="light"] body.devtools-page #dt-env-card tbody tr.dt-env-row td:first-child {
-  color: #17243a;
-}
-
-html[data-theme="light"] body.devtools-page .dt-env-inline-examples-label,
-html[data-theme="light"] body.devtools-page .dt-env-inline-example-note {
-  color: rgba(71, 85, 105, 0.82);
-}
-
-html[data-theme="light"] body.devtools-page .dt-env-inline-example-link {
-  color: #3257a8;
-}
-
-html[data-theme="light"] body.devtools-page .dt-env-inline-example-link:hover,
-html[data-theme="light"] body.devtools-page .dt-env-inline-example-fill:hover {
-  color: #1d4ed8;
-}
-
-html[data-theme="light"] body.devtools-page .dt-env-inline-example-fill {
-  color: #2563eb;
-}
-
-html[data-theme="light"] body.devtools-page .dt-top-tab.active {
-  color: #f8fbff;
-  background:
-    linear-gradient(180deg, rgba(37, 99, 235, 0.94), rgba(29, 78, 216, 0.92));
-}
-
-html[data-theme="light"] body.devtools-page .dt-ui-action-start {
-  border-color: rgba(34, 197, 94, 0.24);
-  background:
-    linear-gradient(180deg, rgba(240, 253, 244, 0.98), rgba(220, 252, 231, 0.92)),
-    radial-gradient(circle at 20% 22%, rgba(74, 222, 128, 0.18), transparent 38%);
-  color: #14532d;
-}
-
-html[data-theme="light"] body.devtools-page .dt-ui-action-stop {
-  border-color: rgba(239, 68, 68, 0.22);
-  background:
-    linear-gradient(180deg, rgba(255, 241, 242, 0.98), rgba(255, 228, 230, 0.92)),
-    radial-gradient(circle at 20% 22%, rgba(248, 113, 113, 0.18), transparent 38%);
-  color: #7f1d1d;
-}
-
-html[data-theme="light"] body.devtools-page .dt-ui-action-restart {
-  border-color: rgba(245, 158, 11, 0.22);
-  background:
-    linear-gradient(180deg, rgba(255, 251, 235, 0.98), rgba(254, 243, 199, 0.92)),
-    radial-gradient(circle at 20% 22%, rgba(251, 191, 36, 0.16), transparent 38%);
-  color: #78350f;
-}
-
-html[data-theme="light"] body.devtools-page .dt-badge,
-html[data-theme="light"] body.devtools-page .dt-pill {
-  border-color: rgba(63, 111, 203, 0.14);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(243, 248, 255, 0.95)),
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.08), transparent 42%);
-  color: #24324a;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    0 8px 18px rgba(59, 91, 154, 0.08);
-}
-
-html[data-theme="light"] body.devtools-page .dt-badge-info {
-  border-color: rgba(37, 99, 235, 0.22);
-  background:
-    linear-gradient(180deg, rgba(239, 246, 255, 0.99), rgba(219, 234, 254, 0.95)),
-    radial-gradient(circle at top left, rgba(96, 165, 250, 0.14), transparent 44%);
-  color: #1d4ed8;
-}
-
-html[data-theme="light"] body.devtools-page .dt-badge-muted,
-html[data-theme="light"] body.devtools-page .dt-pill-muted {
-  color: #475569;
-}
-
-html[data-theme="light"] body.devtools-page .dt-badge-ok,
-html[data-theme="light"] body.devtools-page .dt-pill-ok {
-  border-color: rgba(34, 197, 94, 0.24);
-  background:
-    linear-gradient(180deg, rgba(240, 253, 244, 0.99), rgba(220, 252, 231, 0.95)),
-    radial-gradient(circle at top left, rgba(74, 222, 128, 0.16), transparent 42%);
-  color: #166534;
-}
-
-html[data-theme="light"] body.devtools-page .dt-badge-warn,
-html[data-theme="light"] body.devtools-page .dt-pill-warn {
-  border-color: rgba(245, 158, 11, 0.24);
-  background:
-    linear-gradient(180deg, rgba(255, 251, 235, 0.99), rgba(254, 243, 199, 0.95)),
-    radial-gradient(circle at top left, rgba(251, 191, 36, 0.15), transparent 42%);
-  color: #9a3412;
-}
-
-html[data-theme="light"] body.devtools-page .dt-pill-bad {
-  border-color: rgba(239, 68, 68, 0.22);
-  background:
-    linear-gradient(180deg, rgba(255, 241, 242, 0.99), rgba(255, 228, 230, 0.95)),
-    radial-gradient(circle at top left, rgba(248, 113, 113, 0.14), transparent 42%);
-  color: #991b1b;
-}
-
-html[data-theme="light"] body.devtools-page .dt-value-neutral {
-  color: #475569;
-}
-
-html[data-theme="light"] body.devtools-page .dt-value-ok {
-  color: #15803d;
-}
-
-html[data-theme="light"] body.devtools-page .dt-value-warn {
-  color: #b45309;
-}
-
-html[data-theme="light"] body.devtools-page .dt-value-bad {
-  color: #b91c1c;
-}
-
-html[data-theme="light"] body.devtools-page .dt-tab-item {
-  border-color: rgba(63, 111, 203, 0.14);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(243, 248, 255, 0.95)),
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.08), transparent 42%);
-  color: #162033;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    0 10px 22px rgba(59, 91, 154, 0.08);
-}
-
-html[data-theme="light"] body.devtools-page .dt-tab-item.is-fav {
-  border-color: rgba(245, 158, 11, 0.24);
-  background:
-    linear-gradient(180deg, rgba(255, 251, 235, 0.99), rgba(254, 243, 199, 0.95)),
-    radial-gradient(circle at top right, rgba(251, 191, 36, 0.14), transparent 42%);
-}
-
-html[data-theme="light"] body.devtools-page .dt-tab-handle {
-  color: #64748b;
-}
-
-html[data-theme="light"] body.devtools-page .dt-tab-label {
-  color: #162033;
-}
-
-html[data-theme="light"] body.devtools-page .dt-tab-star {
-  color: #1d4ed8;
-}
-
-html[data-theme="light"] body.devtools-page #dt-layout-card hr {
-  border-top-color: rgba(63, 111, 203, 0.16) !important;
 }
 
 @media (max-width: 1024px) {
@@ -1651,180 +1058,4 @@ html[data-theme="light"] body.devtools-page #dt-layout-card hr {
     justify-content: flex-start;
     flex-wrap: wrap;
   }
-}
-
-/* Theme bridge: late override so DevTools global theme variables affect the new premium header/tabs/actions. */
-body.devtools-page .dt-page-header {
-  border-color: color-mix(in srgb, var(--modal-border, #475569d1) 92%, transparent);
-  background:
-    radial-gradient(circle at top right, color-mix(in srgb, var(--accent, #60a5fa) 12%, transparent), transparent 30%),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--modal-bg, #060e1eeb) 96%, white 4%),
-      color-mix(in srgb, var(--modal-bg, #060e1eeb) 98%, black 2%)
-    );
-}
-
-body.devtools-page .dt-page-header h1 {
-  color: var(--modal-text, #f8fbff);
-}
-
-body.devtools-page .dt-page-header p {
-  color: var(--modal-muted, #bfdbfebd);
-}
-
-body.devtools-page .dt-top-tab {
-  border-color: var(--header-tab-border, #60a5fa24);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--header-tab-bg, #0f172a94) 94%, white 6%),
-      color-mix(in srgb, var(--header-tab-bg, #0f172a94) 98%, black 2%)
-    );
-  color: var(--header-tab-text, #dbeafe);
-}
-
-body.devtools-page .dt-top-tab:hover:not(.active) {
-  border-color: color-mix(in srgb, var(--header-tab-active-bg, #2563eb) 34%, var(--header-tab-border, #60a5fa24) 66%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--header-tab-active-bg, #2563eb) 24%, var(--header-tab-bg, #0f172a94) 76%),
-      color-mix(in srgb, var(--header-tab-active-bg, #2563eb) 34%, var(--header-tab-bg, #0f172a94) 66%)
-    );
-  color: var(--header-tab-active-text, #f8fbff);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 10px 20px rgba(2, 7, 18, 0.2);
-}
-
-body.devtools-page .dt-top-tab:hover:not(.active)::before {
-  opacity: 1;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 34%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 58%);
-}
-
-body.devtools-page .dt-top-tab.active {
-  border-color: color-mix(in srgb, var(--header-tab-active-bg, #2563eb) 58%, white 42%);
-  background:
-    linear-gradient(135deg,
-      color-mix(in srgb, #173976 72%, var(--header-tab-active-bg, #2563eb) 28%) 0%,
-      color-mix(in srgb, #2b58b4 58%, var(--header-tab-active-bg, #2563eb) 42%) 48%,
-      color-mix(in srgb, #5c86e7 64%, var(--header-tab-active-bg, #2563eb) 36%) 100%);
-  color: var(--header-tab-active-text, #f8fbff);
-  box-shadow:
-    0 14px 28px color-mix(in srgb, var(--header-tab-active-bg, #2563eb) 28%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
-}
-
-body.devtools-page .dt-ui-action {
-  border-color: color-mix(in srgb, var(--editor-btn-border, #60a5fa2e) 90%, transparent);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--editor-btn-bg, #0f172a94) 92%, white 8%),
-      color-mix(in srgb, var(--editor-btn-bg, #0f172a94) 96%, black 4%)
-    );
-  color: var(--editor-btn-text, #eaf2ff);
-}
-
-body.devtools-page .dt-ui-action:hover {
-  border-color: var(--editor-btn-hover-border, #baddff57);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--editor-btn-hover-bg, #142038eb) 94%, white 6%),
-      color-mix(in srgb, var(--editor-btn-hover-bg, #142038eb) 98%, black 2%)
-    );
-  color: var(--editor-btn-hover-text, #f8fbff);
-}
-
-body.devtools-page .dt-ui-action-start {
-  border-color: color-mix(in srgb, var(--sem-success, #22c55e) 52%, var(--editor-btn-border, #60a5fa2e) 48%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, rgba(9, 61, 36, 0.92) 82%, var(--sem-success, #22c55e) 18%),
-      color-mix(in srgb, rgba(6, 31, 20, 0.9) 68%, var(--sem-success, #22c55e) 32%)
-    ),
-    radial-gradient(circle at 22% 22%, color-mix(in srgb, rgba(74, 222, 128, 0.22) 56%, var(--sem-success, #22c55e) 44%), transparent 38%);
-  color: #ebfff1;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 24px rgba(6, 95, 70, 0.24);
-}
-
-body.devtools-page .dt-ui-action-stop {
-  border-color: color-mix(in srgb, var(--sem-error, #f87171) 52%, var(--editor-btn-border, #60a5fa2e) 48%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, rgba(88, 19, 31, 0.92) 82%, var(--sem-error, #f87171) 18%),
-      color-mix(in srgb, rgba(48, 10, 18, 0.9) 68%, var(--sem-error, #f87171) 32%)
-    ),
-    radial-gradient(circle at 22% 22%, color-mix(in srgb, rgba(248, 113, 113, 0.22) 56%, var(--sem-error, #f87171) 44%), transparent 38%);
-  color: #fff0f2;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 24px rgba(127, 29, 29, 0.24);
-}
-
-body.devtools-page .dt-ui-action-restart {
-  border-color: color-mix(in srgb, var(--sem-warning, #fbbf24) 52%, var(--editor-btn-border, #60a5fa2e) 48%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, rgba(92, 55, 13, 0.92) 82%, var(--sem-warning, #fbbf24) 18%),
-      color-mix(in srgb, rgba(43, 25, 7, 0.9) 68%, var(--sem-warning, #fbbf24) 32%)
-    );
-  color: #fff7e8;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 24px rgba(146, 64, 14, 0.24);
-}
-
-body.devtools-page .dt-ui-action-start:hover {
-  border-color: color-mix(in srgb, var(--sem-success, #22c55e) 64%, white 36%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, rgba(11, 85, 48, 0.96) 82%, var(--sem-success, #22c55e) 18%),
-      color-mix(in srgb, rgba(6, 43, 25, 0.94) 68%, var(--sem-success, #22c55e) 32%)
-    ),
-    radial-gradient(circle at 22% 22%, color-mix(in srgb, rgba(74, 222, 128, 0.28) 56%, var(--sem-success, #22c55e) 44%), transparent 40%);
-  color: #f4fff6;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 16px 30px rgba(6, 95, 70, 0.32);
-}
-
-body.devtools-page .dt-ui-action-stop:hover {
-  border-color: color-mix(in srgb, var(--sem-error, #f87171) 64%, white 36%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, rgba(115, 24, 40, 0.96) 82%, var(--sem-error, #f87171) 18%),
-      color-mix(in srgb, rgba(61, 11, 22, 0.94) 68%, var(--sem-error, #f87171) 32%)
-    ),
-    radial-gradient(circle at 22% 22%, color-mix(in srgb, rgba(248, 113, 113, 0.28) 56%, var(--sem-error, #f87171) 44%), transparent 40%);
-  color: #fff5f6;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 16px 30px rgba(127, 29, 29, 0.34);
-}
-
-body.devtools-page .dt-ui-action-restart:hover {
-  border-color: color-mix(in srgb, var(--sem-warning, #fbbf24) 64%, white 36%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, rgba(115, 70, 17, 0.96) 82%, var(--sem-warning, #fbbf24) 18%),
-      color-mix(in srgb, rgba(60, 35, 8, 0.94) 68%, var(--sem-warning, #fbbf24) 32%)
-    ),
-    radial-gradient(circle at 22% 22%, color-mix(in srgb, rgba(251, 191, 36, 0.26) 56%, var(--sem-warning, #fbbf24) 44%), transparent 40%);
-  color: #fffbf1;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 16px 30px rgba(146, 64, 14, 0.32);
 }

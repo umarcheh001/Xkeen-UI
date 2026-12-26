@@ -162,8 +162,8 @@ def test_stage0_inventory_classifies_all_inline_styles_and_dom_hooks(tmp_path):
     inline = payload["inline_styles"]
     dom = payload["dom_contract"]
 
-    # The snapshot preview no longer places its toolbar with an inline style.
-    assert inline["attribute_count"] == 195
+    # Moving disk refresh into the header removed its inline-styled wrapper.
+    assert inline["attribute_count"] == 194
     assert sum(inline["attribute_kind_counts"].values()) == inline["attribute_count"]
     assert inline["attribute_kind_counts"]["state-visibility-hook"] > 0
     assert inline["attribute_kind_counts"]["presentation-geometry"] > 0
@@ -216,8 +216,13 @@ def test_operator_stylesheet_is_last_owned_and_fully_scoped():
         if "body.panel-page" in prelude:
             legacy_blocks.append(f"{prelude}{{{declarations}}}")
     legacy_digest = hashlib.sha256(("\n".join(legacy_blocks) + "\n").encode("utf-8")).hexdigest()
-    assert len(legacy_blocks) == 718
-    assert legacy_digest == "874eafa4a335d9a203fe413981b70dd973d10393c82780c821918daae7e89230"
+    assert "compact blue retune" not in legacy_css
+    assert "body.panel-page::before" not in without_legacy_comments
+    assert not re.search(r"#[\da-f]{3,8}\b|rgba?\(|gradient\(", "\n".join(
+        block.partition("{")[2] for block in legacy_blocks
+    ), re.IGNORECASE)
+    assert len(legacy_blocks) == 346
+    assert legacy_digest == "ce3fae7a46e0eb176781fd5660341879df6aec6c3fe2b29634f9a7fdbcff6930"
 
     without_comments = re.sub(r"/\*.*?\*/", "", operator_css, flags=re.DOTALL)
     # Animation steps are not selectors. Scope is enforced on the rule that
@@ -276,3 +281,14 @@ def test_stage0_closure_is_reflected_in_documentation():
         "panel-operator-stage0-inventory.json",
     ):
         assert fragment in index
+
+
+def test_top_level_styles_do_not_restore_the_retired_navy_palette():
+    static = ROOT / "xkeen-ui/static"
+    navy = re.compile(r"#(?:020617|0f172a|030814|010409)\b|rgba?\(\s*2,\s*6,\s*23\b", re.I)
+    for name in (
+        "styles.css", "panel-operator.css", "operator-tokens.css", "page-shell.css",
+        "devtools.css", "devtools-operator.css", "modules-manager.css", "mihomo.module.css",
+        "auth-operator.css", "notification-center.css", "server-diagnostics.css",
+    ):
+        assert not navy.search((static / name).read_text(encoding="utf-8")), name

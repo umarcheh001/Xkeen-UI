@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.mjs';
+import { installIdleLifecycleRoutes } from './modules_manager_support.mjs';
 
 
 // То же, что top_level_back_before_bundle.spec.mjs проверяет для DevTools,
@@ -76,6 +77,69 @@ async function enter(page, screen) {
   await expect(back).toBeVisible();
   return back;
 }
+
+for (const theme of ['dark', 'light']) {
+  test(`standalone screens keep the ${theme} palette on a cold mobile visit`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(value => {
+      localStorage.setItem('xkeen-theme', value);
+      localStorage.setItem('xkeen-liquid-glass', '1');
+    }, theme);
+    await installIdleLifecycleRoutes(page);
+    for (const path of ['/modules', '/mihomo_generator', '/xkeen']) {
+      await page.goto(path);
+      await expect(page.locator('.xk-page-header')).toBeVisible();
+      await expect(page.locator('body')).toHaveCSS('background-color',
+        theme === 'dark' ? 'rgb(13, 15, 19)' : 'rgb(241, 242, 245)');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+      if (path === GENERATOR.path) {
+        const actions = page.locator('.generator-header-actions-row .header-actions');
+        expect(await actions.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        await expect(page.locator(GENERATOR.back)).toBeVisible();
+      } else {
+        const icon = page.locator('#theme-toggle-btn .theme-toggle-icon');
+        await expect(icon).toBeVisible();
+        await expect.poll(() => icon.evaluate(el => el.getBBox().width)).toBeGreaterThan(0);
+      }
+      await page.screenshot({ path: testInfo.outputPath(`${path.slice(1)}-${theme}.png`) });
+    }
+    await page.locator('#theme-toggle-btn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
+  });
+}
+
+test('generator styles cannot repaint the panel during or after navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  await openPanelReadyFor(page, GENERATOR);
+  const panel = page.locator('.panel-header-shell');
+  await expect(panel).toBeVisible();
+  const background = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+  // Model a module stylesheet requested by the panel but still in flight
+  // when the user opens the generator.
+  const hold = await holdScripts(page, /\/mihomo\.module\.css\?pending-test/);
+  await page.evaluate(() => {
+    const link = document.querySelector('link[data-xk-module-css="engine.mihomo"]') || document.createElement('link');
+    link.rel = 'stylesheet';
+    link.dataset.xkModuleCss = 'engine.mihomo';
+    link.href = '/static/mihomo.module.css?pending-test';
+    if (!link.isConnected) document.head.appendChild(link);
+  });
+  const navigation = enter(page, GENERATOR);
+  try {
+    await expect.poll(hold.heldCount).toBeGreaterThan(0);
+    await expect(page.locator('link[href*="page-shell.css"]')).toHaveCount(1);
+    await expect(page.locator('link[data-xk-module-css="engine.mihomo"]')).toHaveCount(1);
+    await expect(panel).toBeVisible();
+    await expect(page.locator('body')).toHaveCSS('background-color', background);
+  } finally {
+    hold.release();
+  }
+  const back = await navigation;
+  await back.click();
+  await expect(panel).toBeVisible();
+  await expect(page.locator('body')).toHaveCSS('background-color', background);
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+});
 
 
 test.describe('leaving the Mihomo generator early', () => {

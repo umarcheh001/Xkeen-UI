@@ -129,15 +129,11 @@ def test_devtools_env_help_button_keeps_required_modal_shell_ids():
     assert "const body = byId('dt-env-help-body');" in env_text
 
 
-def test_devtools_dark_theme_select_options_use_dark_palette():
-    styles = Path('xkeen-ui/static/devtools.css').read_text(encoding='utf-8')
-
-    assert 'color-scheme: dark;' in styles
-    assert 'body.devtools-page select.dt-pill-field option' in styles
-    assert 'body.devtools-page select.xray-log-select option' in styles
-    assert 'background-color: #071225;' in styles
-    assert 'html[data-theme="light"] body.devtools-page select.dt-pill-field option' in styles
-    assert 'color-scheme: light;' in styles
+def test_devtools_select_options_use_the_operator_palette():
+    styles = Path('xkeen-ui/static/devtools-operator.css').read_text(encoding='utf-8')
+    options = styles.split('body.devtools-page select option,')[1].split('}')[0]
+    assert 'background: var(--op-surface-2);' in options
+    assert 'color: var(--op-text);' in options
 
 
 def test_settings_panel_logout_redirects_to_login_after_api_logout():
@@ -1632,15 +1628,12 @@ def test_xray_preflight_modal_exposes_explainer_block_and_problem_line_rendering
 
 
 def test_devtools_light_theme_has_readable_update_pills_and_layout_tab_list():
-    css_text = Path('xkeen-ui/static/devtools.css').read_text(encoding='utf-8')
-
-    assert 'html[data-theme="light"] body.devtools-page .dt-badge,' in css_text
-    assert 'html[data-theme="light"] body.devtools-page .dt-pill {' in css_text
-    assert 'html[data-theme="light"] body.devtools-page .dt-badge-warn,' in css_text
-    assert 'html[data-theme="light"] body.devtools-page .dt-pill-warn {' in css_text
-    assert 'html[data-theme="light"] body.devtools-page .dt-tab-item {' in css_text
-    assert 'html[data-theme="light"] body.devtools-page .dt-tab-label {' in css_text
-    assert 'html[data-theme="light"] body.devtools-page #dt-layout-card hr {' in css_text
+    css_text = Path('xkeen-ui/static/devtools-operator.css').read_text(encoding='utf-8')
+    warning = css_text.split('body.devtools-page :is(.dt-badge-warn, .dt-pill-warn) {')[1].split('}')[0]
+    assert 'background: var(--op-warning-soft)' in warning
+    assert 'color: var(--op-warning)' in warning
+    assert 'body.devtools-page .dt-tab-item.is-fav {' in css_text
+    assert 'body.devtools-page .dt-tab-label {' in css_text
 
 
 def test_theme_toggle_uses_delegated_binding_and_resyncs_after_top_level_route_changes():
@@ -1882,16 +1875,16 @@ def test_file_manager_active_panel_highlight_stays_subtle():
     active_bar_block = styles.split('.fm-panel-active .fm-panel-bar{', 1)[1].split('}\n/*', 1)[0]
     light_active_block = styles.split('html[data-theme="light"] .fm-panel-active{', 1)[1].split('}\nhtml[data-theme="light"] .fm-panel-bar{', 1)[0]
 
-    assert 'var(--accent, #60a5fa) 34%' in active_block
+    assert 'var(--accent) 34%' in active_block
     assert '0 0 0 1px' in active_block
-    assert 'var(--accent, #60a5fa) 24%' in active_block
-    assert 'var(--accent, #60a5fa) 7%' in active_block
+    assert 'var(--accent) 24%' in active_block
     assert '0 0 0 2px' not in active_block
-    assert 'var(--accent, #60a5fa) 82%' not in active_block
-    assert 'rgba(96,165,250,0.075)' in active_bar_block
-    assert 'var(--accent, #2563eb) 30%' in light_active_block
+    assert 'var(--accent) 82%' not in active_block
+    assert 'var(--accent) 7%' in active_bar_block
+    assert 'gradient(' not in active_block + active_bar_block + light_active_block
+    assert 'var(--accent) 30%' in light_active_block
     assert '0 0 0 1px' in light_active_block
-    assert 'var(--accent, #2563eb) 14%' in light_active_block
+    assert 'var(--accent) 14%' in light_active_block
 
 
 def test_panel_mobile_third_wave_switches_file_manager_to_touch_first_rows_and_stacks_editor_toolbars():

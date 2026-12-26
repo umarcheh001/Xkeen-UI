@@ -110,13 +110,12 @@ def test_wide_cards_span_both_columns():
         assert "dt-card-wide" in opening, card_id
 
 
-def test_both_themes_style_zone_cards():
-    glass = GLASS_CSS.read_text(encoding="utf-8")
+def test_zone_layout_uses_operator_headings_without_legacy_glyphs():
+    layout = GLASS_CSS.read_text(encoding="utf-8")
     operator = OPERATOR_CSS.read_text(encoding="utf-8")
 
-    assert "body.devtools-page .dt-zone > .card" in glass
-    assert "body.devtools-page .dt-zone-head" in glass
-    assert "body.devtools-page .dt-zone > details.card > summary h2::before" in glass
+    assert "body.devtools-page .dt-zone > .card" in layout
+    assert "--dt-card-glyph" not in layout
 
     assert "body.devtools-page .dt-zone-head" in operator
     assert "body.devtools-page .dt-zone > .card" in operator

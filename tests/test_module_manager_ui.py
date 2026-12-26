@@ -93,7 +93,7 @@ def test_modules_uses_the_panel_shell_and_stable_devtools_pointer_is_compact():
     # Ширина и кнопки шапки — общие с DevTools и генератором Mihomo.
     assert "container container-wide xk-page-container" in template
     assert "xk-page-header" in template
-    assert "filename='page-shell.css'" in template
+    assert "frontend_static_url('page-shell.css')" in template
     assert "body.modules-page .container-wide" not in manager_css
     assert ".modules-header-main .header-actions" not in manager_css
     assert "body.modules-page.panel-page" not in manager_css

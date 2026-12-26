@@ -1,4 +1,4 @@
-/* From styles.css; original cascade order retained. */
+/* Mihomo component layout. The Operator rules below own the themed surfaces. */
 
 #mihomo-validation-modal .modal-content {
   width: min(92vw, 880px);
@@ -6,14 +6,8 @@
   max-height: min(86vh, 720px);
   padding: 10px 12px 12px;
   border-radius: 22px;
-  border: 1px solid rgba(71, 85, 105, 0.82);
-  background:
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.14), transparent 30%),
-    radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.08), transparent 24%),
-    linear-gradient(180deg, rgba(2, 6, 23, 0.985), rgba(2, 6, 23, 0.965));
-  box-shadow:
-    0 28px 86px rgba(2, 6, 23, 0.84),
-    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
 }
 
 #mihomo-validation-modal .xk-mihomo-validation-header {
@@ -63,9 +57,8 @@
   gap: 9px;
   padding: 9px 11px;
   border-radius: 17px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78), rgba(3, 7, 18, 0.58));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.028);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
 }
 
 #mihomo-validation-modal .xk-mihomo-validation-lead-icon {
@@ -112,7 +105,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.18);
-  background: rgba(15, 23, 42, 0.62);
+  background: var(--editor-btn-bg);
   color: #dbeafe;
   font-size: calc(11.5px * var(--xk-font-scale));
   font-weight: 700;
@@ -141,16 +134,15 @@
   gap: 6px;
   padding: 9px 10px;
   border-radius: 17px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background: linear-gradient(180deg, rgba(8, 20, 54, 0.82), rgba(4, 14, 40, 0.78));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
 }
 
 #mihomo-validation-modal .xk-mihomo-validation-block {
   padding: 8px 9px 9px;
   border-radius: 14px;
   border: 1px solid rgba(148, 163, 184, 0.1);
-  background: rgba(2, 6, 23, 0.28);
+  background: var(--editor-btn-bg);
 }
 
 #mihomo-validation-modal .xk-mihomo-validation-block-title {
@@ -187,16 +179,14 @@
   height: 8px;
   margin-top: 5px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #38bdf8, #10b981);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  background: var(--editor-btn-bg);
 }
 
 #mihomo-validation-modal .xk-mihomo-validation-log-shell {
   padding: 8px 9px 9px;
   border-radius: 17px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background: linear-gradient(180deg, rgba(8, 20, 54, 0.82), rgba(4, 14, 40, 0.78));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
 }
 
 #mihomo-validation-modal .xk-mihomo-validation-terminal {
@@ -205,8 +195,8 @@
   overflow: auto;
   padding: 10px 11px;
   border-radius: 15px;
-  border: 1px solid rgba(15, 23, 42, 0.86);
-  background: #020617;
+  border: 1px solid rgba(13, 15, 19, 0.86);
+  background: var(--page-bg);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: calc(11.5px * var(--xk-font-scale));
@@ -257,7 +247,7 @@
 }
 
 #mihomo-validation-modal[data-kind="success"] .xk-mihomo-validation-lead {
-  background: linear-gradient(180deg, rgba(22, 163, 74, 0.14), rgba(15, 23, 42, 0.52));
+  background: color-mix(in srgb, var(--sem-success) 14%, var(--card-bg));
 }
 
 #mihomo-validation-modal[data-kind="success"] .xk-mihomo-validation-lead-icon,
@@ -272,7 +262,7 @@
 }
 
 #mihomo-validation-modal[data-kind="warning"] .xk-mihomo-validation-lead {
-  background: linear-gradient(180deg, rgba(161, 98, 7, 0.18), rgba(15, 23, 42, 0.52));
+  background: color-mix(in srgb, var(--sem-warning) 14%, var(--card-bg));
 }
 
 #mihomo-validation-modal[data-kind="warning"] .xk-mihomo-validation-lead-icon,
@@ -287,7 +277,7 @@
 }
 
 #mihomo-validation-modal[data-kind="error"] .xk-mihomo-validation-lead {
-  background: linear-gradient(180deg, rgba(127, 29, 29, 0.22), rgba(15, 23, 42, 0.52));
+  background: color-mix(in srgb, var(--sem-error) 14%, var(--card-bg));
 }
 
 #mihomo-validation-modal[data-kind="error"] .xk-mihomo-validation-lead-icon,
@@ -297,14 +287,7 @@
 }
 
 html[data-theme="light"] #mihomo-validation-modal .modal-content {
-  border-color: rgba(148, 163, 184, 0.28);
-  background:
-    radial-gradient(circle at top right, rgba(37, 99, 235, 0.12), transparent 30%),
-    radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.08), transparent 24%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(239, 246, 255, 0.965));
-  box-shadow:
-    0 24px 62px rgba(15, 23, 42, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  border-color: var(--border);
 }
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-subtitle {
@@ -312,12 +295,11 @@ html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-subtitle
 }
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-lead {
-  border-color: rgba(148, 163, 184, 0.22);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(226, 232, 240, 0.64));
+  border-color: var(--border);
 }
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-lead-title {
-  color: #0f172a;
+  color: #17191e;
 }
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-lead-desc,
@@ -328,13 +310,12 @@ html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-explaine
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-overview,
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-log-shell {
-  border-color: rgba(148, 163, 184, 0.2);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(241, 245, 249, 0.86));
+  border-color: var(--border);
+  background: var(--editor-btn-bg);
 }
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-block {
   border-color: rgba(148, 163, 184, 0.18);
-  background: rgba(255, 255, 255, 0.78);
 }
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-kicker,
@@ -344,7 +325,6 @@ html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-block-ti
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-terminal {
   border-color: rgba(148, 163, 184, 0.28);
-  background: #f8fafc;
 }
 
 html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-copy-status {
@@ -411,10 +391,9 @@ html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-copy-sta
   padding: 6px 12px;
   font-size: calc(14px * var(--xk-font-scale));
   border: 1px solid var(--border, #374151);
-  background: var(--header-btn-bg, #020617);
+  background: var(--header-btn-bg);
   color: var(--header-btn-text, #e5e7eb);
   outline: none;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.4);
 }
 
 .mihomo-template-select:focus {
@@ -424,12 +403,12 @@ html[data-theme="light"] #mihomo-validation-modal .xk-mihomo-validation-copy-sta
 
 .log-card .restart-log-pill-mihomo {
   border-color: color-mix(in srgb, var(--sem-warning, #fbbf24) 38%, transparent);
-  background: color-mix(in srgb, var(--sem-warning, #fbbf24) 14%, rgba(15, 23, 42, 0.78));
+  background: color-mix(in srgb, var(--sem-warning, #fbbf24) 14%, rgba(13, 15, 19, 0.78));
   color: color-mix(in srgb, var(--sem-warning, #fbbf24) 84%, white 16%);
 }
 
 html[data-theme="light"] .log-card .restart-log-pill-mihomo {
-  border-color: color-mix(in srgb, var(--sem-warning, #d97706) 24%, rgba(15, 23, 42, 0.08));
+  border-color: color-mix(in srgb, var(--sem-warning, #d97706) 24%, rgba(13, 15, 19, 0.08));
   background: color-mix(in srgb, var(--sem-warning, #d97706) 10%, white 90%);
   color: color-mix(in srgb, var(--sem-warning, #d97706) 82%, #78350f 18%);
 }
@@ -445,14 +424,8 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   min-height: min(610px, 92vh);
   padding: 12px 14px 14px;
   border-radius: 24px;
-  border-color: rgba(71, 85, 105, 0.82);
-  background:
-    radial-gradient(circle at top right, rgba(14, 165, 233, 0.12), transparent 28%),
-    radial-gradient(circle at bottom left, rgba(99, 102, 241, 0.10), transparent 24%),
-    linear-gradient(180deg, rgba(2, 6, 23, 0.985), rgba(2, 6, 23, 0.965));
-  box-shadow:
-    0 28px 86px rgba(2, 6, 23, 0.84),
-    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  border-color: var(--border);
+  background: var(--card-bg);
 }
 
 .xk-mi-header {
@@ -500,11 +473,8 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   gap: 14px;
   padding: 13px 15px;
   border-radius: 18px;
-  border: 1px solid rgba(96, 165, 250, 0.14);
-  background: linear-gradient(180deg, rgba(14, 165, 233, 0.12), rgba(15, 23, 42, 0.50));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 12px 30px rgba(2, 6, 23, 0.18);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
 }
 
 .xk-mi-lead-icon {
@@ -553,7 +523,7 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   padding: 7px 11px;
   border-radius: 999px;
   border: 1px solid rgba(96, 165, 250, 0.22);
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--editor-btn-bg);
   color: #dbeafe;
   font-size: calc(11px * var(--xk-font-scale));
   font-weight: 600;
@@ -576,11 +546,8 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   min-height: 0;
   padding: 13px;
   border-radius: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.10);
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.84), rgba(2, 6, 23, 0.76));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 10px 22px rgba(2, 6, 23, 0.16);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
   box-sizing: border-box;
 }
 
@@ -628,7 +595,7 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   padding: 10px 12px;
   border-radius: 14px;
   border: 1px solid rgba(96, 165, 250, 0.18);
-  background: rgba(15, 23, 42, 0.46);
+  background: var(--editor-btn-bg);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -637,19 +604,19 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
 .xk-mi-status.success {
   color: #bfdbfe;
   border-color: rgba(59, 130, 246, 0.24);
-  background: linear-gradient(180deg, rgba(37, 99, 235, 0.14), rgba(15, 23, 42, 0.48));
+  background: color-mix(in srgb, var(--sem-success) 14%, var(--card-bg));
 }
 
 .xk-mi-status.error {
   color: #fecaca;
   border-color: rgba(248, 113, 113, 0.25);
-  background: linear-gradient(180deg, rgba(127, 29, 29, 0.22), rgba(15, 23, 42, 0.52));
+  background: color-mix(in srgb, var(--sem-error) 14%, var(--card-bg));
 }
 
 .xk-mi-status.warning {
   color: #fde68a;
   border-color: rgba(250, 204, 21, 0.28);
-  background: linear-gradient(180deg, rgba(120, 53, 15, 0.24), rgba(15, 23, 42, 0.52));
+  background: color-mix(in srgb, var(--sem-warning) 14%, var(--card-bg));
 }
 
 .xk-mi-target {
@@ -724,7 +691,7 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   padding: 8px 9px;
   border-radius: 12px;
   border: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(2, 6, 23, 0.28);
+  background: var(--editor-btn-bg);
 }
 
 .xk-mi-managed-copy {
@@ -750,7 +717,6 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   text-align: left;
   background-position: right 6px center;
   background-size: 11px 11px;
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28);
 }
 
 .xk-mi-managed-interval-field {
@@ -836,7 +802,7 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   padding: 8px 10px;
   border-radius: 14px;
   border: 1px solid rgba(148, 163, 184, 0.10);
-  background: rgba(2, 6, 23, 0.34);
+  background: var(--editor-btn-bg);
 }
 
 #mihomo-import-amnezia-locations.xk-mi-groups-shell {
@@ -902,7 +868,7 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   flex: 1 1 auto;
   border-radius: 16px;
   border: 1px solid rgba(148, 163, 184, 0.10);
-  background: rgba(2, 6, 23, 0.34);
+  background: var(--editor-btn-bg);
   overflow: hidden;
 }
 
@@ -1013,21 +979,13 @@ html[data-theme="light"] .log-card .restart-log-pill-mihomo {
   }
 }
 
-html[data-theme="light"] #mihomo-import-modal .modal-content {
-  border-color: rgba(2, 6, 23, 0.16);
-  background:
-    radial-gradient(circle at top right, rgba(14, 165, 233, 0.10), transparent 28%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.96));
-}
-
 html[data-theme="light"] .xk-mi-subtitle,
 html[data-theme="light"] .xk-mi-lead-desc {
   color: #475569;
 }
 
 html[data-theme="light"] .xk-mi-lead {
-  border-color: rgba(2, 6, 23, 0.10);
-  background: linear-gradient(180deg, rgba(14, 165, 233, 0.08), rgba(2, 6, 23, 0.02));
+  border-color: rgba(13, 15, 19, 0.10);
 }
 
 html[data-theme="light"] .xk-mi-panel,
@@ -1035,7 +993,7 @@ html[data-theme="light"] .xk-mi-groups-card,
 html[data-theme="light"] .xk-mi-preview-wrap,
 html[data-theme="light"] .xk-mi-groups-shell,
 html[data-theme="light"] .xk-mi-status {
-  border-color: rgba(2, 6, 23, 0.10);
+  border-color: rgba(13, 15, 19, 0.10);
   background: rgba(255, 255, 255, 0.78);
 }
 
@@ -1047,8 +1005,7 @@ html[data-theme="light"] .xk-mi-target {
 }
 
 html[data-theme="light"] .xk-mi-managed-row {
-  background: rgba(255, 255, 255, 0.74);
-  border-color: rgba(2, 6, 23, 0.10);
+  border-color: rgba(13, 15, 19, 0.10);
 }
 
 html[data-theme="light"] .xk-mi-managed-btn--danger {
@@ -1077,13 +1034,11 @@ html[data-theme="light"] .xk-mi-status.success {
 
 html[data-theme="light"] .xk-mi-status.error {
   color: #b91c1c;
-  background: rgba(254, 242, 242, 0.88);
   border-color: rgba(248, 113, 113, 0.20);
 }
 
 html[data-theme="light"] .xk-mi-status.warning {
   color: #713f12;
-  background: rgba(254, 243, 199, 0.92);
   border-color: rgba(202, 138, 4, 0.24);
 }
 
@@ -1127,23 +1082,9 @@ html[data-theme="light"] .xk-mi-status.warning {
   min-width: 0;
   padding: 14px;
   border-radius: 22px;
-  border: 1px solid rgba(96, 165, 250, 0.18);
-  background:
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.12), transparent 38%),
-    linear-gradient(180deg, rgba(9, 20, 42, 0.88), rgba(4, 11, 25, 0.92));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 18px 36px rgba(2, 6, 23, 0.20);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
   overflow: hidden;
-}
-
-.xk-mihomo-vault-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(147, 197, 253, 0.28), transparent);
-  pointer-events: none;
 }
 
 .xk-mihomo-vault-head {
@@ -1180,12 +1121,8 @@ html[data-theme="light"] .xk-mi-status.warning {
 .xk-mihomo-vault-table-shell {
   position: relative;
   border-radius: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background:
-    linear-gradient(180deg, rgba(7, 14, 28, 0.76), rgba(3, 8, 19, 0.82));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 10px 26px rgba(2, 6, 23, 0.14);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
   overflow: auto;
 }
 
@@ -1241,15 +1178,12 @@ html[data-theme="light"] .xk-mi-status.warning {
   min-height: 30px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid rgba(96, 165, 250, 0.16);
-  background:
-    linear-gradient(180deg, rgba(96, 165, 250, 0.12), rgba(15, 23, 42, 0.16)),
-    rgba(15, 23, 42, 0.34);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
   color: #e2e8f0;
   font-size: calc(12px * var(--xk-font-scale));
   font-weight: 650;
   line-height: 1.15;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .xk-mihomo-name-pill--scroll {
@@ -1295,32 +1229,20 @@ html[data-theme="light"] .xk-mi-status.warning {
   min-height: 32px;
   padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.20);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
-    rgba(15, 23, 42, 0.34);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
   color: #e2e8f0;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 8px 18px rgba(2, 6, 23, 0.14);
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .xk-mihomo-mini-btn:hover:not([disabled]) {
   transform: translateY(-1px);
   border-color: rgba(147, 197, 253, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 12px 22px rgba(2, 6, 23, 0.18);
 }
 
 .xk-mihomo-mini-btn:focus-visible {
-  outline: none;
-  border-color: rgba(96, 165, 250, 0.52);
-  box-shadow:
-    0 0 0 3px rgba(96, 165, 250, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 12px 22px rgba(2, 6, 23, 0.18);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .xk-mihomo-mini-btn[disabled] {
@@ -1342,18 +1264,14 @@ html[data-theme="light"] .xk-mi-status.warning {
 }
 
 .xk-mihomo-mini-btn--primary {
-  border-color: rgba(96, 165, 250, 0.28);
-  background:
-    linear-gradient(180deg, rgba(59, 130, 246, 0.32), rgba(29, 78, 216, 0.24)),
-    rgba(15, 23, 42, 0.34);
+  border-color: var(--border);
+  background: var(--editor-btn-bg);
   color: #eff6ff;
 }
 
 .xk-mihomo-mini-btn--ok {
   border-color: rgba(34, 197, 94, 0.30);
-  background:
-    linear-gradient(180deg, rgba(34, 197, 94, 0.24), rgba(22, 163, 74, 0.18)),
-    rgba(15, 23, 42, 0.30);
+  background: var(--editor-btn-bg);
   color: #dcfce7;
 }
 
@@ -1363,9 +1281,7 @@ html[data-theme="light"] .xk-mi-status.warning {
 
 .xk-mihomo-mini-btn--danger {
   border-color: rgba(248, 113, 113, 0.26);
-  background:
-    linear-gradient(180deg, rgba(127, 29, 29, 0.28), rgba(69, 10, 10, 0.24)),
-    rgba(15, 23, 42, 0.30);
+  background: color-mix(in srgb, var(--sem-error) 14%, var(--card-bg));
   color: #fee2e2;
 }
 
@@ -1385,7 +1301,7 @@ html[data-theme="light"] .xk-mi-status.warning {
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(15, 23, 42, 0.28);
+  background: var(--editor-btn-bg);
   color: #dbeafe;
   font-size: calc(12px * var(--xk-font-scale));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -1415,7 +1331,7 @@ html[data-theme="light"] .xk-mi-status.warning {
   padding: 6px 8px;
   border-radius: 16px;
   border: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(2, 6, 23, 0.28);
+  background: var(--editor-btn-bg);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -1451,10 +1367,8 @@ html[data-theme="light"] .xk-mi-status.warning {
   margin-top: 12px;
   padding: 12px;
   border-radius: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background:
-    linear-gradient(180deg, rgba(8, 20, 46, 0.54), rgba(4, 11, 25, 0.42));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
 }
 
 .xk-mihomo-profile-create h5 {
@@ -1485,28 +1399,14 @@ html[data-theme="light"] .xk-mi-status.warning {
 }
 
 html[data-theme="light"] .xk-mihomo-vault-card {
-  border-color: rgba(96, 165, 250, 0.18);
-  background:
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(242, 247, 255, 0.94));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    0 18px 36px rgba(37, 99, 235, 0.08);
-}
-
-html[data-theme="light"] .xk-mihomo-vault-card::before {
-  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.20), transparent);
+  border-color: var(--border);
 }
 
 html[data-theme="light"] .xk-mihomo-vault-table-shell,
 html[data-theme="light"] .xk-mihomo-profile-create,
 html[data-theme="light"] .xk-mihomo-backups-clean {
-  border-color: rgba(148, 163, 184, 0.22);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(241, 245, 249, 0.92));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 10px 22px rgba(15, 23, 42, 0.06);
+  border-color: var(--border);
+  background: var(--editor-btn-bg);
 }
 
 html[data-theme="light"] .xk-mihomo-vault-table thead th {
@@ -1524,12 +1424,8 @@ html[data-theme="light"] .xk-mihomo-vault-table tbody tr:hover {
 }
 
 html[data-theme="light"] .xk-mihomo-name-pill {
-  border-color: rgba(96, 165, 250, 0.20);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(235, 244, 255, 0.92)),
-    rgba(255, 255, 255, 0.65);
+  border-color: var(--border);
   color: #1e3a8a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 html[data-theme="light"] .xk-mihomo-created-at,
@@ -1539,19 +1435,12 @@ html[data-theme="light"] .xk-mihomo-backups-clean-label {
 
 html[data-theme="light"] .xk-mihomo-backups-filter {
   border-color: rgba(148, 163, 184, 0.22);
-  background: rgba(255, 255, 255, 0.82);
   color: #334155;
 }
 
 html[data-theme="light"] .xk-mihomo-mini-btn {
-  border-color: rgba(148, 163, 184, 0.24);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.92)),
-    rgba(255, 255, 255, 0.55);
+  border-color: var(--border);
   color: #1f2937;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    0 8px 18px rgba(15, 23, 42, 0.08);
 }
 
 html[data-theme="light"] .xk-mihomo-mini-btn:hover:not([disabled]) {
@@ -1562,26 +1451,16 @@ html[data-theme="light"] .xk-mihomo-mini-btn:hover:not([disabled]) {
 }
 
 html[data-theme="light"] .xk-mihomo-mini-btn--primary {
-  border-color: rgba(59, 130, 246, 0.26);
-  background:
-    linear-gradient(180deg, rgba(239, 246, 255, 0.98), rgba(219, 234, 254, 0.92)),
-    rgba(255, 255, 255, 0.62);
   color: #1d4ed8;
 }
 
 html[data-theme="light"] .xk-mihomo-mini-btn--ok {
   border-color: rgba(34, 197, 94, 0.28);
-  background:
-    linear-gradient(180deg, rgba(240, 253, 244, 0.98), rgba(220, 252, 231, 0.94)),
-    rgba(255, 255, 255, 0.62);
   color: #166534;
 }
 
 html[data-theme="light"] .xk-mihomo-mini-btn--danger {
   border-color: rgba(248, 113, 113, 0.26);
-  background:
-    linear-gradient(180deg, rgba(255, 241, 242, 0.98), rgba(254, 226, 226, 0.92)),
-    rgba(255, 255, 255, 0.62);
   color: #b91c1c;
 }
 
@@ -1670,16 +1549,8 @@ html[data-theme="light"] .xk-mihomo-mini-btn--danger {
   padding: 14px;
   border-radius: 22px;
   gap: 12px;
-  border: 1px solid color-mix(in srgb, var(--accent, #60a5fa) 24%, rgba(148, 163, 184, 0.26));
-  background:
-    linear-gradient(180deg, rgba(8, 20, 46, 0.92), rgba(3, 10, 28, 0.90)),
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.22), transparent 45%);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow:
-    0 24px 60px rgba(2, 6, 23, 0.68),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    inset 0 0 0 1px rgba(148, 163, 184, 0.06);
+  border: 1px solid color-mix(in srgb, var(--accent, #60a5fa) 24%, var(--border));
+  background: var(--card-bg);
   max-height: 60vh;
   overflow-y: auto;
   overflow-x: hidden;
@@ -1694,12 +1565,8 @@ html[data-theme="light"] .xk-mihomo-mini-btn--danger {
   gap: 10px;
   padding: 12px;
   border-radius: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  background:
-    linear-gradient(180deg, rgba(10, 22, 48, 0.68), rgba(6, 14, 33, 0.54));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 10px 24px rgba(2, 6, 23, 0.18);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
 }
 
 .xk-mihomo-menu-panel .terminal-menu-title{
@@ -1740,25 +1607,15 @@ html[data-theme="light"] .xk-mihomo-mini-btn--danger {
   gap: 10px;
   line-height: 1.25;
   color: color-mix(in srgb, var(--text, #e5e7eb) 94%, white 6%);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
-    rgba(15, 23, 42, 0.30);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 10px 20px rgba(2, 6, 23, 0.16);
+  border: 1px solid var(--border);
+  background: var(--editor-btn-bg);
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .xk-mihomo-menu-panel .terminal-tool-btn:hover{
   transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--accent, #60a5fa) 38%, rgba(148, 163, 184, 0.18));
-  background:
-    linear-gradient(180deg, rgba(96, 165, 250, 0.14), rgba(255, 255, 255, 0.04)),
-    rgba(15, 23, 42, 0.38);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 16px 28px rgba(2, 6, 23, 0.22);
+  border-color: var(--border);
+  background: var(--editor-btn-hover-bg);
 }
 
 .xk-mihomo-menu-panel .terminal-tool-btn:active{
@@ -1766,12 +1623,8 @@ html[data-theme="light"] .xk-mihomo-mini-btn--danger {
 }
 
 .xk-mihomo-menu-panel .terminal-tool-btn:focus-visible{
-  outline: none;
-  border-color: color-mix(in srgb, var(--accent, #60a5fa) 54%, rgba(148, 163, 184, 0.22));
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--accent, #60a5fa) 18%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 16px 28px rgba(2, 6, 23, 0.22);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .xk-mihomo-toolbararea{
@@ -1818,26 +1671,20 @@ html[data-theme="light"] .xk-mihomo-mini-btn--danger {
   padding: 10px 42px 10px 14px;
   border-radius: 14px;
   border-color: rgba(148, 163, 184, 0.22);
-  background-color: rgba(15, 23, 42, 0.30);
+  background-color: var(--editor-btn-bg);
   color: color-mix(in srgb, var(--text, #e5e7eb) 94%, white 6%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 10px 20px rgba(2, 6, 23, 0.16);
   backdrop-filter: blur(14px) saturate(130%);
   -webkit-backdrop-filter: blur(14px) saturate(130%);
 }
 
 .xk-mihomo-menu-panel .xray-log-select:hover{
   border-color: color-mix(in srgb, var(--accent, #60a5fa) 38%, rgba(148, 163, 184, 0.18));
-  background-color: rgba(15, 23, 42, 0.38);
+  background-color: var(--editor-btn-bg);
 }
 
-.xk-mihomo-menu-panel .xray-log-select:focus{
-  border-color: color-mix(in srgb, var(--accent, #60a5fa) 54%, rgba(148, 163, 184, 0.22));
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--accent, #60a5fa) 18%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 16px 28px rgba(2, 6, 23, 0.22);
+.xk-mihomo-menu-panel .xray-log-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .xk-mihomo-topbar .xk-mihomo-toolbararea{
@@ -1877,23 +1724,11 @@ html[data-theme="light"] .xk-mihomo-mini-btn--danger {
 }
 
 html[data-theme="light"] .xk-mihomo-menu-panel{
-  border-color: rgba(59, 130, 246, 0.16);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 255, 0.93)),
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.16), transparent 46%);
-  box-shadow:
-    0 24px 52px rgba(15, 23, 42, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.34);
+  border-color: var(--border);
 }
 
 html[data-theme="light"] .xk-mihomo-menu-panel .terminal-menu-section{
-  border-color: rgba(148, 163, 184, 0.20);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(241, 245, 249, 0.74));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    0 10px 22px rgba(15, 23, 42, 0.06);
+  border-color: var(--border);
 }
 
 html[data-theme="light"] .xk-mihomo-menu-panel .terminal-menu-title{
@@ -1901,23 +1736,14 @@ html[data-theme="light"] .xk-mihomo-menu-panel .terminal-menu-title{
 }
 
 html[data-theme="light"] .xk-mihomo-menu-panel code{
-  color: #0f172a;
+  color: #17191e;
 }
 
 html[data-theme="light"] .xk-mihomo-menu-panel .terminal-tool-btn,
 html[data-theme="light"] .xk-mihomo-menu-panel .xray-log-select{
-  color: #0f172a;
+  color: #17191e;
   border-color: rgba(148, 163, 184, 0.28);
   background-color: rgba(255, 255, 255, 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.90),
-    0 8px 18px rgba(15, 23, 42, 0.08);
-}
-
-html[data-theme="light"] .xk-mihomo-menu-panel .terminal-tool-btn{
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(237, 242, 247, 0.72)),
-    rgba(255, 255, 255, 0.42);
 }
 
 html[data-theme="light"] .xk-mihomo-menu-panel .terminal-tool-btn:hover,
@@ -1927,12 +1753,6 @@ html[data-theme="light"] .xk-mihomo-menu-panel .xray-log-select:hover{
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
     0 12px 22px rgba(59, 130, 246, 0.10);
-}
-
-html[data-theme="light"] .xk-mihomo-menu-panel .terminal-tool-btn:hover{
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(219, 234, 254, 0.76)),
-    rgba(255, 255, 255, 0.50);
 }
 
 .xk-mihomo-toolbararea .mihomo-dns-btn {
@@ -1995,23 +1815,9 @@ html[data-theme="light"] .xk-mihomo-menu-panel .terminal-tool-btn:hover{
   }
 }
 
-body.panel-page .xk-top-tab-mihomo { border-color: rgba(45, 212, 191, 0.18); }
-
-body.panel-page .xk-top-tab-mihomo:hover:not(.active) {
-  background:
-    linear-gradient(180deg, rgba(10, 47, 58, 0.92), rgba(6, 22, 29, 0.9)),
-    radial-gradient(circle at 18% 22%, rgba(45, 212, 191, 0.14), transparent 38%);
-}
-
 .xk-mihomo-menu-panel {
   border-color: color-mix(in srgb, var(--modal-border, #475569d1) 92%, transparent);
-  background:
-    radial-gradient(circle at top right, color-mix(in srgb, var(--accent, #60a5fa) 14%, transparent), transparent 30%),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--modal-bg, #060e1eeb) 96%, white 4%),
-      color-mix(in srgb, var(--modal-bg, #060e1eeb) 98%, black 2%)
-    );
+  background: var(--card-bg);
   color: var(--modal-text, #f8fbff);
 }
 
@@ -2023,12 +1829,7 @@ body.panel-page .xk-top-tab-mihomo:hover:not(.active) {
 .xk-mihomo-menu-panel .terminal-tool-btn,
 .xk-mihomo-menu-panel .xray-log-select {
   border-color: color-mix(in srgb, var(--modal-body-border, var(--modal-border, #475569d1)) 92%, transparent);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--modal-body-bg, var(--modal-bg, #060e1eeb)) 90%, white 10%),
-      color-mix(in srgb, var(--modal-bg, #060e1eeb) 76%, transparent)
-    );
+  background: var(--editor-btn-bg);
   color: var(--modal-text, #f8fbff);
 }
 
@@ -2040,12 +1841,7 @@ body.panel-page .xk-top-tab-mihomo:hover:not(.active) {
 .xk-mihomo-menu-panel .terminal-tool-btn:hover,
 .xk-mihomo-menu-panel .xray-log-select:hover {
   border-color: color-mix(in srgb, var(--accent, #60a5fa) 38%, var(--modal-body-border, var(--modal-border, #475569d1)) 62%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--accent, #60a5fa) 14%, var(--modal-body-bg, var(--modal-bg, #060e1eeb)) 86%),
-      color-mix(in srgb, var(--modal-bg, #060e1eeb) 82%, white 8%)
-    );
+  background: var(--editor-btn-hover-bg);
 }
 
 .xk-mihomo-menu-panel .xray-log-select:focus,
@@ -2066,27 +1862,18 @@ html[data-theme="light"] .xk-mi-panel,
 html[data-theme="light"] .xk-mi-groups-card,
 html[data-theme="light"] .xk-mi-preview-wrap,
 html[data-theme="light"] .xk-mi-status {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.995), rgba(244, 248, 255, 0.96)),
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.08), transparent 42%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.84),
-    0 12px 26px rgba(59, 91, 154, 0.08);
+  background: var(--editor-btn-bg);
 }
 
 html[data-theme="light"] .xk-mi-groups-shell {
   border-color: rgba(63, 111, 203, 0.12);
-  background: rgba(247, 250, 255, 0.94);
 }
 
 html[data-theme="light"] .xk-mi-chip,
 html[data-theme="light"] .xk-mi-target {
   border-color: rgba(37, 99, 235, 0.22);
-  background:
-    linear-gradient(180deg, rgba(239, 246, 255, 0.99), rgba(224, 236, 255, 0.93)),
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.12), transparent 42%);
+  background: var(--editor-btn-bg);
   color: #1d4ed8;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
 html[data-theme="light"] .xk-mi-section-subtitle,
@@ -2112,81 +1899,7 @@ html[data-theme="light"] #mihomo-import-modal .xk-editor-engine-select:hover {
 
 html[data-theme="light"] .xk-mi-status.success {
   border-color: rgba(37, 99, 235, 0.18);
-  background:
-    linear-gradient(180deg, rgba(239, 246, 255, 0.99), rgba(224, 236, 255, 0.93)),
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.10), transparent 42%);
   color: #1e429f;
-}
-
-.mihomo-generator-page .header-actions .xk-header-btn,
-.mihomo-generator-page .header-actions .theme-toggle-btn.xk-header-btn-theme {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 36px;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(18px) saturate(168%);
-  -webkit-backdrop-filter: blur(18px) saturate(168%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -14px 24px rgba(2, 8, 23, 0.22),
-    0 0 0 1px color-mix(in srgb, currentColor 8%, transparent),
-    0 16px 34px rgba(2, 8, 23, 0.28) !important;
-}
-
-.mihomo-generator-page .header-actions .xk-header-btn::after,
-.mihomo-generator-page .header-actions .theme-toggle-btn.xk-header-btn-theme::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0.85;
-  background:
-    radial-gradient(circle at 16% -14%, rgba(255, 255, 255, 0.26), transparent 42%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.10), transparent 54%);
-  mix-blend-mode: screen;
-}
-
-.mihomo-generator-page .header-actions .xk-header-btn:hover,
-.mihomo-generator-page .header-actions .theme-toggle-btn.xk-header-btn-theme:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -16px 28px rgba(2, 8, 23, 0.24),
-    0 0 0 1px color-mix(in srgb, currentColor 14%, transparent),
-    0 20px 36px rgba(2, 8, 23, 0.32) !important;
-}
-
-.mihomo-generator-page .header-actions .theme-toggle-btn .theme-toggle-icon {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08) 48%, transparent 72%),
-    color-mix(in srgb, currentColor 14%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    0 4px 10px rgba(2, 8, 23, 0.16);
-}
-
-html[data-theme="light"] .mihomo-generator-page .header-actions .xk-header-btn,
-html[data-theme="light"] .mihomo-generator-page .header-actions .theme-toggle-btn.xk-header-btn-theme {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    inset 0 -12px 20px rgba(191, 219, 254, 0.18),
-    0 0 0 1px rgba(148, 163, 184, 0.08),
-    0 16px 28px rgba(71, 85, 105, 0.14) !important;
-}
-
-html[data-theme="light"] .mihomo-generator-page .header-actions .theme-toggle-btn .theme-toggle-icon {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    0 4px 10px rgba(148, 163, 184, 0.22);
 }
 
 #mihomo-body .xkeen-cm6-host {
@@ -2528,7 +2241,7 @@ body.panel-page #mihomo-body textarea#mihomo-editor {
   padding: 8px 9px;
   border: 1px solid rgba(148, 163, 184, 0.14);
   border-radius: 10px;
-  background: rgba(2, 6, 23, 0.24);
+  background: var(--editor-btn-bg);
   cursor: pointer;
 }
 
@@ -6694,7 +6407,7 @@ body.panel-page #mihomo-hwid-help-modal {
   padding: 18px;
 }
 body.panel-page #mihomo-hwid-help-modal .xk-hw-help-content {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(800px, calc(100vw - 36px));
   max-width: 800px;
   height: min(85dvh, 860px);
@@ -6810,24 +6523,74 @@ body.panel-page #mihomo-import-modal #mihomo-import-use-hwid-btn:hover {
   border-color: var(--op-accent-hover) !important;
   background: var(--op-accent-hover) !important;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   body.panel-page #mihomo-hwid-help-modal {
+    padding: max(4px, env(safe-area-inset-top)) 4px max(4px, env(safe-area-inset-bottom)) !important;
+    align-items: stretch;
+  }
+  body.panel-page #mihomo-hwid-help-modal .xk-hw-help-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.panel-page #mihomo-hwid-help-modal .modal-header {
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 12px !important;
+  }
+  body.panel-page #mihomo-hwid-help-modal .modal-description {
+    margin: 3px 0 0;
+    font-size: calc(11px * var(--xk-font-scale, 1));
+    line-height: 1.35;
+  }
+  body.panel-page #mihomo-hwid-help-modal .xk-hw-help-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    min-height: 0;
+    padding: 12px !important;
+    overscroll-behavior: contain;
+    font-size: calc(12px * var(--xk-font-scale, 1));
+    overflow-wrap: anywhere;
+  }
+  body.panel-page #mihomo-hwid-help-modal .xk-hw-help-lead {
     padding: 0;
   }
-
-  body.panel-page #mihomo-hwid-help-modal .xk-hw-help-content {
-    width: 100vw;
-    max-width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
+  body.panel-page #mihomo-hwid-help-modal .xk-hw-help-body section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--op-border);
+    border-radius: 12px;
+    background: var(--op-surface-2);
   }
-
-  body.panel-page #mihomo-hwid-help-modal .xk-hw-help-body {
-    padding: 0 16px 16px;
+  body.panel-page #mihomo-hwid-help-modal .xk-hw-help-body :is(p, li) {
+    font-size: inherit;
+    color: var(--op-text);
+    line-height: 1.45;
   }
-
+  body.panel-page #mihomo-hwid-help-modal .xk-hw-help-body h3 {
+    font-size: calc(13px * var(--xk-font-scale, 1));
+  }
+  body.panel-page #mihomo-hwid-help-modal :is(.xk-hw-help-mapping, .xk-hw-help-example, .xk-hw-help-note) {
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  body.panel-page #mihomo-hwid-help-modal :is(.xk-hw-help-mapping, .xk-hw-help-example) {
+    background: var(--op-bg);
+    font-size: calc(11.5px * var(--xk-font-scale, 1));
+    line-height: 1.4;
+  }
   body.panel-page #mihomo-hwid-help-modal :is(.xk-hw-help-mapping, .xk-hw-help-example) > div {
-    grid-template-columns: minmax(88px, 0.34fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  @media (max-height: 420px) {
+    body.panel-page #mihomo-hwid-help-modal .modal-description { display: none; }
+    body.panel-page #mihomo-hwid-help-modal .modal-header { padding-block: 5px !important; }
   }
 }
 @media (max-width: 1280px) {
@@ -12752,7 +12515,7 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     max-width: 100% !important;
     padding: 6px 7px 12px !important;
   }
-  body.panel-page.mihomo-generator-page .container.container-wide > header.generator-page-header.has-compact-menu {
+  body.panel-page.mihomo-generator-page .container.container-wide > header.generator-page-header {
     position: relative;
     z-index: 16;
     flex-direction: row;
@@ -12764,7 +12527,17 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     margin: 0 0 6px !important;
     overflow: visible;
   }
-  body.panel-page.mihomo-generator-page .has-compact-menu .generator-header-title h1 {
+  /* Reserve the compact header before the generator moves secondary
+     actions into its menu. Back stays usable throughout startup. */
+  body.panel-page.mihomo-generator-page .generator-page-header:not(.has-compact-menu) .header-actions > :is(
+    #theme-toggle-btn, a:not(.xk-header-btn-back), #xkeen-core-pill, .xk-logout-form
+  ) {
+    display: none !important;
+  }
+  body.panel-page.mihomo-generator-page .generator-page-header:not(.has-compact-menu) #generator-header-menu {
+    visibility: hidden;
+  }
+  body.panel-page.mihomo-generator-page .generator-page-header .generator-header-title h1 {
     font-size: calc(14px * var(--xk-font-scale, 1)) !important;
     font-weight: 650 !important;
     letter-spacing: normal !important;
@@ -12773,29 +12546,29 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  body.panel-page.mihomo-generator-page .has-compact-menu .generator-header-title {
+  body.panel-page.mihomo-generator-page .generator-page-header .generator-header-title {
     flex: 1 1 auto;
     min-width: 0;
   }
-  body.panel-page.mihomo-generator-page .has-compact-menu .generator-header-actions-row {
+  body.panel-page.mihomo-generator-page .generator-page-header .generator-header-actions-row {
     flex: 0 0 auto;
   }
-  body.panel-page.mihomo-generator-page .has-compact-menu .xk-notification-title-row {
+  body.panel-page.mihomo-generator-page .generator-page-header .xk-notification-title-row {
     gap: 4px;
     padding-top: 0;
   }
-  body.panel-page.mihomo-generator-page .has-compact-menu .header-actions {
+  body.panel-page.mihomo-generator-page .generator-page-header .header-actions {
     width: auto;
     gap: 4px;
     overflow: visible;
   }
-  body.panel-page.mihomo-generator-page .has-compact-menu .xk-header-btn-back .xk-action-label {
+  body.panel-page.mihomo-generator-page .generator-page-header .xk-header-btn-back .xk-action-label {
     display: none;
   }
   body.panel-page.mihomo-generator-page :is(#generator-header-menu, #generator-fullscreen-btn) {
     display: inline-flex;
   }
-  body.panel-page.mihomo-generator-page .has-compact-menu :is(.xk-notification-trigger, .xk-header-btn-back, #generator-header-menu > summary) {
+  body.panel-page.mihomo-generator-page .generator-page-header :is(.xk-notification-trigger, .xk-header-btn-back, #generator-header-menu > summary) {
     box-sizing: border-box;
     width: 32px !important;
     height: 32px !important;
@@ -13119,6 +12892,7 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
 
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   html[data-xk-liquid-glass] body.panel-page #mihomo-import-modal > .xk-mi-modal,
+  html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-help-modal > .xk-hw-help-content,
   html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-modal > .xk-hw-modal {
     border: 1px solid var(--glass-edge) !important;
     border-radius: 16px !important;
@@ -13126,19 +12900,26 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
     box-shadow: var(--glass-rim), var(--glass-sheet-shadow) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-import-modal :is(.xk-mi-header, .xk-mi-footer),
+  html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-help-modal .modal-header,
   html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-modal :is(.xk-hw-header, .xk-hw-footer) {
     border-color: var(--glass-edge) !important;
     background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-import-modal .xk-mi-body,
+  html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-help-modal .xk-hw-help-body,
   html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-modal .xk-hw-body {
     background: transparent !important;
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-import-modal .xk-mi-grid,
+  html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-help-modal .xk-hw-help-body section,
   html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-modal :is(.xk-hw-switch, .xk-hw-device-editor) {
     border-color: var(--glass-edge) !important;
     background: var(--glass-card-background) !important;
     box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-help-modal :is(.xk-hw-help-mapping, .xk-hw-help-example) {
+    background: var(--glass-control-sheen), var(--glass-field);
+    box-shadow: var(--glass-control-rim);
   }
   html[data-xk-liquid-glass] body.panel-page #mihomo-import-modal .xk-mi-managed-disclosure {
     border-color: var(--glass-edge);

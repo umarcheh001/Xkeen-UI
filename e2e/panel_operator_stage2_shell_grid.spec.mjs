@@ -82,6 +82,37 @@ async function collectLayout(page) {
 
 
 test.describe('Operator Console Stage 2 shell and workspace contract', () => {
+  test('slow mobile startup keeps the glass switch out of the fallback toolbar', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.clock.install();
+    await page.addInitScript(() => {
+      localStorage.setItem('xkeen-theme', 'dark');
+      localStorage.setItem('xkeen-liquid-glass', '1');
+    });
+    let resume;
+    const pending = new Promise(resolve => { resume = resolve; });
+    await page.route('**/frontend-build/assets/panel-bridge.js*', async route => {
+      await pending;
+      await route.continue();
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    const header = page.locator('.panel-header-shell');
+    await header.waitFor({ state: 'attached' });
+    try {
+      await page.clock.fastForward(12_100);
+      await expect(header).toBeVisible();
+      await expect(header.locator('.xk-liquid-glass-switch')).toBeHidden();
+      await expect(header.locator('.xk-header-btn-devtools')).toBeVisible();
+      const widths = await header.locator('.header-actions .xk-header-btn').evaluateAll(buttons =>
+        buttons.filter(b => b.offsetWidth).map(b => b.scrollWidth - b.clientWidth));
+      expect(Math.max(...widths)).toBeLessThanOrEqual(1);
+    } finally {
+      resume();
+    }
+    await header.locator('.xk-header-panel-trigger').click();
+    await expect(header.locator('#xk-mihomo-panel-menu .xk-liquid-glass-switch')).toBeVisible();
+  });
+
   test('legacy header stays hidden until the compact header is ready', async ({ page }) => {
     let releaseEntry = () => {};
     let markEntryBlocked = () => {};

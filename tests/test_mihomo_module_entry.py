@@ -3,6 +3,7 @@ from pathlib import Path
 from tests.support.node_js import NODE_MODULE_COMMAND
 from tests.support.panel_render import ROOT
 import subprocess
+import re
 
 
 def test_mihomo_entry_is_light_and_rejects_unknown_parts():
@@ -63,5 +64,15 @@ def test_mihomo_styles_are_owned_by_module_and_shared_log_primitives_stay_core()
 def test_generator_initial_markup_loads_module_styles_before_first_paint():
     template = (ROOT / 'xkeen-ui/templates/mihomo_generator.html').read_text(encoding='utf-8')
     assert 'data-xk-module-css="engine.mihomo"' in template
-    assert "filename='mihomo.module.css'" in template
+    assert "frontend_static_url('mihomo.module.css')" in template
     assert template.index("filename='mihomo.module.css'") < template.index('</head>')
+
+
+def test_generator_layout_cannot_restyle_other_screens():
+    template = (ROOT / 'xkeen-ui/templates/mihomo_generator.html').read_text(encoding='utf-8')
+    inline = '\n'.join(re.findall(r'<style>(.*?)</style>', template, re.S))
+    layout = re.sub(r'/\*.*?\*/', '', inline, flags=re.S)
+    for selector in re.findall(r'([^{}]+)\{', layout):
+        if not selector.strip().startswith('@media'):
+            assert all('.mihomo-generator-page' in part for part in selector.split(','))
+    assert not re.search(r'#[\da-f]{3,8}\b|rgba?\(|gradient\(', layout, re.I)

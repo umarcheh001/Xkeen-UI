@@ -51,6 +51,10 @@
     if (!rel) return '';
     // This script is addressed by the build stamp, a new build means a new URL.
     if (script.src && url.pathname === new URL(script.src, location.href).pathname) return '';
+    // frontend_static_url uses the file's nanosecond mtime as its revision.
+    // Old revisions are unreachable after an update. Keep short, hand-written
+    // versions in the refresh set because they can survive a file replacement.
+    if (/^\d{16,}$/.test(url.searchParams.get('v') || '')) return '';
     const basename = rel.slice(rel.lastIndexOf('/') + 1);
     for (const root of IMMUTABLE_ROOTS) {
       if (rel.indexOf(root) === 0 && HASHED_BASENAME_RE.test(basename)) return '';
@@ -115,23 +119,21 @@
   if (previous === stamp) return;
   const seenBefore = readSeen();
 
-  function servedFromCache() {
-    const keys = [];
+  function resourcesToRefresh() {
+    const keys = new Set(seenBefore);
     try {
       for (const entry of performance.getEntriesByType('resource')) {
         const key = trackedKey(entry.name);
-        if (key && entry.transferSize === 0 && entry.decodedBodySize > 0) keys.push(key);
+        if (!key || !entry.decodedBodySize) continue;
+        if (entry.transferSize === 0) keys.add(key);
+        else keys.delete(key);
       }
     } catch (e) {}
-    return keys;
+    return [...keys];
   }
 
   async function refresh() {
-    const cachedNow = servedFromCache();
-    const keys = Array.from(new Set(seenBefore.concat(cachedNow)));
-    // A browser that meets the stamp for the first time only needs a reload
-    // when this very page actually ran something from its cache.
-    const needsReload = previous !== null || cachedNow.length > 0;
+    const keys = resourcesToRefresh();
     if (keys.length) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), REFETCH_TIMEOUT_MS);
@@ -172,8 +174,8 @@
     } catch (e) {
       return false;
     }
-    if (needsReload) location.reload();
-    return needsReload;
+    if (keys.length) location.reload();
+    return keys.length > 0;
   }
 
   const done = new Promise((resolve) => {

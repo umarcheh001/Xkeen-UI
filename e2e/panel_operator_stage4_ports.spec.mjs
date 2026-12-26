@@ -106,6 +106,37 @@ async function measurePorts(page) {
 }
 
 
+test('panel and standalone mobile ports share the editor footer and fullscreen controls', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openPorts(page, 'dark', { width: 393, height: 720 });
+  for (const screen of ['panel', 'standalone']) {
+    if (screen === 'standalone') await page.goto('/xkeen');
+    const editors = page.locator('.xkeen-files-grid .xkeen-mini-editor');
+    await expect(editors.locator('.xkeen-cm6-host')).toHaveCount(4);
+    await expect(editors.locator('.xkeen-mini-footer [data-mobile-editor-expand]')).toHaveCount(4);
+    await expect(page.locator('#port-proxying-status')).toContainText('загружен');
+    const first = editors.first();
+    const expand = first.getByRole('button', { name: 'Развернуть редактор' });
+    const save = first.locator('#port-proxying-save-btn');
+    await expect(expand).toBeVisible();
+    await expect(save).toHaveText('Сохранить');
+    await page.screenshot({ path: testInfo.outputPath(`ports-${screen}.png`), animations: 'disabled' });
+    for (const width of [393, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      expect(await first.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      expect(await save.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      expect((await expand.boundingBox()).y).toBeCloseTo((await save.boundingBox()).y, 0);
+    }
+    await expand.click();
+    await expect(page.locator('#xk-mobile-editor-dialog .xkeen-cm6-host')).toBeVisible();
+    await page.getByRole('button', { name: 'Выйти из полного экрана' }).click();
+    await expect(first.locator('.xkeen-cm6-host')).toBeVisible();
+    await save.click();
+    await expect(page.locator('#port-proxying-status')).toContainText('сохранён.');
+    await page.setViewportSize({ width: 393, height: 720 });
+  }
+});
+
 test.describe('Operator Console Stage 4 ports', () => {
   for (const theme of ['dark', 'light']) {
     test(`bounded editors and compact footers in ${theme}`, async ({ page }) => {

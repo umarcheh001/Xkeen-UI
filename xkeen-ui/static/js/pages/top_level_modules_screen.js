@@ -63,11 +63,10 @@ function createModulesScreen() {
 
   return {
     async mount() {
-      await ensureSnapshot();
+      await ensureScreenStyles(await ensureSnapshot());
     },
     async activate(context) {
       const nextSnapshot = await ensureSnapshot();
-      ensureScreenStyles(nextSnapshot);
       applyScreenDocumentState(nextSnapshot);
       if (!attachScreenRoot(nextSnapshot) || !document.getElementById('xk-modules-manager')) {
         throw new Error('modules screen root attach failed');

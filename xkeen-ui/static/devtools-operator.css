@@ -1,9 +1,8 @@
 /*
  * XKeen DevTools — Operator Console
  *
- * Late-loaded, presentation-only bridge from the retired blue-glass DevTools
- * theme to the same flat graphite/indigo system as the main panel. Runtime
- * hooks remain in devtools.html and the legacy component stylesheet.
+ * DevTools presentation. Shared colors come from operator-tokens.css,
+ * component layout from devtools.css.
  *
  * Canonical order: tokens -> legacy boundary -> shell -> primitives ->
  * workspaces -> modals -> light theme -> responsive.

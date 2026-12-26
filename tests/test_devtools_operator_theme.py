@@ -114,9 +114,11 @@ def test_dialogs_of_devtools_and_modules_share_one_frame():
     assert ".modal-content" not in modules
 
 
-def test_legacy_devtools_theme_remains_untouched_as_runtime_compatibility_layer():
+def test_devtools_component_layout_does_not_ship_the_old_glass_theme():
     legacy = LEGACY_CSS.read_text(encoding="utf-8")
-    assert "/* DevTools premium glass redesign */" in legacy
+    assert "--dt-glass-" not in legacy
+    assert "body.devtools-page::before" not in legacy
+    assert "body.devtools-page .dt-top-tab.active" not in legacy
     assert "body.devtools-page .dt-tools-layout" in legacy
     assert "body.devtools-page .dt-env-group-toggle" in legacy
 
@@ -133,13 +135,10 @@ def test_devtools_operator_migration_is_documented():
     assert "devtools-operator-theme.md" in index
 
 
-def test_devtools_back_navigation_has_operator_first_paint_guard():
+def test_direct_panel_load_uses_render_blocking_styles_without_a_referrer_overlay():
     bootstrap = THEME_BOOTSTRAP.read_text(encoding="utf-8")
     panel = PANEL_TEMPLATE
 
-    assert "document.referrer" in bootstrap
-    assert "(location.pathname || '') === '/'" in bootstrap
-    assert "xk-panel-operator-pending" in bootstrap
-    assert "xk-panel-operator-paint-guard" in bootstrap
-    assert "classList.remove('xk-panel-operator-pending')" in panel
-    assert "getElementById('xk-panel-operator-paint-guard')?.remove()" in panel
+    assert 'document.referrer' not in bootstrap
+    assert 'xk-panel-operator-paint-guard' not in bootstrap + panel
+    assert panel.index('rel="stylesheet" href="{{ frontend_static_url(\'panel-operator.css\')') < panel.index("</head>")

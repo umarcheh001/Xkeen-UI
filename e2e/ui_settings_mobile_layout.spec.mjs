@@ -4,6 +4,42 @@ import { groupsPayload, statusPayload } from './mihomo_clash_groups_support.mjs'
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
 
+test('panel menu aligns the last operation with the update column', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-theme', 'dark');
+    localStorage.setItem('xkeen-liquid-glass', '1');
+  });
+  await page.goto('/');
+  const menu = page.locator('#xk-mihomo-panel-menu');
+  const activity = menu.locator('#last-load');
+  await page.locator('[aria-controls="xk-mihomo-panel-menu"]').click();
+  await settleAnimations(menu);
+  await page.evaluate(() => {
+    window.updateLastActivity('loaded', 'Mihomo', 'default.yaml');
+    const badge = document.querySelector('#xk-mihomo-panel-menu [data-xk-modules-update-badge]');
+    badge.hidden = false;
+    badge.textContent = 'Обновление';
+  });
+  if (await activity.getAttribute('aria-expanded') === 'true') await activity.click();
+  for (const width of [393, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    await settleAnimations(menu);
+    await expect(menu).toBeVisible();
+    await expect.poll(() => menu.evaluate(el => {
+      const rect = sel => el.querySelector(sel).getBoundingClientRect();
+      const modules = rect('.xk-header-btn-modules');
+      const badge = rect('[data-xk-modules-update-badge]');
+      const last = rect('#last-load');
+      return Math.max(Math.abs(last.left - modules.left), Math.abs(last.right - modules.right),
+        badge.bottom - modules.bottom, badge.right - modules.right, el.scrollWidth - el.clientWidth);
+    })).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: testInfo.outputPath(`panel-menu-${width}.png`), animations: 'disabled' });
+  }
+  await activity.click();
+  await expect(activity).toHaveAttribute('aria-expanded', 'true');
+  await expect(activity.locator('.last-load-chip__body')).toBeVisible();
+});
+
 async function openSettings(page) {
   await page.route('**/api/capabilities', route => route.fulfill({ json: {
     websocket: false, terminal: { pty: false },

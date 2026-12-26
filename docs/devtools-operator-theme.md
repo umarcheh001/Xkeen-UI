@@ -19,14 +19,9 @@ DevTools переведён со старой blue-glass темы на тот ж
 
 ## Архитектура слоя
 
-Новый `static/devtools-operator.css` подключён последним — после `styles.css`, исторического `devtools.css` и terminal theme. Все правила ограничены `body.devtools-page`.
+Общие стили находятся в `styles.css`, сетки и размеры компонентов DevTools — в `devtools.css`. Палитру задаёт `operator-tokens.css`, оформление экрана и Liquid Glass — `devtools-operator.css`. Общие элементы шапки и диалогов используют `page-shell.css`.
 
-`devtools.css` оставлен без переписывания как compatibility layer для существующих компонентов и runtime-created DOM. Поздний Operator layer:
-
-1. публикует те же dark/light `--op-*` tokens, что основная панель;
-2. связывает legacy variables с Operator palette;
-3. нейтрализует gradients, colored shadows, pseudo-highlights и backdrop blur;
-4. задаёт единую геометрию shell, controls, cards, data rows и modal families.
+При переходе внутри панели браузер загружает таблицы стилей DevTools параллельно. Маршрутизатор показывает новый экран после загрузки CSS. Скрипты DevTools запускаются независимо, поэтому ссылкой «Назад» можно воспользоваться сразу.
 
 ## Экран Tools
 

@@ -102,9 +102,7 @@ SHELL_BOUNDARIES: tuple[dict[str, Any], ...] = (
         "module_id": "core",
         "target_partial": "xkeen-ui/templates/panel/head.html",
         "anchor_regex": r"^<head>$",
-        "dom_anchors": [
-            "xk-panel-operator-paint-guard",
-        ],
+        "dom_anchors": ["csrf-token"],
         "template_context": [
             "csrf_token",
             "panel_sections_whitelist",
@@ -167,8 +165,8 @@ SHELL_BOUNDARIES: tuple[dict[str, Any], ...] = (
         "anchor_regex": r'<body class="panel-page',
         "dom_anchors": [
             "global-xkeen-spinner",
-            "xk-panel-operator-paint-guard",
-            "xk-panel-operator-pending",
+            "xk-panel-startup",
+            "xk-operator-header-pending",
         ],
         "template_context": [
             "is_mips",

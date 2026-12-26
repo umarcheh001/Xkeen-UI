@@ -69,6 +69,38 @@ async function checkWorkspace(page, size) {
   }
 }
 
+test('mobile file actions fill the visible workspace without clipping in each scroll mode', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openFiles(page);
+  const view = page.locator('#view-files');
+  for (const mode of ['page', 'workspace', 'both']) {
+    await page.evaluate(mode => {
+      document.body.classList.toggle('xk-page-scroll-disabled', mode === 'page');
+      document.body.classList.toggle('xk-workspace-scroll-disabled', mode === 'workspace');
+    }, mode);
+    for (const size of [{ width: 393, height: 714 }, ...sizes]) {
+      await page.setViewportSize(size);
+      await checkWorkspace(page, size);
+      await expect(page.locator('.panel-footer')).toBeHidden();
+      await expect.poll(() => view.evaluate(el => {
+        const toolbar = el.querySelector('.fm-mobile-actions');
+        const bottom = toolbar.getBoundingClientRect().bottom;
+        const gutter = parseFloat(getComputedStyle(el.closest('.container')).paddingBottom);
+        return Math.max(Math.abs(visualViewport.height - gutter - bottom),
+          bottom - el.getBoundingClientRect().bottom, el.scrollHeight - el.clientHeight);
+      })).toBeLessThanOrEqual(2);
+      for (const button of await view.locator('.fm-mobile-actions button:visible').all()) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+      }
+      if (mode === 'page' && size.height === 714) {
+        await page.screenshot({ path: testInfo.outputPath('files-mobile-height.png'), animations: 'disabled' });
+      }
+    }
+  }
+  await selectPanelView(page, 'xkeen');
+  await expect(page.locator('.panel-footer')).toBeVisible();
+});
+
 for (const theme of ['dark', 'light']) {
   test(`mobile file panels, menus and dialogs fit in ${theme}`, async ({ page }, testInfo) => {
     test.setTimeout(100_000);

@@ -1,11 +1,11 @@
 /*
- * XKeen — общая палитра Operator для DevTools и «Модулей и обновлений».
+ * XKeen — общая палитра Operator для DevTools, настроек XKeen и «Модулей и обновлений».
  *
  * Основная панель и генератор Mihomo берут те же значения из
  * panel-operator.css: тот файл грузится на главной странице отдельным
  * слоем, и лишний запрос там нежелателен.
  */
-:is(body.devtools-page, body.modules-page) {
+:is(body.devtools-page, body.modules-page, body.xkeen-page) {
   --op-bg: #0d0f13;
   --op-surface: #14171c;
   --op-surface-2: #1a1e25;
@@ -47,7 +47,7 @@
   --op-scrollbar-radius: 999px;
 }
 
-html[data-theme="light"] :is(body.devtools-page, body.modules-page) {
+html[data-theme="light"] :is(body.devtools-page, body.modules-page, body.xkeen-page) {
   --op-bg: #f1f2f5;
   --op-surface: #ffffff;
   --op-surface-2: #f7f7f9;

@@ -56,6 +56,40 @@ async function switchToLogsTab(page) {
 }
 
 
+test('mobile navigation keeps the panel painted until DevTools styles are ready', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-theme', 'dark');
+    localStorage.setItem('xkeen-liquid-glass', '1');
+  });
+  await openPanelReadyForInPlaceNavigation(page);
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route('**/devtools-operator.css*', async route => {
+    await pending;
+    await route.continue();
+  });
+  const requested = page.waitForRequest('**/devtools-operator.css*');
+  await page.locator('.xk-header-panel-trigger').click();
+  await page.locator('a.xk-header-btn-devtools').click();
+  await requested;
+  try {
+    await expect(page.locator('.panel-header-shell')).toBeVisible();
+    await expect(page.locator('#dt-tab-btn-tools')).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(page.locator('#dt-tab-btn-tools .dt-tab-mobile-label')).toBeVisible();
+  await expect(page.locator('#dt-tab-btn-tools .dt-tab-desktop-label')).toBeHidden();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(13, 15, 19)');
+  await page.screenshot({ path: testInfo.outputPath('devtools-first-open.png') });
+  await page.locator('.xk-header-btn-back').click();
+  await expect(page.locator('.panel-header-shell')).toBeVisible();
+  await enterDevtools(page);
+  await expect(page.locator('link[href*="devtools-operator.css"]')).toHaveCount(1);
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+});
+
 test('Back in DevTools works at once while the DevTools scripts are still loading', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(String(error)));

@@ -147,7 +147,12 @@ test('USB manager remains usable on a narrow screen', async ({ page }) => {
   await prepare(page, []);
   await expect(page.locator('.fm-volume-disk-head')).toBeVisible();
   await expect(page.locator('.fm-volume-table-wrap')).toBeVisible();
-  await expect(page.locator('#fm-volumes-refresh-btn')).toBeVisible();
+  const refresh = page.locator('#fm-volumes-modal .modal-header #fm-volumes-refresh-btn');
+  await expect(refresh).toBeVisible();
+  const reloaded = page.waitForResponse('**/api/storage/usb');
+  await refresh.click();
+  await reloaded;
+  await expect(refresh).toBeEnabled();
   expect(await page.locator('#fm-volumes-modal .modal-body').evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   await expect(page.locator('.fm-volumes-table thead')).toBeHidden();
   await expect(page.locator('.fm-volume-actions').first()).toBeVisible();
@@ -244,11 +249,24 @@ test.describe('phone storage', () => {
     const more = row.locator('[data-act="more"]');
     const format = row.locator('[data-act="format"]');
     await expect(modal.locator('#fm-volumes-summary')).toHaveText('1 накопитель · 5 разделов');
+    const refresh = modal.locator('.modal-header #fm-volumes-refresh-btn');
+    const close = modal.locator('.modal-header #fm-volumes-close-btn');
+    async function checkHeader() {
+      const a = await refresh.boundingBox(), b = await close.boundingBox();
+      expect(a.width).toBe(32);
+      expect(a.height).toBe(32);
+      expect(a.width).toBe(b.width);
+      expect(a.height).toBe(b.height);
+      expect(a.y).toBeCloseTo(b.y, 0);
+      expect(b.x - a.x - a.width).toBeGreaterThanOrEqual(4);
+      expect(b.x - a.x - a.width).toBeLessThanOrEqual(10);
+    }
     await expect(format).toBeHidden();
     await expect(cards.first().locator('.fm-volume-actions button')).toHaveCount(2);
     for (const theme of ['dark', 'light']) {
       await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
       await settleAnimations(modal);
+      await checkHeader();
       for (const surface of [modal.locator('.modal-content'), modal.locator('.fm-volume-disk-head'), row, more]) {
         await expect(surface).toHaveCSS('background-image', /linear-gradient/);
       }
@@ -262,6 +280,7 @@ test.describe('phone storage', () => {
     for (const size of [{ width: 320, height: 580 }, { width: 900, height: 360 }]) {
       await page.setViewportSize(size);
       await settleAnimations(modal);
+      await checkHeader();
       expect(await body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await expect(row.locator('.fm-volume-extra [data-act="format"]')).toBeVisible();
       expect(await modal.locator('.fm-volume-text-btn:visible').evaluateAll(buttons =>
@@ -272,6 +291,7 @@ test.describe('phone storage', () => {
     const top = await body.evaluate(el => el.scrollTop);
     await format.tap();
     await expect(modal.locator('#fm-volumes-list')).toBeHidden();
+    await expect(refresh).toBeHidden();
     await expect(modal.locator('[name="confirmation"]')).toHaveCSS('background-image', /linear-gradient/);
     await modal.locator('[data-close-action]').tap();
     await expect(format).toBeFocused();

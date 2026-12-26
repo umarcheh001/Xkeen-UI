@@ -244,7 +244,7 @@ export async function fetchTopLevelScreenSnapshot(name, route) {
   };
 }
 
-export function ensureScreenStyles(snapshot) {
+export async function ensureScreenStyles(snapshot) {
   const hostState = ensureHostState();
   const doc = getDocumentRef();
   if (!hostState || !doc || !snapshot || !Array.isArray(snapshot.styles)) return;
@@ -259,23 +259,40 @@ export function ensureScreenStyles(snapshot) {
     if (key) hostState.styleKeys.add(key);
   });
 
+  const pending = [];
   snapshot.styles.forEach((node) => {
     if (!node) return;
     const moduleCssKey = node.getAttribute?.('data-xk-module-css');
-    if (moduleCssKey) {
-      const existing = Array.from(doc.head.querySelectorAll('link[data-xk-module-css]'))
-        .find((link) => link.getAttribute('data-xk-module-css') === moduleCssKey);
-      if (existing) {
-        // Keep the loaded module after the incoming screen's inline styles.
-        doc.head.appendChild(existing);
-        return;
-      }
-    }
+    const existing = moduleCssKey && Array.from(doc.head.querySelectorAll('link[data-xk-module-css]'))
+      .find((link) => link.getAttribute('data-xk-module-css') === moduleCssKey);
+    // A module may have started loading in the panel just before navigation.
+    // Reuse its link, but do not treat its presence as a completed download.
+    if (existing) node = existing;
     const key = buildStyleKey(node);
-    if (key && hostState.styleKeys.has(key)) return;
+    if (!existing && key && hostState.styleKeys.has(key)) return;
     if (key) hostState.styleKeys.add(key);
+    // The module's overrides belong after the shared Operator styles.
     doc.head.appendChild(node);
+    if (node.tagName === 'LINK' && !node.sheet) {
+      // Mount runs before the outgoing screen leaves. Fetch all styles in
+      // parallel and let the router recover a failed navigation on error.
+      pending.push(new Promise((resolve, reject) => {
+        const fail = () => {
+          clearTimeout(timeout);
+          hostState.styleKeys.delete(key);
+          node.remove();
+          reject(new Error(`Failed to load screen stylesheet: ${node.href}`));
+        };
+        const timeout = setTimeout(fail, 15000);
+        node.addEventListener('load', () => {
+          clearTimeout(timeout);
+          resolve();
+        }, { once: true });
+        node.addEventListener('error', fail, { once: true });
+      }));
+    }
   });
+  await Promise.all(pending);
 }
 
 export function applyScreenDocumentState(snapshot) {

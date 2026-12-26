@@ -2128,6 +2128,11 @@
           "path": "static/js/features/xkeen_texts.js",
           "globals": [],
           "lazy_features": []
+        },
+        {
+          "path": "static/js/ui/editor_toolbar_menu.js",
+          "globals": [],
+          "lazy_features": []
         }
       ],
       "direct_init_globals": [],

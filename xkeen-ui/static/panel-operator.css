@@ -3857,6 +3857,13 @@ body.panel-page #view-xkeen .xkeen-mini-head {
   margin: 0;
 }
 
+/* Equal space for up to three lines of description in the two-column grid. */
+@media (min-width: 901px) {
+  body.panel-page #view-xkeen .xkeen-mini-head {
+    flex: 0 0 calc(78px * var(--xk-font-scale, 1));
+  }
+}
+
 body.panel-page #view-xkeen .xkeen-mini-head h3 {
   margin: 0 0 4px;
   color: var(--op-text-strong);
@@ -15007,6 +15014,16 @@ body.panel-page :is(#json-editor-modal, #fm-editor-modal) :is(#json-editor-save-
     display: none;
   }
 
+  /* The startup watchdog can expose the server header before JS moves
+     its controls into the two menus. Keep each action at its natural width. */
+  body.panel-page:not(.xk-operator-header-active) .panel-header :is(
+    .header-actions, .panel-shell-actions-primary, .panel-shell-actions-secondary,
+    .xk-header-btn, .header-tabs .top-tab-btn
+  ) {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
   /* The compact header keeps only the bell and the gear here; scrolling the
      row would clip the gear menu that opens below it. */
   body.panel-page.xk-operator-header-active .header-right {
@@ -20283,11 +20300,39 @@ body.panel-page #fm-volumes-modal .fm-volumes-progress-time { margin-left: auto;
 @media (prefers-reduced-motion: reduce) {
   body.panel-page #fm-volumes-modal .fm-volumes-progress-wheel { animation-duration: 2s; }
 }
+body.panel-page #fm-volumes-modal .modal-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+body.panel-page #fm-volumes-modal .modal-title {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+body.panel-page #fm-volumes-modal .modal-header :is(#fm-volumes-refresh-btn, #fm-volumes-close-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  margin: 0;
+  padding: 0 !important;
+}
+body.panel-page #fm-volumes-modal .modal-header .xk-action-icon {
+  width: 16px;
+  height: 16px;
+  margin: 0 !important;
+}
 body.panel-page #fm-volumes-modal .fm-volumes-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  gap: 8px;
 }
 body.panel-page #fm-volumes-modal .fm-volume-disk + .fm-volume-disk { margin-top: 24px; }
 body.panel-page #fm-volumes-modal .fm-volume-disk-head { border-color: var(--op-border); }
@@ -20403,7 +20448,7 @@ body.panel-page #fm-volumes-modal .fm-volume-commit.is-danger:hover:not(:disable
   background: color-mix(in srgb, var(--op-danger) 24%, var(--op-surface)) !important;
 }
 
-body.panel-page #fm-volumes-modal.fm-volumes-editing :is(.fm-volumes-toolbar, #fm-volumes-list) { display: none; }
+body.panel-page #fm-volumes-modal.fm-volumes-editing :is(.fm-volumes-toolbar, #fm-volumes-list, #fm-volumes-refresh-btn) { display: none; }
 body.panel-page #fm-volumes-modal.fm-volumes-editing .modal-body { display: flex; flex-direction: column; }
 body.panel-page #fm-volumes-modal.fm-volumes-editing .fm-volumes-action {
   display: flex;
@@ -20764,6 +20809,30 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   body.panel-page #xk-mihomo-panel-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   body.panel-page #xk-mihomo-panel-menu :is(.header-actions, .panel-shell-actions-primary, .panel-shell-actions-secondary) { display: contents; }
   body.panel-page #xk-mihomo-panel-menu :is(.xk-header-popover-heading, #last-load:not(.is-collapsed)) { grid-column: 1 / -1; }
+  /* The activity chip leaves the header row and becomes a grid item. */
+  body.panel-page #xk-mihomo-panel-menu #last-load {
+    margin: 0;
+    align-self: stretch;
+    text-align: left;
+  }
+  body.panel-page #xk-mihomo-panel-menu .xk-last-activity-menu-label {
+    min-width: 0;
+    white-space: normal;
+  }
+  body.panel-page .panel-header #xk-mihomo-panel-menu .xk-header-btn-modules:has([data-xk-modules-update-badge]:not([hidden])) {
+    flex-direction: column;
+    align-items: flex-start !important;
+    justify-content: center;
+    gap: 3px !important;
+    height: auto !important;
+    padding-block: 6px !important;
+  }
+  body.panel-page #xk-mihomo-panel-menu [data-xk-modules-update-badge]:not([hidden]) {
+    margin: 0;
+    white-space: nowrap;
+    line-height: 1.5;
+    background: var(--op-accent);
+  }
   body.panel-page #xk-mihomo-panel-menu :is(.xk-header-btn, #last-load) { min-width: 0; min-height: 44px; height: auto; font-size: calc(12px * var(--xk-font-scale, 1)); white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
   body.panel-page #xk-mihomo-panel-menu #last-load.is-collapsed :is(.last-load-chip__body, .last-load-chip__caret) { display: none; }
   body.panel-page #xk-mihomo-panel-menu .xk-logout-form > button { height: 100%; }
@@ -23275,13 +23344,28 @@ body.panel-page #fm-help-body ul {
 body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-mobile-row-actions, .fm-context-heading, .fm-mobile-control-label) { display: none; }
 
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
-  body.panel-page #view-files { --op-touch-target: 32px; --op-control-h: 32px; }
+  /* The file list owns scrolling. Give it the space left by the actual
+     header and safe-area padding, including when page scrolling is off. */
+  body.panel-page:has(.top-tab-btn.active[data-view="files"]) .container.container-wide {
+    box-sizing: border-box;
+    height: var(--xk-fm-viewport-height, 100dvh);
+    min-height: 0;
+  }
+  body.panel-page:has(.top-tab-btn.active[data-view="files"]) .panel-footer { display: none; }
+  body.panel-page #view-files {
+    --op-touch-target: 32px;
+    --op-control-h: 32px;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
   body.panel-page #view-files .fm-card {
     position: relative;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    height: var(--xk-fm-card-height, 75dvh);
+    height: 100% !important;
     min-height: 0 !important;
     max-height: none;
     margin-bottom: 0;
@@ -23490,9 +23574,7 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   /* Phone storage cards keep capacity and connection state in the overview. */
   body.panel-page #fm-volumes-modal .modal-title { font-size: 15px; }
   body.panel-page #fm-volumes-modal .modal-body { scrollbar-gutter: stable; overflow-anchor: none; overflow-wrap: anywhere; padding: 10px !important; }
-  body.panel-page #fm-volumes-modal .fm-volumes-toolbar { flex-direction: row-reverse; flex-wrap: nowrap; }
-  body.panel-page #fm-volumes-modal #fm-volumes-summary { margin-right: auto; font-variant-numeric: tabular-nums; }
-  body.panel-page #fm-volumes-modal #fm-volumes-refresh-btn { --op-touch-target: 40px; width: 40px; height: 40px; }
+  body.panel-page #fm-volumes-modal #fm-volumes-summary { font-variant-numeric: tabular-nums; }
   body.panel-page #fm-volumes-modal .fm-volume-disk + .fm-volume-disk { margin-top: 18px; }
   body.panel-page #fm-volumes-modal .fm-volume-disk-head {
     display: grid;
@@ -23595,7 +23677,7 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page #fm-volumes-modal [data-act="more"][aria-expanded="true"] { color: var(--op-accent) !important; background: var(--op-accent-soft) !important; border-color: var(--op-accent) !important; }
 
   /* Let long forms scroll as one page, even with the phone keyboard open. */
-  body.panel-page #fm-volumes-modal:has(.fm-volume-form-head) :is(.fm-volumes-toolbar, #fm-volumes-list) { display: none; }
+  body.panel-page #fm-volumes-modal:has(.fm-volume-form-head) :is(.fm-volumes-toolbar, #fm-volumes-list, #fm-volumes-refresh-btn) { display: none; }
   body.panel-page #fm-volumes-modal.fm-volumes-editing .modal-body,
   body.panel-page #fm-volumes-modal.fm-volumes-editing .fm-volumes-action { display: block; }
   body.panel-page #fm-volumes-modal .fm-volumes-action { margin: 0; padding: 0; border: 0; }
@@ -24070,52 +24152,13 @@ body.panel-page .xk-mobile-editor-expand { display: none !important; }
   body.panel-page #mihomo-profile-wizard:not([data-step="review"]) .xk-mobile-editor-expand,
   body.panel-page #mihomo-profile-wizard:has(#mihomo-profile-preview[hidden]) .xk-mobile-editor-expand { display: none !important; }
   body.panel-page .cm-tooltip-hover:has(.cm6-json-schema-hover) { display: none !important; }
-  body.panel-page #xk-mobile-editor-dialog {
-    position: fixed;
-    inset: var(--xk-editor-viewport-top, 0px) 0 auto;
-    width: 100%;
-    height: var(--xk-editor-viewport-height, 100dvh);
-    max-width: none;
-    max-height: none;
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    overflow: hidden;
-    background: var(--op-surface, var(--modal-bg));
-    color: var(--op-text, var(--modal-text));
-  }
-  body.panel-page #xk-mobile-editor-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-  body.panel-page #xk-mobile-editor-dialog > header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 0;
-    padding: 4px 10px;
-    border-bottom: 1px solid var(--op-border);
-    font-weight: 600;
-  }
-  body.panel-page #xk-mobile-editor-dialog .xk-mobile-editor-canvas {
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-  }
-  body.panel-page #xk-mobile-editor-dialog .xk-mobile-editor-canvas > * {
-    box-sizing: border-box;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    margin: 0 !important;
-    resize: none;
-  }
 }
 
 /* Liquid Glass follows the active Operator palette and mobile layout. */
 body.panel-page .xk-liquid-glass-switch { display: none; }
 
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
-  body.panel-page .xk-liquid-glass-switch {
+  body.panel-page #xk-mihomo-panel-menu .xk-liquid-glass-switch {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: 34px minmax(0, 1fr) 44px;

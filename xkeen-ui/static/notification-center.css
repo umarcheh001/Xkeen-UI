@@ -37,7 +37,7 @@ body .xk-notification-trigger__count {
   padding: 0 4px;
   border-radius: 999px;
   background: var(--op-danger, #ef4444);
-  box-shadow: 0 0 0 2px var(--op-surface, #0f172a);
+  box-shadow: 0 0 0 2px var(--op-surface, var(--card-bg));
   color: #fff;
   font-size: 10px;
   font-weight: 600;
@@ -84,7 +84,7 @@ body .xk-notification-popover {
   padding: 12px;
   border: 1px solid var(--op-border-strong, rgba(148, 163, 184, .35));
   border-radius: 12px;
-  background: var(--op-surface, #0f172a);
+  background: var(--op-surface, var(--card-bg));
   color: var(--op-text, #e5e7eb);
   box-shadow: 0 18px 42px rgba(0, 0, 0, .32);
   font-size: 13px;
