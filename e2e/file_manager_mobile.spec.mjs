@@ -434,6 +434,71 @@ test('mobile copy and move use the opposite panel, and desktop restores both too
   await expect(page.locator('[data-fm-row-menu]').first()).toBeHidden();
 });
 
+test('mobile file operations show empty, filtered, failed and running states in glass', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openFiles(page);
+  let jobs = [];
+  await page.route('**/api/fileops/jobs?**', route => route.fulfill({ json: { ok: !!jobs, jobs } }));
+  const menu = page.locator('.fm-mobile-menu > summary');
+  await menu.click();
+  await page.locator('#fm-ops-btn').click();
+  const modal = page.locator('#fm-ops-modal');
+  const summary = modal.getByRole('status');
+  const refresh = modal.locator('#fm-ops-refresh-btn');
+  const filter = modal.locator('#fm-ops-filter');
+  await expect(summary).toHaveText('Операций пока нет');
+  await expect(modal.locator('.fm-ops-head')).toHaveCount(0);
+  await expect(modal.locator('#fm-ops-clear-btn')).toBeDisabled();
+  await expect(refresh).toHaveCSS('width', '32px');
+  await settleAnimations(modal);
+  await page.screenshot({ path: testInfo.outputPath('operations-empty.png') });
+  jobs = null;
+  await refresh.click();
+  await expect(summary).toContainText('Не удалось загрузить');
+  jobs = [
+    { job_id: 'abcdef01234567', op: 'copy', state: 'running', created_ts: 1785312000, progress: { bytes_total: 200, bytes_done: 84 } },
+    { job_id: '0123456789', op: 'checksum', state: 'done', created_ts: 1785311900 },
+  ];
+  await refresh.click();
+  await expect(modal.locator('.fm-ops-progress').first()).toHaveText('42%');
+  await expect(modal.locator('.fm-ops-head')).toBeHidden();
+  await filter.selectOption('errors');
+  await expect(summary).toHaveText('По этому фильтру операций нет');
+  await filter.selectOption('all');
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await expect(modal.locator('.fm-ops-row[data-state]')).toHaveCount(2);
+    expect(await modal.locator('.fm-ops-list').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    if (size.width === 393) await page.screenshot({ path: testInfo.outputPath('operations.png') });
+  }
+  await page.route('**/api/fileops/jobs/abcdef01234567/cancel', route => {
+    jobs[0].state = 'canceled';
+    return route.fulfill({ json: { ok: true, canceled: true } });
+  });
+  await modal.getByRole('button', { name: 'Отменить' }).click();
+  await expect(modal.locator('.fm-ops-state').first()).toHaveText('Отменено');
+  jobs = Array.from({ length: 30 }, (_, i) => ({ job_id: String(i + 1), state: 'queued', op: 'copy' }));
+  await refresh.click();
+  await expect(summary).toHaveText('Показано 30 из 30');
+  await modal.locator('.fm-ops-list').evaluate(el => el.scrollTop = el.scrollHeight);
+  await expect(modal.locator('.fm-ops-actions').last()).toBeInViewport();
+  await expect(filter).toBeInViewport();
+  await modal.locator('.modal-close').click();
+  await page.setViewportSize({ width: 393, height: 850 });
+  await menu.click();
+  await page.locator('[data-fm-mobile-bookmark="edit"]').click();
+  const bookmarks = page.locator('#fm-bookmarks-modal');
+  const rows = bookmarks.locator('.fm-bm-row');
+  await expect(rows.first()).toHaveCSS('background-image', /linear-gradient/);
+  await settleAnimations(bookmarks);
+  await page.screenshot({ path: testInfo.outputPath('bookmarks.png') });
+  await bookmarks.locator('#fm-bookmarks-add-row-btn').click();
+  await expect(rows.last().locator('.fm-bm-label')).toBeFocused();
+  await rows.last().locator('.fm-bm-label').fill('Новая');
+  await rows.last().getByRole('button', { name: 'Переместить закладку вверх' }).click();
+  await expect(rows.nth((await rows.count()) - 2).locator('.fm-bm-label')).toHaveValue('Новая');
+});
+
 test('mobile bookmarks, remote connect and lite mode keep their controls accessible', async ({ page }) => {
   await openFiles(page);
   await page.locator('.fm-mobile-menu > summary').click();

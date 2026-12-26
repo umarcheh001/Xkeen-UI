@@ -274,7 +274,8 @@ test('Xray toolbar opens server diagnostics and runs selected checks', async ({ 
 test('mobile server diagnostics frames the dialog and matches its icon buttons', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/provider-diagnostics/targets?core=mihomo', route => route.fulfill({ json: {
-    ok: true, targets: TARGETS,
+    ok: true, targets: [{ ...TARGETS[0], host: 'very-long-server-name-for-mobile-layout.example.org',
+      proxy_ref: 'opaque-ref', proxy_index: 0, proxy_engine: 'mihomo', tls_mode: 'reality' }, TARGETS[1]],
   } }));
   await page.goto('/');
   await selectPanelView(page, 'mihomo');
@@ -287,12 +288,20 @@ test('mobile server diagnostics frames the dialog and matches its icon buttons',
   const close = dialog.locator('#provider-check-close');
   await expect(dialog.locator('.xk-provider-check-row')).toHaveCount(2);
 
+  await expandFirstServer(page);
+  const checks = dialog.locator('.xk-provider-check-buttons').first();
+  await expect(checks.locator('button')).toHaveCount(4);
   for (const glass of [false, true]) {
     await page.locator('html').evaluate((el, glass) => el.toggleAttribute('data-xk-liquid-glass', glass), glass);
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await expect(frame).toHaveCSS('border-top-width', '1px');
       await expect(frame).toHaveCSS('border-radius', '16px');
+      const actions = await checks.locator('button').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+      expect(actions[0].top).toBe(actions[1].top);
+      expect(actions[2].top).toBeGreaterThan(actions[0].top);
+      expect(actions[0].height).toBeGreaterThanOrEqual(36);
+      await expect(checks.locator('.xk-provider-check-label-compact').first()).toHaveCSS('border-top-width', '0px');
       for (const button of [refresh, close]) {
         await expect(button).toHaveCSS('width', '32px');
         await expect(button).toHaveCSS('height', '32px');
@@ -310,6 +319,7 @@ test('mobile server diagnostics frames the dialog and matches its icon buttons',
       await expect(surface).toHaveCSS('background-image', /linear-gradient/);
     }
     await settleAnimations(frame);
+    await checks.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await frame.screenshot({ path: testInfo.outputPath(`server-diagnostics-glass-${theme}.png`) });
   }
 

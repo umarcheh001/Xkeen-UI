@@ -92,7 +92,7 @@
     </section>
 
     <div id="mihomo-clash-panel-control" class="xk-mihomo-runtime-panel" data-mihomo-clash-panel="control" role="tabpanel" aria-labelledby="mihomo-clash-tab-control">
-      <div class="xk-mihomo-runtime-state" id="mihomo-clash-control-state">
+      <div class="xk-mihomo-runtime-state" id="mihomo-clash-control-state" hidden>
         <span class="xk-mihomo-runtime-state-icon">{{ op_icon('loading') }}</span>
         <div>
           <h3 id="mihomo-clash-control-title">Проверяем локальный Mihomo API</h3>
@@ -104,7 +104,7 @@
           <button type="button" class="btn-secondary" data-mihomo-clash-action="open-config">Открыть конфигурацию</button>
         </div>
       </div>
-      <div id="mihomo-clash-control-content" class="xk-mihomo-groups" hidden>
+      <div id="mihomo-clash-control-content" class="xk-mihomo-groups">
         <section id="mihomo-clash-egress" class="xk-mihomo-egress" aria-labelledby="mihomo-clash-egress-title" aria-busy="false" hidden>
           <div class="xk-mihomo-egress-head">
             <div>
@@ -207,7 +207,11 @@
               {{ op_icon('ping') }}<span class="xk-action-label">Тест видимых</span>
             </button>
           </div>
-          <div id="mihomo-clash-groups-list" class="xk-mihomo-groups-list"></div>
+          <div id="mihomo-clash-groups-list" class="xk-mihomo-groups-list is-pending" aria-label="Группы прокси">
+            {% for _ in range(8) %}
+            <div class="xk-mihomo-group-placeholder" aria-hidden="true"><span></span></div>
+            {% endfor %}
+          </div>
         </div>
       </div>
     </div>

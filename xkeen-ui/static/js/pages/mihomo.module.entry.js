@@ -26,7 +26,10 @@ export function load(part) {
     return Promise.reject(new Error(`unknown part of the Mihomo module: ${part}`));
   }
   if (!partPromises.has(part)) {
-    partPromises.set(part, ensureModuleStylesheet('engine.mihomo', stylesheetUrl).then(loader).then((mod) => {
+    partPromises.set(part, Promise.all([
+      ensureModuleStylesheet('engine.mihomo', stylesheetUrl),
+      loader(),
+    ]).then(([, mod]) => {
       rememberModulePart('engine.mihomo', part, mod);
       return mod;
     }).catch((error) => {

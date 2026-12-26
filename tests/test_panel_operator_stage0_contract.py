@@ -162,8 +162,8 @@ def test_stage0_inventory_classifies_all_inline_styles_and_dom_hooks(tmp_path):
     inline = payload["inline_styles"]
     dom = payload["dom_contract"]
 
-    # Moving disk refresh into the header removed its inline-styled wrapper.
-    assert inline["attribute_count"] == 194
+    # The file operations toolbar and summary use the operator stylesheet.
+    assert inline["attribute_count"] == 187
     assert sum(inline["attribute_kind_counts"].values()) == inline["attribute_count"]
     assert inline["attribute_kind_counts"]["state-visibility-hook"] > 0
     assert inline["attribute_kind_counts"]["presentation-geometry"] > 0

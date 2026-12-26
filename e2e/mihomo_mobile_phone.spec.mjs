@@ -80,6 +80,8 @@ test('Mihomo phone screens share the page background in the ordinary theme', asy
     await expect(runtime).toHaveCSS('background-image', 'none');
   }
   await page.locator('#mihomo-clash-tab-control').tap();
+  await expect(runtime).toHaveAttribute('data-mihomo-clash-state', 'ready');
+  await expect(page.locator('#mihomo-clash-groups')).toHaveAttribute('aria-busy', 'false');
   await page.locator('[data-group-name="Proxy group 10"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath('mihomo-phone-dark-page-background.png') });
   await page.setViewportSize({ width: 900, height: 360 });

@@ -21,7 +21,7 @@
   "top_level_views": [
     {
       "name": "routing",
-      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-routing@L300",
+      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-routing@L304",
       "target_id": "view-routing",
       "target_present": true,
       "initial_visibility": "visible",
@@ -39,7 +39,7 @@
     },
     {
       "name": "mihomo",
-      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-mihomo@L303",
+      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-mihomo@L307",
       "target_id": "view-mihomo",
       "target_present": true,
       "initial_visibility": "hidden",
@@ -53,7 +53,7 @@
     },
     {
       "name": "xkeen",
-      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-xkeen@L306",
+      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-xkeen@L310",
       "target_id": "view-xkeen",
       "target_present": true,
       "initial_visibility": "hidden",
@@ -67,7 +67,7 @@
     },
     {
       "name": "xray-logs",
-      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-logs@L309",
+      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-logs@L313",
       "target_id": "view-xray-logs",
       "target_present": true,
       "initial_visibility": "hidden",
@@ -83,7 +83,7 @@
     },
     {
       "name": "commands",
-      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-commands@L312",
+      "control_locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-commands@L316",
       "target_id": "view-commands",
       "target_present": true,
       "initial_visibility": "hidden",
@@ -261,7 +261,7 @@
     },
     {
       "control_id": null,
-      "control_locator": "button.btn-secondary@L1403",
+      "control_locator": "button.btn-secondary@L1411",
       "toggle_key": null,
       "target_id": "mihomo-clash-rules-section",
       "target_present": true,
@@ -273,7 +273,7 @@
     },
     {
       "control_id": null,
-      "control_locator": "button.btn-secondary@L1404",
+      "control_locator": "button.btn-secondary@L1412",
       "toggle_key": null,
       "target_id": "mihomo-clash-providers-section",
       "target_present": true,
@@ -297,7 +297,7 @@
     },
     {
       "control_id": null,
-      "control_locator": "button.xk-xlog-summary-head@L1489",
+      "control_locator": "button.xk-xlog-summary-head@L1497",
       "toggle_key": null,
       "target_id": "mihomo-log-summary-body",
       "target_present": true,
@@ -309,7 +309,7 @@
     },
     {
       "control_id": null,
-      "control_locator": "div.commands-header@L1625",
+      "control_locator": "div.commands-header@L1633",
       "toggle_key": "mihomo-card",
       "target_id": "mihomo-body",
       "target_present": true,
@@ -333,7 +333,7 @@
     },
     {
       "control_id": null,
-      "control_locator": "div.commands-header@L2154",
+      "control_locator": "div.commands-header@L2162",
       "toggle_key": "xkeen-settings",
       "target_id": "xkeen-body",
       "target_present": true,
@@ -381,7 +381,7 @@
     },
     {
       "control_id": null,
-      "control_locator": "button.xk-xlog-summary-head@L2751",
+      "control_locator": "button.xk-xlog-summary-head@L2759",
       "toggle_key": null,
       "target_id": "xray-log-summary-body",
       "target_present": true,
@@ -4040,7 +4040,7 @@
         "family": "master-detail",
         "initial_visibility": "hidden",
         "aria_modal": "true",
-        "aria_label": "Operations",
+        "aria_label": "Операции",
         "data_modal_key": null,
         "operator_family": "master-detail",
         "states": [
@@ -4063,6 +4063,14 @@
           "legacy_glyph_controls": [],
           "controls": [
             {
+              "control": "fm-ops-refresh-btn",
+              "icons": [
+                "refresh"
+              ],
+              "icon_only": true,
+              "accessible_name": true
+            },
+            {
               "control": "fm-ops-close-btn",
               "icons": [
                 "close"
@@ -4074,14 +4082,6 @@
               "control": "fm-ops-clear-btn",
               "icons": [
                 "clear"
-              ],
-              "icon_only": true,
-              "accessible_name": true
-            },
-            {
-              "control": "fm-ops-refresh-btn",
-              "icons": [
-                "refresh"
               ],
               "icon_only": true,
               "accessible_name": true
@@ -4315,36 +4315,35 @@
     ]
   },
   "inline_styles": {
-    "attribute_count": 194,
+    "attribute_count": 187,
     "attribute_kind_counts": {
       "mixed-state-and-presentation": 3,
-      "presentation-geometry": 126,
+      "presentation-geometry": 119,
       "state-visibility-hook": 65
     },
-    "declaration_count": 283,
+    "declaration_count": 266,
     "declaration_kind_counts": {
-      "presentation-geometry": 215,
+      "presentation-geometry": 198,
       "state-visibility": 68
     },
     "property_counts": {
-      "align-items": 27,
+      "align-items": 24,
       "background": 2,
       "border": 3,
       "border-top": 1,
       "color": 2,
-      "display": 108,
+      "display": 104,
       "flex": 6,
       "flex-direction": 7,
-      "flex-wrap": 10,
-      "font-size": 16,
+      "flex-wrap": 7,
+      "font-size": 14,
       "font-weight": 2,
       "grid-template-columns": 6,
-      "height": 1,
-      "justify-content": 26,
+      "justify-content": 24,
       "max-height": 6,
       "min-height": 1,
       "min-width": 5,
-      "opacity": 28,
+      "opacity": 26,
       "overflow": 3,
       "padding": 21,
       "white-space": 1,
@@ -4355,7 +4354,7 @@
       {
         "index": 1,
         "locator": "#routing-dat-body",
-        "line": 397,
+        "line": 401,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4368,7 +4367,7 @@
       {
         "index": 2,
         "locator": "#routing-dat-geodat-install-file",
-        "line": 415,
+        "line": 419,
         "kind": "state-visibility-hook",
         "source": "display:none",
         "declarations": [
@@ -4381,7 +4380,7 @@
       {
         "index": 3,
         "locator": "#routing-dat-geosite-file",
-        "line": 453,
+        "line": 457,
         "kind": "state-visibility-hook",
         "source": "display:none",
         "declarations": [
@@ -4394,7 +4393,7 @@
       {
         "index": 4,
         "locator": "#routing-dat-geoip-file",
-        "line": 495,
+        "line": 499,
         "kind": "state-visibility-hook",
         "source": "display:none",
         "declarations": [
@@ -4407,7 +4406,7 @@
       {
         "index": 5,
         "locator": "#inbounds-body",
-        "line": 515,
+        "line": 519,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4420,7 +4419,7 @@
       {
         "index": 6,
         "locator": "#routing-scenario-body",
-        "line": 582,
+        "line": 586,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4433,7 +4432,7 @@
       {
         "index": 7,
         "locator": "#outbounds-body",
-        "line": 643,
+        "line": 647,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4446,7 +4445,7 @@
       {
         "index": 8,
         "locator": "#outbounds-parse-box",
-        "line": 747,
+        "line": 751,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4459,7 +4458,7 @@
       {
         "index": 9,
         "locator": "#outbounds-badge-state",
-        "line": 752,
+        "line": 756,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4472,7 +4471,7 @@
       {
         "index": 10,
         "locator": "#outbounds-badge-state-bad",
-        "line": 753,
+        "line": 757,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4485,7 +4484,7 @@
       {
         "index": 11,
         "locator": "#outbounds-parse-error",
-        "line": 756,
+        "line": 760,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4498,7 +4497,7 @@
       {
         "index": 12,
         "locator": "#outbounds-parse-warn",
-        "line": 757,
+        "line": 761,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4511,7 +4510,7 @@
       {
         "index": 13,
         "locator": "#routing-backups-body",
-        "line": 788,
+        "line": 792,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4524,7 +4523,7 @@
       {
         "index": 14,
         "locator": "#routing-help-body",
-        "line": 857,
+        "line": 861,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4537,7 +4536,7 @@
       {
         "index": 15,
         "locator": "#routing-rules-body",
-        "line": 897,
+        "line": 901,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4550,7 +4549,7 @@
       {
         "index": 16,
         "locator": "#local-config-file-input",
-        "line": 1069,
+        "line": 1073,
         "kind": "state-visibility-hook",
         "source": "display:none",
         "declarations": [
@@ -4563,7 +4562,7 @@
       {
         "index": 17,
         "locator": "#view-mihomo",
-        "line": 1110,
+        "line": 1114,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4576,7 +4575,7 @@
       {
         "index": 18,
         "locator": "#mihomo-profiles-panel",
-        "line": 1781,
+        "line": 1789,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4589,7 +4588,7 @@
       {
         "index": 19,
         "locator": "#view-xkeen",
-        "line": 2150,
+        "line": 2158,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4602,7 +4601,7 @@
       {
         "index": 20,
         "locator": "#view-commands",
-        "line": 2286,
+        "line": 2294,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4615,7 +4614,7 @@
       {
         "index": 21,
         "locator": "#terminal-open-shell-btn",
-        "line": 2302,
+        "line": 2310,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4628,7 +4627,7 @@
       {
         "index": 22,
         "locator": "#terminal-open-pty-btn",
-        "line": 2303,
+        "line": 2311,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4641,7 +4640,7 @@
       {
         "index": 23,
         "locator": "#core-xray-stable-release",
-        "line": 2333,
+        "line": 2341,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4654,7 +4653,7 @@
       {
         "index": 24,
         "locator": "#core-xray-update-btn",
-        "line": 2336,
+        "line": 2344,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4667,7 +4666,7 @@
       {
         "index": 25,
         "locator": "#core-xray-prerelease-release",
-        "line": 2338,
+        "line": 2346,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4680,7 +4679,7 @@
       {
         "index": 26,
         "locator": "#core-xray-prerelease-update-btn",
-        "line": 2341,
+        "line": 2349,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4693,7 +4692,7 @@
       {
         "index": 27,
         "locator": "#core-mihomo-stable-release",
-        "line": 2354,
+        "line": 2362,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4706,7 +4705,7 @@
       {
         "index": 28,
         "locator": "#core-mihomo-update-btn",
-        "line": 2357,
+        "line": 2365,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4719,7 +4718,7 @@
       {
         "index": 29,
         "locator": "#core-mihomo-prerelease-release",
-        "line": 2359,
+        "line": 2367,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4732,7 +4731,7 @@
       {
         "index": 30,
         "locator": "#core-mihomo-prerelease-update-btn",
-        "line": 2362,
+        "line": 2370,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4745,7 +4744,7 @@
       {
         "index": 31,
         "locator": "#view-files",
-        "line": 2554,
+        "line": 2562,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4758,7 +4757,7 @@
       {
         "index": 32,
         "locator": "#fm-volumes-btn",
-        "line": 2573,
+        "line": 2581,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4771,7 +4770,7 @@
       {
         "index": 33,
         "locator": "#fm-disabled-note",
-        "line": 2579,
+        "line": 2587,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4783,8 +4782,8 @@
       },
       {
         "index": 34,
-        "locator": "button.btn-secondary.fm-disconnect-btn@L2600",
-        "line": 2600,
+        "locator": "button.btn-secondary.fm-disconnect-btn@L2608",
+        "line": 2608,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4796,8 +4795,8 @@
       },
       {
         "index": 35,
-        "locator": "button.btn-secondary.fm-disconnect-btn@L2620",
-        "line": 2620,
+        "locator": "button.btn-secondary.fm-disconnect-btn@L2628",
+        "line": 2628,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4810,7 +4809,7 @@
       {
         "index": 36,
         "locator": "#view-xray-logs",
-        "line": 2669,
+        "line": 2677,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4823,7 +4822,7 @@
       {
         "index": 37,
         "locator": "#inbounds-apply-socks-row",
-        "line": 3249,
+        "line": 3257,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4835,8 +4834,8 @@
       },
       {
         "index": 38,
-        "locator": "div.xk-modal-gap-12@L3250",
-        "line": 3250,
+        "locator": "div.xk-modal-gap-12@L3258",
+        "line": 3258,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:flex-start; flex-wrap: wrap;",
         "declarations": [
@@ -4856,8 +4855,8 @@
       },
       {
         "index": 39,
-        "locator": "label.routing-rule-field.xk-modal-m-0@L3251",
-        "line": 3251,
+        "locator": "label.routing-rule-field.xk-modal-m-0@L3259",
+        "line": 3259,
         "kind": "presentation-geometry",
         "source": "min-width: 220px;",
         "declarations": [
@@ -4870,7 +4869,7 @@
       {
         "index": 40,
         "locator": "#inbounds-apply-warn",
-        "line": 3261,
+        "line": 3269,
         "kind": "mixed-state-and-presentation",
         "source": "display:none; color: var(--warning, #f59e0b);",
         "declarations": [
@@ -4887,7 +4886,7 @@
       {
         "index": 41,
         "locator": "#inbounds-apply-error",
-        "line": 3263,
+        "line": 3271,
         "kind": "mixed-state-and-presentation",
         "source": "display:none; color: var(--danger, #ef4444);",
         "declarations": [
@@ -4903,8 +4902,8 @@
       },
       {
         "index": 42,
-        "locator": "div.modal-actions.xk-editor-workbench-actions@L3464",
-        "line": 3464,
+        "locator": "div.modal-actions.xk-editor-workbench-actions@L3472",
+        "line": 3472,
         "kind": "presentation-geometry",
         "source": "justify-content: space-between;",
         "declarations": [
@@ -4916,8 +4915,8 @@
       },
       {
         "index": 43,
-        "locator": "div.xk-editor-workbench-action-group.xk-modal-gap-10@L3466",
-        "line": 3466,
+        "locator": "div.xk-editor-workbench-action-group.xk-modal-gap-10@L3474",
+        "line": 3474,
         "kind": "presentation-geometry",
         "source": "display:flex;",
         "declarations": [
@@ -4929,8 +4928,8 @@
       },
       {
         "index": 44,
-        "locator": "div.xk-modal-gap-10@L3612",
-        "line": 3612,
+        "locator": "div.xk-modal-gap-10@L3620",
+        "line": 3620,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -4947,7 +4946,7 @@
       {
         "index": 45,
         "locator": "#outbounds-gen-cred-trojan",
-        "line": 3751,
+        "line": 3759,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4960,7 +4959,7 @@
       {
         "index": 46,
         "locator": "#outbounds-gen-cred-vmess",
-        "line": 3756,
+        "line": 3764,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4973,7 +4972,7 @@
       {
         "index": 47,
         "locator": "#outbounds-gen-cred-ss",
-        "line": 3761,
+        "line": 3769,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4986,7 +4985,7 @@
       {
         "index": 48,
         "locator": "#outbounds-gen-cred-ss-pass",
-        "line": 3772,
+        "line": 3780,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -4999,7 +4998,7 @@
       {
         "index": 49,
         "locator": "#outbounds-gen-cred-hy2",
-        "line": 3777,
+        "line": 3785,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5012,7 +5011,7 @@
       {
         "index": 50,
         "locator": "#outbounds-gen-field-ss-plugin",
-        "line": 3863,
+        "line": 3871,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5025,7 +5024,7 @@
       {
         "index": 51,
         "locator": "#outbounds-gen-field-hy2-insecure",
-        "line": 3868,
+        "line": 3876,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5038,7 +5037,7 @@
       {
         "index": 52,
         "locator": "#outbounds-gen-field-hy2-obfs",
-        "line": 3876,
+        "line": 3884,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5051,7 +5050,7 @@
       {
         "index": 53,
         "locator": "#outbounds-gen-field-hy2-obfspwd",
-        "line": 3884,
+        "line": 3892,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5064,7 +5063,7 @@
       {
         "index": 54,
         "locator": "#outbounds-gen-field-hy2-pinsha256",
-        "line": 3889,
+        "line": 3897,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5077,7 +5076,7 @@
       {
         "index": 55,
         "locator": "#routing-dat-contents-ipfilter",
-        "line": 4105,
+        "line": 4113,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5090,7 +5089,7 @@
       {
         "index": 56,
         "locator": "#routing-dat-contents-search-items-more",
-        "line": 4111,
+        "line": 4119,
         "kind": "state-visibility-hook",
         "source": "display:none",
         "declarations": [
@@ -5102,8 +5101,8 @@
       },
       {
         "index": 57,
-        "locator": "div.modal-actions.xk-dat-modal-actions@L4119",
-        "line": 4119,
+        "locator": "div.modal-actions.xk-dat-modal-actions@L4127",
+        "line": 4127,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -5116,7 +5115,7 @@
       {
         "index": 58,
         "locator": "#terminal-overlay",
-        "line": 4126,
+        "line": 4134,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5128,8 +5127,8 @@
       },
       {
         "index": 59,
-        "locator": "div.xk-modal-gap-8.xk-modal-mb-10@L4319",
-        "line": 4319,
+        "locator": "div.xk-modal-gap-8.xk-modal-mb-10@L4327",
+        "line": 4327,
         "kind": "presentation-geometry",
         "source": "display:flex; flex-wrap:wrap;",
         "declarations": [
@@ -5146,7 +5145,7 @@
       {
         "index": 60,
         "locator": "#ssh-profiles-list",
-        "line": 4326,
+        "line": 4334,
         "kind": "presentation-geometry",
         "source": "display:flex; flex-direction:column;",
         "declarations": [
@@ -5162,8 +5161,8 @@
       },
       {
         "index": 61,
-        "locator": "hr.xk-modal-m-0.xk-modal-mt-12.xk-modal-mb-12@L4328",
-        "line": 4328,
+        "locator": "hr.xk-modal-m-0.xk-modal-mt-12.xk-modal-mb-12@L4336",
+        "line": 4336,
         "kind": "presentation-geometry",
         "source": "border:0; border-top:1px solid #334155;",
         "declarations": [
@@ -5179,8 +5178,8 @@
       },
       {
         "index": 62,
-        "locator": "div.xk-modal-gap-8@L4330",
-        "line": 4330,
+        "locator": "div.xk-modal-gap-8@L4338",
+        "line": 4338,
         "kind": "presentation-geometry",
         "source": "display:flex; flex-direction:column;",
         "declarations": [
@@ -5196,8 +5195,8 @@
       },
       {
         "index": 63,
-        "locator": "label@L4331",
-        "line": 4331,
+        "locator": "label@L4339",
+        "line": 4339,
         "kind": "presentation-geometry",
         "source": "opacity:.85;",
         "declarations": [
@@ -5210,7 +5209,7 @@
       {
         "index": 64,
         "locator": "#ssh-command-preview",
-        "line": 4332,
+        "line": 4340,
         "kind": "presentation-geometry",
         "source": "width:100%;",
         "declarations": [
@@ -5222,8 +5221,8 @@
       },
       {
         "index": 65,
-        "locator": "div.xk-modal-gap-8@L4333",
-        "line": 4333,
+        "locator": "div.xk-modal-gap-8@L4341",
+        "line": 4341,
         "kind": "presentation-geometry",
         "source": "display:flex; justify-content:flex-end; flex-wrap:wrap;",
         "declarations": [
@@ -5243,8 +5242,8 @@
       },
       {
         "index": 66,
-        "locator": "div.xk-modal-gap-8@L4375",
-        "line": 4375,
+        "locator": "div.xk-modal-gap-8@L4383",
+        "line": 4383,
         "kind": "presentation-geometry",
         "source": "display:flex; justify-content:flex-end;",
         "declarations": [
@@ -5261,7 +5260,7 @@
       {
         "index": 67,
         "locator": "#ssh-confirm-text",
-        "line": 4391,
+        "line": 4399,
         "kind": "presentation-geometry",
         "source": "white-space:pre-wrap;",
         "declarations": [
@@ -5273,8 +5272,8 @@
       },
       {
         "index": 68,
-        "locator": "div.modal-actions@L4393",
-        "line": 4393,
+        "locator": "div.modal-actions@L4401",
+        "line": 4401,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -5286,8 +5285,8 @@
       },
       {
         "index": 69,
-        "locator": "div.modal-body.xk-modal-gap-10@L4406",
-        "line": 4406,
+        "locator": "div.modal-body.xk-modal-gap-10@L4414",
+        "line": 4414,
         "kind": "presentation-geometry",
         "source": "display:flex; flex-direction:column;",
         "declarations": [
@@ -5304,7 +5303,7 @@
       {
         "index": 70,
         "locator": "#ssh-transfer-help",
-        "line": 4407,
+        "line": 4415,
         "kind": "presentation-geometry",
         "source": "opacity:.85;",
         "declarations": [
@@ -5317,7 +5316,7 @@
       {
         "index": 71,
         "locator": "#ssh-transfer-text",
-        "line": 4408,
+        "line": 4416,
         "kind": "presentation-geometry",
         "source": "min-height:280px;",
         "declarations": [
@@ -5329,8 +5328,8 @@
       },
       {
         "index": 72,
-        "locator": "div.xk-modal-gap-8@L4413",
-        "line": 4413,
+        "locator": "div.xk-modal-gap-8@L4421",
+        "line": 4421,
         "kind": "presentation-geometry",
         "source": "display:flex; justify-content:flex-end;",
         "declarations": [
@@ -5346,8 +5345,8 @@
       },
       {
         "index": 73,
-        "locator": "div.xk-card-desc@L5051",
-        "line": 5051,
+        "locator": "div.xk-card-desc@L5059",
+        "line": 5059,
         "kind": "presentation-geometry",
         "source": "opacity:0.75;",
         "declarations": [
@@ -5360,7 +5359,7 @@
       {
         "index": 74,
         "locator": "#mihomo-proxy-tools-no-proxies",
-        "line": 5169,
+        "line": 5177,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5373,7 +5372,7 @@
       {
         "index": 75,
         "locator": "#mihomo-validation-summary-wrap",
-        "line": 5299,
+        "line": 5307,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5386,7 +5385,7 @@
       {
         "index": 76,
         "locator": "#mihomo-validation-explain-wrap",
-        "line": 5304,
+        "line": 5312,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5399,7 +5398,7 @@
       {
         "index": 77,
         "locator": "#mihomo-validation-side-panel",
-        "line": 5311,
+        "line": 5319,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5412,7 +5411,7 @@
       {
         "index": 78,
         "locator": "#mihomo-validation-log-wrap",
-        "line": 5312,
+        "line": 5320,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5424,8 +5423,8 @@
       },
       {
         "index": 79,
-        "locator": "p.modal-hint.xk-modal-m-0.xk-modal-mt-8@L5529",
-        "line": 5529,
+        "locator": "p.modal-hint.xk-modal-m-0.xk-modal-mt-8@L5537",
+        "line": 5537,
         "kind": "presentation-geometry",
         "source": "opacity:0.75; font-size: 0.85rem;",
         "declarations": [
@@ -5441,8 +5440,8 @@
       },
       {
         "index": 80,
-        "locator": "div.xk-modal-gap-8@L5552",
-        "line": 5552,
+        "locator": "div.xk-modal-gap-8@L5560",
+        "line": 5560,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -5459,7 +5458,7 @@
       {
         "index": 81,
         "locator": "#fm-conn-profile",
-        "line": 5553,
+        "line": 5561,
         "kind": "presentation-geometry",
         "source": "flex:1;",
         "declarations": [
@@ -5472,7 +5471,7 @@
       {
         "index": 82,
         "locator": "#fm-key-file-label",
-        "line": 5584,
+        "line": 5592,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5485,7 +5484,7 @@
       {
         "index": 83,
         "locator": "#fm-key-file",
-        "line": 5585,
+        "line": 5593,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5498,7 +5497,7 @@
       {
         "index": 84,
         "locator": "#fm-key-path-label",
-        "line": 5587,
+        "line": 5595,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5511,7 +5510,7 @@
       {
         "index": 85,
         "locator": "#fm-key-path",
-        "line": 5588,
+        "line": 5596,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5524,7 +5523,7 @@
       {
         "index": 86,
         "locator": "#fm-passphrase-label",
-        "line": 5590,
+        "line": 5598,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5537,7 +5536,7 @@
       {
         "index": 87,
         "locator": "#fm-passphrase",
-        "line": 5591,
+        "line": 5599,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5549,8 +5548,8 @@
       },
       {
         "index": 88,
-        "locator": "div.xk-modal-gap-8@L5594",
-        "line": 5594,
+        "locator": "div.xk-modal-gap-8@L5602",
+        "line": 5602,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -5567,7 +5566,7 @@
       {
         "index": 89,
         "locator": "#fm-hostkey-policy",
-        "line": 5595,
+        "line": 5603,
         "kind": "presentation-geometry",
         "source": "flex:1;",
         "declarations": [
@@ -5580,7 +5579,7 @@
       {
         "index": 90,
         "locator": "#fm-hostkey-row",
-        "line": 5604,
+        "line": 5612,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -5597,7 +5596,7 @@
       {
         "index": 91,
         "locator": "#fm-hostkey-fp",
-        "line": 5605,
+        "line": 5613,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px; opacity:.85; flex:1;",
         "declarations": [
@@ -5617,8 +5616,8 @@
       },
       {
         "index": 92,
-        "locator": "div.xk-modal-gap-10@L5623",
-        "line": 5623,
+        "locator": "div.xk-modal-gap-10@L5631",
+        "line": 5631,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -5634,8 +5633,8 @@
       },
       {
         "index": 93,
-        "locator": "span@L5625",
-        "line": 5625,
+        "locator": "span@L5633",
+        "line": 5633,
         "kind": "presentation-geometry",
         "source": "opacity:.85;",
         "declarations": [
@@ -5648,7 +5647,7 @@
       {
         "index": 94,
         "locator": "#fm-connect-warn",
-        "line": 5629,
+        "line": 5637,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -5660,8 +5659,8 @@
       },
       {
         "index": 95,
-        "locator": "div.modal-actions@L5631",
-        "line": 5631,
+        "locator": "div.modal-actions@L5639",
+        "line": 5639,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -5674,7 +5673,7 @@
       {
         "index": 96,
         "locator": "#fm-knownhosts-path",
-        "line": 5647,
+        "line": 5655,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px; opacity:.85;",
         "declarations": [
@@ -5690,8 +5689,8 @@
       },
       {
         "index": 97,
-        "locator": "div.form-row.xk-modal-gap-8.xk-modal-m-0@L5649",
-        "line": 5649,
+        "locator": "div.form-row.xk-modal-gap-8.xk-modal-m-0@L5657",
+        "line": 5657,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center; flex-wrap:wrap;",
         "declarations": [
@@ -5711,8 +5710,8 @@
       },
       {
         "index": 98,
-        "locator": "label@L5650",
-        "line": 5650,
+        "locator": "label@L5658",
+        "line": 5658,
         "kind": "presentation-geometry",
         "source": "min-width:170px;",
         "declarations": [
@@ -5725,7 +5724,7 @@
       {
         "index": 99,
         "locator": "#fm-knownhosts-remove-host",
-        "line": 5651,
+        "line": 5659,
         "kind": "presentation-geometry",
         "source": "flex:1; min-width:260px;",
         "declarations": [
@@ -5741,8 +5740,8 @@
       },
       {
         "index": 100,
-        "locator": "div.xk-modal-gap-8.xk-modal-mb-10@L5655",
-        "line": 5655,
+        "locator": "div.xk-modal-gap-8.xk-modal-mb-10@L5663",
+        "line": 5663,
         "kind": "presentation-geometry",
         "source": "display:flex; justify-content:flex-end; flex-wrap:wrap;",
         "declarations": [
@@ -5763,7 +5762,7 @@
       {
         "index": 101,
         "locator": "#fm-knownhosts-hashed-hint",
-        "line": 5660,
+        "line": 5668,
         "kind": "mixed-state-and-presentation",
         "source": "display:none; opacity:.75;",
         "declarations": [
@@ -5780,7 +5779,7 @@
       {
         "index": 102,
         "locator": "#fm-knownhosts-body",
-        "line": 5661,
+        "line": 5669,
         "kind": "presentation-geometry",
         "source": "max-height:380px; overflow:auto;",
         "declarations": [
@@ -5796,8 +5795,8 @@
       },
       {
         "index": 103,
-        "locator": "div.status.xk-modal-mt-10@L5662",
-        "line": 5662,
+        "locator": "div.status.xk-modal-mt-10@L5670",
+        "line": 5670,
         "kind": "presentation-geometry",
         "source": "opacity:.75;",
         "declarations": [
@@ -5809,8 +5808,8 @@
       },
       {
         "index": 104,
-        "locator": "div.modal-actions@L5664",
-        "line": 5664,
+        "locator": "div.modal-actions@L5672",
+        "line": 5672,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -5823,7 +5822,7 @@
       {
         "index": 105,
         "locator": "#fm-create-dest",
-        "line": 5683,
+        "line": 5691,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px;",
         "declarations": [
@@ -5835,8 +5834,8 @@
       },
       {
         "index": 106,
-        "locator": "label.xk-modal-gap-8@L5686",
-        "line": 5686,
+        "locator": "label.xk-modal-gap-8@L5694",
+        "line": 5694,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -5853,7 +5852,7 @@
       {
         "index": 107,
         "locator": "#fm-create-createonly-row",
-        "line": 5692,
+        "line": 5700,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -5869,8 +5868,8 @@
       },
       {
         "index": 108,
-        "locator": "div.modal-actions@L5699",
-        "line": 5699,
+        "locator": "div.modal-actions@L5707",
+        "line": 5707,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -5883,7 +5882,7 @@
       {
         "index": 109,
         "locator": "#fm-rename-src",
-        "line": 5720,
+        "line": 5728,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px;",
         "declarations": [
@@ -5895,8 +5894,8 @@
       },
       {
         "index": 110,
-        "locator": "div.status.xk-modal-mt-10@L5722",
-        "line": 5722,
+        "locator": "div.status.xk-modal-mt-10@L5730",
+        "line": 5730,
         "kind": "presentation-geometry",
         "source": "opacity:.8;",
         "declarations": [
@@ -5908,8 +5907,8 @@
       },
       {
         "index": 111,
-        "locator": "div.modal-actions@L5725",
-        "line": 5725,
+        "locator": "div.modal-actions@L5733",
+        "line": 5733,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -5921,8 +5920,8 @@
       },
       {
         "index": 112,
-        "locator": "div.fm-form-grid@L5740",
-        "line": 5740,
+        "locator": "div.fm-form-grid@L5748",
+        "line": 5748,
         "kind": "presentation-geometry",
         "source": "grid-template-columns: 160px 1fr;",
         "declarations": [
@@ -5935,7 +5934,7 @@
       {
         "index": 113,
         "locator": "#fm-archive-src",
-        "line": 5742,
+        "line": 5750,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px;",
         "declarations": [
@@ -5948,7 +5947,7 @@
       {
         "index": 114,
         "locator": "#fm-archive-list",
-        "line": 5745,
+        "line": 5753,
         "kind": "presentation-geometry",
         "source": "max-height:180px;",
         "declarations": [
@@ -5960,8 +5959,8 @@
       },
       {
         "index": 115,
-        "locator": "label.xk-modal-gap-8@L5757",
-        "line": 5757,
+        "locator": "label.xk-modal-gap-8@L5765",
+        "line": 5765,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -5977,8 +5976,8 @@
       },
       {
         "index": 116,
-        "locator": "div.modal-actions@L5764",
-        "line": 5764,
+        "locator": "div.modal-actions@L5772",
+        "line": 5772,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -5990,8 +5989,8 @@
       },
       {
         "index": 117,
-        "locator": "div.fm-form-grid@L5779",
-        "line": 5779,
+        "locator": "div.fm-form-grid@L5787",
+        "line": 5787,
         "kind": "presentation-geometry",
         "source": "grid-template-columns: 160px 1fr;",
         "declarations": [
@@ -6004,7 +6003,7 @@
       {
         "index": 118,
         "locator": "#fm-extract-archive",
-        "line": 5781,
+        "line": 5789,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px;",
         "declarations": [
@@ -6016,8 +6015,8 @@
       },
       {
         "index": 119,
-        "locator": "div.xk-modal-gap-8@L5787",
-        "line": 5787,
+        "locator": "div.xk-modal-gap-8@L5795",
+        "line": 5795,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center; flex-wrap:wrap;",
         "declarations": [
@@ -6038,7 +6037,7 @@
       {
         "index": 120,
         "locator": "#fm-extract-dest-here-btn",
-        "line": 5788,
+        "line": 5796,
         "kind": "presentation-geometry",
         "source": "padding:6px 10px; font-size:12px;",
         "declarations": [
@@ -6055,7 +6054,7 @@
       {
         "index": 121,
         "locator": "#fm-extract-dest-other-btn",
-        "line": 5789,
+        "line": 5797,
         "kind": "presentation-geometry",
         "source": "padding:6px 10px; font-size:12px;",
         "declarations": [
@@ -6072,7 +6071,7 @@
       {
         "index": 122,
         "locator": "#fm-extract-dest-pick-btn",
-        "line": 5790,
+        "line": 5798,
         "kind": "presentation-geometry",
         "source": "padding:6px 10px; font-size:12px;",
         "declarations": [
@@ -6088,8 +6087,8 @@
       },
       {
         "index": 123,
-        "locator": "span@L5791",
-        "line": 5791,
+        "locator": "span@L5799",
+        "line": 5799,
         "kind": "presentation-geometry",
         "source": "opacity:.7; font-size:12px;",
         "declarations": [
@@ -6105,8 +6104,8 @@
       },
       {
         "index": 124,
-        "locator": "label.xk-modal-gap-8@L5795",
-        "line": 5795,
+        "locator": "label.xk-modal-gap-8@L5803",
+        "line": 5803,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -6122,8 +6121,8 @@
       },
       {
         "index": 125,
-        "locator": "label.xk-modal-gap-8@L5801",
-        "line": 5801,
+        "locator": "label.xk-modal-gap-8@L5809",
+        "line": 5809,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -6139,8 +6138,8 @@
       },
       {
         "index": 126,
-        "locator": "label.xk-modal-gap-8@L5807",
-        "line": 5807,
+        "locator": "label.xk-modal-gap-8@L5815",
+        "line": 5815,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -6156,8 +6155,8 @@
       },
       {
         "index": 127,
-        "locator": "label.xk-modal-gap-8@L5813",
-        "line": 5813,
+        "locator": "label.xk-modal-gap-8@L5821",
+        "line": 5821,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -6173,8 +6172,8 @@
       },
       {
         "index": 128,
-        "locator": "div.status.xk-modal-mt-10@L5818",
-        "line": 5818,
+        "locator": "div.status.xk-modal-mt-10@L5826",
+        "line": 5826,
         "kind": "presentation-geometry",
         "source": "opacity:.75;",
         "declarations": [
@@ -6186,8 +6185,8 @@
       },
       {
         "index": 129,
-        "locator": "div.modal-actions@L5821",
-        "line": 5821,
+        "locator": "div.modal-actions@L5829",
+        "line": 5829,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6199,8 +6198,8 @@
       },
       {
         "index": 130,
-        "locator": "div.xk-modal-gap-8.xk-modal-mb-10@L5836",
-        "line": 5836,
+        "locator": "div.xk-modal-gap-8.xk-modal-mb-10@L5844",
+        "line": 5844,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center; flex-wrap:wrap;",
         "declarations": [
@@ -6221,7 +6220,7 @@
       {
         "index": 131,
         "locator": "#fm-folder-picker-up-btn",
-        "line": 5837,
+        "line": 5845,
         "kind": "presentation-geometry",
         "source": "padding:6px 10px; font-size:12px;",
         "declarations": [
@@ -6238,7 +6237,7 @@
       {
         "index": 132,
         "locator": "#fm-folder-picker-home-btn",
-        "line": 5838,
+        "line": 5846,
         "kind": "presentation-geometry",
         "source": "padding:6px 10px; font-size:12px;",
         "declarations": [
@@ -6255,7 +6254,7 @@
       {
         "index": 133,
         "locator": "#fm-folder-picker-path",
-        "line": 5839,
+        "line": 5847,
         "kind": "presentation-geometry",
         "source": "flex:1; min-width:220px;",
         "declarations": [
@@ -6272,7 +6271,7 @@
       {
         "index": 134,
         "locator": "#fm-folder-picker-status",
-        "line": 5841,
+        "line": 5849,
         "kind": "presentation-geometry",
         "source": "padding:6px 10px; opacity:.85;",
         "declarations": [
@@ -6289,7 +6288,7 @@
       {
         "index": 135,
         "locator": "#fm-folder-picker-list",
-        "line": 5842,
+        "line": 5850,
         "kind": "presentation-geometry",
         "source": "max-height:420px; overflow:auto; padding:0;",
         "declarations": [
@@ -6309,8 +6308,8 @@
       },
       {
         "index": 136,
-        "locator": "div.modal-actions@L5845",
-        "line": 5845,
+        "locator": "div.modal-actions@L5853",
+        "line": 5853,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6322,8 +6321,8 @@
       },
       {
         "index": 137,
-        "locator": "div.fm-form-grid@L5860",
-        "line": 5860,
+        "locator": "div.fm-form-grid@L5868",
+        "line": 5868,
         "kind": "presentation-geometry",
         "source": "grid-template-columns: 120px 1fr;",
         "declarations": [
@@ -6336,7 +6335,7 @@
       {
         "index": 138,
         "locator": "#fm-archive-list-path",
-        "line": 5862,
+        "line": 5870,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px;",
         "declarations": [
@@ -6348,8 +6347,8 @@
       },
       {
         "index": 139,
-        "locator": "div.xk-modal-gap-8.xk-modal-m-0.xk-modal-mb-6@L5866",
-        "line": 5866,
+        "locator": "div.xk-modal-gap-8.xk-modal-m-0.xk-modal-mb-6@L5874",
+        "line": 5874,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -6366,7 +6365,7 @@
       {
         "index": 140,
         "locator": "#fm-archive-list-filter",
-        "line": 5867,
+        "line": 5875,
         "kind": "presentation-geometry",
         "source": "flex:1; min-width:200px;",
         "declarations": [
@@ -6383,7 +6382,7 @@
       {
         "index": 141,
         "locator": "#fm-archive-list-body",
-        "line": 5871,
+        "line": 5879,
         "kind": "presentation-geometry",
         "source": "max-height:420px; overflow:auto; padding:0;",
         "declarations": [
@@ -6404,7 +6403,7 @@
       {
         "index": 142,
         "locator": "#fm-archive-list-meta",
-        "line": 5875,
+        "line": 5883,
         "kind": "presentation-geometry",
         "source": "padding:6px 10px; opacity:.8;",
         "declarations": [
@@ -6420,8 +6419,8 @@
       },
       {
         "index": 143,
-        "locator": "div.modal-actions.xk-modal-gap-10@L5879",
-        "line": 5879,
+        "locator": "div.modal-actions.xk-modal-gap-10@L5887",
+        "line": 5887,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6433,8 +6432,8 @@
       },
       {
         "index": 144,
-        "locator": "div.status.xk-modal-m-0@L5901",
-        "line": 5901,
+        "locator": "div.status.xk-modal-m-0@L5909",
+        "line": 5909,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px;",
         "declarations": [
@@ -6446,8 +6445,8 @@
       },
       {
         "index": 145,
-        "locator": "div.modal-actions@L5905",
-        "line": 5905,
+        "locator": "div.modal-actions@L5913",
+        "line": 5913,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6459,8 +6458,8 @@
       },
       {
         "index": 146,
-        "locator": "div.xk-modal-gap-2@L5916",
-        "line": 5916,
+        "locator": "div.xk-modal-gap-2@L5924",
+        "line": 5924,
         "kind": "presentation-geometry",
         "source": "display:flex; flex-direction:column;",
         "declarations": [
@@ -6477,7 +6476,7 @@
       {
         "index": 147,
         "locator": "#fm-props-modal-meta",
-        "line": 5918,
+        "line": 5926,
         "kind": "presentation-geometry",
         "source": "padding:0; background:transparent; border:none; opacity:.75; font-size:0.82rem;",
         "declarations": [
@@ -6505,8 +6504,8 @@
       },
       {
         "index": 148,
-        "locator": "div.modal-actions@L5925",
-        "line": 5925,
+        "locator": "div.modal-actions@L5933",
+        "line": 5933,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6518,8 +6517,8 @@
       },
       {
         "index": 149,
-        "locator": "div.xk-modal-gap-2@L5935",
-        "line": 5935,
+        "locator": "div.xk-modal-gap-2@L5943",
+        "line": 5943,
         "kind": "presentation-geometry",
         "source": "display:flex; flex-direction:column;",
         "declarations": [
@@ -6536,7 +6535,7 @@
       {
         "index": 150,
         "locator": "#fm-hash-meta",
-        "line": 5937,
+        "line": 5945,
         "kind": "presentation-geometry",
         "source": "padding:0; background:transparent; border:none; opacity:.75; font-size:0.82rem;",
         "declarations": [
@@ -6564,8 +6563,8 @@
       },
       {
         "index": 151,
-        "locator": "div.fm-form-grid@L5942",
-        "line": 5942,
+        "locator": "div.fm-form-grid@L5950",
+        "line": 5950,
         "kind": "presentation-geometry",
         "source": "grid-template-columns: 120px 1fr auto; align-items:center;",
         "declarations": [
@@ -6581,8 +6580,8 @@
       },
       {
         "index": 152,
-        "locator": "div.modal-actions@L5957",
-        "line": 5957,
+        "locator": "div.modal-actions@L5965",
+        "line": 5965,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6594,8 +6593,8 @@
       },
       {
         "index": 153,
-        "locator": "div.fm-form-grid@L5971",
-        "line": 5971,
+        "locator": "div.fm-form-grid@L5979",
+        "line": 5979,
         "kind": "presentation-geometry",
         "source": "grid-template-columns: 160px 1fr;",
         "declarations": [
@@ -6608,7 +6607,7 @@
       {
         "index": 154,
         "locator": "#fm-chmod-src",
-        "line": 5973,
+        "line": 5981,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px;",
         "declarations": [
@@ -6621,7 +6620,7 @@
       {
         "index": 155,
         "locator": "#fm-chmod-list",
-        "line": 5976,
+        "line": 5984,
         "kind": "presentation-geometry",
         "source": "max-height:160px;",
         "declarations": [
@@ -6633,8 +6632,8 @@
       },
       {
         "index": 156,
-        "locator": "div.status.xk-modal-m-0@L5982",
-        "line": 5982,
+        "locator": "div.status.xk-modal-m-0@L5990",
+        "line": 5990,
         "kind": "presentation-geometry",
         "source": "opacity:.8;",
         "declarations": [
@@ -6646,8 +6645,8 @@
       },
       {
         "index": 157,
-        "locator": "div.modal-actions@L6009",
-        "line": 6009,
+        "locator": "div.modal-actions@L6017",
+        "line": 6017,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6659,8 +6658,8 @@
       },
       {
         "index": 158,
-        "locator": "div.fm-form-grid@L6024",
-        "line": 6024,
+        "locator": "div.fm-form-grid@L6032",
+        "line": 6032,
         "kind": "presentation-geometry",
         "source": "grid-template-columns: 160px 1fr;",
         "declarations": [
@@ -6673,7 +6672,7 @@
       {
         "index": 159,
         "locator": "#fm-chown-src",
-        "line": 6026,
+        "line": 6034,
         "kind": "presentation-geometry",
         "source": "padding:8px 10px;",
         "declarations": [
@@ -6686,7 +6685,7 @@
       {
         "index": 160,
         "locator": "#fm-chown-list",
-        "line": 6029,
+        "line": 6037,
         "kind": "presentation-geometry",
         "source": "max-height:160px;",
         "declarations": [
@@ -6698,8 +6697,8 @@
       },
       {
         "index": 161,
-        "locator": "div.status.xk-modal-m-0@L6038",
-        "line": 6038,
+        "locator": "div.status.xk-modal-m-0@L6046",
+        "line": 6046,
         "kind": "presentation-geometry",
         "source": "opacity:.8;",
         "declarations": [
@@ -6711,8 +6710,8 @@
       },
       {
         "index": 162,
-        "locator": "div.modal-actions@L6042",
-        "line": 6042,
+        "locator": "div.modal-actions@L6050",
+        "line": 6050,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6724,8 +6723,8 @@
       },
       {
         "index": 163,
-        "locator": "div.status.xk-modal-mt-10@L6059",
-        "line": 6059,
+        "locator": "div.status.xk-modal-mt-10@L6067",
+        "line": 6067,
         "kind": "presentation-geometry",
         "source": "opacity:.8;",
         "declarations": [
@@ -6737,8 +6736,8 @@
       },
       {
         "index": 164,
-        "locator": "div.modal-actions@L6061",
-        "line": 6061,
+        "locator": "div.modal-actions@L6069",
+        "line": 6069,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6750,8 +6749,8 @@
       },
       {
         "index": 165,
-        "locator": "div.modal-actions@L6094",
-        "line": 6094,
+        "locator": "div.modal-actions@L6102",
+        "line": 6102,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6764,7 +6763,7 @@
       {
         "index": 166,
         "locator": "#fm-bookmarks-error",
-        "line": 6113,
+        "line": 6121,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -6777,7 +6776,7 @@
       {
         "index": 167,
         "locator": "#fm-download-multi-desc",
-        "line": 6137,
+        "line": 6145,
         "kind": "presentation-geometry",
         "source": "opacity:.9;",
         "declarations": [
@@ -6789,8 +6788,8 @@
       },
       {
         "index": 168,
-        "locator": "div.xk-modal-gap-10@L6139",
-        "line": 6139,
+        "locator": "div.xk-modal-gap-10@L6147",
+        "line": 6147,
         "kind": "presentation-geometry",
         "source": "display:flex; flex-direction:column;",
         "declarations": [
@@ -6806,53 +6805,6 @@
       },
       {
         "index": 169,
-        "locator": "label.xk-modal-gap-10@L6140",
-        "line": 6140,
-        "kind": "presentation-geometry",
-        "source": "display:flex; align-items:flex-start;",
-        "declarations": [
-          {
-            "property": "display",
-            "value": "flex"
-          },
-          {
-            "property": "align-items",
-            "value": "flex-start"
-          }
-        ]
-      },
-      {
-        "index": 170,
-        "locator": "div@L6143",
-        "line": 6143,
-        "kind": "presentation-geometry",
-        "source": "font-weight:600;",
-        "declarations": [
-          {
-            "property": "font-weight",
-            "value": "600"
-          }
-        ]
-      },
-      {
-        "index": 171,
-        "locator": "div@L6144",
-        "line": 6144,
-        "kind": "presentation-geometry",
-        "source": "font-size:12px; opacity:.8;",
-        "declarations": [
-          {
-            "property": "font-size",
-            "value": "12px"
-          },
-          {
-            "property": "opacity",
-            "value": ".8"
-          }
-        ]
-      },
-      {
-        "index": 172,
         "locator": "label.xk-modal-gap-10@L6148",
         "line": 6148,
         "kind": "presentation-geometry",
@@ -6869,7 +6821,7 @@
         ]
       },
       {
-        "index": 173,
+        "index": 170,
         "locator": "div@L6151",
         "line": 6151,
         "kind": "presentation-geometry",
@@ -6882,8 +6834,8 @@
         ]
       },
       {
-        "index": 174,
-        "locator": "#fm-download-multi-queue-hint",
+        "index": 171,
+        "locator": "div@L6152",
         "line": 6152,
         "kind": "presentation-geometry",
         "source": "font-size:12px; opacity:.8;",
@@ -6899,9 +6851,56 @@
         ]
       },
       {
+        "index": 172,
+        "locator": "label.xk-modal-gap-10@L6156",
+        "line": 6156,
+        "kind": "presentation-geometry",
+        "source": "display:flex; align-items:flex-start;",
+        "declarations": [
+          {
+            "property": "display",
+            "value": "flex"
+          },
+          {
+            "property": "align-items",
+            "value": "flex-start"
+          }
+        ]
+      },
+      {
+        "index": 173,
+        "locator": "div@L6159",
+        "line": 6159,
+        "kind": "presentation-geometry",
+        "source": "font-weight:600;",
+        "declarations": [
+          {
+            "property": "font-weight",
+            "value": "600"
+          }
+        ]
+      },
+      {
+        "index": 174,
+        "locator": "#fm-download-multi-queue-hint",
+        "line": 6160,
+        "kind": "presentation-geometry",
+        "source": "font-size:12px; opacity:.8;",
+        "declarations": [
+          {
+            "property": "font-size",
+            "value": "12px"
+          },
+          {
+            "property": "opacity",
+            "value": ".8"
+          }
+        ]
+      },
+      {
         "index": 175,
-        "locator": "label.xk-modal-gap-8.xk-modal-mt-12@L6157",
-        "line": 6157,
+        "locator": "label.xk-modal-gap-8.xk-modal-mt-12@L6165",
+        "line": 6165,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -6917,8 +6916,8 @@
       },
       {
         "index": 176,
-        "locator": "span@L6159",
-        "line": 6159,
+        "locator": "span@L6167",
+        "line": 6167,
         "kind": "presentation-geometry",
         "source": "font-size:12px; opacity:.9;",
         "declarations": [
@@ -6934,8 +6933,8 @@
       },
       {
         "index": 177,
-        "locator": "div.modal-actions.xk-modal-gap-10@L6162",
-        "line": 6162,
+        "locator": "div.modal-actions.xk-modal-gap-10@L6170",
+        "line": 6170,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6947,8 +6946,8 @@
       },
       {
         "index": 178,
-        "locator": "div.modal-actions@L6183",
-        "line": 6183,
+        "locator": "div.modal-actions@L6191",
+        "line": 6191,
         "kind": "presentation-geometry",
         "source": "justify-content:flex-end;",
         "declarations": [
@@ -6960,156 +6959,25 @@
       },
       {
         "index": 179,
-        "locator": "div.xk-modal-gap-8.xk-modal-mb-8@L6198",
-        "line": 6198,
+        "locator": "#fm-volumes-summary",
+        "line": 6238,
         "kind": "presentation-geometry",
-        "source": "display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;",
+        "source": "font-size:12px; opacity:.85;",
         "declarations": [
           {
-            "property": "display",
-            "value": "flex"
+            "property": "font-size",
+            "value": "12px"
           },
           {
-            "property": "align-items",
-            "value": "center"
-          },
-          {
-            "property": "justify-content",
-            "value": "space-between"
-          },
-          {
-            "property": "flex-wrap",
-            "value": "wrap"
+            "property": "opacity",
+            "value": ".85"
           }
         ]
       },
       {
         "index": 180,
-        "locator": "div.xk-modal-gap-8@L6199",
-        "line": 6199,
-        "kind": "presentation-geometry",
-        "source": "display:flex; align-items:center; flex-wrap:wrap;",
-        "declarations": [
-          {
-            "property": "display",
-            "value": "flex"
-          },
-          {
-            "property": "align-items",
-            "value": "center"
-          },
-          {
-            "property": "flex-wrap",
-            "value": "wrap"
-          }
-        ]
-      },
-      {
-        "index": 181,
-        "locator": "label.xk-modal-gap-6@L6200",
-        "line": 6200,
-        "kind": "presentation-geometry",
-        "source": "display:flex; align-items:center; opacity:.9;",
-        "declarations": [
-          {
-            "property": "display",
-            "value": "flex"
-          },
-          {
-            "property": "align-items",
-            "value": "center"
-          },
-          {
-            "property": "opacity",
-            "value": ".9"
-          }
-        ]
-      },
-      {
-        "index": 182,
-        "locator": "span@L6201",
-        "line": 6201,
-        "kind": "presentation-geometry",
-        "source": "font-size:12px;",
-        "declarations": [
-          {
-            "property": "font-size",
-            "value": "12px"
-          }
-        ]
-      },
-      {
-        "index": 183,
-        "locator": "#fm-ops-filter",
-        "line": 6202,
-        "kind": "presentation-geometry",
-        "source": "height:32px;",
-        "declarations": [
-          {
-            "property": "height",
-            "value": "32px"
-          }
-        ]
-      },
-      {
-        "index": 184,
-        "locator": "div.xk-modal-gap-8@L6210",
-        "line": 6210,
-        "kind": "presentation-geometry",
-        "source": "display:flex; justify-content:flex-end; flex-wrap:wrap;",
-        "declarations": [
-          {
-            "property": "display",
-            "value": "flex"
-          },
-          {
-            "property": "justify-content",
-            "value": "flex-end"
-          },
-          {
-            "property": "flex-wrap",
-            "value": "wrap"
-          }
-        ]
-      },
-      {
-        "index": 185,
-        "locator": "#fm-ops-summary",
-        "line": 6215,
-        "kind": "presentation-geometry",
-        "source": "font-size:12px; opacity:.85;",
-        "declarations": [
-          {
-            "property": "font-size",
-            "value": "12px"
-          },
-          {
-            "property": "opacity",
-            "value": ".85"
-          }
-        ]
-      },
-      {
-        "index": 186,
-        "locator": "#fm-volumes-summary",
-        "line": 6236,
-        "kind": "presentation-geometry",
-        "source": "font-size:12px; opacity:.85;",
-        "declarations": [
-          {
-            "property": "font-size",
-            "value": "12px"
-          },
-          {
-            "property": "opacity",
-            "value": ".85"
-          }
-        ]
-      },
-      {
-        "index": 187,
         "locator": "#fm-volumes-spinner",
-        "line": 6237,
+        "line": 6239,
         "kind": "presentation-geometry",
         "source": "opacity:.85;",
         "declarations": [
@@ -7120,9 +6988,9 @@
         ]
       },
       {
-        "index": 188,
-        "locator": "div.xk-editor-workbench-title.xk-modal-gap-2@L6305",
-        "line": 6305,
+        "index": 181,
+        "locator": "div.xk-editor-workbench-title.xk-modal-gap-2@L6307",
+        "line": 6307,
         "kind": "presentation-geometry",
         "source": "display:flex; flex-direction:column;",
         "declarations": [
@@ -7137,9 +7005,9 @@
         ]
       },
       {
-        "index": 189,
+        "index": 182,
         "locator": "#fm-editor-subtitle",
-        "line": 6307,
+        "line": 6309,
         "kind": "presentation-geometry",
         "source": "font-size: 0.82rem; opacity:0.75;",
         "declarations": [
@@ -7154,9 +7022,9 @@
         ]
       },
       {
-        "index": 190,
-        "locator": "div.xk-editor-workbench-header-tools.xk-modal-gap-10@L6309",
-        "line": 6309,
+        "index": 183,
+        "locator": "div.xk-editor-workbench-header-tools.xk-modal-gap-10@L6311",
+        "line": 6311,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -7171,9 +7039,9 @@
         ]
       },
       {
-        "index": 191,
+        "index": 184,
         "locator": "#fm-editor-warning",
-        "line": 6322,
+        "line": 6324,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -7184,9 +7052,9 @@
         ]
       },
       {
-        "index": 192,
+        "index": 185,
         "locator": "#fm-editor-error",
-        "line": 6323,
+        "line": 6325,
         "kind": "state-visibility-hook",
         "source": "display:none;",
         "declarations": [
@@ -7197,9 +7065,9 @@
         ]
       },
       {
-        "index": 193,
-        "locator": "div.xk-editor-workbench-action-group.xk-modal-gap-8@L6328",
-        "line": 6328,
+        "index": 186,
+        "locator": "div.xk-editor-workbench-action-group.xk-modal-gap-8@L6330",
+        "line": 6330,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -7214,9 +7082,9 @@
         ]
       },
       {
-        "index": 194,
-        "locator": "div.xk-editor-workbench-action-group.xk-modal-gap-8@L6331",
-        "line": 6331,
+        "index": 187,
+        "locator": "div.xk-editor-workbench-action-group.xk-modal-gap-8@L6333",
+        "line": 6333,
         "kind": "presentation-geometry",
         "source": "display:flex; align-items:center;",
         "declarations": [
@@ -8748,17 +8616,17 @@
     "data_attribute_count": 822,
     "data_attributes": [
       {
-        "locator": "header.panel-header.panel-header-shell@L93",
+        "locator": "header.panel-header.panel-header-shell@L97",
         "name": "data-xk-shell",
         "value": "panel-header"
       },
       {
-        "locator": "div.panel-shell-identity@L95",
+        "locator": "div.panel-shell-identity@L99",
         "name": "data-xk-shell-zone",
         "value": "identity"
       },
       {
-        "locator": "div.header-title-group.panel-shell-brand@L96",
+        "locator": "div.header-title-group.panel-shell-brand@L100",
         "name": "data-xk-shell-group",
         "value": "brand"
       },
@@ -8768,7 +8636,7 @@
         "value": ""
       },
       {
-        "locator": "div.panel-shell-status@L101",
+        "locator": "div.panel-shell-status@L105",
         "name": "data-xk-shell-slot",
         "value": "status"
       },
@@ -8778,12 +8646,12 @@
         "value": "pending"
       },
       {
-        "locator": "div.header-center.panel-shell-center@L114",
+        "locator": "div.header-center.panel-shell-center@L118",
         "name": "data-xk-shell-group",
         "value": "service"
       },
       {
-        "locator": "div.panel-shell-core@L115",
+        "locator": "div.panel-shell-core@L119",
         "name": "data-xk-shell-slot",
         "value": "core"
       },
@@ -8793,82 +8661,82 @@
         "value": "true"
       },
       {
-        "locator": "div.xk-svc-cores@L126",
+        "locator": "div.xk-svc-cores@L130",
         "name": "data-state",
         "value": "pending"
       },
       {
-        "locator": "div.xk-svc-cores@L126",
+        "locator": "div.xk-svc-cores@L130",
         "name": "data-xk-svc-cores",
         "value": ""
       },
       {
-        "locator": "span@L129",
+        "locator": "span@L133",
         "name": "data-xk-svc-state-text",
         "value": ""
       },
       {
-        "locator": "button.xk-svc-core@L132",
+        "locator": "button.xk-svc-core@L136",
         "name": "data-core",
         "value": "xray"
       },
       {
-        "locator": "button.xk-svc-core@L132",
+        "locator": "button.xk-svc-core@L136",
         "name": "data-loading",
         "value": "true"
       },
       {
-        "locator": "button.xk-svc-core@L132",
+        "locator": "button.xk-svc-core@L136",
         "name": "data-tooltip",
         "value": "Открыть управление ядром Xray"
       },
       {
-        "locator": "button.xk-svc-core@L132",
+        "locator": "button.xk-svc-core@L136",
         "name": "data-xk-svc-core",
         "value": ""
       },
       {
-        "locator": "small@L134",
+        "locator": "small@L138",
         "name": "data-xk-svc-core-note",
         "value": ""
       },
       {
-        "locator": "span.xk-svc-core-last@L134",
+        "locator": "span.xk-svc-core-last@L138",
         "name": "data-xk-svc-core-last",
         "value": ""
       },
       {
-        "locator": "button.xk-svc-core@L137",
+        "locator": "button.xk-svc-core@L141",
         "name": "data-core",
         "value": "mihomo"
       },
       {
-        "locator": "button.xk-svc-core@L137",
+        "locator": "button.xk-svc-core@L141",
         "name": "data-loading",
         "value": "true"
       },
       {
-        "locator": "button.xk-svc-core@L137",
+        "locator": "button.xk-svc-core@L141",
         "name": "data-tooltip",
         "value": "Открыть управление ядром Mihomo"
       },
       {
-        "locator": "button.xk-svc-core@L137",
+        "locator": "button.xk-svc-core@L141",
         "name": "data-xk-svc-core",
         "value": ""
       },
       {
-        "locator": "small@L139",
+        "locator": "small@L143",
         "name": "data-xk-svc-core-note",
         "value": ""
       },
       {
-        "locator": "span.xk-svc-core-last@L139",
+        "locator": "span.xk-svc-core-last@L143",
         "name": "data-xk-svc-core-last",
         "value": ""
       },
       {
-        "locator": "div.panel-shell-badges@L148",
+        "locator": "div.panel-shell-badges@L152",
         "name": "data-xk-shell-slot",
         "value": "badges"
       },
@@ -8883,17 +8751,17 @@
         "value": "off"
       },
       {
-        "locator": "div.header-right.panel-shell-right@L166",
+        "locator": "div.header-right.panel-shell-right@L170",
         "name": "data-xk-shell-group",
         "value": "actions"
       },
       {
-        "locator": "div.header-right.panel-shell-right@L166",
+        "locator": "div.header-right.panel-shell-right@L170",
         "name": "data-xk-shell-zone",
         "value": "global-actions"
       },
       {
-        "locator": "div.panel-shell-summary@L167",
+        "locator": "div.panel-shell-summary@L171",
         "name": "data-xk-shell-slot",
         "value": "summary"
       },
@@ -8923,87 +8791,87 @@
         "value": "loading"
       },
       {
-        "locator": "div.xk-global-header-activity@L218",
+        "locator": "div.xk-global-header-activity@L222",
         "name": "data-xk-global-spinner-anchor",
         "value": ""
       },
       {
-        "locator": "span.xk-visually-hidden@L227",
+        "locator": "span.xk-visually-hidden@L231",
         "name": "data-xk-global-spinner-text",
         "value": ""
       },
       {
-        "locator": "div.panel-shell-actions-primary@L240",
+        "locator": "div.panel-shell-actions-primary@L244",
         "name": "data-xk-shell-slot",
         "value": "workspace-actions"
       },
       {
-        "locator": "a.service-core-text.xk-header-btn.xk-header-btn-devtools@L267",
+        "locator": "a.service-core-text.xk-header-btn.xk-header-btn-devtools@L271",
         "name": "data-xk-top-nav",
         "value": "1"
       },
       {
-        "locator": "a.service-core-text.xk-header-btn.xk-header-btn-modules@L277",
+        "locator": "a.service-core-text.xk-header-btn.xk-header-btn-modules@L281",
         "name": "data-xk-top-nav",
         "value": "1"
       },
       {
-        "locator": "span@L281",
+        "locator": "span@L285",
         "name": "data-xk-modules-update-badge",
         "value": ""
       },
       {
-        "locator": "div.panel-shell-actions-secondary@L291",
+        "locator": "div.panel-shell-actions-secondary@L295",
         "name": "data-xk-shell-slot",
         "value": "session-actions"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-routing@L300",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-routing@L304",
         "name": "data-view",
         "value": "routing"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-routing@L300",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-routing@L304",
         "name": "data-xk-section",
         "value": "routing"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-mihomo@L303",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-mihomo@L307",
         "name": "data-view",
         "value": "mihomo"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-mihomo@L303",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-mihomo@L307",
         "name": "data-xk-section",
         "value": "mihomo"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-xkeen@L306",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-xkeen@L310",
         "name": "data-view",
         "value": "xkeen"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-xkeen@L306",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-xkeen@L310",
         "name": "data-xk-section",
         "value": "xkeen"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-logs@L309",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-logs@L313",
         "name": "data-view",
         "value": "xray-logs"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-logs@L309",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-logs@L313",
         "name": "data-xk-section",
         "value": "xray-logs"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-commands@L312",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-commands@L316",
         "name": "data-view",
         "value": "commands"
       },
       {
-        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-commands@L312",
+        "locator": "button.top-tab-btn.xk-top-tab.xk-top-tab-commands@L316",
         "name": "data-xk-section",
         "value": "commands"
       },
@@ -9088,67 +8956,67 @@
         "value": "routing"
       },
       {
-        "locator": "button@L379",
+        "locator": "button@L383",
         "name": "data-routing-mobile-header",
         "value": "routing-header"
       },
       {
-        "locator": "button@L379",
+        "locator": "button@L383",
         "name": "data-routing-mobile-tab",
         "value": "config"
       },
       {
-        "locator": "button@L380",
+        "locator": "button@L384",
         "name": "data-routing-mobile-header",
         "value": "routing-rules-header"
       },
       {
-        "locator": "button@L380",
+        "locator": "button@L384",
         "name": "data-routing-mobile-tab",
         "value": "rules"
       },
       {
-        "locator": "button@L381",
+        "locator": "button@L385",
         "name": "data-routing-mobile-header",
         "value": "outbounds-header"
       },
       {
-        "locator": "button@L381",
+        "locator": "button@L385",
         "name": "data-routing-mobile-tab",
         "value": "outbounds"
       },
       {
-        "locator": "button@L382",
+        "locator": "button@L386",
         "name": "data-routing-mobile-header",
         "value": "inbounds-header"
       },
       {
-        "locator": "button@L382",
+        "locator": "button@L386",
         "name": "data-routing-mobile-tab",
         "value": "inbounds"
       },
       {
-        "locator": "button@L383",
+        "locator": "button@L387",
         "name": "data-routing-mobile-header",
         "value": "routing-dat-header"
       },
       {
-        "locator": "button@L383",
+        "locator": "button@L387",
         "name": "data-routing-mobile-tab",
         "value": "dat"
       },
       {
-        "locator": "button@L384",
+        "locator": "button@L388",
         "name": "data-routing-mobile-header",
         "value": "routing-backups-header"
       },
       {
-        "locator": "button@L384",
+        "locator": "button@L388",
         "name": "data-routing-mobile-tab",
         "value": "backups"
       },
       {
-        "locator": "section.card.routing-dat-card.routing-side-card@L391",
+        "locator": "section.card.routing-dat-card.routing-side-card@L395",
         "name": "data-routing-pane",
         "value": "dat"
       },
@@ -9168,7 +9036,7 @@
         "value": "Установить xk-geodat из файла (если вы тестируете до релиза или ставите свой бинарник)."
       },
       {
-        "locator": "summary.xk-card-help-trigger@L404",
+        "locator": "summary.xk-card-help-trigger@L408",
         "name": "data-tooltip",
         "value": "О DAT-файлах"
       },
@@ -9178,12 +9046,12 @@
         "value": "idle"
       },
       {
-        "locator": "div.routing-dat-item@L421",
+        "locator": "div.routing-dat-item@L425",
         "name": "data-kind",
         "value": "geosite"
       },
       {
-        "locator": "div.routing-dat-combo@L438",
+        "locator": "div.routing-dat-combo@L442",
         "name": "data-kind",
         "value": "geosite"
       },
@@ -9208,12 +9076,12 @@
         "value": "Открыть просмотр тегов/содержимого GeoSite (поиск + копирование geosite:TAG)."
       },
       {
-        "locator": "div.routing-dat-item@L463",
+        "locator": "div.routing-dat-item@L467",
         "name": "data-kind",
         "value": "geoip"
       },
       {
-        "locator": "div.routing-dat-combo@L480",
+        "locator": "div.routing-dat-combo@L484",
         "name": "data-kind",
         "value": "geoip"
       },
@@ -9238,7 +9106,7 @@
         "value": "Открыть просмотр тегов/содержимого GeoIP (поиск + копирование geoip:TAG)."
       },
       {
-        "locator": "section.card.routing-side-card.routing-side-card--inbounds@L509",
+        "locator": "section.card.routing-side-card.routing-side-card--inbounds@L513",
         "name": "data-routing-pane",
         "value": "inbounds"
       },
@@ -9278,12 +9146,12 @@
         "value": "Восстановить inbounds из автобэкапа."
       },
       {
-        "locator": "section.card.routing-side-card.routing-side-card--scenario@L575",
+        "locator": "section.card.routing-side-card.routing-side-card--scenario@L579",
         "name": "data-routing-pane",
         "value": "rules"
       },
       {
-        "locator": "summary.xk-card-help-trigger@L585",
+        "locator": "summary.xk-card-help-trigger@L589",
         "name": "data-tooltip",
         "value": "О сценарии маршрутизации"
       },
@@ -9293,7 +9161,7 @@
         "value": "Применить выбранный сценарий к текущему routing-файлу и сохранить его."
       },
       {
-        "locator": "section.card.routing-side-card.routing-side-card--outbounds@L637",
+        "locator": "section.card.routing-side-card.routing-side-card--outbounds@L641",
         "name": "data-routing-pane",
         "value": "outbounds"
       },
@@ -9313,22 +9181,22 @@
         "value": "Обновить список файлов outbounds из /opt/etc/xray/configs/"
       },
       {
-        "locator": "button.xk-sub-probe-mode-btn.is-active@L666",
+        "locator": "button.xk-sub-probe-mode-btn.is-active@L670",
         "name": "data-probe-mode",
         "value": "tcp"
       },
       {
-        "locator": "button.xk-sub-probe-mode-btn.is-active@L666",
+        "locator": "button.xk-sub-probe-mode-btn.is-active@L670",
         "name": "data-tooltip",
         "value": "Проверить доступность TCP-порта, как HAPP. Это не подтверждает работу прокси."
       },
       {
-        "locator": "button.xk-sub-probe-mode-btn@L667",
+        "locator": "button.xk-sub-probe-mode-btn@L671",
         "name": "data-probe-mode",
         "value": "proxy"
       },
       {
-        "locator": "button.xk-sub-probe-mode-btn@L667",
+        "locator": "button.xk-sub-probe-mode-btn@L671",
         "name": "data-tooltip",
         "value": "Выполнить контрольный HTTPS-запрос через узел и Xray."
       },
@@ -9338,7 +9206,7 @@
         "value": "Проверить задержку всех proxy-узлов в текущем 04_outbounds-фрагменте."
       },
       {
-        "locator": "summary.outbounds-help-trigger@L719",
+        "locator": "summary.outbounds-help-trigger@L723",
         "name": "data-tooltip",
         "value": "Подсказка по ссылке прокси"
       },
@@ -9393,7 +9261,7 @@
         "value": "Восстановить outbounds из автобэкапа."
       },
       {
-        "locator": "section.card.routing-side-card.routing-side-card--backups@L782",
+        "locator": "section.card.routing-side-card.routing-side-card--backups@L786",
         "name": "data-routing-pane",
         "value": "backups"
       },
@@ -9413,17 +9281,17 @@
         "value": "snapshots"
       },
       {
-        "locator": "summary.xk-card-help-trigger@L834",
+        "locator": "summary.xk-card-help-trigger@L838",
         "name": "data-tooltip",
         "value": "О снимках Xray"
       },
       {
-        "locator": "section.card.routing-side-card.routing-side-card--help@L852",
+        "locator": "section.card.routing-side-card.routing-side-card--help@L856",
         "name": "data-routing-pane",
         "value": "config"
       },
       {
-        "locator": "summary.xk-card-help-trigger@L870",
+        "locator": "summary.xk-card-help-trigger@L874",
         "name": "data-tooltip",
         "value": "О JSONC и применении"
       },
@@ -9488,7 +9356,7 @@
         "value": "config"
       },
       {
-        "locator": "span.xray-profile-badge@L952",
+        "locator": "span.xray-profile-badge@L956",
         "name": "data-profile",
         "value": "{{ xray_profile|e }}"
       },
@@ -9523,12 +9391,12 @@
         "value": "Полный экран"
       },
       {
-        "locator": "summary.terminal-tool-btn.xk-routing-menu-trigger@L1009",
+        "locator": "summary.terminal-tool-btn.xk-routing-menu-trigger@L1013",
         "name": "data-tooltip",
         "value": "Все действия редактора"
       },
       {
-        "locator": "button.btn-secondary.btn-icon@L1012",
+        "locator": "button.btn-secondary.btn-icon@L1016",
         "name": "data-xk-menu-close",
         "value": ""
       },
@@ -9573,72 +9441,72 @@
         "value": "JSON-схема пока не загружена."
       },
       {
-        "locator": "section.card.log-card.xk-restart-log-card@L1076",
+        "locator": "section.card.log-card.xk-restart-log-card@L1080",
         "name": "data-routing-pane",
         "value": "config"
       },
       {
-        "locator": "button.xk-jr-seg-btn.is-on@L1080",
+        "locator": "button.xk-jr-seg-btn.is-on@L1084",
         "name": "data-xk-restart-log-filter",
         "value": "all"
       },
       {
-        "locator": "span.n@L1080",
+        "locator": "span.n@L1084",
         "name": "data-xk-restart-log-count",
         "value": "all"
       },
       {
-        "locator": "button.xk-jr-seg-btn@L1081",
+        "locator": "button.xk-jr-seg-btn@L1085",
         "name": "data-xk-restart-log-filter",
         "value": "errors"
       },
       {
-        "locator": "span.n@L1081",
+        "locator": "span.n@L1085",
         "name": "data-xk-restart-log-count",
         "value": "errors"
       },
       {
-        "locator": "input@L1086",
+        "locator": "input@L1090",
         "name": "data-xk-restart-log-search",
         "value": "1"
       },
       {
-        "locator": "button.xk-jr-search-clear@L1087",
+        "locator": "button.xk-jr-search-clear@L1091",
         "name": "data-xk-restart-log-search-clear",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L1089",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L1093",
         "name": "data-xk-restart-log-action",
         "value": "order"
       },
       {
-        "locator": "button.xk-jr-menu-item@L1093",
+        "locator": "button.xk-jr-menu-item@L1097",
         "name": "data-xk-restart-log-action",
         "value": "refresh"
       },
       {
-        "locator": "button.xk-jr-menu-item@L1094",
+        "locator": "button.xk-jr-menu-item@L1098",
         "name": "data-xk-restart-log-action",
         "value": "copy"
       },
       {
-        "locator": "button.xk-jr-menu-item.is-danger@L1096",
+        "locator": "button.xk-jr-menu-item.is-danger@L1100",
         "name": "data-xk-restart-log-action",
         "value": "clear"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L1099",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L1103",
         "name": "data-xk-restart-log-action",
         "value": "fullscreen"
       },
       {
-        "locator": "div.xk-jr-sum@L1101",
+        "locator": "div.xk-jr-sum@L1105",
         "name": "data-xk-restart-log-summary",
         "value": "1"
       },
       {
-        "locator": "div.xk-jr-box@L1102",
+        "locator": "div.xk-jr-box@L1106",
         "name": "data-xk-restart-log",
         "value": "1"
       },
@@ -9698,17 +9566,17 @@
         "value": "Временно меняет режим маршрутизации Mihomo для новых соединений; config.yaml не изменяется"
       },
       {
-        "locator": "button@L1149",
+        "locator": "button@L1153",
         "name": "data-mihomo-runtime-mode",
         "value": "rule"
       },
       {
-        "locator": "button@L1150",
+        "locator": "button@L1154",
         "name": "data-mihomo-runtime-mode",
         "value": "global"
       },
       {
-        "locator": "button@L1151",
+        "locator": "button@L1155",
         "name": "data-mihomo-runtime-mode",
         "value": "direct"
       },
@@ -9738,7 +9606,7 @@
         "value": "migration-preview"
       },
       {
-        "locator": "button.btn-secondary.btn-icon@L1180",
+        "locator": "button.btn-secondary.btn-icon@L1184",
         "name": "data-mihomo-clash-action",
         "value": "migration-close"
       },
@@ -9753,17 +9621,17 @@
         "value": "control"
       },
       {
-        "locator": "button.btn-secondary@L1210",
+        "locator": "button.btn-secondary@L1214",
         "name": "data-mihomo-clash-action",
         "value": "retry"
       },
       {
-        "locator": "button.btn-secondary@L1211",
+        "locator": "button.btn-secondary@L1215",
         "name": "data-mihomo-clash-action",
         "value": "setup-unix"
       },
       {
-        "locator": "button.btn-secondary@L1212",
+        "locator": "button.btn-secondary@L1216",
         "name": "data-mihomo-clash-action",
         "value": "open-config"
       },
@@ -9818,27 +9686,27 @@
         "value": "traffic"
       },
       {
-        "locator": "button@L1360",
+        "locator": "button@L1368",
         "name": "data-mihomo-connection-sort",
         "value": "source"
       },
       {
-        "locator": "button@L1361",
+        "locator": "button@L1369",
         "name": "data-mihomo-connection-sort",
         "value": "destination"
       },
       {
-        "locator": "button@L1362",
+        "locator": "button@L1370",
         "name": "data-mihomo-connection-sort",
         "value": "route"
       },
       {
-        "locator": "button@L1363",
+        "locator": "button@L1371",
         "name": "data-mihomo-connection-sort",
         "value": "traffic"
       },
       {
-        "locator": "button@L1364",
+        "locator": "button@L1372",
         "name": "data-mihomo-connection-sort",
         "value": "age"
       },
@@ -9853,7 +9721,7 @@
         "value": ""
       },
       {
-        "locator": "button.btn-secondary.btn-icon@L1381",
+        "locator": "button.btn-secondary.btn-icon@L1389",
         "name": "data-mihomo-connection-inspector-close",
         "value": ""
       },
@@ -9868,17 +9736,17 @@
         "value": "rules"
       },
       {
-        "locator": "button.btn-secondary@L1403",
+        "locator": "button.btn-secondary@L1411",
         "name": "data-mihomo-rules-view",
         "value": "rules"
       },
       {
-        "locator": "button.btn-secondary@L1404",
+        "locator": "button.btn-secondary@L1412",
         "name": "data-mihomo-rules-view",
         "value": "providers"
       },
       {
-        "locator": "button.btn-secondary.btn-icon@L1440",
+        "locator": "button.btn-secondary.btn-icon@L1448",
         "name": "data-mihomo-provider-inspector-close",
         "value": ""
       },
@@ -9888,32 +9756,32 @@
         "value": "logs"
       },
       {
-        "locator": "div.xk-xlog-card@L1458",
+        "locator": "div.xk-xlog-card@L1466",
         "name": "data-xlog-file",
         "value": "access"
       },
       {
-        "locator": "button.btn-secondary.btn-icon@L1474",
+        "locator": "button.btn-secondary.btn-icon@L1482",
         "name": "data-xk-menu-close",
         "value": ""
       },
       {
-        "locator": "button.xk-xlog-summary-head@L1489",
+        "locator": "button.xk-xlog-summary-head@L1497",
         "name": "data-mlog-summary-toggle",
         "value": ""
       },
       {
-        "locator": "span.xk-xlog-mini@L1489",
+        "locator": "span.xk-xlog-mini@L1497",
         "name": "data-mlog-summary-mini",
         "value": ""
       },
       {
-        "locator": "span.xk-xlog-grp@L1489",
+        "locator": "span.xk-xlog-grp@L1497",
         "name": "data-mlog-summary-extra",
         "value": ""
       },
       {
-        "locator": "span@L1489",
+        "locator": "span@L1497",
         "name": "data-label",
         "value": ""
       },
@@ -9923,27 +9791,27 @@
         "value": ""
       },
       {
-        "locator": "button.xk-xlog-float@L1495",
+        "locator": "button.xk-xlog-float@L1503",
         "name": "data-mlog-new",
         "value": ""
       },
       {
-        "locator": "b@L1496",
+        "locator": "b@L1504",
         "name": "data-count",
         "value": ""
       },
       {
-        "locator": "button.btn-secondary@L1496",
+        "locator": "button.btn-secondary@L1504",
         "name": "data-selection",
         "value": "copy-selected"
       },
       {
-        "locator": "button.btn-secondary@L1496",
+        "locator": "button.btn-secondary@L1504",
         "name": "data-selection",
         "value": "copy-tsv"
       },
       {
-        "locator": "button.btn-secondary@L1496",
+        "locator": "button.btn-secondary@L1504",
         "name": "data-selection",
         "value": "clear-selection"
       },
@@ -9968,32 +9836,32 @@
         "value": "traffic"
       },
       {
-        "locator": "span.xk-mihomo-traffic-title-tooltip@L1513",
+        "locator": "span.xk-mihomo-traffic-title-tooltip@L1521",
         "name": "data-tooltip",
         "value": "Локальная история по устройствам, маршрутам/VPN и запрошенным доменам. Сохраняются только минутные счётчики, без содержимого трафика."
       },
       {
-        "locator": "button.is-active@L1560",
+        "locator": "button.is-active@L1568",
         "name": "data-mihomo-traffic-series",
         "value": "mihomo"
       },
       {
-        "locator": "button.is-active@L1561",
+        "locator": "button.is-active@L1569",
         "name": "data-mihomo-traffic-series",
         "value": "outside"
       },
       {
-        "locator": "button@L1562",
+        "locator": "button@L1570",
         "name": "data-mihomo-traffic-series",
         "value": "unmatched"
       },
       {
-        "locator": "button.is-active@L1563",
+        "locator": "button.is-active@L1571",
         "name": "data-mihomo-traffic-series",
         "value": "download"
       },
       {
-        "locator": "button.is-active@L1564",
+        "locator": "button.is-active@L1572",
         "name": "data-mihomo-traffic-series",
         "value": "upload"
       },
@@ -10008,7 +9876,7 @@
         "value": "config"
       },
       {
-        "locator": "div.commands-header@L1625",
+        "locator": "div.commands-header@L1633",
         "name": "data-xk-toggle",
         "value": "mihomo-card"
       },
@@ -10043,17 +9911,17 @@
         "value": "Полный экран"
       },
       {
-        "locator": "summary.terminal-tool-btn.xk-mihomo-menu-trigger@L1673",
+        "locator": "summary.terminal-tool-btn.xk-mihomo-menu-trigger@L1681",
         "name": "data-tooltip",
         "value": "Все действия редактора"
       },
       {
-        "locator": "button.btn-secondary.btn-icon@L1676",
+        "locator": "button.btn-secondary.btn-icon@L1684",
         "name": "data-xk-menu-close",
         "value": ""
       },
       {
-        "locator": "button.terminal-tool-btn.xk-mihomo-mobile-import@L1677",
+        "locator": "button.terminal-tool-btn.xk-mihomo-mobile-import@L1685",
         "name": "data-mihomo-profile-import",
         "value": ""
       },
@@ -10128,177 +9996,177 @@
         "value": ""
       },
       {
-        "locator": "button.modal-close@L1861",
+        "locator": "button.modal-close@L1869",
         "name": "data-profile-wizard",
         "value": "close"
       },
       {
-        "locator": "button.modal-close@L1861",
+        "locator": "button.modal-close@L1869",
         "name": "data-tooltip-silent",
         "value": "1"
       },
       {
-        "locator": "section@L1871",
+        "locator": "section@L1879",
         "name": "data-profile-step",
         "value": "source"
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1878",
+        "locator": "div.xk-mihomo-profile-field@L1886",
         "name": "data-profile-url",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1887",
+        "locator": "div.xk-mihomo-profile-field@L1895",
         "name": "data-profile-paste",
         "value": ""
       },
       {
-        "locator": "summary@L1896",
+        "locator": "summary@L1904",
         "name": "data-tooltip",
         "value": "Формат ответа, User-Agent и специальные способы импорта"
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1909",
+        "locator": "div.xk-mihomo-profile-field@L1917",
         "name": "data-profile-request",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1921",
+        "locator": "div.xk-mihomo-profile-field@L1929",
         "name": "data-profile-custom-agent",
         "value": ""
       },
       {
-        "locator": "button.btn-secondary@L1932",
+        "locator": "button.btn-secondary@L1940",
         "name": "data-profile-wizard",
         "value": "inspect"
       },
       {
-        "locator": "button.btn-secondary@L1932",
+        "locator": "button.btn-secondary@L1940",
         "name": "data-tooltip",
         "value": "Скачивает и распознаёт источник без перехода к настройкам"
       },
       {
-        "locator": "button.btn-secondary@L1934",
+        "locator": "button.btn-secondary@L1942",
         "name": "data-profile-wizard",
         "value": "legacy-node"
       },
       {
-        "locator": "button.btn-secondary@L1934",
+        "locator": "button.btn-secondary@L1942",
         "name": "data-tooltip",
         "value": "Переносит введённый источник в инструмент вставки или замены узлов текущего YAML"
       },
       {
-        "locator": "button.btn-secondary@L1936",
+        "locator": "button.btn-secondary@L1944",
         "name": "data-profile-wizard",
         "value": "legacy-hwid"
       },
       {
-        "locator": "button.btn-secondary@L1936",
+        "locator": "button.btn-secondary@L1944",
         "name": "data-tooltip",
         "value": "Переносит ссылку в расширенную диагностику HWID устройства"
       },
       {
-        "locator": "section@L1942",
+        "locator": "section@L1950",
         "name": "data-profile-step",
         "value": "settings"
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1945",
+        "locator": "div.xk-mihomo-profile-field@L1953",
         "name": "data-profile-template",
         "value": ""
       },
       {
-        "locator": "label.xk-mihomo-wizard-check@L1951",
+        "locator": "label.xk-mihomo-wizard-check@L1959",
         "name": "data-profile-template-dns",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1955",
+        "locator": "div.xk-mihomo-profile-field@L1963",
         "name": "data-profile-template-interval",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1962",
+        "locator": "div.xk-mihomo-profile-field@L1970",
         "name": "data-profile-primary-group",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1969",
+        "locator": "div.xk-mihomo-profile-field@L1977",
         "name": "data-profile-xray",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1975",
+        "locator": "div.xk-mihomo-profile-field@L1983",
         "name": "data-profile-approximate",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-wizard-fields@L1991",
+        "locator": "div.xk-mihomo-wizard-fields@L1999",
         "name": "data-profile-schedule",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-profile-field@L1993",
+        "locator": "div.xk-mihomo-profile-field@L2001",
         "name": "data-profile-interval",
         "value": ""
       },
       {
-        "locator": "section@L2001",
+        "locator": "section@L2009",
         "name": "data-profile-step",
         "value": "review"
       },
       {
-        "locator": "button@L2004",
+        "locator": "button@L2012",
         "name": "data-profile-wizard",
         "value": "details"
       },
       {
-        "locator": "button.btn-secondary@L2010",
+        "locator": "button.btn-secondary@L2018",
         "name": "data-profile-wizard",
         "value": "edit-yaml"
       },
       {
-        "locator": "button.btn-secondary@L2011",
+        "locator": "button.btn-secondary@L2019",
         "name": "data-profile-wizard",
         "value": "reset-yaml"
       },
       {
-        "locator": "button.btn-secondary@L2011",
+        "locator": "button.btn-secondary@L2019",
         "name": "data-tooltip",
         "value": "Восстановить исходный YAML"
       },
       {
-        "locator": "section@L2018",
+        "locator": "section@L2026",
         "name": "data-profile-step",
         "value": "done"
       },
       {
-        "locator": "button.btn-secondary@L2036",
+        "locator": "button.btn-secondary@L2044",
         "name": "data-profile-wizard",
         "value": "back"
       },
       {
-        "locator": "button.btn-secondary@L2036",
+        "locator": "button.btn-secondary@L2044",
         "name": "data-tooltip",
         "value": "Вернуться к предыдущему шагу с введёнными данными"
       },
       {
-        "locator": "button.btn-secondary@L2037",
+        "locator": "button.btn-secondary@L2045",
         "name": "data-profile-wizard",
         "value": "cancel-work"
       },
       {
-        "locator": "button.btn-secondary@L2037",
+        "locator": "button.btn-secondary@L2045",
         "name": "data-tooltip",
         "value": "Прервать проверку и остаться в мастере"
       },
       {
-        "locator": "button.btn-secondary@L2038",
+        "locator": "button.btn-secondary@L2046",
         "name": "data-profile-wizard",
         "value": "finish"
       },
       {
-        "locator": "button.btn-secondary@L2038",
+        "locator": "button.btn-secondary@L2046",
         "name": "data-tooltip",
         "value": "Закрыть мастер"
       },
@@ -10308,142 +10176,142 @@
         "value": "1"
       },
       {
-        "locator": "button.modal-close@L2086",
+        "locator": "button.modal-close@L2094",
         "name": "data-rules-close",
         "value": ""
       },
       {
-        "locator": "button.modal-close@L2086",
+        "locator": "button.modal-close@L2094",
         "name": "data-tooltip-silent",
         "value": "1"
       },
       {
-        "locator": "p@L2088",
+        "locator": "p@L2096",
         "name": "data-rules-status",
         "value": ""
       },
       {
-        "locator": "p@L2090",
+        "locator": "p@L2098",
         "name": "data-rules-empty",
         "value": ""
       },
       {
-        "locator": "div@L2091",
+        "locator": "div@L2099",
         "name": "data-rules-list",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-wizard-actions@L2092",
+        "locator": "div.xk-mihomo-wizard-actions@L2100",
         "name": "data-rules-add-actions",
         "value": ""
       },
       {
-        "locator": "button.btn-secondary@L2093",
+        "locator": "button.btn-secondary@L2101",
         "name": "data-rules-add",
         "value": ""
       },
       {
-        "locator": "button.btn-secondary@L2094",
+        "locator": "button.btn-secondary@L2102",
         "name": "data-rules-add-provider",
         "value": ""
       },
       {
-        "locator": "button.btn-secondary@L2095",
+        "locator": "button.btn-secondary@L2103",
         "name": "data-rules-add-group",
         "value": ""
       },
       {
-        "locator": "label.xk-mihomo-wizard-check@L2097",
+        "locator": "label.xk-mihomo-wizard-check@L2105",
         "name": "data-rules-confirm",
         "value": ""
       },
       {
-        "locator": "div.xk-mihomo-wizard-actions@L2101",
+        "locator": "div.xk-mihomo-wizard-actions@L2109",
         "name": "data-rules-copy",
         "value": ""
       },
       {
-        "locator": "button.btn-secondary@L2105",
+        "locator": "button.btn-secondary@L2113",
         "name": "data-rules-copy-save",
         "value": ""
       },
       {
-        "locator": "a.btn-secondary@L2109",
+        "locator": "a.btn-secondary@L2117",
         "name": "data-rules-export",
         "value": ""
       },
       {
-        "locator": "button.btn-primary@L2110",
+        "locator": "button.btn-primary@L2118",
         "name": "data-rules-save",
         "value": ""
       },
       {
-        "locator": "span@L2110",
+        "locator": "span@L2118",
         "name": "data-rules-save-label",
         "value": ""
       },
       {
-        "locator": "button.xk-jr-seg-btn.is-on@L2122",
+        "locator": "button.xk-jr-seg-btn.is-on@L2130",
         "name": "data-xk-restart-log-filter",
         "value": "all"
       },
       {
-        "locator": "span.n@L2122",
+        "locator": "span.n@L2130",
         "name": "data-xk-restart-log-count",
         "value": "all"
       },
       {
-        "locator": "button.xk-jr-seg-btn@L2123",
+        "locator": "button.xk-jr-seg-btn@L2131",
         "name": "data-xk-restart-log-filter",
         "value": "errors"
       },
       {
-        "locator": "span.n@L2123",
+        "locator": "span.n@L2131",
         "name": "data-xk-restart-log-count",
         "value": "errors"
       },
       {
-        "locator": "input@L2128",
+        "locator": "input@L2136",
         "name": "data-xk-restart-log-search",
         "value": "1"
       },
       {
-        "locator": "button.xk-jr-search-clear@L2129",
+        "locator": "button.xk-jr-search-clear@L2137",
         "name": "data-xk-restart-log-search-clear",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L2131",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L2139",
         "name": "data-xk-restart-log-action",
         "value": "order"
       },
       {
-        "locator": "button.xk-jr-menu-item@L2135",
+        "locator": "button.xk-jr-menu-item@L2143",
         "name": "data-xk-restart-log-action",
         "value": "refresh"
       },
       {
-        "locator": "button.xk-jr-menu-item@L2136",
+        "locator": "button.xk-jr-menu-item@L2144",
         "name": "data-xk-restart-log-action",
         "value": "copy"
       },
       {
-        "locator": "button.xk-jr-menu-item.is-danger@L2138",
+        "locator": "button.xk-jr-menu-item.is-danger@L2146",
         "name": "data-xk-restart-log-action",
         "value": "clear"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L2141",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L2149",
         "name": "data-xk-restart-log-action",
         "value": "fullscreen"
       },
       {
-        "locator": "div.xk-jr-sum@L2143",
+        "locator": "div.xk-jr-sum@L2151",
         "name": "data-xk-restart-log-summary",
         "value": "1"
       },
       {
-        "locator": "div.xk-jr-box@L2144",
+        "locator": "div.xk-jr-box@L2152",
         "name": "data-xk-restart-log",
         "value": "1"
       },
@@ -10453,7 +10321,7 @@
         "value": "xkeen"
       },
       {
-        "locator": "div.commands-header@L2154",
+        "locator": "div.commands-header@L2162",
         "name": "data-xk-toggle",
         "value": "xkeen-settings"
       },
@@ -10478,67 +10346,67 @@
         "value": "Сохранить файл xkeen.json."
       },
       {
-        "locator": "button.xk-jr-seg-btn.is-on@L2259",
+        "locator": "button.xk-jr-seg-btn.is-on@L2267",
         "name": "data-xk-restart-log-filter",
         "value": "all"
       },
       {
-        "locator": "span.n@L2259",
+        "locator": "span.n@L2267",
         "name": "data-xk-restart-log-count",
         "value": "all"
       },
       {
-        "locator": "button.xk-jr-seg-btn@L2260",
+        "locator": "button.xk-jr-seg-btn@L2268",
         "name": "data-xk-restart-log-filter",
         "value": "errors"
       },
       {
-        "locator": "span.n@L2260",
+        "locator": "span.n@L2268",
         "name": "data-xk-restart-log-count",
         "value": "errors"
       },
       {
-        "locator": "input@L2265",
+        "locator": "input@L2273",
         "name": "data-xk-restart-log-search",
         "value": "1"
       },
       {
-        "locator": "button.xk-jr-search-clear@L2266",
+        "locator": "button.xk-jr-search-clear@L2274",
         "name": "data-xk-restart-log-search-clear",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L2268",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L2276",
         "name": "data-xk-restart-log-action",
         "value": "order"
       },
       {
-        "locator": "button.xk-jr-menu-item@L2272",
+        "locator": "button.xk-jr-menu-item@L2280",
         "name": "data-xk-restart-log-action",
         "value": "refresh"
       },
       {
-        "locator": "button.xk-jr-menu-item@L2273",
+        "locator": "button.xk-jr-menu-item@L2281",
         "name": "data-xk-restart-log-action",
         "value": "copy"
       },
       {
-        "locator": "button.xk-jr-menu-item.is-danger@L2275",
+        "locator": "button.xk-jr-menu-item.is-danger@L2283",
         "name": "data-xk-restart-log-action",
         "value": "clear"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L2278",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L2286",
         "name": "data-xk-restart-log-action",
         "value": "fullscreen"
       },
       {
-        "locator": "div.xk-jr-sum@L2280",
+        "locator": "div.xk-jr-sum@L2288",
         "name": "data-xk-restart-log-summary",
         "value": "1"
       },
       {
-        "locator": "div.xk-jr-box@L2281",
+        "locator": "div.xk-jr-box@L2289",
         "name": "data-xk-restart-log",
         "value": "1"
       },
@@ -10608,287 +10476,287 @@
         "value": "Запустить обновление Mihomo до pre-release через терминал с авто-вводом версии."
       },
       {
-        "locator": "div.commands-column@L2382",
+        "locator": "div.commands-column@L2390",
         "name": "data-command-column",
         "value": "{{ loop.index }}"
       },
       {
-        "locator": "div.command-group{%.if._tone@L2387",
+        "locator": "div.command-group{%.if._tone@L2395",
         "name": "data-tone",
         "value": "{{ _tone or 'neutral' }}"
       },
       {
-        "locator": "div.command-item@L2397",
+        "locator": "div.command-item@L2405",
         "name": "data-action",
         "value": "run"
       },
       {
-        "locator": "div.command-item@L2397",
+        "locator": "div.command-item@L2405",
         "name": "data-availability",
         "value": "pending"
       },
       {
-        "locator": "div.command-item@L2397",
+        "locator": "div.command-item@L2405",
         "name": "data-command",
         "value": "xkeen {{ cmd.flag }}"
       },
       {
-        "locator": "div.command-item@L2397",
+        "locator": "div.command-item@L2405",
         "name": "data-flag",
         "value": "{{ cmd.flag }}"
       },
       {
-        "locator": "div.command-item@L2397",
+        "locator": "div.command-item@L2405",
         "name": "data-label",
         "value": "xkeen {{ cmd.flag }}"
       },
       {
-        "locator": "div.command-item@L2397",
+        "locator": "div.command-item@L2405",
         "name": "data-tooltip",
         "value": "{{ cmd.desc }}"
       },
       {
-        "locator": "div.command-group.tone-info@L2417",
+        "locator": "div.command-group.tone-info@L2425",
         "name": "data-tone",
         "value": "info"
       },
       {
-        "locator": "div.command-item@L2424",
+        "locator": "div.command-item@L2432",
         "name": "data-action",
         "value": "run"
       },
       {
-        "locator": "div.command-item@L2424",
+        "locator": "div.command-item@L2432",
         "name": "data-command",
         "value": "sysmon --full"
       },
       {
-        "locator": "div.command-item@L2424",
+        "locator": "div.command-item@L2432",
         "name": "data-flag",
         "value": "__sysmon_full"
       },
       {
-        "locator": "div.command-item@L2424",
+        "locator": "div.command-item@L2432",
         "name": "data-label",
         "value": "sysmon --full"
       },
       {
-        "locator": "div.command-item@L2424",
+        "locator": "div.command-item@L2432",
         "name": "data-tooltip",
         "value": "Мониторинг (расширенно): сеть/DNS/HTTPS/conntrack/ошибки интерфейсов/логи"
       },
       {
-        "locator": "div.command-item@L2437",
+        "locator": "div.command-item@L2445",
         "name": "data-action",
         "value": "run"
       },
       {
-        "locator": "div.command-item@L2437",
+        "locator": "div.command-item@L2445",
         "name": "data-command",
         "value": "entware-backup"
       },
       {
-        "locator": "div.command-item@L2437",
+        "locator": "div.command-item@L2445",
         "name": "data-flag",
         "value": "__entware_backup"
       },
       {
-        "locator": "div.command-item@L2437",
+        "locator": "div.command-item@L2445",
         "name": "data-label",
         "value": "entware-backup"
       },
       {
-        "locator": "div.command-item@L2437",
+        "locator": "div.command-item@L2445",
         "name": "data-tooltip",
         "value": "Создать tar.gz-бэкап Entware (/opt) на выбранный накопитель"
       },
       {
-        "locator": "div.command-item@L2450",
+        "locator": "div.command-item@L2458",
         "name": "data-action",
         "value": "run"
       },
       {
-        "locator": "div.command-item@L2450",
+        "locator": "div.command-item@L2458",
         "name": "data-command",
         "value": "storage-dashboard"
       },
       {
-        "locator": "div.command-item@L2450",
+        "locator": "div.command-item@L2458",
         "name": "data-flag",
         "value": "__storage_dashboard"
       },
       {
-        "locator": "div.command-item@L2450",
+        "locator": "div.command-item@L2458",
         "name": "data-label",
         "value": "storage-dashboard"
       },
       {
-        "locator": "div.command-item@L2450",
+        "locator": "div.command-item@L2458",
         "name": "data-tooltip",
         "value": "Дашборд хранилища: разделы, размеры, тип FS, использование, swap"
       },
       {
-        "locator": "div.command-item@L2463",
+        "locator": "div.command-item@L2471",
         "name": "data-action",
         "value": "run"
       },
       {
-        "locator": "div.command-item@L2463",
+        "locator": "div.command-item@L2471",
         "name": "data-command",
         "value": "device-locks"
       },
       {
-        "locator": "div.command-item@L2463",
+        "locator": "div.command-item@L2471",
         "name": "data-flag",
         "value": "__device_lock_detector"
       },
       {
-        "locator": "div.command-item@L2463",
+        "locator": "div.command-item@L2471",
         "name": "data-label",
         "value": "device-locks"
       },
       {
-        "locator": "div.command-item@L2463",
+        "locator": "div.command-item@L2471",
         "name": "data-tooltip",
         "value": "Детектор блокировок: какие процессы удерживают диски"
       },
       {
-        "locator": "div.command-item@L2476",
+        "locator": "div.command-item@L2484",
         "name": "data-action",
         "value": "run"
       },
       {
-        "locator": "div.command-item@L2476",
+        "locator": "div.command-item@L2484",
         "name": "data-command",
         "value": "memory-check"
       },
       {
-        "locator": "div.command-item@L2476",
+        "locator": "div.command-item@L2484",
         "name": "data-flag",
         "value": "__memory_check"
       },
       {
-        "locator": "div.command-item@L2476",
+        "locator": "div.command-item@L2484",
         "name": "data-label",
         "value": "memory-check"
       },
       {
-        "locator": "div.command-item@L2476",
+        "locator": "div.command-item@L2484",
         "name": "data-tooltip",
         "value": "Диагностика памяти: RAM, swap, буферы, предупреждения, топ процессов"
       },
       {
-        "locator": "div.command-item@L2489",
+        "locator": "div.command-item@L2497",
         "name": "data-action",
         "value": "run"
       },
       {
-        "locator": "div.command-item@L2489",
+        "locator": "div.command-item@L2497",
         "name": "data-command",
         "value": "version-check"
       },
       {
-        "locator": "div.command-item@L2489",
+        "locator": "div.command-item@L2497",
         "name": "data-flag",
         "value": "__version_check"
       },
       {
-        "locator": "div.command-item@L2489",
+        "locator": "div.command-item@L2497",
         "name": "data-label",
         "value": "version-check"
       },
       {
-        "locator": "div.command-item@L2489",
+        "locator": "div.command-item@L2497",
         "name": "data-tooltip",
         "value": "Проверка версий: xkeen, xkeen-ui, xray, mihomo — сравнение с GitHub"
       },
       {
-        "locator": "div.command-item@L2502",
+        "locator": "div.command-item@L2510",
         "name": "data-action",
         "value": "run"
       },
       {
-        "locator": "div.command-item@L2502",
+        "locator": "div.command-item@L2510",
         "name": "data-command",
         "value": "backup-monitor"
       },
       {
-        "locator": "div.command-item@L2502",
+        "locator": "div.command-item@L2510",
         "name": "data-flag",
         "value": "__backup_monitor"
       },
       {
-        "locator": "div.command-item@L2502",
+        "locator": "div.command-item@L2510",
         "name": "data-label",
         "value": "backup-monitor"
       },
       {
-        "locator": "div.command-item@L2502",
+        "locator": "div.command-item@L2510",
         "name": "data-tooltip",
         "value": "Монитор бэкапов: список архивов, валидация, статус последнего бэкапа"
       },
       {
-        "locator": "button.xk-jr-seg-btn.is-on@L2527",
+        "locator": "button.xk-jr-seg-btn.is-on@L2535",
         "name": "data-xk-restart-log-filter",
         "value": "all"
       },
       {
-        "locator": "span.n@L2527",
+        "locator": "span.n@L2535",
         "name": "data-xk-restart-log-count",
         "value": "all"
       },
       {
-        "locator": "button.xk-jr-seg-btn@L2528",
+        "locator": "button.xk-jr-seg-btn@L2536",
         "name": "data-xk-restart-log-filter",
         "value": "errors"
       },
       {
-        "locator": "span.n@L2528",
+        "locator": "span.n@L2536",
         "name": "data-xk-restart-log-count",
         "value": "errors"
       },
       {
-        "locator": "input@L2533",
+        "locator": "input@L2541",
         "name": "data-xk-restart-log-search",
         "value": "1"
       },
       {
-        "locator": "button.xk-jr-search-clear@L2534",
+        "locator": "button.xk-jr-search-clear@L2542",
         "name": "data-xk-restart-log-search-clear",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L2536",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L2544",
         "name": "data-xk-restart-log-action",
         "value": "order"
       },
       {
-        "locator": "button.xk-jr-menu-item@L2540",
+        "locator": "button.xk-jr-menu-item@L2548",
         "name": "data-xk-restart-log-action",
         "value": "refresh"
       },
       {
-        "locator": "button.xk-jr-menu-item@L2541",
+        "locator": "button.xk-jr-menu-item@L2549",
         "name": "data-xk-restart-log-action",
         "value": "copy"
       },
       {
-        "locator": "button.xk-jr-menu-item.is-danger@L2543",
+        "locator": "button.xk-jr-menu-item.is-danger@L2551",
         "name": "data-xk-restart-log-action",
         "value": "clear"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L2546",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L2554",
         "name": "data-xk-restart-log-action",
         "value": "fullscreen"
       },
       {
-        "locator": "div.xk-jr-sum@L2548",
+        "locator": "div.xk-jr-sum@L2556",
         "name": "data-xk-restart-log-summary",
         "value": "1"
       },
       {
-        "locator": "div.xk-jr-box@L2549",
+        "locator": "div.xk-jr-box@L2557",
         "name": "data-xk-restart-log",
         "value": "1"
       },
@@ -10898,32 +10766,32 @@
         "value": "files"
       },
       {
-        "locator": "section.card.fm-card@L2555",
+        "locator": "section.card.fm-card@L2563",
         "name": "data-fm-workspace",
         "value": "1"
       },
       {
-        "locator": "button@L2559",
+        "locator": "button@L2567",
         "name": "data-fm-side",
         "value": "left"
       },
       {
-        "locator": "button@L2560",
+        "locator": "button@L2568",
         "name": "data-fm-side",
         "value": "right"
       },
       {
-        "locator": "button@L2566",
+        "locator": "button@L2574",
         "name": "data-fm-mobile-close",
         "value": ""
       },
       {
-        "locator": "button@L2568",
+        "locator": "button@L2576",
         "name": "data-fm-mobile-bookmark",
         "value": "add"
       },
       {
-        "locator": "button@L2569",
+        "locator": "button@L2577",
         "name": "data-fm-mobile-bookmark",
         "value": "edit"
       },
@@ -10933,112 +10801,112 @@
         "value": "1"
       },
       {
-        "locator": "div.fm-panel@L2593",
+        "locator": "div.fm-panel@L2601",
         "name": "data-side",
         "value": "left"
       },
       {
-        "locator": "div.fm-panel@L2593",
+        "locator": "div.fm-panel@L2601",
         "name": "data-state",
         "value": "loading"
       },
       {
-        "locator": "option@L2597",
+        "locator": "option@L2605",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.fm-connect-btn@L2599",
+        "locator": "button.btn-secondary.fm-connect-btn@L2607",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.fm-disconnect-btn@L2600",
+        "locator": "button.btn-secondary.fm-disconnect-btn@L2608",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "div.fm-panel@L2613",
+        "locator": "div.fm-panel@L2621",
         "name": "data-side",
         "value": "right"
       },
       {
-        "locator": "div.fm-panel@L2613",
+        "locator": "div.fm-panel@L2621",
         "name": "data-state",
         "value": "loading"
       },
       {
-        "locator": "option@L2617",
+        "locator": "option@L2625",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.fm-connect-btn@L2619",
+        "locator": "button.btn-secondary.fm-connect-btn@L2627",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.fm-disconnect-btn@L2620",
+        "locator": "button.btn-secondary.fm-disconnect-btn@L2628",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "span@L2646",
+        "locator": "span@L2654",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "span@L2647",
+        "locator": "span@L2655",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "span@L2648",
+        "locator": "span@L2656",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "span@L2649",
+        "locator": "span@L2657",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "button@L2659",
+        "locator": "button@L2667",
         "name": "data-fm-mobile-action",
         "value": "select"
       },
       {
-        "locator": "button@L2660",
+        "locator": "button@L2668",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "button@L2660",
+        "locator": "button@L2668",
         "name": "data-fm-mobile-action",
         "value": "copy"
       },
       {
-        "locator": "button@L2661",
+        "locator": "button@L2669",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "button@L2661",
+        "locator": "button@L2669",
         "name": "data-fm-mobile-action",
         "value": "move"
       },
       {
-        "locator": "button@L2662",
+        "locator": "button@L2670",
         "name": "data-fm-mobile-action",
         "value": "download"
       },
       {
-        "locator": "button@L2663",
+        "locator": "button@L2671",
         "name": "data-fm-mobile-action",
         "value": "upload"
       },
       {
-        "locator": "button@L2664",
+        "locator": "button@L2672",
         "name": "data-fm-mobile-action",
         "value": "menu"
       },
@@ -11048,7 +10916,7 @@
         "value": "xray-logs"
       },
       {
-        "locator": "section.card.log-card.xk-logs-live-card@L2670",
+        "locator": "section.card.log-card.xk-logs-live-card@L2678",
         "name": "data-xlog-file",
         "value": "access"
       },
@@ -11058,72 +10926,72 @@
         "value": "unknown"
       },
       {
-        "locator": "span@L2672",
+        "locator": "span@L2680",
         "name": "data-xlog-live-label",
         "value": ""
       },
       {
-        "locator": "button.xk-xlog-seg-btn@L2674",
+        "locator": "button.xk-xlog-seg-btn@L2682",
         "name": "data-xlog-file-btn",
         "value": "access"
       },
       {
-        "locator": "span.n@L2674",
+        "locator": "span.n@L2682",
         "name": "data-xlog-file-count",
         "value": "access"
       },
       {
-        "locator": "button.xk-xlog-seg-btn@L2675",
+        "locator": "button.xk-xlog-seg-btn@L2683",
         "name": "data-xlog-file-btn",
         "value": "error"
       },
       {
-        "locator": "span.n@L2675",
+        "locator": "span.n@L2683",
         "name": "data-xlog-file-count",
         "value": "error"
       },
       {
-        "locator": "span.xk-action-label@L2682",
+        "locator": "span.xk-action-label@L2690",
         "name": "data-xlog-play-label",
         "value": ""
       },
       {
-        "locator": "button.btn-secondary.btn-icon@L2697",
+        "locator": "button.btn-secondary.btn-icon@L2705",
         "name": "data-xk-menu-close",
         "value": ""
       },
       {
-        "locator": "label.xk-xlog-menu-item@L2716",
+        "locator": "label.xk-xlog-menu-item@L2724",
         "name": "data-tooltip",
         "value": "Не удалось определить версию Xray."
       },
       {
-        "locator": "em@L2734",
+        "locator": "em@L2742",
         "name": "data-xlog-visible-count",
         "value": ""
       },
       {
-        "locator": "span@L2735",
+        "locator": "span@L2743",
         "name": "data-xlog-file-name",
         "value": ""
       },
       {
-        "locator": "button.xk-xlog-summary-head@L2751",
+        "locator": "button.xk-xlog-summary-head@L2759",
         "name": "data-xlog-summary-toggle",
         "value": ""
       },
       {
-        "locator": "span.xk-xlog-mini@L2752",
+        "locator": "span.xk-xlog-mini@L2760",
         "name": "data-xlog-summary-mini",
         "value": ""
       },
       {
-        "locator": "span.xk-xlog-grp@L2752",
+        "locator": "span.xk-xlog-grp@L2760",
         "name": "data-xlog-summary-extra",
         "value": ""
       },
       {
-        "locator": "span@L2753",
+        "locator": "span@L2761",
         "name": "data-xlog-summary-toggle-label",
         "value": ""
       },
@@ -11133,97 +11001,97 @@
         "value": ""
       },
       {
-        "locator": "span@L2764",
+        "locator": "span@L2772",
         "name": "data-xlog-new-label",
         "value": ""
       },
       {
-        "locator": "b@L2767",
+        "locator": "b@L2775",
         "name": "data-xlog-selcount",
         "value": ""
       },
       {
-        "locator": "button.btn-primary.xk-xlog-btn@L2769",
+        "locator": "button.btn-primary.xk-xlog-btn@L2777",
         "name": "data-xlog-act",
         "value": "copy-selected"
       },
       {
-        "locator": "button.btn-secondary.xk-xlog-btn@L2770",
+        "locator": "button.btn-secondary.xk-xlog-btn@L2778",
         "name": "data-xlog-act",
         "value": "copy-selected-tsv"
       },
       {
-        "locator": "button.btn-secondary.xk-xlog-icon-btn@L2771",
+        "locator": "button.btn-secondary.xk-xlog-icon-btn@L2779",
         "name": "data-xlog-act",
         "value": "clear-selection"
       },
       {
-        "locator": "span.xk-xlog-raw-note@L2775",
+        "locator": "span.xk-xlog-raw-note@L2783",
         "name": "data-xlog-raw-note",
         "value": ""
       },
       {
-        "locator": "button.xk-jr-seg-btn.is-on@L2788",
+        "locator": "button.xk-jr-seg-btn.is-on@L2796",
         "name": "data-xk-restart-log-filter",
         "value": "all"
       },
       {
-        "locator": "span.n@L2788",
+        "locator": "span.n@L2796",
         "name": "data-xk-restart-log-count",
         "value": "all"
       },
       {
-        "locator": "button.xk-jr-seg-btn@L2789",
+        "locator": "button.xk-jr-seg-btn@L2797",
         "name": "data-xk-restart-log-filter",
         "value": "errors"
       },
       {
-        "locator": "span.n@L2789",
+        "locator": "span.n@L2797",
         "name": "data-xk-restart-log-count",
         "value": "errors"
       },
       {
-        "locator": "input@L2794",
+        "locator": "input@L2802",
         "name": "data-xk-restart-log-search",
         "value": "1"
       },
       {
-        "locator": "button.xk-jr-search-clear@L2795",
+        "locator": "button.xk-jr-search-clear@L2803",
         "name": "data-xk-restart-log-search-clear",
         "value": "1"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L2797",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L2805",
         "name": "data-xk-restart-log-action",
         "value": "order"
       },
       {
-        "locator": "button.xk-jr-menu-item@L2801",
+        "locator": "button.xk-jr-menu-item@L2809",
         "name": "data-xk-restart-log-action",
         "value": "refresh"
       },
       {
-        "locator": "button.xk-jr-menu-item@L2802",
+        "locator": "button.xk-jr-menu-item@L2810",
         "name": "data-xk-restart-log-action",
         "value": "copy"
       },
       {
-        "locator": "button.xk-jr-menu-item.is-danger@L2804",
+        "locator": "button.xk-jr-menu-item.is-danger@L2812",
         "name": "data-xk-restart-log-action",
         "value": "clear"
       },
       {
-        "locator": "button.btn-secondary.xk-jr-icon-btn@L2807",
+        "locator": "button.btn-secondary.xk-jr-icon-btn@L2815",
         "name": "data-xk-restart-log-action",
         "value": "fullscreen"
       },
       {
-        "locator": "div.xk-jr-sum@L2809",
+        "locator": "div.xk-jr-sum@L2817",
         "name": "data-xk-restart-log-summary",
         "value": "1"
       },
       {
-        "locator": "div.xk-jr-box@L2810",
+        "locator": "div.xk-jr-box@L2818",
         "name": "data-xk-restart-log",
         "value": "1"
       },
@@ -11233,7 +11101,7 @@
         "value": "master-detail"
       },
       {
-        "locator": "div.modal-content.xray-context-modal-content@L2822",
+        "locator": "div.modal-content.xray-context-modal-content@L2830",
         "name": "data-modal-key",
         "value": "xray-log-context"
       },
@@ -11248,7 +11116,7 @@
         "value": "master-detail"
       },
       {
-        "locator": "div.modal-content.xray-devices-modal-content@L2839",
+        "locator": "div.modal-content.xray-devices-modal-content@L2847",
         "name": "data-modal-key",
         "value": "xray-log-devices"
       },
@@ -11283,162 +11151,162 @@
         "value": "confirm-compact-form"
       },
       {
-        "locator": "div.modal-content.xk-modal-width.xk-modal-width-fluid-1440@L2863",
+        "locator": "div.modal-content.xk-modal-width.xk-modal-width-fluid-1440@L2871",
         "name": "data-dns-layout",
         "value": "single"
       },
       {
-        "locator": "details.xk-dns-zone@L2896",
+        "locator": "details.xk-dns-zone@L2904",
         "name": "data-required",
         "value": "1"
       },
       {
-        "locator": "details.xk-dns-zone@L2896",
+        "locator": "details.xk-dns-zone@L2904",
         "name": "data-zone",
         "value": "route"
       },
       {
-        "locator": "span.xk-dns-zone-req@L2899",
+        "locator": "span.xk-dns-zone-req@L2907",
         "name": "data-zone-req",
         "value": "route"
       },
       {
-        "locator": "span.xk-dns-zone-sum@L2900",
+        "locator": "span.xk-dns-zone-sum@L2908",
         "name": "data-zone-sum",
         "value": "route"
       },
       {
-        "locator": "details.xk-dns-zone@L2918",
+        "locator": "details.xk-dns-zone@L2926",
         "name": "data-required",
         "value": "1"
       },
       {
-        "locator": "details.xk-dns-zone@L2918",
+        "locator": "details.xk-dns-zone@L2926",
         "name": "data-zone",
         "value": "servers"
       },
       {
-        "locator": "span.xk-dns-zone-req@L2921",
+        "locator": "span.xk-dns-zone-req@L2929",
         "name": "data-zone-req",
         "value": "servers"
       },
       {
-        "locator": "span.xk-dns-zone-sum@L2922",
+        "locator": "span.xk-dns-zone-sum@L2930",
         "name": "data-zone-sum",
         "value": "servers"
       },
       {
-        "locator": "details.xk-dns-zone@L2953",
+        "locator": "details.xk-dns-zone@L2961",
         "name": "data-zone",
         "value": "rule-dns"
       },
       {
-        "locator": "b@L2974",
+        "locator": "b@L2982",
         "name": "data-rule-dns-name",
         "value": ""
       },
       {
-        "locator": "span@L2975",
+        "locator": "span@L2983",
         "name": "data-rule-dns-target",
         "value": ""
       },
       {
-        "locator": "span@L2976",
+        "locator": "span@L2984",
         "name": "data-rule-dns-address",
         "value": ""
       },
       {
-        "locator": "button.routing-dns-over-vless-zone-preset@L2979",
+        "locator": "button.routing-dns-over-vless-zone-preset@L2987",
         "name": "data-rule-dns-edit",
         "value": ""
       },
       {
-        "locator": "button.routing-dns-over-vless-zone-preset@L2980",
+        "locator": "button.routing-dns-over-vless-zone-preset@L2988",
         "name": "data-rule-dns-remove",
         "value": ""
       },
       {
-        "locator": "b@L2991",
+        "locator": "b@L2999",
         "name": "data-rule-dns-domains",
         "value": ""
       },
       {
-        "locator": "small.modal-hint@L2997",
+        "locator": "small.modal-hint@L3005",
         "name": "data-rule-dns-help",
         "value": ""
       },
       {
-        "locator": "b@L2998",
+        "locator": "b@L3006",
         "name": "data-rule-dns-outbound",
         "value": ""
       },
       {
-        "locator": "div.xk-rule-dns-route@L3002",
+        "locator": "div.xk-rule-dns-route@L3010",
         "name": "data-rule-dns-route-details",
         "value": ""
       },
       {
-        "locator": "dd@L3004",
+        "locator": "dd@L3012",
         "name": "data-rule-dns-route-rule",
         "value": ""
       },
       {
-        "locator": "dd@L3005",
+        "locator": "dd@L3013",
         "name": "data-rule-dns-route-target",
         "value": ""
       },
       {
-        "locator": "dd@L3007",
+        "locator": "dd@L3015",
         "name": "data-rule-dns-route-servers",
         "value": ""
       },
       {
-        "locator": "div.xk-rule-dns-route-transports@L3009",
+        "locator": "div.xk-rule-dns-route-transports@L3017",
         "name": "data-rule-dns-route-group",
         "value": ""
       },
       {
-        "locator": "b@L3009",
+        "locator": "b@L3017",
         "name": "data-rule-dns-route-transports",
         "value": ""
       },
       {
-        "locator": "small@L3010",
+        "locator": "small@L3018",
         "name": "data-rule-dns-route-selection",
         "value": ""
       },
       {
-        "locator": "p@L3012",
+        "locator": "p@L3020",
         "name": "data-rule-dns-route-tag",
         "value": ""
       },
       {
-        "locator": "button.routing-dns-over-vless-zone-preset@L3019",
+        "locator": "button.routing-dns-over-vless-zone-preset@L3027",
         "name": "data-rule-dns-save",
         "value": ""
       },
       {
-        "locator": "button.routing-dns-over-vless-zone-preset@L3020",
+        "locator": "button.routing-dns-over-vless-zone-preset@L3028",
         "name": "data-rule-dns-cancel",
         "value": ""
       },
       {
-        "locator": "details.xk-dns-zone@L3027",
+        "locator": "details.xk-dns-zone@L3035",
         "name": "data-zone",
         "value": "home"
       },
       {
-        "locator": "span.xk-dns-zone-sum@L3030",
+        "locator": "span.xk-dns-zone-sum@L3038",
         "name": "data-zone-sum",
         "value": "home"
       },
       {
-        "locator": "details.xk-dns-zone@L3071",
+        "locator": "details.xk-dns-zone@L3079",
         "name": "data-zone",
         "value": "direct"
       },
       {
-        "locator": "span.xk-dns-zone-sum@L3074",
+        "locator": "span.xk-dns-zone-sum@L3082",
         "name": "data-zone-sum",
         "value": "direct"
       },
@@ -11448,62 +11316,62 @@
         "value": "Очистит и адреса DNS, и список доменов — область перестанет использоваться."
       },
       {
-        "locator": "details.xk-dns-zone@L3103",
+        "locator": "details.xk-dns-zone@L3111",
         "name": "data-zone",
         "value": "hosts"
       },
       {
-        "locator": "span.xk-dns-zone-sum@L3106",
+        "locator": "span.xk-dns-zone-sum@L3114",
         "name": "data-zone-sum",
         "value": "hosts"
       },
       {
-        "locator": "details.xk-dns-zone@L3124",
+        "locator": "details.xk-dns-zone@L3132",
         "name": "data-zone",
         "value": "records"
       },
       {
-        "locator": "span.xk-dns-zone-sum@L3127",
+        "locator": "span.xk-dns-zone-sum@L3135",
         "name": "data-zone-sum",
         "value": "records"
       },
       {
-        "locator": "details.xk-dns-zone@L3157",
+        "locator": "details.xk-dns-zone@L3165",
         "name": "data-required",
         "value": "1"
       },
       {
-        "locator": "details.xk-dns-zone@L3157",
+        "locator": "details.xk-dns-zone@L3165",
         "name": "data-zone",
         "value": "devices"
       },
       {
-        "locator": "span.xk-dns-zone-req@L3160",
+        "locator": "span.xk-dns-zone-req@L3168",
         "name": "data-zone-req",
         "value": "devices"
       },
       {
-        "locator": "span.xk-dns-zone-sum@L3161",
+        "locator": "span.xk-dns-zone-sum@L3169",
         "name": "data-zone-sum",
         "value": "devices"
       },
       {
-        "locator": "span@L3167",
+        "locator": "span@L3175",
         "name": "data-verdict",
         "value": "reaches"
       },
       {
-        "locator": "span@L3168",
+        "locator": "span@L3176",
         "name": "data-verdict",
         "value": "intercepted"
       },
       {
-        "locator": "span@L3169",
+        "locator": "span@L3177",
         "name": "data-verdict",
         "value": "unknown"
       },
       {
-        "locator": "span@L3170",
+        "locator": "span@L3178",
         "name": "data-verdict",
         "value": "offline"
       },
@@ -11518,7 +11386,7 @@
         "value": "confirm-compact-form"
       },
       {
-        "locator": "div.modal-content.xk-modal-width.xk-modal-width-760@L3226",
+        "locator": "div.modal-content.xk-modal-width.xk-modal-width-760@L3234",
         "name": "data-modal-key",
         "value": "inbounds-apply"
       },
@@ -11533,47 +11401,47 @@
         "value": "drawer-help"
       },
       {
-        "locator": "div.modal-content.xk-modal-width.xk-modal-width-980@L3274",
+        "locator": "div.modal-content.xk-modal-width.xk-modal-width-980@L3282",
         "name": "data-modal-key",
         "value": "routing-balancer-help"
       },
       {
-        "locator": "a@L3286",
+        "locator": "a@L3294",
         "name": "data-help-target",
         "value": "xk-bhelp-what"
       },
       {
-        "locator": "a@L3287",
+        "locator": "a@L3295",
         "name": "data-help-target",
         "value": "xk-bhelp-quickstart"
       },
       {
-        "locator": "a@L3288",
+        "locator": "a@L3296",
         "name": "data-help-target",
         "value": "xk-bhelp-manual"
       },
       {
-        "locator": "a@L3289",
+        "locator": "a@L3297",
         "name": "data-help-target",
         "value": "xk-bhelp-subscriptions"
       },
       {
-        "locator": "a@L3290",
+        "locator": "a@L3298",
         "name": "data-help-target",
         "value": "xk-bhelp-balancer"
       },
       {
-        "locator": "a@L3291",
+        "locator": "a@L3299",
         "name": "data-help-target",
         "value": "xk-bhelp-rules"
       },
       {
-        "locator": "a@L3292",
+        "locator": "a@L3300",
         "name": "data-help-target",
         "value": "xk-bhelp-forced"
       },
       {
-        "locator": "a@L3293",
+        "locator": "a@L3301",
         "name": "data-help-target",
         "value": "xk-bhelp-troubles"
       },
@@ -11588,7 +11456,7 @@
         "value": "editor-workbench"
       },
       {
-        "locator": "div.modal-content.xk-modal-width.xk-modal-width-980@L3443",
+        "locator": "div.modal-content.xk-modal-width.xk-modal-width-980@L3451",
         "name": "data-modal-key",
         "value": "xray-snapshot-preview"
       },
@@ -11623,7 +11491,7 @@
         "value": "master-detail"
       },
       {
-        "locator": "div.modal-content.xk-modal-width.xk-modal-width-860@L3475",
+        "locator": "div.modal-content.xk-modal-width.xk-modal-width-860@L3483",
         "name": "data-modal-key",
         "value": "routing-templates"
       },
@@ -11633,27 +11501,27 @@
         "value": "Выбор движка редактора: CodeMirror или Monaco (общая настройка)"
       },
       {
-        "locator": "label.routing-template-source-field@L3528",
+        "locator": "label.routing-template-source-field@L3536",
         "name": "data-tooltip",
         "value": "Ссылка на правила маршрутизации или JSON/JSONC с объектом Xray. Панель преобразует источник в правила для предпросмотра."
       },
       {
-        "locator": "label.routing-template-tag-field@L3533",
+        "locator": "label.routing-template-tag-field@L3541",
         "name": "data-tooltip",
         "value": "Тег Xray для прямого соединения. Обычно это direct."
       },
       {
-        "locator": "label.routing-template-tag-field@L3536",
+        "locator": "label.routing-template-tag-field@L3544",
         "name": "data-tooltip",
         "value": "Тег Xray для заблокированного трафика. Обычно это block."
       },
       {
-        "locator": "label.routing-template-tag-field@L3539",
+        "locator": "label.routing-template-tag-field@L3547",
         "name": "data-tooltip",
         "value": "Тег Xray для проксируемого трафика. Укажите outbound, через который должен идти трафик."
       },
       {
-        "locator": "button.btn-primary@L3544",
+        "locator": "button.btn-primary@L3552",
         "name": "data-tooltip",
         "value": "Проверить источник и показать сгенерированные правила Xray"
       },
@@ -11673,7 +11541,7 @@
         "value": "confirm-compact-form"
       },
       {
-        "locator": "div.modal-content.xk-modal-width.xk-modal-width-560@L3577",
+        "locator": "div.modal-content.xk-modal-width.xk-modal-width-560@L3585",
         "name": "data-modal-key",
         "value": "routing-template-save"
       },
@@ -11693,7 +11561,7 @@
         "value": "editor-workbench"
       },
       {
-        "locator": "div.modal-content.xk-modal-width.xk-modal-width-860@L3609",
+        "locator": "div.modal-content.xk-modal-width.xk-modal-width-860@L3617",
         "name": "data-modal-key",
         "value": "routing-template-edit"
       },
@@ -11718,7 +11586,7 @@
         "value": "master-detail"
       },
       {
-        "locator": "div.modal-content.xk-gen-modal@L3662",
+        "locator": "div.modal-content.xk-gen-modal@L3670",
         "name": "data-modal-key",
         "value": "outbounds-generator-premium-v1-content"
       },
@@ -11758,7 +11626,7 @@
         "value": "master-detail"
       },
       {
-        "locator": "div.modal-content@L3927",
+        "locator": "div.modal-content@L3935",
         "name": "data-modal-key",
         "value": "outbounds-pool-premium-v2-content"
       },
@@ -11868,57 +11736,57 @@
         "value": "stopped"
       },
       {
-        "locator": "div.terminal-menu-section@L4140",
+        "locator": "div.terminal-menu-section@L4148",
         "name": "data-collapsible",
         "value": "1"
       },
       {
-        "locator": "div.terminal-menu-section@L4140",
+        "locator": "div.terminal-menu-section@L4148",
         "name": "data-section",
         "value": "session"
       },
       {
-        "locator": "div.terminal-menu-section@L4154",
+        "locator": "div.terminal-menu-section@L4162",
         "name": "data-collapsible",
         "value": "1"
       },
       {
-        "locator": "div.terminal-menu-section@L4154",
+        "locator": "div.terminal-menu-section@L4162",
         "name": "data-section",
         "value": "signals"
       },
       {
-        "locator": "button.terminal-signals-item.terminal-pty-only@L4159",
+        "locator": "button.terminal-signals-item.terminal-pty-only@L4167",
         "name": "data-terminal-signal",
         "value": "INT"
       },
       {
-        "locator": "button.terminal-signals-item.terminal-pty-only@L4160",
+        "locator": "button.terminal-signals-item.terminal-pty-only@L4168",
         "name": "data-terminal-signal",
         "value": "TERM"
       },
       {
-        "locator": "button.terminal-signals-item.terminal-pty-only@L4161",
+        "locator": "button.terminal-signals-item.terminal-pty-only@L4169",
         "name": "data-terminal-signal",
         "value": "HUP"
       },
       {
-        "locator": "button.terminal-signals-item.terminal-tool-btn-danger.terminal-pty-only@L4162",
+        "locator": "button.terminal-signals-item.terminal-tool-btn-danger.terminal-pty-only@L4170",
         "name": "data-terminal-signal",
         "value": "KILL"
       },
       {
-        "locator": "button.terminal-signals-item.terminal-pty-only@L4163",
+        "locator": "button.terminal-signals-item.terminal-pty-only@L4171",
         "name": "data-terminal-signal",
         "value": "QUIT"
       },
       {
-        "locator": "div.terminal-menu-section@L4169",
+        "locator": "div.terminal-menu-section@L4177",
         "name": "data-collapsible",
         "value": "1"
       },
       {
-        "locator": "div.terminal-menu-section@L4169",
+        "locator": "div.terminal-menu-section@L4177",
         "name": "data-section",
         "value": "tools"
       },
@@ -11983,52 +11851,52 @@
         "value": "confirm-compact-form"
       },
       {
-        "locator": "div.xk-core-engine-row@L4443",
+        "locator": "div.xk-core-engine-row@L4451",
         "name": "data-core",
         "value": "xray"
       },
       {
-        "locator": "button.core-option.xk-core-option@L4444",
+        "locator": "button.core-option.xk-core-option@L4452",
         "name": "data-core",
         "value": "xray"
       },
       {
-        "locator": "span.xk-core-option-version@L4446",
+        "locator": "span.xk-core-option-version@L4454",
         "name": "data-core-option-version",
         "value": ""
       },
       {
-        "locator": "div.xk-core-engine-row@L4450",
+        "locator": "div.xk-core-engine-row@L4458",
         "name": "data-core",
         "value": "mihomo"
       },
       {
-        "locator": "button.core-option.xk-core-option@L4451",
+        "locator": "button.core-option.xk-core-option@L4459",
         "name": "data-core",
         "value": "mihomo"
       },
       {
-        "locator": "span.xk-core-option-version@L4453",
+        "locator": "span.xk-core-option-version@L4461",
         "name": "data-core-option-version",
         "value": ""
       },
       {
-        "locator": "div.xk-core-source-control.xk-core-source-control-absent@L4473",
+        "locator": "div.xk-core-source-control.xk-core-source-control-absent@L4481",
         "name": "data-core-absent",
         "value": ""
       },
       {
-        "locator": "div.xk-core-source-control.xk-core-source-control-absent@L4473",
+        "locator": "div.xk-core-source-control.xk-core-source-control-absent@L4481",
         "name": "data-mihomo-module-state",
         "value": "{{ page_context.engine_module_states.get('mihomo', '') }}"
       },
       {
-        "locator": "div.xk-core-source-control.xk-core-source-control-absent@L4473",
+        "locator": "div.xk-core-source-control.xk-core-source-control-absent@L4481",
         "name": "data-xray-module-state",
         "value": "{{ page_context.engine_module_states.get('xray', '') }}"
       },
       {
-        "locator": "p@L4474",
+        "locator": "p@L4482",
         "name": "data-core-absent-text",
         "value": ""
       },
@@ -12053,16 +11921,6 @@
         "value": "confirm-compact-form"
       },
       {
-        "locator": "button.donate-address.xk-tooltip@L4524",
-        "name": "data-copy",
-        "value": "UQBm03wCEyD99CkEjjrfbtk08WrlgKqfyQGoueAwvhMEYV7L"
-      },
-      {
-        "locator": "button.donate-address.xk-tooltip@L4524",
-        "name": "data-tooltip",
-        "value": "Копировать"
-      },
-      {
         "locator": "button.donate-address.xk-tooltip@L4532",
         "name": "data-copy",
         "value": "UQBm03wCEyD99CkEjjrfbtk08WrlgKqfyQGoueAwvhMEYV7L"
@@ -12074,21 +11932,31 @@
       },
       {
         "locator": "button.donate-address.xk-tooltip@L4540",
+        "name": "data-copy",
+        "value": "UQBm03wCEyD99CkEjjrfbtk08WrlgKqfyQGoueAwvhMEYV7L"
+      },
+      {
+        "locator": "button.donate-address.xk-tooltip@L4540",
+        "name": "data-tooltip",
+        "value": "Копировать"
+      },
+      {
+        "locator": "button.donate-address.xk-tooltip@L4548",
         "name": "data-copy",
         "value": "bc1quhqk7l53vgmm9djyfktl6sflcvk83wgw0zqka6"
       },
       {
-        "locator": "button.donate-address.xk-tooltip@L4540",
+        "locator": "button.donate-address.xk-tooltip@L4548",
         "name": "data-tooltip",
         "value": "Копировать"
       },
       {
-        "locator": "button.donate-address.xk-tooltip@L4548",
+        "locator": "button.donate-address.xk-tooltip@L4556",
         "name": "data-copy",
         "value": "0x8BA4b535ef7C990B96bc982083f9bFB392134F5e"
       },
       {
-        "locator": "button.donate-address.xk-tooltip@L4548",
+        "locator": "button.donate-address.xk-tooltip@L4556",
         "name": "data-tooltip",
         "value": "Копировать"
       },
@@ -12103,7 +11971,7 @@
         "value": "master-detail"
       },
       {
-        "locator": "div.modal-content.xk-ui-settings-modal-content@L4566",
+        "locator": "div.modal-content.xk-ui-settings-modal-content@L4574",
         "name": "data-modal-key",
         "value": "ui-settings"
       },
@@ -12163,7 +12031,7 @@
         "value": "Найти серверы в введённых адресах, ссылках или подписке"
       },
       {
-        "locator": "label@L4643",
+        "locator": "label@L4651",
         "name": "data-tooltip",
         "value": "Выбрать или снять выбор со всех серверов"
       },
@@ -12223,7 +12091,7 @@
         "value": "Проверяет обход на самом роутере: WAN DNS, IPv6 DNS, транзитный перехват и DNS override."
       },
       {
-        "locator": "details.xk-dns-zone.mihomo-dns-route-zone@L4711",
+        "locator": "details.xk-dns-zone.mihomo-dns-route-zone@L4719",
         "name": "data-zone",
         "value": "mihomo-route"
       },
@@ -12298,52 +12166,52 @@
         "value": "editor-workbench"
       },
       {
-        "locator": "div.modal-content.xk-mi-modal.xk-mi-modal--source@L4838",
+        "locator": "div.modal-content.xk-mi-modal.xk-mi-modal--source@L4846",
         "name": "data-modal-key",
         "value": "mihomo-import"
       },
       {
-        "locator": "button.btn-secondary.btn-compact@L4882",
+        "locator": "button.btn-secondary.btn-compact@L4890",
         "name": "data-mi-placement",
         "value": "start"
       },
       {
-        "locator": "button.btn-secondary.btn-compact@L4882",
+        "locator": "button.btn-secondary.btn-compact@L4890",
         "name": "data-tooltip",
         "value": "Добавить импортируемые узлы перед существующими в секции config.yaml."
       },
       {
-        "locator": "button.btn-secondary.btn-compact@L4883",
+        "locator": "button.btn-secondary.btn-compact@L4891",
         "name": "data-mi-placement",
         "value": "end"
       },
       {
-        "locator": "button.btn-secondary.btn-compact@L4883",
+        "locator": "button.btn-secondary.btn-compact@L4891",
         "name": "data-tooltip",
         "value": "Добавить импортируемые узлы после существующих в секции config.yaml."
       },
       {
-        "locator": "button.btn-secondary.btn-compact@L4884",
+        "locator": "button.btn-secondary.btn-compact@L4892",
         "name": "data-mi-placement",
         "value": "replace"
       },
       {
-        "locator": "button.btn-secondary.btn-compact@L4884",
+        "locator": "button.btn-secondary.btn-compact@L4892",
         "name": "data-tooltip",
         "value": "Заменить выбранный существующий узел. Доступно для одного статического узла."
       },
       {
-        "locator": "div.xk-mi-custom-select@L4899",
+        "locator": "div.xk-mi-custom-select@L4907",
         "name": "data-mi-select-for",
         "value": "mihomo-import-fingerprint"
       },
       {
-        "locator": "span.xk-mi-info@L4919",
+        "locator": "span.xk-mi-info@L4927",
         "name": "data-tooltip",
         "value": "Для Reality: если в источнике значение не задано, включается автоматически. Требует Mihomo v1.19.29 или новее и подходящий отпечаток."
       },
       {
-        "locator": "div.xk-mi-custom-select@L4920",
+        "locator": "div.xk-mi-custom-select@L4928",
         "name": "data-mi-select-for",
         "value": "mihomo-import-x25519"
       },
@@ -12423,7 +12291,7 @@
         "value": "master-detail"
       },
       {
-        "locator": "div.modal-content.xk-pt-modal.xk-modal-width@L5123",
+        "locator": "div.modal-content.xk-pt-modal.xk-modal-width@L5131",
         "name": "data-modal-key",
         "value": "mihomo-proxy-tools"
       },
@@ -12468,7 +12336,7 @@
         "value": "master-detail"
       },
       {
-        "locator": "button.modal-close@L5281",
+        "locator": "button.modal-close@L5289",
         "name": "data-dismiss",
         "value": "mihomo-validation"
       },
@@ -12478,12 +12346,12 @@
         "value": "0"
       },
       {
-        "locator": "button.btn-primary@L5324",
+        "locator": "button.btn-primary@L5332",
         "name": "data-dismiss",
         "value": "mihomo-validation"
       },
       {
-        "locator": "button.btn-primary@L5324",
+        "locator": "button.btn-primary@L5332",
         "name": "data-operator-dismiss-duplicate",
         "value": "true"
       },
@@ -12708,7 +12576,7 @@
         "value": "confirm-compact-form"
       },
       {
-        "locator": "div.status.xk-modal-mt-10@L6059",
+        "locator": "div.status.xk-modal-mt-10@L6067",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
@@ -12793,22 +12661,22 @@
         "value": "drawer-help"
       },
       {
-        "locator": "li@L6267",
+        "locator": "li@L6269",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "li@L6270",
+        "locator": "li@L6272",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "li@L6280",
+        "locator": "li@L6282",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
       {
-        "locator": "li@L6291",
+        "locator": "li@L6293",
         "name": "data-fm-lite-hide",
         "value": "1"
       },
@@ -13751,13 +13619,15 @@
         "xkeen-ui/static/js/features/file_manager/wire.js"
       ],
       "fm-ops-clear-btn": [
-        "xkeen-ui/static/js/features/file_manager/actions_modals.js"
+        "xkeen-ui/static/js/features/file_manager/actions_modals.js",
+        "xkeen-ui/static/js/features/file_manager/ops.js"
       ],
       "fm-ops-close-btn": [
         "xkeen-ui/static/js/features/file_manager/actions_modals.js"
       ],
       "fm-ops-filter": [
-        "xkeen-ui/static/js/features/file_manager/actions_modals.js"
+        "xkeen-ui/static/js/features/file_manager/actions_modals.js",
+        "xkeen-ui/static/js/features/file_manager/ops.js"
       ],
       "fm-ops-list": [
         "xkeen-ui/static/js/features/file_manager/ops.js"
@@ -13768,7 +13638,8 @@
         "xkeen-ui/static/js/features/file_manager/wire.js"
       ],
       "fm-ops-refresh-btn": [
-        "xkeen-ui/static/js/features/file_manager/actions_modals.js"
+        "xkeen-ui/static/js/features/file_manager/actions_modals.js",
+        "xkeen-ui/static/js/features/file_manager/ops.js"
       ],
       "fm-ops-summary": [
         "xkeen-ui/static/js/features/file_manager/ops.js"

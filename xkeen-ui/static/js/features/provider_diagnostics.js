@@ -681,6 +681,9 @@ export function initProviderDiagnostics() {
         source.textContent = target.source;
         meta.append(source);
       }
+      const checks = document.createElement('div');
+      checks.className = 'xk-provider-check-buttons';
+      meta.append(checks);
       const advancedButton = document.createElement('button');
       advancedButton.type = 'button';
       advancedButton.className = 'xk-provider-check-proxy-button';
@@ -717,7 +720,7 @@ export function initProviderDiagnostics() {
           setButtonBusy(advancedButton, false);
         }
       });
-      meta.append(advancedButton);
+      checks.append(advancedButton);
       let tlsProfileOutput;
       if (target.proxy_ref && Number.isInteger(target.proxy_index) && (target.tls_mode === 'standard' || target.tls_mode === 'reality')) {
         const tlsProfileButton = document.createElement('button');
@@ -741,7 +744,7 @@ export function initProviderDiagnostics() {
             setButtonBusy(tlsProfileButton, false);
           }
         });
-        meta.append(tlsProfileButton);
+        checks.append(tlsProfileButton);
       }
       if (target.proxy_ref && Number.isInteger(target.proxy_index)) {
         const proxyButton = document.createElement('button');
@@ -762,7 +765,7 @@ export function initProviderDiagnostics() {
             paintResult(index);
           }
         });
-        meta.append(proxyButton);
+        checks.append(proxyButton);
         const resourceButton = document.createElement('button');
         resourceButton.type = 'button';
         resourceButton.className = 'xk-provider-check-proxy-button';
@@ -803,7 +806,7 @@ export function initProviderDiagnostics() {
             setButtonBusy(resourceButton, false);
           }
         });
-        meta.append(resourceButton);
+        checks.append(resourceButton);
       }
       identity.append(title, endpoint);
       const state = document.createElement('div');

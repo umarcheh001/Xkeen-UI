@@ -361,8 +361,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
       rows.forEach((r) => {
         const label = String((qs('input.fm-bm-label', r) || {}).value || '').trim();
         const value = String((qs('input.fm-bm-path', r) || {}).value || '').trim();
-        if (!value) return;
-        out.push({ label: label || value, value });
+        out.push({ label, value });
       });
       return out;
     }
@@ -383,11 +382,13 @@ import { iconHtml } from '../../ui/operator_icons.js';
         const inLabel = document.createElement('input');
         inLabel.className = 'terminal-input fm-bm-label';
         inLabel.placeholder = 'Имя';
+        inLabel.setAttribute('aria-label', 'Название закладки');
         inLabel.value = String((it && it.label) || '');
 
         const inPath = document.createElement('input');
         inPath.className = 'terminal-input fm-bm-path';
         inPath.placeholder = '/opt/var';
+        inPath.setAttribute('aria-label', 'Путь к папке');
         inPath.spellcheck = false;
         inPath.value = String((it && it.value) || '');
 
@@ -451,7 +452,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
         empty.className = 'status';
         empty.style.margin = '8px 0 0 0';
         empty.style.opacity = '0.85';
-        empty.textContent = 'Список пуст. Добавь закладку кнопкой «+» или «Добавить текущую».';
+        empty.textContent = 'Здесь пока нет закладок. Нажмите «Добавить» или «Текущая папка».';
         listBox.appendChild(empty);
       }
     }
@@ -467,6 +468,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
       }
       _bmDraft.push({ label: path, value: path });
       render();
+      listBox.lastElementChild.scrollIntoView({ block: 'nearest' });
     }
 
     if (!_bmModalBound) {
@@ -481,6 +483,7 @@ import { iconHtml } from '../../ui/operator_icons.js';
         _bmDraft = readDraftFromDom();
         _bmDraft.push({ label: '', value: '' });
         render();
+        listBox.lastElementChild.querySelector('.fm-bm-label').focus();
       });
 
       addCurBtn.addEventListener('click', (e) => { e.preventDefault(); addCurrentToDraft(); });
@@ -535,7 +538,6 @@ import { iconHtml } from '../../ui/operator_icons.js';
     }
     _bmEditingSide = side;
     _bmDraft = _loadLocalBookmarksForEdit();
-    try { ui.title.textContent = 'Избранное (local)'; } catch (e) {}
     try { ui.setError(''); } catch (e) {}
     try { ui.render(); } catch (e) {}
     try {

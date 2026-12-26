@@ -108,17 +108,15 @@ body.panel-page {
   line-height: 1.42;
 }
 
-/* The server marks the first panel frame as loading. Keep the existing
- * operation overlay available, but give its startup state a quiet full-page
- * treatment that covers the legacy shell until bootstrap is complete. */
+/* First visit and build replacement. Ordinary reloads use the slim bar below. */
 body.panel-page #global-xkeen-spinner.is-startup {
   display: flex;
   z-index: 2147483000;
-  background: color-mix(in srgb, var(--op-bg) 94%, transparent);
+  background: var(--op-bg);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 180ms ease, visibility 180ms ease;
+  transition: opacity 120ms ease, visibility 120ms ease;
 }
 
 body.panel-page #global-xkeen-spinner.is-startup.is-leaving {
@@ -157,8 +155,24 @@ body.panel-page #global-xkeen-spinner.is-startup .global-spinner-text {
   letter-spacing: 0;
 }
 
-html[data-theme="light"] body.panel-page #global-xkeen-spinner.is-startup {
-  background: rgba(241, 242, 245, 0.96);
+body.panel-page.xk-panel-reload #global-xkeen-spinner.is-startup {
+  inset: 0 0 auto;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--op-accent-soft);
+  backdrop-filter: none;
+}
+body.panel-page.xk-panel-reload #global-xkeen-spinner.is-startup .global-spinner-box { display: none; }
+body.panel-page.xk-panel-reload #global-xkeen-spinner.is-startup::after {
+  content: "";
+  width: 40%;
+  height: 100%;
+  background: var(--op-accent);
+}
+/* The server's default tab can differ from the locally remembered tab. */
+body.panel-page.xk-panel-reload :is(.view-section, .panel-footer) {
+  visibility: hidden;
 }
 
 /* ==========================================================================
@@ -12789,6 +12803,15 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
                                       }
 @media (max-width: 460px) {
                                   }
+@keyframes xk-reload-progress {
+  from { transform: translateX(-75%); }
+  to { transform: translateX(75%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.panel-page.xk-panel-reload #global-xkeen-spinner.is-startup::after {
+    animation: xk-reload-progress 900ms ease-in-out infinite alternate;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   body.panel-page #global-xkeen-spinner.is-startup {
     transition: none;
@@ -20332,18 +20355,18 @@ body.panel-page #fm-volumes-modal .fm-volumes-progress-time { margin-left: auto;
 @media (prefers-reduced-motion: reduce) {
   body.panel-page #fm-volumes-modal .fm-volumes-progress-wheel { animation-duration: 2s; }
 }
-body.panel-page #fm-volumes-modal .modal-header {
+body.panel-page :is(#fm-volumes-modal, #fm-ops-modal) .modal-header {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
   gap: 6px;
 }
-body.panel-page #fm-volumes-modal .modal-title {
+body.panel-page :is(#fm-volumes-modal, #fm-ops-modal) .modal-title {
   flex: 1;
   min-width: 0;
   white-space: normal;
 }
-body.panel-page #fm-volumes-modal .modal-header :is(#fm-volumes-refresh-btn, #fm-volumes-close-btn) {
+body.panel-page :is(#fm-volumes-modal, #fm-ops-modal) .modal-header button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20356,10 +20379,85 @@ body.panel-page #fm-volumes-modal .modal-header :is(#fm-volumes-refresh-btn, #fm
   margin: 0;
   padding: 0 !important;
 }
-body.panel-page #fm-volumes-modal .modal-header .xk-action-icon {
+body.panel-page :is(#fm-volumes-modal, #fm-ops-modal) .modal-header .xk-action-icon {
   width: 16px;
   height: 16px;
   margin: 0 !important;
+}
+body.panel-page #fm-ops-modal .modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  gap: 10px;
+}
+body.panel-page #fm-ops-modal .fm-ops-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 36px;
+  gap: 8px;
+  align-items: center;
+  color: var(--op-muted);
+  font-size: 13px;
+}
+body.panel-page #fm-ops-filter { width: 100%; max-width: 100%; }
+body.panel-page #fm-ops-clear-btn { width: 36px !important; height: 36px !important; padding: 0 !important; }
+body.panel-page #fm-ops-clear-btn .xk-action-icon { margin: 0 !important; }
+body.panel-page #fm-ops-summary { color: var(--op-muted); font-size: 12px; }
+body.panel-page #fm-ops-summary:has(+ .fm-ops-list:empty) {
+  padding: 22px 10px;
+  text-align: center;
+  border: 1px solid var(--op-border);
+  border-radius: 12px;
+  font-size: 14px;
+  background: var(--op-surface-2);
+}
+body.panel-page .fm-ops-list:empty { display: none; }
+body.panel-page .fm-ops-list { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+body.panel-page #fm-ops-modal .fm-ops-row {
+  grid-template-columns: 72px 1.1fr 1fr 1.2fr .8fr 166px;
+  gap: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+body.panel-page .fm-ops-name { font-weight: 600; }
+body.panel-page :is(.fm-ops-id, .fm-ops-time) { color: var(--op-muted); font-variant-numeric: tabular-nums; }
+body.panel-page .fm-ops-row[data-state="done"] .fm-ops-state { color: var(--op-success); }
+body.panel-page .fm-ops-row[data-state="error"] .fm-ops-state { color: var(--op-danger); }
+body.panel-page .fm-ops-row[data-state="running"] .fm-ops-state { color: var(--op-accent-hover); }
+body.panel-page .fm-ops-actions { display: flex; justify-content: flex-end; gap: 6px; }
+body.panel-page .fm-ops-actions button { min-width: 0; padding: 4px 8px !important; font-size: 12px; }
+body.panel-page .fm-ops-progress progress { display: none; }
+@media (max-width: 920px) {
+  body.panel-page #fm-ops-modal .fm-ops-head { display: none; }
+  body.panel-page #fm-ops-modal .fm-ops-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px;
+    border-radius: 12px !important;
+  }
+  body.panel-page .fm-ops-name { grid-area: 1 / 1; font-size: 14px; }
+  body.panel-page .fm-ops-state { grid-area: 1 / 2; text-align: right; }
+  body.panel-page .fm-ops-id { grid-area: 2 / 1; }
+  body.panel-page .fm-ops-time { grid-area: 2 / 2; text-align: right; }
+  body.panel-page .fm-ops-progress { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; }
+  body.panel-page .fm-ops-progress:not(:has(progress)) { display: none; }
+  body.panel-page .fm-ops-progress progress {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    height: 6px;
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: 6px;
+    background: var(--op-border-strong);
+    color: var(--op-accent);
+  }
+  body.panel-page .fm-ops-row[data-state="done"] progress { color: var(--op-success); }
+  body.panel-page .fm-ops-progress progress::-webkit-progress-bar { background: transparent; }
+  body.panel-page .fm-ops-progress progress::-webkit-progress-value { background: currentColor; border-radius: 6px; }
+  body.panel-page .fm-ops-progress progress::-moz-progress-bar { background: currentColor; border-radius: 6px; }
+  body.panel-page .fm-ops-actions { grid-column: 1 / -1; margin-top: 2px; }
+  body.panel-page .fm-ops-actions button { flex: 1; min-height: 36px; }
 }
 body.panel-page #fm-volumes-modal .fm-volumes-toolbar {
   display: flex;
@@ -23580,26 +23678,43 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page .modal[id^="fm-"] :is(.modal-description, .modal-hint, .status, .error) { overflow-wrap: anywhere; }
   body.panel-page .modal[id^="fm-"] .modal-actions { flex: none; height: auto; min-height: 48px; gap: 6px; padding: 8px 10px !important; flex-wrap: wrap; }
   body.panel-page .modal[id^="fm-"] .modal-actions button { min-width: 0; min-height: 36px; padding: 4px 10px; font-size: 12px; white-space: normal; }
-  body.panel-page #fm-bookmarks-modal .fm-bm-row { grid-template-columns: minmax(0, 1fr) repeat(3, 32px); }
-  body.panel-page #fm-bookmarks-modal .fm-bm-label { grid-column: 1 / -1; }
-  body.panel-page #fm-bookmarks-modal .fm-bm-path { grid-column: 1; }
-  body.panel-page #fm-bookmarks-modal .fm-bm-mini { min-width: 32px; width: 32px; padding: 0; }
-  html body.panel-page #fm-bookmarks-modal .modal-content { height: auto !important; }
-  body.panel-page #fm-bookmarks-modal .modal-body { display: flex; flex-direction: column; overflow: hidden; }
-  body.panel-page #fm-bookmarks-modal .fm-bm-intro { flex: none; margin-bottom: 8px; font-size: 11px; }
+  html body.panel-page :is(#fm-bookmarks-modal, #fm-ops-modal) .modal-content { height: auto !important; min-height: 0 !important; }
+  body.panel-page :is(#fm-bookmarks-modal, #fm-ops-modal) .modal-body { display: flex; flex-direction: column; overflow: hidden; }
+  body.panel-page :is(#fm-bookmarks-modal, #fm-ops-modal) .modal-title { font-size: 15px; }
+  body.panel-page #fm-bookmarks-modal .fm-bm-intro { flex: none; margin-bottom: 8px; font-size: 12px; }
   body.panel-page #fm-bookmarks-modal .fm-bm-list { flex: 1 1 auto; min-height: 0; max-height: none; overscroll-behavior: contain; }
-  body.panel-page #fm-bookmarks-modal .fm-bm-row { flex: none; padding: 6px; gap: 4px; border: 1px solid var(--op-border); border-radius: 6px; background: var(--op-surface-2); }
-  body.panel-page #fm-bookmarks-modal .fm-bm-mini { display: inline-flex; align-items: center; justify-content: center; }
+  body.panel-page #fm-bookmarks-modal .fm-bm-row {
+    grid-template-columns: minmax(0, 1fr) repeat(3, 32px);
+    flex: none;
+    padding: 7px;
+    gap: 5px;
+    border: 1px solid var(--op-border);
+    border-radius: 12px;
+    background: var(--op-surface-2);
+  }
+  body.panel-page #fm-bookmarks-modal .fm-bm-row .terminal-input { height: 34px; border-radius: 7px !important; font-size: 13px; }
+  body.panel-page #fm-bookmarks-modal .fm-bm-row .terminal-input:focus { border-color: var(--op-accent) !important; }
+  body.panel-page #fm-bookmarks-modal .fm-bm-label { font-weight: 600; }
+  body.panel-page #fm-bookmarks-modal .fm-bm-path { grid-area: 2 / 1 / 3 / -1; font-family: ui-monospace, monospace; }
+  body.panel-page #fm-bookmarks-modal .fm-bm-mini {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 32px; width: 32px; height: 32px; padding: 0 !important;
+  }
+  body.panel-page #fm-bookmarks-modal .fm-bm-mini:last-child { color: var(--op-danger) !important; }
   body.panel-page #fm-bookmarks-modal .fm-bm-mini .xk-action-icon { margin: 0 !important; }
-  body.panel-page #fm-bookmarks-modal .fm-bm-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 36px; align-items: stretch; }
+  body.panel-page #fm-bookmarks-modal .fm-bm-actions { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.4fr) 36px; align-items: stretch; }
   body.panel-page #fm-bookmarks-modal .fm-bm-actions-group { display: contents; }
   body.panel-page #fm-bookmarks-modal #fm-bookmarks-cancel-btn { display: none; }
   body.panel-page #fm-bookmarks-modal .fm-bm-actions button { justify-content: center; padding: 4px !important; gap: 4px; font-size: 11px; line-height: 1.3; }
   body.panel-page #fm-bookmarks-modal .fm-bm-actions .xk-action-icon { flex: none; margin: 0 !important; }
-  body.panel-page #fm-bookmarks-modal #fm-bookmarks-save-btn .xk-action-label { display: none; }
+  @media (max-width: 359px) {
+    body.panel-page #fm-bookmarks-modal :is(#fm-bookmarks-add-row-btn, #fm-bookmarks-add-current-btn) .xk-action-icon { display: none; }
+  }
+  @media (max-width: 479px) {
+    body.panel-page #fm-bookmarks-modal :is(#fm-bookmarks-save-btn, #fm-bookmarks-reset-btn) .xk-action-label { display: none; }
+  }
   @media (min-width: 480px) {
     body.panel-page #fm-bookmarks-modal .fm-bm-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    body.panel-page #fm-bookmarks-modal #fm-bookmarks-save-btn .xk-action-label { display: inline; }
   }
   body.panel-page #fm-connect-modal form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   body.panel-page #fm-connect-modal .fm-form-grid > div { flex-wrap: wrap; }
@@ -23727,17 +23842,24 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   body.panel-page #fm-volumes-modal .fm-volume-form-head { margin: 0; }
   body.panel-page #fm-volumes-modal .fm-volume-label-hint:empty { display: none; }
 
-  html[data-xk-liquid-glass] body.panel-page #fm-volumes-modal > .modal-content {
+  html[data-xk-liquid-glass] body.panel-page :is(#fm-volumes-modal, #fm-bookmarks-modal, #fm-ops-modal) > .modal-content {
     border: 1px solid var(--glass-edge) !important;
     border-radius: 16px !important;
     background: var(--glass-sheet-background) !important;
     box-shadow: var(--glass-sheet-shadow) !important;
   }
-  html[data-xk-liquid-glass] body.panel-page #fm-volumes-modal .modal-header {
+  html[data-xk-liquid-glass] body.panel-page :is(#fm-volumes-modal, #fm-bookmarks-modal, #fm-ops-modal) :is(.modal-header, .fm-bm-actions) {
     border-color: var(--glass-edge) !important;
     background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
   }
-  html[data-xk-liquid-glass] body.panel-page #fm-volumes-modal .modal-body { background: transparent !important; }
+  html[data-xk-liquid-glass] body.panel-page :is(#fm-volumes-modal, #fm-bookmarks-modal, #fm-ops-modal) .modal-body { background: transparent !important; }
+  html[data-xk-liquid-glass] body.panel-page :is(#fm-bookmarks-modal, #fm-ops-modal) :is(.terminal-input, .btn-secondary, .modal-close):not(:focus) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+    box-shadow: var(--glass-control-rim) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #fm-bookmarks-modal .fm-bm-row,
+  html[data-xk-liquid-glass] body.panel-page #fm-ops-modal :is(.fm-ops-row, #fm-ops-summary:has(+ .fm-ops-list:empty)),
   html[data-xk-liquid-glass] body.panel-page #fm-volumes-modal :is(.fm-volume-disk-head, .fm-volume-partition, .fm-layout-row, .fm-merge-parts, .fm-volumes-progress) {
     border-color: var(--glass-edge);
     background: var(--glass-card-background) !important;

@@ -8883,6 +8883,35 @@ body.panel-page .xk-mihomo-groups-list {
   min-width: 0;
   padding-top: 8px;
 }
+body.panel-page .xk-mihomo-group-placeholder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 104px;
+  padding: 12px;
+  border: 1px solid var(--glass-edge, var(--op-border));
+  border-radius: 14px;
+  background: var(--glass-card-background, var(--op-surface-2));
+}
+body.panel-page .xk-mihomo-group-placeholder::before,
+body.panel-page .xk-mihomo-group-placeholder::after,
+body.panel-page .xk-mihomo-group-placeholder span {
+  content: "";
+  height: 10px;
+  border-radius: 6px;
+  background: var(--op-border-strong);
+}
+body.panel-page .xk-mihomo-group-placeholder::before { width: 75%; }
+body.panel-page .xk-mihomo-group-placeholder span { height: 30px; border-radius: 10px; }
+body.panel-page .xk-mihomo-group-placeholder::after { grid-column: 1 / -1; width: 85%; }
+@media (prefers-reduced-motion: no-preference) {
+  body.panel-page .xk-mihomo-groups-list.is-pending { animation: xk-groups-pending 900ms ease-in-out infinite alternate; }
+  body.panel-page .xk-mihomo-groups-list.is-arriving { animation: xk-groups-arrive 150ms ease-out; }
+}
+@keyframes xk-groups-pending { from { opacity: .62; } to { opacity: .9; } }
+@keyframes xk-groups-arrive { from { opacity: .65; transform: translateY(3px); } }
 body.panel-page .xk-mihomo-group {
   position: relative;
   min-width: 0;
@@ -10953,10 +10982,19 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   /* The virtual log restores its scroll position synchronously on incoming records. */
   body.panel-page #view-mihomo #mihomo-clash-logs-list { scroll-behavior: auto; }
 
-  body.panel-page #view-mihomo .xk-mihomo-dns-diagnostics { --op-touch-target: 36px; gap: 8px; margin: 8px 0; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-diagnostics {
+    --op-touch-target: 36px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 8px 0;
+  }
+  body.panel-page #view-mihomo .xk-mihomo-dns-head > div { min-width: 0; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-state { max-width: 40%; overflow-wrap: anywhere; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-result li { flex-wrap: wrap; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-result :is(li, .xk-mihomo-dns-result-head) > * { min-width: 0; }
   body.panel-page #view-mihomo .xk-mihomo-dns-head h3 { font-size: 14px; }
   body.panel-page #view-mihomo :is(.xk-mihomo-dns-head p, .xk-mihomo-dns-maintenance span, .xk-mihomo-dns-state) { font-size: 11px; }
-  body.panel-page #view-mihomo .xk-mihomo-dns-query-row { grid-template-columns: 78px minmax(0, 1fr); align-items: stretch; }
+  body.panel-page #view-mihomo .xk-mihomo-dns-query-row { grid-template-columns: 106px minmax(0, 1fr); align-items: stretch; }
   body.panel-page #view-mihomo .xk-mihomo-dns-query-row label { grid-column: 1 / -1; font-size: 11px; }
   body.panel-page #view-mihomo .xk-mihomo-dns-query-row label[for="mihomo-clash-dns-type"] { display: none; }
   body.panel-page #view-mihomo .xk-mihomo-dns-query-row :is(input, select) { box-sizing: border-box; width: 100%; height: 36px; font-size: 16px; }
@@ -13289,6 +13327,31 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
   html[data-xk-liquid-glass] body.panel-page #mihomo-profiles-panel .xk-mihomo-mini-btn:not(:disabled):is(:hover, :focus-visible) {
     background-color: var(--op-surface-3) !important;
   }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-dns-diagnostics {
+    --op-border: var(--glass-edge);
+    border-radius: 15px;
+    padding: 12px;
+    background: var(--glass-card-background) !important;
+    box-shadow: var(--glass-card-shadow);
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-dns-state {
+    padding: 3px 7px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 8px;
+    background: var(--glass-field);
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-dns-diagnostics :is(input, select, button, .xk-mihomo-dns-result, .xk-mihomo-dns-route-result) {
+    border-radius: 9px !important;
+    box-shadow: var(--glass-control-rim);
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-dns-diagnostics :is(input, select, .btn-secondary, .xk-mihomo-dns-result, .xk-mihomo-dns-route-result) {
+    background: var(--glass-control-sheen), var(--glass-field) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo #mihomo-clash-dns-query:not(:disabled) {
+    background: var(--glass-action-sheen), var(--op-accent) !important;
+    color: var(--op-on-accent, #fff) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-dns-route-result { border-style: solid; }
   html[data-xk-liquid-glass] body.panel-page #view-mihomo .xk-mihomo-picker-option:not(.is-current):hover {
     background-color: var(--op-surface-3) !important;
   }

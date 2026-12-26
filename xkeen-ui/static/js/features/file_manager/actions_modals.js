@@ -130,10 +130,8 @@ import { getFileManagerNamespace } from '../file_manager_namespace.js';
       try { e.preventDefault(); } catch (e2) {}
       // Sync UI controls with in-memory state.
       try { if (opsFilter) opsFilter.value = String((S && S.opsUi && S.opsUi.filter) || 'all'); } catch (e0) {}
-      try {
-        if (OPS && typeof OPS.refreshOpsList === 'function') await OPS.refreshOpsList();
-      } catch (e3) {}
       modalOpen(el('fm-ops-modal'));
+      if (OPS && typeof OPS.refreshOpsList === 'function') await OPS.refreshOpsList();
     });
     if (opsClose) opsClose.addEventListener('click', (e) => { try { e.preventDefault(); } catch (e2) {} modalClose(el('fm-ops-modal')); });
     if (opsRefresh) opsRefresh.addEventListener('click', (e) => { try { e.preventDefault(); } catch (e2) {} try { if (OPS && typeof OPS.refreshOpsList === 'function') OPS.refreshOpsList(); } catch (e3) {} });

@@ -584,19 +584,19 @@
 <div id="fm-bookmarks-modal" class="modal hidden" data-operator-modal-family="master-detail" role="dialog" aria-modal="true" aria-label="Избранное">
   <div class="modal-content">
     <div class="modal-header">
-      <span class="modal-title" id="fm-bookmarks-title">Избранное (local)</span>
+      <span class="modal-title" id="fm-bookmarks-title">Избранное</span>
       <button type="button" class="modal-close" id="fm-bookmarks-close-btn" aria-label="Закрыть" title="Закрыть">{{ op_icon('close') }}</button>
     </div>
     <div class="modal-body">
       <div class="status fm-bm-intro">
-        Закладки сохраняются в браузере (localStorage) и доступны в обеих панелях. Выберите путь в меню быстрых путей.
+        Закладки хранятся в этом браузере и доступны в обеих панелях.
       </div>
       <div id="fm-bookmarks-list" class="fm-bm-list"></div>
       <div id="fm-bookmarks-error" class="error" style="display:none;"></div>
     </div>
     <div class="modal-actions fm-bm-actions">
       <div class="fm-bm-actions-group">
-        <button type="button" class="btn-secondary" id="fm-bookmarks-reset-btn" title="Вернуть стандартный набор">{{ op_icon('restore') }}<span class="xk-action-label">Сбросить</span></button>
+        <button type="button" class="btn-secondary" id="fm-bookmarks-reset-btn" aria-label="Сбросить избранное" title="Вернуть стандартный набор">{{ op_icon('restore') }}<span class="xk-action-label">Сбросить</span></button>
         <button type="button" class="btn-secondary" id="fm-bookmarks-add-row-btn" title="Добавить строку">{{ op_icon('add-node') }}<span class="xk-action-label">Добавить</span></button>
         <button type="button" class="btn-secondary" id="fm-bookmarks-add-current-btn" title="Добавить текущую папку активной панели">{{ op_icon('bookmark') }}<span class="xk-action-label">Текущая папка</span></button>
       </div>
@@ -670,31 +670,25 @@
 </div>
 
 <!-- File Manager: operations list -->
-<div id="fm-ops-modal" class="modal hidden" data-operator-modal-family="master-detail" role="dialog" aria-modal="true" aria-label="Operations">
+<div id="fm-ops-modal" class="modal hidden" data-operator-modal-family="master-detail" role="dialog" aria-modal="true" aria-label="Операции">
     <div class="modal-content xk-modal-width xk-modal-width-760">
     <div class="modal-header">
       <span class="modal-title">Операции</span>
-      <button type="button" class="modal-close" id="fm-ops-close-btn" aria-label="Close" title="Закрыть">{{ op_icon('close') }}</button>
+      <button type="button" class="btn-secondary btn-icon" id="fm-ops-refresh-btn" title="Обновить операции" aria-label="Обновить операции">{{ op_icon('refresh') }}</button>
+      <button type="button" class="modal-close" id="fm-ops-close-btn" aria-label="Закрыть" title="Закрыть">{{ op_icon('close') }}</button>
     </div>
     <div class="modal-body">
-      <div class="xk-modal-gap-8 xk-modal-mb-8" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;">
-        <div class="xk-modal-gap-8" style="display:flex; align-items:center; flex-wrap:wrap;">
-          <label class="xk-modal-gap-6" style="display:flex; align-items:center; opacity:.9;">
-            <span style="font-size:12px;">Фильтр</span>
-            <select id="fm-ops-filter" class="terminal-input" style="height:32px;">
-              <option value="all">Все</option>
-              <option value="active">Активные</option>
-              <option value="errors">Ошибки</option>
-              <option value="finished">Завершённые</option>
-            </select>
-          </label>
-        </div>
-        <div class="xk-modal-gap-8" style="display:flex; justify-content:flex-end; flex-wrap:wrap;">
-          <button type="button" class="btn-secondary btn-icon" id="fm-ops-clear-btn" title="Очистить историю" aria-label="Очистить историю">{{ op_icon('clear') }}</button>
-          <button type="button" class="btn-secondary btn-icon" id="fm-ops-refresh-btn" title="Обновить операции" aria-label="Обновить операции">{{ op_icon('refresh') }}</button>
-        </div>
+      <div class="fm-ops-toolbar">
+        <label for="fm-ops-filter">Фильтр</label>
+        <select id="fm-ops-filter" class="terminal-input">
+          <option value="all">Все</option>
+          <option value="active">Активные</option>
+          <option value="errors">Ошибки</option>
+          <option value="finished">Завершённые</option>
+        </select>
+        <button type="button" class="btn-secondary btn-icon" id="fm-ops-clear-btn" title="Очистить историю" aria-label="Очистить историю">{{ op_icon('clear') }}</button>
       </div>
-      <div id="fm-ops-summary" class="xk-modal-mt-6 xk-modal-mb-10" style="font-size:12px; opacity:.85;"></div>
+      <div id="fm-ops-summary" role="status" aria-live="polite"></div>
       <div id="fm-ops-list" class="fm-ops-list"></div>
     </div>
   </div>

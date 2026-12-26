@@ -14,28 +14,10 @@ import { initPanelOperatorHeader } from './panel.mihomo_header.js';
 let _panelFeatureBundlesPromise = null;
 let _panelStartupReleased = false;
 
-function now() {
-  try { return window.performance ? window.performance.now() : Date.now(); } catch (error) { return Date.now(); }
-}
-
 function waitForDocumentReady() {
   if (document.readyState !== 'loading') return Promise.resolve();
   return new Promise((resolve) => {
     document.addEventListener('DOMContentLoaded', resolve, { once: true });
-  });
-}
-
-function waitForStablePaint() {
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(fallback);
-      resolve();
-    };
-    const fallback = window.setTimeout(finish, 250);
-    window.requestAnimationFrame(() => window.requestAnimationFrame(finish));
   });
 }
 
@@ -47,30 +29,24 @@ async function releasePanelStartupOverlay() {
   // A new build may reload after refreshing cached assets; reveal only the final page.
   if (await window.XKeen?.buildRefresh?.done) return;
   const overlay = document.getElementById('global-xkeen-spinner');
-  const startedAt = Number(window.__xkPanelStartupAt || 0);
-  const delay = Math.max(0, 320 - (startedAt ? now() - startedAt : 320));
-
+  const reload = document.body?.classList.contains('xk-panel-reload');
+  document.body?.classList.remove('xk-panel-startup', 'xk-panel-reload');
+  if (!overlay?.classList.contains('is-startup')) return;
+  overlay.setAttribute('aria-busy', 'false');
+  if (reload || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    overlay.classList.remove('is-active', 'is-startup');
+    return;
+  }
+  overlay.classList.add('is-leaving');
   return new Promise((resolve) => {
-    window.setTimeout(() => {
-      document.body?.classList.remove('xk-panel-startup');
-      if (!overlay || !overlay.classList.contains('is-startup')) {
-        resolve();
-        return;
-      }
-
-      overlay.setAttribute('aria-busy', 'false');
-      overlay.classList.add('is-leaving');
-      let finished = false;
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        overlay.removeEventListener('transitionend', finish);
-        overlay.classList.remove('is-active', 'is-startup', 'is-leaving');
-        resolve();
-      };
-      overlay.addEventListener('transitionend', finish);
-      window.setTimeout(finish, 260);
-    }, delay);
+    const finish = () => {
+      window.clearTimeout(timer);
+      overlay.removeEventListener('transitionend', finish);
+      overlay.classList.remove('is-active', 'is-startup', 'is-leaving');
+      resolve();
+    };
+    const timer = window.setTimeout(finish, 180);
+    overlay.addEventListener('transitionend', finish);
   });
 }
 
@@ -78,11 +54,15 @@ export async function loadPanelFeatureBundles() {
   if (_panelFeatureBundlesPromise) return _panelFeatureBundlesPromise;
 
   _panelFeatureBundlesPromise = (async () => {
-    await ensurePanelModule('panel-core', 'startup');
-    await Promise.all([
-      ensurePanelModule('panel-routing', 'startup'),
-      ensurePanelModule('panel-mihomo', 'startup'),
-    ]);
+    const core = ensurePanelModule('panel-core', 'startup');
+    const routing = ensurePanelModule('panel-routing', 'startup');
+    const mihomo = ensurePanelModule('panel-mihomo', 'startup');
+    const servers = ensurePanelModule('server-diagnostics-panel', 'startup');
+    // Both engines continue loading. A slow or retrying background engine
+    // must not hold up the restored workspace.
+    const view = getCurrentPanelShellView();
+    const engine = view === 'mihomo' ? mihomo : routing;
+    await Promise.all([core, engine, servers]);
 
     return true;
   })();
@@ -131,17 +111,15 @@ let _panelTopLevelApi = null;
 export async function bootPanelScreen() {
   initPanelOperatorHeader();
   try {
-    await loadPanelFeatureBundles();
     await waitForDocumentReady();
+    // The view runtime shares in-flight imports with the startup loader. Start
+    // the selected view without waiting for unrelated modules to finish.
     bootPanelPage();
-    // The window was ready with the page before it became a module: a click on
-    // "Servers" right after the page shows must open it, so wait for it here.
-    await ensurePanelModule('server-diagnostics-panel', 'startup');
-    await waitForStablePaint();
-    void ensurePanelModule('diagnostics-panel', 'after-paint');
+    await loadPanelFeatureBundles();
   } finally {
     await releasePanelStartupOverlay();
   }
+  window.requestAnimationFrame(() => { void ensurePanelModule('diagnostics-panel', 'after-paint'); });
 
   if (!_panelTopLevelApi) {
     _panelTopLevelApi = createPanelTopLevelApi();

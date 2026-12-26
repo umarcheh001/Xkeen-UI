@@ -225,10 +225,11 @@ function renderStatus(state, payload = null) {
 
   const stateBox = byId('mihomo-clash-control-state');
   const content = byId('mihomo-clash-control-content');
-  const controlReady = state === 'ready'
-    || (state === 'loading' && normalizeMihomoClashState(payload) === 'ready');
-  setHidden(stateBox, controlReady);
-  setHidden(content, !controlReady);
+  // Keep the search and grid in place through both the status and groups requests.
+  const showGrid = state === 'ready' || state === 'idle'
+    || (state === 'loading' && (!payload || normalizeMihomoClashState(payload) === 'ready'));
+  setHidden(stateBox, showGrid);
+  setHidden(content, !showGrid);
   if (state === 'ready' && active && visible && currentSubview === 'control') {
     activateMihomoClashGroups(payload?.capabilities || {}, runtimeMode, version);
     activateMihomoClashEgress();
@@ -649,6 +650,9 @@ export function initMihomoClashWorkspace() {
 
 export function activateMihomoClashWorkspace(options = {}) {
   if (!initMihomoClashWorkspace()) return false;
+  // Restoring the active tab and the shell can both activate this workspace.
+  // Let the first status request finish instead of aborting and restarting it.
+  if (active && statusRequest) return true;
   active = true;
   if (currentSubview === 'config') return true;
   if (!visible) {

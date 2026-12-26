@@ -8,6 +8,66 @@ async function setVisibility(page, state) {
   }, state);
 }
 
+test('mobile reload restores proxies without waiting for Xray or the editor', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen.panel.last_view.v1', 'mihomo');
+    localStorage.setItem('xkeen-theme', 'dark');
+    localStorage.setItem('xkeen-liquid-glass', '1');
+  });
+  let releaseStatus, releaseGroups, releaseImports;
+  const statusGate = new Promise(resolve => { releaseStatus = resolve; });
+  const groupsGate = new Promise(resolve => { releaseGroups = resolve; });
+  const importsGate = new Promise(resolve => { releaseImports = resolve; });
+  let reload = false;
+  let statuses = 0, groups = 0;
+  await page.route('**/api/mihomo/clash/status', async route => {
+    if (reload) { statuses++; await statusGate; }
+    await route.fulfill({ json: statusPayload() });
+  });
+  await page.route('**/api/mihomo/clash/proxy-groups', async route => {
+    if (reload) { groups++; await groupsGate; }
+    const data = groupsPayload();
+    data.groups[0].icon = '';
+    await route.fulfill({ json: data });
+  });
+  const list = page.locator('#mihomo-clash-groups-list');
+  await page.goto('/');
+  await expect(list.locator('[data-group-name="AUTO"]')).toBeVisible();
+  await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
+  reload = true;
+  const held = new Set();
+  await page.route(/\/panel\.(routing|editor)\.bundle\.js/, async route => {
+    held.add(route.request().url());
+    await importsGate;
+    await route.continue();
+  });
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect.poll(() => held.size).toBe(2);
+    await expect(list.locator('.xk-mihomo-group-placeholder').first()).toBeVisible();
+    await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
+    await expect(page.locator('#mihomo-clash-control-state')).toBeHidden();
+    await expect(page.locator('#view-routing')).toBeHidden();
+    await expect(list).not.toContainText('не найдены');
+    await page.screenshot({ path: testInfo.outputPath('proxies-loading.png') });
+    releaseStatus();
+    await expect.poll(() => groups).toBe(1);
+    await expect(list.locator('.xk-mihomo-group-placeholder').first()).toBeVisible();
+    await expect(list).not.toContainText('не найдены');
+    releaseGroups();
+    await expect(list.locator('[data-group-name="AUTO"]')).toBeVisible();
+    await expect(list.locator('.xk-mihomo-group-placeholder')).toHaveCount(0);
+    expect({ statuses, groups }).toEqual({ statuses: 1, groups: 1 });
+  } finally {
+    releaseStatus();
+    releaseGroups();
+    releaseImports();
+  }
+  await openMihomoConfig(page);
+  await expect(page.locator('#mihomo-editor-toolbar')).toBeVisible();
+});
+
 test('active control tab and status checks preserve a running latency probe', async ({ page }) => {
   let statuses = 0;
   let groups = 0;

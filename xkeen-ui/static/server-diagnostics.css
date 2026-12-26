@@ -260,7 +260,8 @@ body.panel-page .xk-provider-check-endpoint {
   min-width: 0; color: var(--op-muted); font: 11px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 body.panel-page .xk-provider-check-meta { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
-body.panel-page .xk-provider-check-meta span {
+body.panel-page .xk-provider-check-buttons { display: contents; }
+body.panel-page .xk-provider-check-meta > span {
   max-width: 100%; padding: 3px 6px; border: 1px solid var(--op-border);
   border-radius: 4px; color: var(--op-muted); background: var(--op-surface);
   font-size: 10px; line-height: 1.1; overflow-wrap: anywhere;
@@ -570,7 +571,7 @@ body.panel-page .xk-provider-check-profile-attempts > dl { margin: 2px 0 10px; }
     height: 16px;
   }
   body.panel-page #provider-check-modal .xk-provider-check-row-toggle {
-    --op-touch-target: 28px;
+    --op-touch-target: 32px;
     flex-basis: var(--op-touch-target);
     width: var(--op-touch-target);
     height: var(--op-touch-target) !important;
@@ -579,6 +580,49 @@ body.panel-page .xk-provider-check-profile-attempts > dl { margin: 2px 0 10px; }
   body.panel-page #provider-check-modal .xk-provider-check-row-toggle:not(:hover, :focus-visible) {
     background: transparent !important;
   }
+  body.panel-page #provider-check-modal .xk-provider-check-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 5px 6px;
+    padding: 9px;
+    border-radius: 12px;
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-row > input { margin: 7px auto 0; }
+  body.panel-page #provider-check-modal .xk-provider-check-row-heading { align-items: flex-start; gap: 6px; }
+  body.panel-page #provider-check-modal .xk-provider-check-identity {
+    order: -1;
+    flex: 1;
+    display: grid;
+    gap: 3px;
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-identity strong { max-width: 100%; }
+  body.panel-page #provider-check-modal .xk-provider-check-endpoint { font-size: 11px; }
+  body.panel-page #provider-check-modal .xk-provider-check-row-state {
+    grid-column: 2;
+    justify-self: start;
+    text-align: left;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-buttons {
+    display: grid;
+    order: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+    margin-top: 3px;
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-buttons .xk-provider-check-proxy-button {
+    justify-content: center;
+    min-width: 0;
+    min-height: 36px;
+    padding: 5px;
+    font-size: 12px;
+    border-radius: 8px;
+    white-space: normal;
+  }
+  body.panel-page #provider-check-modal .xk-provider-check-buttons button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  body.panel-page .xk-provider-check-buttons .xk-provider-check-label-full { display: none; }
+  body.panel-page .xk-provider-check-buttons .xk-provider-check-label-compact { display: inline; color: inherit; }
   body.panel-page #provider-check-modal .xk-provider-check-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -642,6 +686,7 @@ body.panel-page .xk-provider-check-profile-attempts > dl { margin: 2px 0 10px; }
     #provider-check-resource-url,
     #provider-check-ports,
     #provider-check-close,
+    .xk-provider-check-buttons button,
     .btn-secondary,
     .xk-provider-check-detail-actions > a
   ) {
@@ -652,6 +697,7 @@ body.panel-page .xk-provider-check-profile-attempts > dl { margin: 2px 0 10px; }
     #provider-check-resource-url,
     #provider-check-ports,
     #provider-check-close,
+    .xk-provider-check-buttons button,
     .btn-secondary,
     .xk-provider-check-detail-actions > a
   ):not(:focus, :hover, [aria-invalid="true"]) {

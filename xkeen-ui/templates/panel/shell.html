@@ -1,11 +1,15 @@
 {% from "panel/macros.html" import op_icon %}
 <body class="panel-page xk-panel-startup xk-operator-header-pending{% if is_mips %} xk-perf-lite{% endif %}">
   <script>
-    window.__xkPanelStartupAt = window.performance ? window.performance.now() : Date.now();
+    // A normal reload can paint the header as soon as the saved view is restored.
+    // A build change may still need a second navigation to replace cached modules.
+    if (!window.XKeen?.buildRefresh && window.performance?.getEntriesByType?.('navigation')[0]?.type === 'reload') {
+      document.body.classList.add('xk-panel-reload');
+    }
     // Fail open if a runtime error prevents the panel bootstrap from finishing.
     window.__xkPanelStartupFailOpen = window.setTimeout(function () {
       if (document.body) document.body.classList.remove('xk-operator-header-pending');
-      if (document.body) document.body.classList.remove('xk-panel-startup');
+      if (document.body) document.body.classList.remove('xk-panel-startup', 'xk-panel-reload');
       var overlay = document.getElementById('global-xkeen-spinner');
       if (overlay && overlay.classList.contains('is-startup')) {
         overlay.classList.remove('is-active', 'is-startup', 'is-leaving');

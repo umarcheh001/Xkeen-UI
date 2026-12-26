@@ -67,6 +67,7 @@ const SMART_DELAY_REFRESH_MS = 4 * 60 * 1000;
 const SMART_DELAY_RETRY_MS = 60 * 1000;
 
 let root = null;
+let placeholders = [];
 let active = false;
 let payload = null;
 let runtimeMode = '';
@@ -1282,6 +1283,15 @@ function render() {
     const label = collapseButton.querySelector('span:not(.xk-action-icon)');
     if (label) label.textContent = allCollapsed ? 'Развернуть' : 'Свернуть';
   }
+  const pending = !payload && !loadError;
+  const firstResults = !pending && !!payload && list.classList.contains('is-pending');
+  list.classList.toggle('is-pending', pending);
+  list.classList.toggle('is-arriving', firstResults);
+  if (pending) {
+    if (list.firstElementChild !== placeholders[0]) list.replaceChildren(...placeholders);
+    syncDelayControls(0);
+    return;
+  }
   list.innerHTML = loadError && !payload
     ? `<div class="xk-mihomo-groups-empty" role="alert">
         <p>${escapeHtml(loadError)}</p>
@@ -1587,6 +1597,7 @@ export async function refreshMihomoClashGroups() {
   request = controller;
   loadError = '';
   root?.setAttribute('aria-busy', 'true');
+  if (!payload) render();
   try {
     const next = await fetchMihomoClashGroups({ signal: controller?.signal });
     if (!active || sequence !== requestSequence) return false;
@@ -1605,8 +1616,10 @@ export async function refreshMihomoClashGroups() {
     if (!payload) render();
     return false;
   } finally {
-    if (sequence === requestSequence) request = null;
-    root?.setAttribute('aria-busy', 'false');
+    if (sequence === requestSequence) {
+      request = null;
+      root?.setAttribute('aria-busy', 'false');
+    }
   }
 }
 
@@ -2270,6 +2283,7 @@ export function initMihomoClashGroups() {
   if (root) return true;
   root = document.getElementById('mihomo-clash-groups');
   if (!root) return false;
+  placeholders = [...root.querySelectorAll('.xk-mihomo-group-placeholder')];
   bindMihomoUiSettings();
   bind();
   render();
@@ -2315,6 +2329,7 @@ export function setMihomoClashGroupsRuntimeMode(nextRuntimeMode = '') {
 export function deactivateMihomoClashGroups() {
   active = false;
   abortLoad();
+  root?.setAttribute('aria-busy', 'false');
   cancelDelayQueue();
   delayRun = null;
   clearDelayFreshnessTimer();

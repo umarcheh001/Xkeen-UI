@@ -520,6 +520,7 @@ test('phone mode confirmation and notifications keep their close and cancel cont
 });
 
 test('phone DNS diagnostics fills the name row and keeps compact actions aligned in either orientation', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   await page.route('**/api/mihomo/clash/dns/query?**', route => route.fulfill({ json: { ok: true, rcode_name: 'NOERROR', answers: [{ data: '2001:db8::1', type: 'AAAA', ttl: 60 }] } }));
   await openPanel(page, { dns_query: true, dns_flush: true, fake_ip_flush: true });
   await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').tap();
@@ -528,6 +529,8 @@ test('phone DNS diagnostics fills the name row and keeps compact actions aligned
   await page.locator('#xk-mihomo-parameters-menu [data-xk-menu-close]').tap();
   const diagnostics = page.locator('#mihomo-clash-dns-diagnostics');
   await expect(diagnostics).toBeVisible();
+  await expect(diagnostics).toHaveCSS('background-image', /linear-gradient/);
+  await diagnostics.locator('select').selectOption('CNAME');
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
     for (const size of sizes) {

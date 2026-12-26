@@ -33,6 +33,7 @@ const viewInitFlags = Object.create(null);
 // The other screens have no editor of their own; their dialogs ask for one
 // when they open.
 const VIEWS_WITH_EDITORS = new Set(['routing', 'mihomo', 'xkeen']);
+let requestedView = '';
 let mihomoConfigSubviewRuntimeBound = false;
 
 function bindMihomoConfigSubviewRuntime() {
@@ -75,9 +76,25 @@ function initViewOnce(name, fn) {
 export async function applyPanelViewRuntime(name) {
   const viewName = String(name || '');
   if (!viewName) return null;
+  requestedView = viewName;
   const loaded = await ensurePanelModuleForView(viewName);
   if (!loaded || loaded.status !== 'ready') return loaded;
   const moduleApi = loaded && loaded.api ? loaded.api : null;
+
+  // Proxy status and groups do not use the YAML editor. Load them alongside
+  // CodeMirror, and ignore an import that finished after the user left.
+  if (viewName === 'mihomo') {
+    ensurePanelLazyFeature('mihomoClash').then((ready) => {
+      if (!ready || requestedView !== 'mihomo') return;
+      const feature = getMihomoClashFeatureApi();
+      if (feature && typeof feature.activate === 'function') feature.activate({ reason: 'panel-view' });
+    }).catch((error) => {
+      try { console.error('[XKeen] Mihomo Clash workspace activation failed', error); } catch (e) {}
+    });
+  } else if (requestedView === viewName) {
+    const feature = getMihomoClashFeatureApi();
+    if (feature && typeof feature.deactivate === 'function') safe(() => feature.deactivate());
+  }
 
   // Screens create their editors during init and silently fall back to a
   // plain textarea when the editor helpers are not loaded yet. CodeMirror is
@@ -93,16 +110,6 @@ export async function applyPanelViewRuntime(name) {
     }).catch((error) => {
       try { console.error('[XKeen] view init failed:', viewName, error); } catch (e) {}
     });
-    ensurePanelLazyFeature('mihomoClash').then((ready) => {
-      if (!ready) return;
-      const feature = getMihomoClashFeatureApi();
-      if (feature && typeof feature.activate === 'function') feature.activate({ reason: 'panel-view' });
-    }).catch((error) => {
-      try { console.error('[XKeen] Mihomo Clash workspace activation failed', error); } catch (e) {}
-    });
-  } else {
-    const feature = getMihomoClashFeatureApi();
-    if (feature && typeof feature.deactivate === 'function') safe(() => feature.deactivate());
   }
 
   if (viewName === 'xkeen') {
@@ -152,7 +159,7 @@ export async function applyPanelViewRuntime(name) {
     }
   }
 
-  if (viewName === 'mihomo') {
+  if (viewName === 'mihomo' && requestedView === viewName) {
     if (moduleApi && typeof moduleApi.onShowMihomoPanel === 'function') {
       safe(() => moduleApi.onShowMihomoPanel({ reason: 'tab' }));
     }

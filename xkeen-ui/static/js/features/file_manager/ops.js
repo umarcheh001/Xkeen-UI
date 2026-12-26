@@ -397,7 +397,11 @@ import { getFileManagerNamespace } from '../file_manager_namespace.js';
 
   async function cancelJob(jobId) {
     if (!jobId) return;
-    await fetchJson(`/api/fileops/jobs/${encodeURIComponent(jobId)}/cancel`, { method: 'POST' });
+    try {
+      const { res, data } = await fetchJson(`/api/fileops/jobs/${encodeURIComponent(jobId)}/cancel`, { method: 'POST' });
+      if (res?.ok && data?.ok) return;
+    } catch (e) {}
+    toast('Не удалось отменить операцию', 'error');
   }
 
   function _deepClone(obj) {
@@ -808,10 +812,6 @@ import { getFileManagerNamespace } from '../file_manager_namespace.js';
     const out = [];
 
     (jobs || []).forEach((j) => {
-      const jid = String(j && (j.job_id || '') || '');
-      if (!jid) return;
-      if (_opsIsHidden(jid)) return;
-
       const st = String(j && (j.state || '') || '').toLowerCase();
       const isActive = (st === 'running' || st === 'queued');
       const isErr = (st === 'error');
@@ -845,6 +845,16 @@ import { getFileManagerNamespace } from '../file_manager_namespace.js';
 return false;
   }
 
+  const operationNames = {
+    copy: 'Копирование', move: 'Перемещение', delete: 'Удаление',
+    zip: 'Архивация', unzip: 'Распаковка', checksum: 'Контрольная сумма',
+    dirsize: 'Размер папки', upload: 'Загрузка', download: 'Скачивание',
+  };
+  const operationStates = {
+    running: 'Выполняется', queued: 'В очереди', done: 'Завершено',
+    canceled: 'Отменено', error: 'Ошибка',
+  };
+
   function renderOpsList(jobs) {
     const S = _S();
     if (!S) return;
@@ -856,35 +866,23 @@ return false;
 
     try { S.opsUi.lastJobs = Array.from(jobs || []); } catch (e) { if (S.opsUi) S.opsUi.lastJobs = jobs || []; }
 
-    const total = (jobs || []).length;
-    const hiddenCount = (() => {
-      try {
-        const set = _opsEnsureHidden();
-        let n = 0;
-        (jobs || []).forEach((j) => {
-          const jid = String(j && (j.job_id || '') || '');
-          if (jid && set.has(jid)) n += 1;
-        });
-        return n;
-      } catch (e) { return 0; }
-    })();
-
-    const filtered = _opsApplyUiFilter(jobs || []);
+    const visible = jobs.filter(job => job?.job_id && !_opsIsHidden(job.job_id));
+    const filtered = _opsApplyUiFilter(visible);
+    el('fm-ops-clear-btn').disabled = !visible.some(job => ['done', 'error', 'canceled'].includes(job.state));
 
     const summary = el('fm-ops-summary');
-    if (summary) {
-      const shown = filtered.length;
-      summary.textContent = hiddenCount
-        ? `Показано: ${shown} из ${total}. Скрыто: ${hiddenCount}.`
-        : `Показано: ${shown} из ${total}.`;
+    if (!filtered.length) {
+      summary.textContent = visible.length ? 'По этому фильтру операций нет' : 'Операций пока нет';
+      return;
     }
+    summary.textContent = `Показано ${filtered.length} из ${visible.length}`;
 
     const list = document.createElement('div');
     list.className = 'fm-ops-table';
 
     const head = document.createElement('div');
     head.className = 'fm-ops-row fm-ops-head';
-    head.innerHTML = '<div>Job</div><div>Операция</div><div>Статус</div><div>Когда</div><div>Прогресс</div><div></div>';
+    head.innerHTML = '<div>Задача</div><div>Операция</div><div>Статус</div><div>Когда</div><div>Прогресс</div><div></div>';
     list.appendChild(head);
 
     (filtered || []).forEach((j) => {
@@ -901,13 +899,11 @@ return false;
       const filesTotal = Number(pr && pr.files_total || 0);
       const bytesDone = Number(pr && pr.bytes_done || 0);
       const bytesTotal = Number(pr && pr.bytes_total || 0);
-      const pct = (bytesTotal > 0) ? Math.round((bytesDone / bytesTotal) * 100) : (filesTotal > 0 ? Math.round((filesDone / filesTotal) * 100) : 0);
-      const progText = `${pct}%`;
+      const ratio = bytesTotal > 0 ? bytesDone / bytesTotal : filesDone / filesTotal;
+      const pct = st === 'done' ? 100 : Number.isFinite(ratio) ? Math.max(0, Math.min(100, Math.round(ratio * 100))) : null;
 
       const btns = document.createElement('div');
-      btns.style.display = 'flex';
-      btns.style.gap = '8px';
-      btns.style.justifyContent = 'flex-end';
+      btns.className = 'fm-ops-actions';
 
       const openBtn = document.createElement('button');
       openBtn.type = 'button';
@@ -944,15 +940,38 @@ return false;
         cancelBtn.type = 'button';
         cancelBtn.className = 'btn-secondary';
         cancelBtn.textContent = 'Отменить';
-        cancelBtn.onclick = () => cancelJob(jobId);
+        cancelBtn.onclick = async () => {
+          cancelBtn.disabled = true;
+          try {
+            await cancelJob(jobId);
+            await refreshOpsList();
+          } finally {
+            cancelBtn.disabled = false;
+          }
+        };
         btns.appendChild(cancelBtn);
       }
 
-      row.appendChild((() => { const d = document.createElement('div'); d.textContent = jobId.slice(0, 8) + (jobId.length > 8 ? '…' : ''); d.title = jobId; return d; })());
-      row.appendChild((() => { const d = document.createElement('div'); d.textContent = op; return d; })());
-      row.appendChild((() => { const d = document.createElement('div'); d.textContent = st; return d; })());
-      row.appendChild((() => { const d = document.createElement('div'); d.textContent = whenText; return d; })());
-      row.appendChild((() => { const d = document.createElement('div'); d.textContent = progText; return d; })());
+      function cell(name, text) {
+        const item = document.createElement('div');
+        item.className = 'fm-ops-' + name;
+        item.textContent = text;
+        row.appendChild(item);
+        return item;
+      }
+      row.dataset.state = st;
+      cell('id', jobId.slice(0, 8) + (jobId.length > 8 ? '…' : '')).title = jobId;
+      cell('name', operationNames[op] || op);
+      cell('state', operationStates[st] || st);
+      cell('time', whenText);
+      const progress = cell('progress', pct === null ? '—' : `${pct}%`);
+      if (pct !== null) {
+        const meter = document.createElement('progress');
+        meter.max = 100;
+        meter.value = pct;
+        meter.setAttribute('aria-label', 'Прогресс операции');
+        progress.prepend(meter);
+      }
       row.appendChild(btns);
 
       list.appendChild(row);
@@ -961,10 +980,26 @@ return false;
     box.appendChild(list);
   }
 
+  let opsRequest = 0;
   async function refreshOpsList() {
-    const { res, data } = await fetchJson('/api/fileops/jobs?limit=30', { method: 'GET' });
-    if (res && res.ok && data && data.ok) {
-      renderOpsList(data.jobs || []);
+    const request = ++opsRequest;
+    const summary = el('fm-ops-summary');
+    const filter = el('fm-ops-filter');
+    const refresh = el('fm-ops-refresh-btn');
+    filter.disabled = refresh.disabled = el('fm-ops-clear-btn').disabled = true;
+    summary.textContent = 'Загрузка операций…';
+    try {
+      const { res, data } = await fetchJson('/api/fileops/jobs?limit=30', { method: 'GET' });
+      if (request !== opsRequest) return;
+      if (!res?.ok || !data?.ok || !Array.isArray(data.jobs)) throw new Error('Invalid jobs response');
+      renderOpsList(data.jobs);
+      filter.disabled = false;
+    } catch (error) {
+      if (request !== opsRequest) return;
+      el('fm-ops-list').replaceChildren();
+      summary.textContent = 'Не удалось загрузить операции. Нажмите «Обновить».';
+    } finally {
+      if (request === opsRequest) refresh.disabled = false;
     }
   }
 
