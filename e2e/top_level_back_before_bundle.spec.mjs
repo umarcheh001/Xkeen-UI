@@ -90,6 +90,36 @@ test('mobile navigation keeps the panel painted until DevTools styles are ready'
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 
+for (const stylesheetFails of [false, true]) {
+  test(`browser Back cancels an opening screen when CSS ${stylesheetFails ? 'fails' : 'loads'}`, async ({ page }) => {
+    await openPanelReadyForInPlaceNavigation(page);
+    await page.evaluate(() => {
+      window.__screenVisits = [];
+      window.addEventListener('xkeen:top-level-route-change', event => {
+        window.__screenVisits.push(event.detail.screen);
+      });
+    });
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    await page.route('**/devtools-operator.css*', async route => {
+      await pending;
+      await (stylesheetFails ? route.abort() : route.continue());
+    }, { times: 1 });
+    const requested = page.waitForRequest('**/devtools-operator.css*');
+    await page.evaluate(() => document.querySelector('a.xk-header-btn-devtools').click());
+    try {
+      await requested;
+      await page.evaluate(() => history.back());
+      await expect(page).toHaveURL(/\/$/);
+    } finally {
+      release();
+    }
+    await page.waitForFunction(() => window.__screenVisits?.includes('panel'));
+    expect(await page.evaluate(() => window.__screenVisits)).toEqual(['panel']);
+    await expect(page).toHaveURL(/\/$/);
+  });
+}
+
 test('Back in DevTools works at once while the DevTools scripts are still loading', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(String(error)));

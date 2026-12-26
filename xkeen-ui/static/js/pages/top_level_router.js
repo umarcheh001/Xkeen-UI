@@ -70,6 +70,10 @@ function getCurrentRouteFromLocation() {
   return locationRef ? resolveTopLevelRoute(locationRef.href) : null;
 }
 
+function isCurrentLocation(route) {
+  return getCurrentRouteFromLocation()?.href === route.href;
+}
+
 function scrollToHash(hash) {
   const value = String(hash || '').trim();
   if (!value || value === '#') return false;
@@ -167,6 +171,7 @@ function createTopLevelRouterApi() {
   }
 
   async function transitionToRoute(route, meta) {
+    if (!isCurrentLocation(route)) return false;
     const currentRoute = getActiveRoute();
     const currentScreen = registry.getScreen(state.activeScreenName);
     const nextScreen = registry.getScreen(route.name);
@@ -179,11 +184,14 @@ function createTopLevelRouterApi() {
         trigger: meta.trigger,
         reason: meta.reason,
       });
+      // A Back or Forward action can change the URL while styles load.
+      if (!isCurrentLocation(route)) return false;
     }
 
     if (currentScreen && currentScreen !== nextScreen) {
       const currentRoot = document.querySelector(`#xk-top-level-screen-mount [data-xk-top-level-screen-root="${state.activeScreenName}"]`);
       await animateScreenLeave(currentRoot);
+      if (!isCurrentLocation(route)) return false;
       await runScreenLifecycle(currentScreen, 'deactivate', {
         router: api,
         from: currentRoute,
@@ -221,6 +229,7 @@ function createTopLevelRouterApi() {
         try {
           await transitionToRoute(route, meta);
         } catch (error) {
+          if (!isCurrentLocation(route)) return;
           try { console.error('[XKeen] top-level router transition failed', error); } catch (secondaryError) {}
           hardNavigate(route, true);
         } finally {

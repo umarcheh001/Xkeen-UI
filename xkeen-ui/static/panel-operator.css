@@ -12655,10 +12655,42 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
 /* ==========================================================================
  * 8. RESPONSIVE
  * ========================================================================== */
-/* Equal space for up to three lines of description in the two-column grid. */
 @media (min-width: 901px) {
+  body.panel-page #view-xkeen .xkeen-files-grid {
+    align-items: start;
+  }
+
+  body.panel-page #view-xkeen .xkeen-mini-editor {
+    align-self: start;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
   body.panel-page #view-xkeen .xkeen-mini-head {
-    flex: 0 0 calc(78px * var(--xk-font-scale, 1));
+    flex: 0 0 auto;
+    height: calc(84px * var(--xk-font-scale, 1));
+    overflow: hidden;
+  }
+
+  html[data-xk-card-desc-large="1"] body.panel-page #view-xkeen .xkeen-mini-head {
+    height: auto;
+    overflow: visible;
+  }
+
+  html[data-xk-card-desc-large="1"] body.panel-page #view-xkeen .xkeen-mini-head .xk-card-desc {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    overflow-wrap: anywhere;
+  }
+
+  body.panel-page #view-xkeen .xkeen-mini-editor :is(.xkeen-textarea, .CodeMirror, .xkeen-cm6-host) {
+    flex: 0 0 210px;
+  }
+
+  /* Keep the footer from cutting across the rounded editor frame. */
+  body.panel-page #view-xkeen .xkeen-mini-footer {
+    border-top-color: transparent;
   }
 }
 

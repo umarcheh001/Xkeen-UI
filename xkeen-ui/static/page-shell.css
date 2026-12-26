@@ -172,11 +172,18 @@ html body .container.xk-page-container {
     display: none !important;
   }
 
-  :root body:is(.modules-page, .xkeen-page) header.xk-page-header .header-actions .xk-global-header-activity {
+  :root body.modules-page header.xk-page-header .header-actions .xk-global-header-activity {
     position: absolute;
     z-index: 1;
     inset-inline-end: 100%;
     inset-block-start: 100%;
+  }
+
+  :root body.xkeen-page header.xk-page-header .header-actions .xk-global-header-activity {
+    box-sizing: border-box;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
   }
 }
 

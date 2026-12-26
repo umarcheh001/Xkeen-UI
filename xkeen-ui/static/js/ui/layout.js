@@ -109,6 +109,7 @@
     try {
       const s = _clamp(p.cardDescScale, 0.7, 1.6);
       root.style.setProperty('--xk-card-desc-scale', String(s));
+      root.dataset.xkCardDescLarge = s > 1 ? '1' : '0';
     } catch (e) {}
 
     // CSS variables (for container widths)

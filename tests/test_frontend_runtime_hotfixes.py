@@ -1319,12 +1319,11 @@ def test_p5_top_level_router_prefers_history_navigation_and_keeps_hard_navigatio
         route,
         trigger: meta.trigger,
         reason: meta.reason,
-      });
-    }
-
-    if (currentScreen && currentScreen !== nextScreen) {
+      });""" in router
+    assert """if (currentScreen && currentScreen !== nextScreen) {
       const currentRoot = document.querySelector(`#xk-top-level-screen-mount [data-xk-top-level-screen-root="${state.activeScreenName}"]`);
       await animateScreenLeave(currentRoot);
+      if (!isCurrentLocation(route)) return false;
       await runScreenLifecycle(currentScreen, 'deactivate', {
         router: api,
         from: currentRoute,
@@ -1344,6 +1343,7 @@ def test_p5_top_level_router_prefers_history_navigation_and_keeps_hard_navigatio
     pushHistoryState(route, replace);
     return queueTransition(route, meta);""" in router
     assert """catch (error) {
+          if (!isCurrentLocation(route)) return;
           try { console.error('[XKeen] top-level router transition failed', error); } catch (secondaryError) {}
           hardNavigate(route, true);
         }""" in router

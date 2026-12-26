@@ -137,6 +137,55 @@ test('panel and standalone mobile ports share the editor footer and fullscreen c
   }
 });
 
+test('large port descriptions fit above their editors', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-layout-v1', JSON.stringify({ cardDescScale: 1.4 }));
+  });
+  await openPorts(page, 'light', { width: 1440, height: 900 });
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const card of await page.locator('#view-xkeen .xkeen-mini-editor').all()) {
+      const description = card.locator('.xk-card-desc');
+      const text = await description.boundingBox();
+      const editor = await card.locator('.xkeen-cm6-host').boundingBox();
+      const footer = await card.locator('.xkeen-mini-footer').boundingBox();
+      expect(text.y + text.height).toBeLessThanOrEqual(editor.y + 1);
+      expect(footer.y - (editor.y + editor.height)).toBeLessThanOrEqual(1);
+      expect(await description.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test('standalone save indicator stays inside the phone header', async ({ page }) => {
+  await mockPorts(page);
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/xkeen/port-proxying*', async route => {
+    if (route.request().method() === 'POST') await pending;
+    await route.fallback();
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/xkeen');
+  await expect(page.locator('#port-proxying-status')).toContainText('загружен');
+  try {
+    await page.locator('#port-proxying-save-btn').click();
+    const activity = page.locator('.xk-global-header-activity.is-active');
+    await expect(activity).toBeVisible();
+    await expect(activity).toHaveCSS('width', '36px');
+    await expect(activity).toHaveCSS('height', '36px');
+    for (const width of [320, 360, 393, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      const header = await page.locator('.xk-page-header').boundingBox();
+      const indicator = await activity.boundingBox();
+      expect(indicator.x).toBeGreaterThanOrEqual(header.x);
+      expect(indicator.x + indicator.width).toBeLessThanOrEqual(header.x + header.width);
+      expect(indicator.y + indicator.height).toBeLessThanOrEqual(header.y + header.height);
+    }
+  } finally {
+    release();
+  }
+});
+
 test.describe('Operator Console Stage 4 ports', () => {
   for (const theme of ['dark', 'light']) {
     test(`bounded editors and compact footers in ${theme}`, async ({ page }) => {
