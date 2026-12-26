@@ -221,6 +221,91 @@ for (const theme of ['dark', 'light']) {
   });
 }
 
+test.describe('phone storage', () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 393, height: 700 } });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  });
+
+  test('glass cards keep identifiers and formatting in More and return to the same partition', async ({ page }, testInfo) => {
+    const requests = [];
+    const uuid = '55fb8d1d-7827-4210-9179-95edd7a6bcd2';
+    const swap = { ...disk.partitions[1], partition_id: 'Partition1', label: '', mountpoint: '',
+      fstype: 'swap', used_by: ['swap'], total: 1400000000, free: 1400000000 };
+    const data = { ...disk.partitions[1], partition_id: 'Partition2', label: 'KEENETIC', uuid };
+    await prepare(page, requests, [{ ...disk, partitions: [swap, data, disk.partitions[0],
+      { ...data, partition_id: 'Partition4', label: 'LONG_VOLUME_NAME_FOR_NARROW_SCREEN' },
+      { ...data, partition_id: 'Partition5', state: 'unmounted', used_by: [] }] }]);
+    const modal = page.locator('#fm-volumes-modal');
+    const body = modal.locator('.modal-body');
+    const cards = modal.locator('.fm-volume-partition');
+    const row = cards.nth(1);
+    const more = row.locator('[data-act="more"]');
+    const format = row.locator('[data-act="format"]');
+    await expect(modal.locator('#fm-volumes-summary')).toHaveText('1 накопитель · 5 разделов');
+    await expect(format).toBeHidden();
+    await expect(cards.first().locator('.fm-volume-actions button')).toHaveCount(2);
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+      await settleAnimations(modal);
+      for (const surface of [modal.locator('.modal-content'), modal.locator('.fm-volume-disk-head'), row, more]) {
+        await expect(surface).toHaveCSS('background-image', /linear-gradient/);
+      }
+      await expect(more).toBeInViewport({ ratio: 1 });
+      await modal.screenshot({ path: testInfo.outputPath(`usb-glass-${theme}.png`) });
+    }
+    await more.tap();
+    await expect(row.locator('.fm-volume-extra')).toContainText(uuid);
+    await expect(format).toBeEnabled();
+    await modal.screenshot({ path: testInfo.outputPath('usb-glass-more.png') });
+    for (const size of [{ width: 320, height: 580 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await settleAnimations(modal);
+      expect(await body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await expect(row.locator('.fm-volume-extra [data-act="format"]')).toBeVisible();
+      expect(await modal.locator('.fm-volume-text-btn:visible').evaluateAll(buttons =>
+        buttons.every(b => b.clientWidth >= b.scrollWidth - 1 && b.getBoundingClientRect().height >= 44))).toBe(true);
+      await modal.screenshot({ path: testInfo.outputPath(`usb-glass-${size.width}.png`) });
+    }
+    await format.scrollIntoViewIfNeeded();
+    const top = await body.evaluate(el => el.scrollTop);
+    await format.tap();
+    await expect(modal.locator('#fm-volumes-list')).toBeHidden();
+    await expect(modal.locator('[name="confirmation"]')).toHaveCSS('background-image', /linear-gradient/);
+    await modal.locator('[data-close-action]').tap();
+    await expect(format).toBeFocused();
+    expect(await body.evaluate(el => el.scrollTop)).toBeCloseTo(top, 0);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(row.locator('.fm-volume-actions [data-act="format"]')).toBeVisible();
+    await expect(row.locator('.fm-volume-name')).toContainText(uuid);
+    expect(requests).toEqual([]);
+  });
+
+  test('four-partition layout scrolls through warnings and controls on a short phone', async ({ page }, testInfo) => {
+    const requests = [];
+    await prepare(page, requests, [{ ...disk, partitionable: true, protected: false, partitions: [disk.partitions[1]] }]);
+    const modal = page.locator('#fm-volumes-modal');
+    await modal.locator('[data-act="repartition"]').tap();
+    await modal.locator('[data-count="4"]').tap();
+    await expect(modal.locator('.fm-layout-row')).toHaveCount(4);
+    await modal.screenshot({ path: testInfo.outputPath('usb-glass-layout.png'), animations: 'disabled' });
+    for (const size of [{ width: 320, height: 580 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size);
+      await settleAnimations(modal);
+      expect(await modal.locator('.modal-body').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      for (const selector of ['[data-size-range="0"]', '[data-volume-label="3"]', '.fm-layout-warning', '[name="confirmation"]', '.fm-volume-commit']) {
+        const control = modal.locator(selector);
+        await control.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await expect(control).toBeInViewport({ ratio: 1 });
+      }
+    }
+    await modal.getByRole('button', { name: 'Отмена' }).tap();
+    await expect(modal.locator('#fm-volumes-list')).toBeVisible();
+    expect(requests).toEqual([]);
+  });
+});
+
 test('USB manager submits a confirmed layout for the selected disk', async ({ page }) => {
   const requests = [];
   const spare = { ...disk, id: 'Media1', product: 'Storage Media', serial: 'spare-serial',

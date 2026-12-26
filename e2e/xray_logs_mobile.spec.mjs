@@ -1,6 +1,7 @@
 import { devices } from '@playwright/test';
 import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import { textContrast } from './color_contrast_support.mjs';
+import { scrollOneLogRow } from './virtual_scroll_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1 });
 const sizes = [{ width: 320, height: 700 }, { width: 393, height: 850 }, { width: 900, height: 360 }];
@@ -28,6 +29,30 @@ async function toggleTools(page) {
   await page.locator('#xray-log-more > summary').click();
   await page.locator('#xray-log-mobile-tools').click();
 }
+
+test('mobile Xray scrolling replaces only the row crossing the virtual window', async ({ page }) => {
+  await openLogs(page, 'dark');
+  const output = page.locator('#xray-log-output');
+  await settleAnimations(output);
+  expect(await scrollOneLogRow(output)).toEqual({ added: 1, removed: 1 });
+  const back = page.locator('#xray-log-scroll-bottom');
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(back).toBeHidden();
+  const start = await output.evaluate(el => el.scrollTop);
+  const box = await output.boundingBox();
+  const client = await page.context().newCDPSession(page);
+  const x = Math.round(box.x + box.width / 2);
+  const y = Math.round(box.y + box.height / 3);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (const delta of [24, 48, 72, 96, 120]) {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await client.detach();
+  await expect.poll(() => output.evaluate(el => el.scrollTop)).toBeLessThan(start - 50);
+  await expect(back).toBeVisible();
+});
 
 for (const theme of ['dark', 'light']) {
   test(`Xray mobile logs keep events readable and controls reachable in ${theme}`, async ({ page }, testInfo) => {
@@ -190,6 +215,97 @@ for (const theme of ['dark', 'light']) {
     await expect(output.locator('.thead')).toBeVisible();
   });
 }
+
+test('mobile device names keep matching header buttons, a scrollable list and an accessible editor', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openLogs(page, 'dark');
+  const entries = Array.from({ length: 14 }, (_, i) => ({
+    ip: `192.168.1.${35 + i}`, name: ['Umka', 'Keenetic Z8102AX', 'iPhone — Основная — 2026-11-23 15:20', 'MiTV'][i] || `Устройство ${i + 1}`,
+    source: i === 1 ? 'manual' : 'router', mac: '58:79:e0:c0:10:a2',
+  }));
+  entries.at(-1).name = 'СетевоеУстройство'.repeat(5);
+  entries.at(-1).ip = '2001:db8:1234:1234:5678:5678:abcd:ef01';
+  let saved;
+  let unavailable = false;
+  await page.route('**/api/xray-logs/devices**', route => {
+    if (unavailable) return route.fulfill({ json: { devices: [], router_error: 'offline' } });
+    if (route.request().method() === 'POST') saved = route.request().postDataJSON();
+    return route.fulfill({ json: { devices: entries } });
+  });
+  await page.locator('#xray-log-more > summary').tap();
+  await page.locator('#xray-log-devices-btn').tap();
+  const dialog = page.locator('#xray-devices-modal');
+  const list = dialog.locator('#xray-devices-list');
+  const rows = list.getByRole('listitem');
+  await expect(rows).toHaveCount(entries.length);
+  await settleAnimations(dialog);
+  for (const [theme, glass] of [['dark', true], ['light', true], ['light', false], ['dark', false]]) {
+    await page.evaluate(({ theme, glass }) => {
+      window.XKeen.ui.applyTheme(theme);
+      document.documentElement.toggleAttribute('data-xk-liquid-glass', glass);
+    }, { theme, glass });
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await settleAnimations(dialog);
+      if (glass && size.width !== 900) await page.screenshot({ path: testInfo.outputPath(`devices-${theme}-${size.width}.png`) });
+      const layout = await dialog.evaluate(el => {
+        const box = selector => el.querySelector(selector).getBoundingClientRect();
+        const close = box('#xray-devices-close-btn');
+        const refresh = box('#xray-devices-refresh-btn');
+        const summary = box('.xray-devices-summary');
+        const list = el.querySelector('.xray-devices-list');
+        return {
+          buttons: [close.width, close.height, refresh.width, refresh.height],
+          dy: Math.abs(close.y - refresh.y),
+          canRefresh: !!document.elementFromPoint(refresh.x + 16, refresh.y + 16)?.closest('#xray-devices-refresh-btn'),
+          crowded: [...list.children].some(row => row.scrollHeight > row.clientHeight + 1),
+          overlap: summary.right > refresh.left || refresh.right > close.left || box('.modal-title').bottom > summary.top + 1,
+          overflow: [...el.querySelectorAll('.modal-content, .xray-devices-form, .xray-device-row, .xray-device-name, .xray-device-ip, .xray-devices-list')].some(item => item.scrollWidth > item.clientWidth + 1),
+          scrollable: list.clientHeight > 90 && list.scrollHeight > list.clientHeight,
+        };
+      });
+      expect(layout.buttons).toEqual([32, 32, 32, 32]);
+      expect(layout.dy).toBeLessThanOrEqual(1);
+      expect(layout.canRefresh).toBe(true);
+      expect(layout.overlap || layout.overflow || layout.crowded).toBe(false);
+      expect(layout.scrollable).toBe(true);
+      if (glass) {
+        for (const selector of ['.modal-content', '.modal-header', '.xray-log-filter', '#xray-devices-refresh-btn', '.xray-device-row']) {
+          await expect(dialog.locator(selector).first()).toHaveCSS('background-image', /gradient/);
+        }
+      }
+    }
+  }
+  await page.setViewportSize({ width: 393, height: 850 });
+  const refresh = page.waitForRequest('**/api/xray-logs/devices?refresh=1');
+  await dialog.locator('#xray-devices-refresh-btn').tap();
+  await refresh;
+  await rows.last().locator('[data-action="edit"]').tap();
+  const name = dialog.locator('#xray-devices-name');
+  await expect(dialog.locator('#xray-devices-ip')).toHaveValue(entries.at(-1).ip);
+  await expect(name).toHaveValue(entries.at(-1).name);
+  await expect(name).toBeFocused();
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: 340 });
+    Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 14 });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(() => list.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(354);
+  await name.fill('Телефон');
+  await dialog.locator('#xray-devices-save-btn').tap();
+  await expect.poll(() => saved).toEqual({ ip: entries.at(-1).ip, name: 'Телефон' });
+  await page.evaluate(() => {
+    delete visualViewport.height;
+    delete visualViewport.offsetTop;
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  unavailable = true;
+  await dialog.locator('#xray-devices-refresh-btn').tap();
+  await expect(dialog.locator('#xray-devices-summary')).toHaveAttribute('data-tone', 'warning');
+  await expect(list.locator('.xray-devices-empty')).toBeVisible();
+  await dialog.locator('#xray-devices-close-btn').tap();
+  await expect(dialog).toBeHidden();
+});
 
 test('mobile logs keep selection actions above the keyboard and expanded filters can close', async ({ page }) => {
   await openLogs(page, 'light');

@@ -13,7 +13,7 @@ export function editorSpace(field, reserved) {
 
 export function trackMobileOverlayPosition(header, media) {
   function update() {
-    if (!media.matches) return;
+    if (!media.matches || !header.isConnected) return;
     const { top: viewportTop, height } = editorViewport();
     const bottom = Math.floor(viewportTop + height);
     const headerBottom = Math.round(header.getBoundingClientRect().bottom);
@@ -23,7 +23,7 @@ export function trackMobileOverlayPosition(header, media) {
   }
   let frame = 0;
   function schedule() {
-    if (!media.matches || frame) return;
+    if (!media.matches || !header.isConnected || frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       update();

@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.mjs';
+import { scrollOneLogRow } from './virtual_scroll_support.mjs';
 
 // DevTools -> Logs: the panel's own logs as a table (23.10.2026).
 // Lines are from router 45.1; the server is mocked, so the test owns them.
@@ -272,6 +273,21 @@ test.describe('DevTools logs: order and the new rows', () => {
     await expect.poll(() => host.evaluate((el) => el.scrollTop)).toBeLessThan(60);
     await host.evaluate((el) => { el.scrollTop = el.scrollHeight; el.dispatchEvent(new Event('scroll')); });
     await expect(back).toHaveText('↑ К новым');
+  });
+
+  test('mobile panel logs keep the reading position after a short swipe', async ({ page }) => {
+    const many = Array.from({ length: 100 }, (_, i) => `2026-10-23 12:00:00,000 [INFO] event ${i}\n`);
+    const state = await openLogs(page, { files: { core: many }, live: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const host = page.locator('#dt-log-view');
+    await expect(host.locator('.wrap')).toHaveClass(/narrow/);
+    await expect(rows(page).first()).toBeVisible();
+    expect(await scrollOneLogRow(host)).toEqual({ added: 1, removed: 1 });
+    const top = await host.evaluate(el => el.scrollTop = el.scrollHeight - el.clientHeight - 12);
+    await expect(host.locator('.tonew')).toBeVisible();
+    state.appended.push('2026-10-23 13:01:00,000 [INFO] new event\n');
+    await expect(host.locator('.tonew')).toHaveText('↓ К новым · 1');
+    expect(await host.evaluate(el => el.scrollTop)).toBeCloseTo(top, 0);
   });
 
   test('the install log is one row per run, its lines open under it', async ({ page }) => {

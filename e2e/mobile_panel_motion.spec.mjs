@@ -1,6 +1,7 @@
 import { devices } from '@playwright/test';
 import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
+import { installIdleLifecycleRoutes } from './modules_manager_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1 });
 const list = '.fm-panel[data-side="left"] .fm-list';
@@ -134,6 +135,44 @@ test('native touch scrolling stays in the browser without JS interception', asyn
   expect(await page.evaluate(() => window.__touchEvents.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__touchEvents.some(Boolean))).toBe(false);
   expect(await host.evaluate(node => getComputedStyle(node).translate)).toBe('none');
+});
+
+test('scrolling Modules with moving browser chrome leaves panel overlay geometry alone', async ({ page, context }) => {
+  await page.setViewportSize({ width: 393, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await installIdleLifecycleRoutes(page);
+  await page.goto('/');
+  await page.locator('.xk-header-panel-trigger').tap();
+  await page.locator('#xk-mihomo-panel-menu a[href$="/modules"]').tap();
+  await expect(page.locator('.modules-tile').first()).toBeVisible();
+  await settleAnimations(page.locator('body'));
+
+  const overlayGeometry = () => page.evaluate(() => [
+    document.documentElement.style.getPropertyValue('--xk-editor-viewport-height'),
+    document.body.style.getPropertyValue('--xk-mobile-viewport-bottom'),
+  ]);
+  const initial = await overlayGeometry();
+  const client = await context.newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 120, y: 540 }] });
+  for (let i = 1; i <= 6; i++) {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 120, y: 540 - 30 * i }] });
+    // Headless Chromium has no address bar to collapse during a swipe.
+    await page.evaluate(async height => {
+      Object.defineProperty(visualViewport, 'height', { configurable: true, value: height });
+      visualViewport.dispatchEvent(new Event('resize'));
+      await new Promise(requestAnimationFrame);
+    }, 640 + 8 * i);
+    expect(await overlayGeometry()).toEqual(initial);
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+  await page.locator('.modules-header .xk-header-btn-back').tap();
+  await expect(page.locator('.xk-header-panel-trigger')).toBeVisible();
+  await expect.poll(overlayGeometry).toEqual(['688px', '688px']);
+  await page.evaluate(() => {
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
 });
 
 test('mobile menus reverse their transitions on rapid reopen', async ({ page }) => {

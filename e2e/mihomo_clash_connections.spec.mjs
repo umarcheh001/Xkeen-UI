@@ -523,6 +523,28 @@ test('Mihomo connections keeps one WebSocket and closes it outside the subview',
   await expect(page.locator('[data-connection-id="ws-one"]')).toBeVisible();
   expect(await page.evaluate(() => window.__clashSockets.filter((socket) => !socket.closed).length)).toBe(1);
 
+  const snapshot = connectionsPayload(Array.from({ length: 100 }, (_, i) => `stream-${i}`));
+  const push = (sequence, scrolling = false) => page.evaluate(({ payload, sequence, scrolling }) => {
+    if (scrolling) document.dispatchEvent(new Event('scroll'));
+    window.__clashSockets.find(socket => !socket.closed).onmessage({
+      data: JSON.stringify({ type: 'mihomo-clash-connections', schema_version: 1, sequence,
+        received_at_ms: Date.now(), state: 'live', payload }),
+    });
+    return document.querySelector('#mihomo-clash-connections-rows tr')?.dataset.connectionId;
+  }, { payload: snapshot, sequence, scrolling });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await push(2);
+  const card = page.locator('[data-connection-id="stream-50"]');
+  await card.scrollIntoViewIfNeeded();
+  const original = await card.elementHandle();
+  snapshot.connections[50].download = 1048576;
+  snapshot.connections[51].metadata.host = 'updated.example';
+  expect(await push(3, true)).toBe('stream-99');
+  await expect(page.locator('#mihomo-clash-connections-rows tr').first()).toHaveAttribute('data-connection-id', 'stream-50');
+  await expect(card.locator('.xk-mihomo-connection-download')).toContainText('1.00 МБ');
+  await expect(page.locator('[data-connection-id="stream-51"]')).toContainText('updated.example');
+  expect(await original.evaluate(row => row.isConnected)).toBe(true);
+
   await page.locator('#mihomo-clash-tab-control').click();
   expect(await page.evaluate(() => window.__clashSockets.every((socket) => socket.closed))).toBe(true);
   const countBeforeReentry = await page.evaluate(() => window.__clashSockets.length);

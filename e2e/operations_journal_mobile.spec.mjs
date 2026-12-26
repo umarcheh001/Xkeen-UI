@@ -48,10 +48,19 @@ test('mobile journal keeps controls and full-width messages readable, including 
       expect(layout.iconSizes).toEqual([[32, 32], [32, 32], [32, 32]]);
       expect(layout.overflow).toBe(false);
       expect(layout.messageInset).toBeLessThanOrEqual(12);
+      expect(await card.getByRole('searchbox').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(14);
+      const summary = await card.locator('.xk-jr-sum > span').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top));
+      expect(summary).toHaveLength(3);
+      expect(summary[1]).toBeGreaterThan(summary[0]);
+      expect(summary[2]).toBeCloseTo(summary[1], 0);
+      for (const selector of ['.xk-jr-day', '.xk-jr-row', '.xk-jr-search input']) {
+        await expect(card.locator(selector).first()).toHaveCSS('background-image', /gradient/);
+      }
       const error = rows.filter({ hasText: 'Проверка конфигурации Xray' });
       await error.click();
       await expect(error).toHaveAttribute('aria-expanded', 'true');
       await expect(card.locator('.xk-jr-out')).toContainText('Invalid configuration');
+      await expect(card.locator('.xk-jr-more')).toHaveCSS('background-image', /gradient/);
       expect(await card.locator('.xk-jr-more').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       expect(await card.locator('.xk-jr-out').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       await error.click();
@@ -62,7 +71,7 @@ test('mobile journal keeps controls and full-width messages readable, including 
       expect(menu.x + menu.width).toBeLessThanOrEqual(viewport.width);
       await card.locator('.xk-jr-menu summary').click();
     }
-    await page.setViewportSize({ width: 393, height: 1400 });
+    await page.setViewportSize({ width: 393, height: 850 });
     await settleAnimations(card.locator('.xk-jr-title'));
     await card.scrollIntoViewIfNeeded();
     await page.locator('#view-mihomo').evaluate(el => { el.scrollTop = el.scrollHeight; });

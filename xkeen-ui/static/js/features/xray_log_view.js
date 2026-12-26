@@ -535,7 +535,8 @@ export function createXrayLogView(options) {
   function releaseRow(row) {
     if (row._seq != null) state.rowsBySeq.delete(row._seq);
     row._seq = null;
-    row.hidden = true;
+    // Recycle off-DOM so a departing first row cannot displace its neighbours.
+    row.remove();
     state.freeRows.push(row);
   }
 
@@ -545,13 +546,9 @@ export function createXrayLogView(options) {
 
   function takeRow() {
     const row = state.freeRows.pop();
-    if (row) {
-      row.hidden = false;
-      return row;
-    }
+    if (row) return row;
     const fresh = document.createElement('div');
     fresh.setAttribute('role', 'row');
-    dom.rows.appendChild(fresh);
     return fresh;
   }
 
@@ -704,6 +701,18 @@ export function createXrayLogView(options) {
     }
   }
 
+  let paintedFirst = -1;
+
+  function windowStart() {
+    const top = Math.max(0, state.scrollTop - headerHeight());
+    let first = Math.floor(top / rowHeight);
+    if (state.openOrd != null) {
+      const open = disp(state.openOrd) - baseDisp();
+      if (first > open) first = Math.max(open, Math.floor((top - state.detailH) / rowHeight));
+    }
+    return Math.max(0, first - OVERSCAN);
+  }
+
   function renderTable() {
     if (!dom.rows) return;
     syncDetail();
@@ -716,12 +725,8 @@ export function createXrayLogView(options) {
     }
 
     const viewH = state.viewH || 600;
-    const top = Math.max(0, state.scrollTop - headerHeight());
-    let first = Math.floor(top / rowHeight);
-    if (state.openOrd != null && first > disp(state.openOrd) - base) {
-      first = Math.floor(Math.max(0, top - state.detailH) / rowHeight);
-    }
-    first = Math.max(0, first - OVERSCAN);
+    const first = windowStart();
+    paintedFirst = first;
     const last = Math.min(total, first + Math.ceil(viewH / rowHeight) + OVERSCAN * 2);
 
     const keep = new Set();
@@ -744,7 +749,7 @@ export function createXrayLogView(options) {
     // Rows already in place are not touched; on append only new rows move.
     let ref = dom.rows.firstChild;
     for (const row of ordered) {
-      while (ref && ref !== row && (ref.hidden || ref === dom.detail)) ref = ref.nextSibling;
+      if (ref && ref === dom.detail) ref = ref.nextSibling;
       if (row === ref) {
         ref = ref.nextSibling;
         continue;
@@ -837,8 +842,8 @@ export function createXrayLogView(options) {
       state.stuck = atNewEdge();
       if (state.stuck) state.unseen = 0;
     }
-    queueTableRender();
-    if (mobile.matches && wasStuck !== state.stuck) hooks.onChange?.(stats());
+    if (windowStart() !== paintedFirst) queueTableRender();
+    if (wasStuck !== state.stuck) hooks.onChange?.(stats());
   }
 
   if (typeof ResizeObserver === 'function') {
@@ -1540,7 +1545,7 @@ export function createXrayLogView(options) {
       if (state.filter.showRaw && state.counts.raw) refilter();
       renderAll();
       // Pooled rows still have markup from before the switch.
-      for (const row of state.freeRows.splice(0)) row.remove();
+      state.freeRows.length = 0;
     },
     setEmptyHtml(html) {
       state.emptyHtml = String(html || '');

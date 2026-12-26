@@ -608,6 +608,9 @@ test('profiles and backups fit phones with long names and keep their actions rea
   await expect(rules).toHaveCSS('background-image', /linear-gradient/);
   await expect(activeProfile.getByRole('button', { name: 'Удалить профиль' })).toHaveCSS('background-image', /linear-gradient/);
   await expect(panel.locator('#mihomo-backups-list [data-action="preview"]').first()).toHaveCSS('background-image', /linear-gradient/);
+  for (const selector of ['.xk-mihomo-vault-head', '.xk-mihomo-backups-toolbar', '#mihomo-backups-clean-limit', '#mihomo-new-profile-btn', 'tr[data-name]', 'tr[data-filename]']) {
+    await expect(panel.locator(selector).first()).toHaveCSS('background-image', /gradient/);
+  }
 
   for (const theme of ['dark', 'light']) {
     await page.evaluate(theme => { window.XKeen.ui.applyTheme(theme); }, theme);
@@ -626,6 +629,8 @@ test('profiles and backups fit phones with long names and keep their actions rea
         return {
           overflow: element.scrollWidth > element.clientWidth + 1,
           rowOverflow: rows.some(row => row.scrollWidth > row.clientWidth + 1),
+          cleanHeights: [...element.querySelectorAll('.xk-mihomo-backups-clean :is(input, button)')].map(control => control.offsetHeight),
+          headerWrap: element.querySelector('.xk-mihomo-vault-actions').offsetHeight > 40,
           buttons: buttons.map(button => {
             const rect = button.getBoundingClientRect();
             const label = button.querySelector('.xk-mihomo-row-action-label');
@@ -642,6 +647,8 @@ test('profiles and backups fit phones with long names and keep their actions rea
       });
       expect(layout.overflow).toBe(false);
       expect(layout.rowOverflow).toBe(false);
+      expect(layout.cleanHeights).toEqual([36, 36]);
+      expect(layout.headerWrap).toBe(false);
       expect(layout.nestedScroll).toBe(false);
       for (const button of layout.buttons) {
         expect(button.fits, button.label).toBe(true);
@@ -652,7 +659,7 @@ test('profiles and backups fit phones with long names and keep their actions rea
     }
     await page.setViewportSize({ width: 393, height: 1300 });
     await settleAnimations(panel);
-    await panel.scrollIntoViewIfNeeded();
+    await panel.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await panel.screenshot({ path: testInfo.outputPath(`profiles-backups-${theme}.png`) });
   }
 
@@ -729,7 +736,6 @@ test('profiles and backups fit phones with long names and keep their actions rea
   await confirm.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await panel.getByLabel('Оставить последних').fill('5');
   await page.setViewportSize({ width: 1440, height: 960 });
-  await settleAnimations(panel);
   await expect(panel.locator('table').first()).toHaveCSS('display', 'table');
   await expect(panel.locator('thead').first()).toHaveCSS('position', 'static');
   const profileCard = await panel.locator('.xk-mihomo-vault-card--profiles').boundingBox();

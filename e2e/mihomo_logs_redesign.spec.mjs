@@ -1,6 +1,7 @@
 import { test, expect, selectPanelView, settleAnimations } from "./fixtures.mjs";
 import { devices } from '@playwright/test';
 import { textContrast } from './color_contrast_support.mjs';
+import { scrollOneLogRow } from './virtual_scroll_support.mjs';
 
 async function open(page, groups = [], globalGroup = null, start = true) {
   await page.addInitScript(() => {
@@ -725,6 +726,21 @@ test.describe('phone logs', () => {
     await expect(page.locator('#mihomo-clash-logs .xk-xlog-head > #mihomo-log-fullscreen')).toBeVisible();
   });
 
+  test('a short mobile scroll releases follow and the next event keeps the same offset', async ({ page }) => {
+    await open(page);
+    await emit(page, Array.from({ length: 60 }, (_, i) => dto(i)));
+    const host = page.locator('#mihomo-clash-logs-list');
+    const row = host.locator('[data-id="60"]');
+    await expect(row).toBeVisible();
+    const offset = () => row.evaluate(el => el.getBoundingClientRect().top - el.getRootNode().host.getBoundingClientRect().top);
+    await host.evaluate(el => { el.scrollTop = 12; });
+    await expect.poll(() => host.evaluate(el => el.scrollTop)).toBe(12);
+    const before = await offset();
+    await emit(page, [dto(60)]);
+    await expect(page.locator('[data-mlog-new]')).toBeVisible();
+    expect(await offset()).toBeCloseTo(before, 0);
+  });
+
   test('long text opens fully and selection, pause and virtual scrolling preserve records', async ({ page }) => {
     await open(page);
     const items = Array.from({ length: 80 }, (_, i) => dto(i));
@@ -749,7 +765,8 @@ test.describe('phone logs', () => {
     await expect(first).toBeVisible();
     await page.locator('#mihomo-clash-logs-pause').click();
     await expect(host.locator('.tr').first()).toContainText('host80.test');
-    await host.evaluate(el => { el.scrollTop = 1200; });
+    await expect(host).toHaveCSS('scroll-behavior', 'auto');
+    expect(await scrollOneLogRow(host)).toEqual({ added: 1, removed: 1 });
     const before = await host.evaluate(el => {
       const top = el.getBoundingClientRect().top;
       const row = [...el.shadowRoot.querySelectorAll('.tr')].find(r => r.getBoundingClientRect().bottom > top);

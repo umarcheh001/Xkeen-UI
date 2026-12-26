@@ -67,6 +67,8 @@ export function createMihomoLogView({
     stuck = true,
     unseen = 0,
     frame = 0,
+    paintedFirst = -1,
+    paintedLast = -1,
     lastStats = -Infinity,
     detailEl = null,
     detailH = 0,
@@ -86,10 +88,12 @@ export function createMihomoLogView({
       : Math.floor(offset / rowHeight);
     return Math.min(snapshot.visible.length - 1, Math.max(0, index));
   };
-  const edge = () =>
-    !snapshot || snapshot.order === "newest"
-      ? host.scrollTop < 24
-      : host.scrollHeight - host.clientHeight - host.scrollTop < 24;
+  const edge = () => {
+    const tolerance = mobile.matches ? 1 : 24;
+    return !snapshot || snapshot.order === "newest"
+      ? host.scrollTop <= tolerance
+      : host.scrollHeight - host.clientHeight - host.scrollTop <= tolerance;
+  };
   function scrollNew() {
     stuck = true;
     unseen = 0;
@@ -99,8 +103,10 @@ export function createMihomoLogView({
   }
   function updateNew() {
     if (!more) return;
-    more.hidden = stuck || !unseen;
-    more.textContent = `${snapshot?.order === "oldest" ? "↓" : "↑"} К новым · ${unseen}`;
+    const hidden = stuck || !unseen;
+    if (more.hidden !== hidden) more.hidden = hidden;
+    const text = `${snapshot?.order === "oldest" ? "↓" : "↑"} К новым · ${unseen}`;
+    if (more.textContent !== text) more.textContent = text;
   }
   function device(r) {
     return r.devices.find((d) => d.ip === r.sourceIp)?.name || r.sourceIp;
@@ -154,17 +160,27 @@ export function createMihomoLogView({
       ? "Записи по текущему фильтру не найдены."
       : "Новые записи появятся здесь в реальном времени. История до открытия вкладки не загружается.";
   }
-  function paint() {
+  function paint(scrollOnly = false) {
     if (!snapshot) return;
     const rows = snapshot.visible;
     const y = host.scrollTop - headerHeight();
     const first = Math.max(0, indexAt(y) - 8);
-    const last = Math.min(rows.length, indexAt(y + host.clientHeight) + 13),
-      keep = new Set();
+    const last = Math.min(rows.length, indexAt(y + host.clientHeight) + 13);
+    if (scrollOnly && first === paintedFirst && last === paintedLast) return;
+    paintedFirst = first;
+    paintedLast = last;
+    // Drop outgoing rows before comparing DOM order. Otherwise the first
+    // outgoing node makes every retained row look out of place.
+    const keep = new Set();
+    for (let i = first; i < last; i++) keep.add(rows[i].id);
+    for (const [id, el] of nodes) {
+      if (keep.has(id)) continue;
+      el.remove();
+      nodes.delete(id);
+    }
     let cursor = body.firstElementChild;
     for (let i = first; i < last; i++) {
       const r = rows[i];
-      keep.add(r.id);
       let el = nodes.get(r.id);
       if (!el) {
         el = document.createElement("div");
@@ -172,7 +188,6 @@ export function createMihomoLogView({
         el.dataset.id = r.id;
         el.setAttribute("role", "row");
         nodes.set(r.id, el);
-        body.append(el);
       }
       el.style.top = `${topOf(i)}px`;
       el.classList.toggle("selected", selectedIds.has(r.id));
@@ -185,11 +200,6 @@ export function createMihomoLogView({
       if (el !== cursor) body.insertBefore(el, cursor);
       cursor = el.nextElementSibling;
     }
-    for (const [id, el] of nodes)
-      if (!keep.has(id)) {
-        el.remove();
-        nodes.delete(id);
-      }
   }
   function topEntries(map, n = 3) {
     return [...map].sort((a, b) => b[1] - a[1]).slice(0, n);
@@ -395,7 +405,7 @@ export function createMihomoLogView({
     if (!frame)
       frame = requestAnimationFrame(() => {
         frame = 0;
-        paint();
+        paint(true);
         updateNew();
       });
   }

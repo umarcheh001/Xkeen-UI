@@ -4928,7 +4928,8 @@ function copyXrayContextModal() {
     if (!outputEl.dataset.scrollBound) {
       outputEl.dataset.scrollBound = '1';
       outputEl.addEventListener('scroll', () => {
-        scheduleXrayLogsChromeRender();
+        // The virtual view reports follow-mode changes through onChange.
+        if (!_view) scheduleXrayLogsChromeRender();
       }, { passive: true });
     }
 

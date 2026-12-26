@@ -1549,6 +1549,14 @@ test('500 devices virtualized', async ({ page }) => {
   // the list keeps its place in the middle, too
   await view.locator('.xkv').evaluate(box => { box.scrollTop = 250 * 52; });
   await expect(view.locator('.xkv-row', { hasText: 'Устройство 251' })).toBeAttached();
+  const retained = await view.locator('.xkv-row[data-index="250"]').elementHandle();
+  const first = view.locator('.xkv-row').first();
+  const index = Number(await first.getAttribute('data-index'));
+  await view.locator('.xkv').evaluate(box => { box.scrollTop += 52; });
+  await expect(first).toHaveAttribute('data-index', String(index + 1));
+  await view.locator('.xkv').evaluate(box => { box.scrollTop -= 52; });
+  await expect(first).toHaveAttribute('data-index', String(index));
+  expect(await retained.evaluate(row => row.isConnected)).toBe(true);
   expect(await view.locator('.xkv-row').count()).toBeLessThanOrEqual(60);
 });
 

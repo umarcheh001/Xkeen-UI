@@ -154,7 +154,7 @@ export function initEditorToolbarMenu(name) {
   }).filter(Boolean);
 
   function syncViewport() {
-    if (!media.matches) return;
+    if (!media.matches || !body.isConnected) return;
     const { top, height: available } = editorViewport();
     const root = document.documentElement;
     root.style.setProperty('--xk-editor-viewport-top', `${top}px`);

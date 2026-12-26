@@ -26,20 +26,32 @@ export function createVirtualRows(host, { rowHeight, height = 420, overscan = DE
 
   const visibleCount = () => Math.ceil((box.clientHeight || height) / rowHeight);
 
+  function markup(start, end) {
+    let html = "";
+    for (let index = start; index < end; index += 1) {
+      html += `<div class="xkv-row" role="row" data-index="${index}" style="height:${rowHeight}px">${renderRow(items[index], index)}</div>`;
+    }
+    return html;
+  }
+
   function paint(force = false) {
     frame = 0;
     const total = items.length;
     const start = Math.max(0, Math.floor(box.scrollTop / rowHeight) - overscan);
     const end = Math.min(total, start + visibleCount() + overscan * 2 + 1);
     if (!force && start === first && end === last) return;
+    rows.style.transform = `translateY(${start * rowHeight}px)`;
+    if (force || start >= last || end <= first) {
+      rows.innerHTML = markup(start, end);
+    } else {
+      // The overlapping rows keep their DOM and focus as the window slides.
+      for (let i = first; i < start; i++) rows.firstElementChild.remove();
+      for (let i = last; i > end; i--) rows.lastElementChild.remove();
+      if (start < first) rows.insertAdjacentHTML("afterbegin", markup(start, first));
+      if (end > last) rows.insertAdjacentHTML("beforeend", markup(last, end));
+    }
     first = start;
     last = end;
-    let html = "";
-    for (let index = start; index < end; index += 1) {
-      html += `<div class="xkv-row" role="row" data-index="${index}" style="height:${rowHeight}px">${renderRow(items[index], index)}</div>`;
-    }
-    rows.style.transform = `translateY(${start * rowHeight}px)`;
-    rows.innerHTML = html;
   }
 
   const schedule = () => {

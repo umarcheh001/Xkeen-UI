@@ -15,6 +15,7 @@ import {
 } from './telemetry.js';
 import { mihomoCountryFlag, mihomoNodeCountryCode, mihomoNodeDisplayName } from './visuals.js';
 import { animateScreenEnter } from 'xk-core/js/pages/screen_motion.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 
 const HTTP_FALLBACK_INTERVAL_MS = 2000;
 const STREAM_STALE_MS = 10000;
@@ -48,6 +49,10 @@ let routeVisuals = new Map();
 let routeVisualsAttempted = false;
 let telemetryUnsubscribe = null;
 let telemetryFallbackTriggered = false;
+let scrollTimer = 0;
+let mobileLayout;
+let rowsPending = false;
+const rowCache = new WeakMap();
 
 function byId(id) { return document.getElementById(id); }
 
@@ -169,7 +174,7 @@ function ensureRouteVisuals(runGeneration) {
     .then((next) => {
       if (!active || runGeneration !== generation) return;
       rebuildRouteVisuals(next);
-      renderRows();
+      renderLiveRows();
     })
     .catch(() => {})
     .finally(() => {
@@ -264,7 +269,10 @@ function selectedRow() {
     || null;
 }
 
-function setText(id, value) { const element = byId(id); if (element) element.textContent = String(value); }
+function setText(id, value) {
+  const element = byId(id);
+  if (element && element.textContent !== String(value)) element.textContent = String(value);
+}
 
 function setNotice(value, tone = 'neutral') {
   const notice = byId('mihomo-clash-connections-notice');
@@ -336,17 +344,67 @@ function rowMarkup(row) {
     <td data-label="Назначение"><strong>${filterButton(destinationHost(row), 'назначению', escapeHtml(destination(row)))}</strong><small>${escapeHtml(metadata.destination_ip || '')}</small></td>
     <td data-label="Маршрут"><strong>${filterButton((row?.chains || [])[0] || route, 'маршруту', routeMarkup(row), 'xk-mihomo-connection-route-filter')}</strong><small>${filterButton(row?.rule_payload || row?.rule, 'правилу', escapeHtml(rule))}</small></td>
     <td data-label="Трафик"><strong class="xk-mihomo-connection-traffic">${traffic}</strong></td>
-    <td data-label="Возраст"><strong>${escapeHtml(formatAge(row))}</strong></td>
+    <td data-label="Возраст"><strong class="xk-mihomo-connection-age">${escapeHtml(formatAge(row))}</strong></td>
     <td data-label="Действие">${closed ? '<span class="xk-mihomo-closed-mark">Закрыто</span>' : `<span class="xk-mihomo-connection-actions">${smartBlock ? `<button type="button" class="btn-secondary btn-icon xk-mihomo-connection-smart-block" data-mihomo-connection-smart-block="${escapeHtml(row.id)}" aria-label="Заблокировать узел Smart для этого хоста" title="Smart: заблокировать узел для этого хоста" ${pendingSmartBlockId ? 'disabled' : ''}>${pendingSmartBlockId === row.id ? iconHtml('loading') : iconHtml('alert')}</button>` : ''}<button type="button" class="btn-secondary btn-icon xk-mihomo-connection-close" data-mihomo-connection-close="${escapeHtml(row.id)}" aria-label="Завершить соединение" title="Завершить соединение" ${pendingId ? 'disabled' : ''}>${pendingId === row.id ? iconHtml('loading') : iconHtml('close')}</button></span>`}</td>
   </tr>`;
 }
 
+// A snapshot normally changes only the two counters and the session age.
+// Keep the card, its icons and the button under the user's finger in place.
+function syncRows(body, visibleRows) {
+  const existing = new Map(Array.from(body.rows, el => [el.dataset.connectionId, el]));
+  const ordered = [];
+  const fresh = [];
+  for (const row of visibleRows) {
+    const id = String(row.id);
+    const el = existing.get(id);
+    const cached = rowCache.get(el);
+    const key = JSON.stringify([connectionView, row.metadata, row.chains, row.rule, row.rule_payload, pendingId, pendingSmartBlockId]);
+    if (cached && cached.key === key && cached.visuals === routeVisuals) {
+      existing.delete(id);
+      const { download, upload, age } = cached;
+      const received = formatBytes(row.download);
+      const sent = formatBytes(row.upload);
+      const duration = formatAge(row);
+      if (download.data !== received) download.data = received;
+      if (upload.data !== sent) upload.data = sent;
+      if (age.data !== duration) age.data = duration;
+      ordered.push(el);
+    } else {
+      fresh.push({ index: ordered.length, key, row });
+      ordered.push(null);
+    }
+  }
+  for (const el of existing.values()) el.remove();
+  if (fresh.length) {
+    const staging = document.createElement('tbody');
+    staging.innerHTML = fresh.map(({ row }) => rowMarkup(row)).join('');
+    fresh.forEach(({ index, key }, i) => {
+      const el = staging.rows[i];
+      rowCache.set(el, {
+        key, visuals: routeVisuals,
+        download: el.querySelector('.xk-mihomo-connection-download').lastChild,
+        upload: el.querySelector('.xk-mihomo-connection-upload').lastChild,
+        age: el.querySelector('.xk-mihomo-connection-age').firstChild,
+      });
+      ordered[index] = el;
+    });
+  }
+  let cursor = body.firstElementChild;
+  for (const el of ordered) {
+    if (el === cursor) cursor = cursor.nextElementSibling;
+    else if (body.moveBefore && el.parentNode === body) body.moveBefore(el, cursor);
+    else body.insertBefore(el, cursor);
+  }
+}
+
 function renderRows() {
+  rowsPending = false;
   const body = byId('mihomo-clash-connections-rows');
   const empty = byId('mihomo-clash-connections-empty');
   if (!body || !empty) return;
   const visibleRows = rows();
-  body.innerHTML = visibleRows.map(rowMarkup).join('');
+  syncRows(body, visibleRows);
   empty.hidden = visibleRows.length > 0;
   if (!visibleRows.length) empty.textContent = filterText.trim()
     ? 'Соединения по текущему фильтру не найдены.'
@@ -456,7 +514,30 @@ function renderInspector() {
   inspector.hidden = false;
 }
 
-function render() { renderSummary(); renderViewTabs(); renderRows(); renderInspector(); }
+function renderLiveRows() {
+  if (scrollTimer) rowsPending = true;
+  else renderRows();
+}
+
+function render({ immediate = false } = {}) {
+  renderSummary();
+  renderViewTabs();
+  if (immediate) renderRows();
+  else renderLiveRows();
+  renderInspector();
+}
+
+// Traffic sorting can move cards mid-swipe. Keep ingesting every snapshot
+// (including closed sessions), then paint just the latest order after inertia.
+function onListScroll(event) {
+  if (!mobileLayout.matches) return;
+  if (event.target !== document && !event.target.contains?.(byId('mihomo-clash-connections-rows'))) return;
+  window.clearTimeout(scrollTimer);
+  scrollTimer = window.setTimeout(() => {
+    scrollTimer = 0;
+    if (rowsPending) renderRows();
+  }, 150);
+}
 
 function rememberClosedConnections(nextConnections, closedAt = Date.now(), authoritative = true) {
   const previous = Array.isArray(snapshot?.connections) ? snapshot.connections : [];
@@ -805,7 +886,7 @@ function switchConnectionView(nextView) {
   if (view === connectionView) return;
   connectionView = view;
   if (selectedId && !selectedRow()) selectedId = '';
-  render();
+  render({ immediate: true });
   animateScreenEnter(byId('mihomo-clash-connections-table-wrap'), view === 'closed' ? 1 : -1);
 }
 
@@ -824,7 +905,7 @@ function bind() {
   });
   byId('mihomo-clash-disconnect-all')?.addEventListener('click', () => void disconnectAll());
   byId('mihomo-clash-closed-clear')?.addEventListener('click', () => {
-    closedConnections.clear(); selectedId = ''; render();
+    closedConnections.clear(); selectedId = ''; render({ immediate: true });
     setNotice('История недавно закрытых соединений очищена.', 'positive');
   });
   root.addEventListener('click', (event) => {
@@ -908,6 +989,8 @@ export function activateMihomoClashConnections(nextCapabilities = {}) {
   if (!root && !initMihomoClashConnections()) return false;
   deactivateMihomoClashConnections();
   active = true;
+  mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  document.addEventListener('scroll', onListScroll, { capture: true, passive: true });
   capabilities = nextCapabilities || {};
   generation += 1;
   reconnectAttempt = 0;
@@ -921,6 +1004,10 @@ export function activateMihomoClashConnections(nextCapabilities = {}) {
 
 export function deactivateMihomoClashConnections() {
   active = false;
+  document.removeEventListener('scroll', onListScroll, true);
+  window.clearTimeout(scrollTimer);
+  scrollTimer = 0;
+  rowsPending = false;
   generation += 1;
   clearScheduled(); abortRequest(); abortVisualRequest(); closeSocket(); closeTelemetry();
   setStreamState('paused', 'Пауза');

@@ -262,19 +262,13 @@ export function createPanelLogView(options) {
   function releaseRow(row) {
     if (row._key != null) state.rowsByKey.delete(row._key);
     row._key = null;
-    row.hidden = true;
+    // Recycle off-DOM so a departing first row cannot displace its neighbours.
+    row.remove();
     state.freeRows.push(row);
   }
 
   function takeRow() {
-    const row = state.freeRows.pop();
-    if (row) {
-      row.hidden = false;
-      return row;
-    }
-    const fresh = document.createElement('div');
-    dom.rows.appendChild(fresh);
-    return fresh;
+    return state.freeRows.pop() || document.createElement('div');
   }
 
   function bindRow(row, item) {
@@ -373,8 +367,10 @@ export function createPanelLogView(options) {
     return state.items.length * state.rowH + (state.openIdx != null ? state.detailH : 0);
   }
 
-  function renderTable() {
-    syncDetail();
+  let paintedFirst = -1;
+
+  function renderTable(scrollOnly = false) {
+    if (!scrollOnly) syncDetail();
     const total = state.items.length;
     const bodyH = contentHeight();
     if (dom.body._h !== bodyH) {
@@ -384,8 +380,12 @@ export function createPanelLogView(options) {
     const headH = state.narrow ? 0 : 30;
     const top = Math.max(0, state.scrollTop - headH);
     let first = Math.floor(top / state.rowH);
-    if (state.openIdx != null && first > state.openIdx) first = Math.floor(Math.max(0, top - state.detailH) / state.rowH);
+    if (state.openIdx != null && first > state.openIdx) {
+      first = Math.max(state.openIdx, Math.floor((top - state.detailH) / state.rowH));
+    }
     first = Math.max(0, first - OVERSCAN);
+    if (scrollOnly && first === paintedFirst) return;
+    paintedFirst = first;
     const last = Math.min(total, first + Math.ceil((state.viewH || 600) / state.rowH) + OVERSCAN * 2);
 
     const keep = new Set();
@@ -419,7 +419,7 @@ export function createPanelLogView(options) {
     // DOM order equals screen order (screen readers, copy, tests).
     let ref = dom.rows.firstChild;
     for (const row of ordered) {
-      while (ref && ref !== row && (ref.hidden || ref === dom.detail)) ref = ref.nextSibling;
+      if (ref && ref === dom.detail) ref = ref.nextSibling;
       if (row === ref) {
         ref = ref.nextSibling;
         continue;
@@ -444,14 +444,11 @@ export function createPanelLogView(options) {
     }
   }
 
-  function nearBottom() {
-    return state.scrollTop + (state.viewH || 0) >= (state.narrow ? 0 : 30) + contentHeight() - state.rowH * 2;
-  }
-
   // The edge with the new rows: the bottom, or the top when the newest come first.
   function atNewEdge() {
-    if (state.order === 'newest') return state.scrollTop <= state.rowH * 2;
-    return nearBottom();
+    const tolerance = state.narrow ? 1 : state.rowH * 2;
+    if (state.order === 'newest') return state.scrollTop <= tolerance;
+    return state.scrollTop + (state.viewH || 0) >= (state.narrow ? 0 : 30) + contentHeight() - tolerance;
   }
 
   function scrollToEnd() {
@@ -486,7 +483,8 @@ export function createPanelLogView(options) {
     if (!show) state.unseen = 0;
     const text = `${newest ? '↑' : '↓'} К новым${state.unseen ? ` · ${state.unseen}` : ''}`;
     if (dom.toNew.textContent !== text) dom.toNew.textContent = text;
-    dom.toNew.setAttribute('aria-label', state.unseen ? `К новым записям: ${state.unseen}` : 'К новым записям');
+    const label = state.unseen ? `К новым записям: ${state.unseen}` : 'К новым записям';
+    if (dom.toNew.getAttribute('aria-label') !== label) dom.toNew.setAttribute('aria-label', label);
     if (dom.toNew.hidden !== !show) dom.toNew.hidden = !show;
   }
 
@@ -557,7 +555,7 @@ export function createPanelLogView(options) {
     state.renderQueued = true;
     requestAnimationFrame(() => {
       state.renderQueued = false;
-      renderTable();
+      renderTable(true);
       syncToNew();
     });
   }

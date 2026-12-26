@@ -1,5 +1,6 @@
 import { getFileManagerNamespace } from '../file_manager_namespace.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
 
 (() => {
   'use strict';
@@ -7,6 +8,8 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
   const FM = getFileManagerNamespace();
   const C = FM.common || {};
   const API = FM.api || {};
+  const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+  const plural = new Intl.PluralRules('ru');
   const el = (id) => document.getElementById(id);
   const escape = (value) => String(value == null ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -103,6 +106,21 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
     return ordered.slice(first, last + 1);
   }
 
+  // Keep the same buttons, disabled states and open disclosures across rotation.
+  function syncPartitionActions() {
+    for (const row of el('fm-volumes-list').querySelectorAll('.fm-volume-partition')) {
+      const format = row.querySelector('[data-act="format"]');
+      const identity = row.querySelector('.fm-volume-identity');
+      if (mobile.matches) {
+        row.querySelector('[data-act="delete"]').before(format);
+        row.querySelector('.fm-volume-extra-actions').before(identity);
+      } else {
+        row.querySelector('[data-act="more"]').before(format);
+        row.querySelector('.fm-volume-name strong').after(identity);
+      }
+    }
+  }
+
   function render() {
     const box = el('fm-volumes-list');
     if (!box) return;
@@ -155,19 +173,20 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
             editHint || 'Выбрать соседние пустые разделы для объединения'),
         ].join('');
         return `<tbody class="fm-volume-partition"><tr>
-          <td data-label="Раздел"><strong>${escape(part.label || part.partition_id)}</strong><small>${escape(part.partition_id)} · ${escape(part.uuid)}</small>${part.label_pending ? '<small class="fm-volume-pending">Имя в прошивке обновится после переподключения USB</small>' : ''}</td>
-          <td data-label="Тип">${escape((part.fstype || '—').toUpperCase())}</td>
-          <td data-label="Объём"><div>${size(part.total)}</div><div class="fm-volume-meter"><span style="width:${fill}%"></span></div><small>${used == null ? '—' : `${size(used)} занято`}</small></td>
-          <td data-label="Используется">${escape((part.used_by || []).join(', ') || '—')}</td>
-          <td data-label="Состояние"><span class="fm-volumes-state ${mounted ? 'is-mounted' : 'is-unmounted'}">${escape(status)}</span></td>
-          <td><div class="fm-volume-actions">${actions}</div></td>
+          <td class="fm-volume-name"><strong>${escape(part.label || part.partition_id)}</strong><small class="fm-volume-identity">${escape(part.partition_id)}${part.uuid ? ` · ${escape(part.uuid)}` : ''}</small>${part.label_pending ? '<small class="fm-volume-pending">Имя в прошивке обновится после переподключения USB</small>' : ''}</td>
+          <td class="fm-volume-type">${escape((part.fstype || '—').toUpperCase())}${part.label ? `<span> · ${escape(part.partition_id)}</span>` : ''}</td>
+          <td class="fm-volume-space"><div>${size(part.total)}</div><div class="fm-volume-meter"><span style="width:${fill}%"></span></div><small>${used == null ? '—' : `${size(used)} занято`}</small></td>
+          <td class="fm-volume-users">${escape((part.used_by || []).join(', ') || '—')}</td>
+          <td class="fm-volume-status"><span class="fm-volumes-state ${mounted ? 'is-mounted' : 'is-unmounted'}">${escape(status)}</span></td>
+          <td class="fm-volume-controls"><div class="fm-volume-actions">${actions}</div></td>
         </tr><tr class="fm-volume-extra" id="fm-volume-extra-${di}-${pi}" hidden><td colspan="6"><div class="fm-volume-extra-actions">${secondary}</div></td></tr></tbody>`;
       }).join('');
       return `<section class="fm-volume-disk" aria-label="${escape(name)}">
-        <div class="fm-volume-disk-head"><div><strong>${escape(name)}</strong><span>${escape(disk.id)} · ${size(disk.size)}${location ? ` · ${escape(location)}` : ''}</span></div><div class="fm-volume-disk-actions">${add}${repartition}${eject}</div></div>
+        <div class="fm-volume-disk-head"><div>${iconHtml('storage', 'fm-volume-disk-icon')}<strong>${escape(name)}</strong><span>${escape(disk.id)} · ${size(disk.size)}${location ? ` · ${escape(location)}` : ''}</span></div><div class="fm-volume-disk-actions">${add}${repartition}${eject}</div></div>
         ${disk.edit_reason ? `<p class="fm-volume-label-hint">${escape(disk.edit_reason)}</p>` : ''}<div class="fm-volume-table-wrap"><table class="fm-volumes-table"><thead><tr><th>Раздел</th><th>Тип</th><th>Объём</th><th>Используется</th><th>Состояние</th><th>Действия</th></tr></thead>${rows || '<tbody><tr><td colspan="6">Разделы не обнаружены.</td></tr></tbody>'}</table></div>
       </section>`;
     }).join('');
+    if (mobile.matches) syncPartitionActions();
     setBusy(busy);
   }
 
@@ -180,7 +199,10 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
       const data = await API.fetchJsonOk('/api/storage/usb', { method: 'GET' }, { feature: 'storageUsb', op: 'list' });
       disks = Array.isArray(data.disks) ? data.disks : [];
       render();
-      summary.textContent = `${disks.length} накопителей · ${disks.reduce((n, d) => n + (d.partitions || []).length, 0)} разделов`;
+      const count = disks.reduce((n, d) => n + (d.partitions || []).length, 0);
+      const drives = { one: 'накопитель', few: 'накопителя', many: 'накопителей' };
+      const volumes = { one: 'раздел', few: 'раздела', many: 'разделов' };
+      summary.textContent = `${disks.length} ${drives[plural.select(disks.length)]} · ${count} ${volumes[plural.select(count)]}`;
       return true;
     } catch (error) {
       if (!silent) {
@@ -193,12 +215,17 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
     }
   }
 
-  function closeAction() {
+  function closeAction(restoreList = false) {
+    const origin = selected?.origin;
     selected = null;
     el('fm-volumes-modal')?.classList.remove('fm-volumes-editing');
     const panel = el('fm-volumes-action');
     panel.classList.add('hidden');
     panel.replaceChildren();
+    if (restoreList && origin?.button.isConnected) {
+      origin.body.scrollTop = origin.scrollTop;
+      origin.button.focus({ preventScroll: true });
+    }
   }
 
   function openAction(action, di, pi) {
@@ -220,7 +247,7 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
     }
     panel.classList.remove('hidden');
     if (action === 'format') syncFormatLabel();
-    panel.querySelector('input')?.focus();
+    if (!mobile.matches) panel.querySelector('input')?.focus();
   }
 
   function syncFormatLabel() {
@@ -607,9 +634,19 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
       return;
     }
     if (action === 'open') return openPath(part?.mountpoint);
-    if (action === 'repartition') return openDiskAction(di);
-    if (['add', 'delete', 'split', 'merge'].includes(action)) return openStructureAction(action, di, pi);
-    if (action === 'format' || action === 'label') return openAction(action, di, pi);
+    if (['repartition', 'add', 'delete', 'split', 'merge', 'format', 'label'].includes(action)) {
+      const body = button.closest('.modal-body');
+      const scrollTop = body.scrollTop;
+      if (action === 'repartition') openDiskAction(di);
+      else if (action === 'format' || action === 'label') openAction(action, di, pi);
+      else openStructureAction(action, di, pi);
+      if (mobile.matches && selected) {
+        selected.origin = { button, body, scrollTop };
+        body.scrollTop = 0;
+        el('fm-volumes-action').querySelector('[data-close-action]')?.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (action === 'eject' || action === 'unmount' || action === 'check') {
       const name = action === 'eject' ? disk?.product : part?.label || part?.partition_id;
       const title = action === 'eject' ? 'Извлечь накопитель' : action === 'check' ? 'Проверить раздел' : 'Отключить раздел';
@@ -620,8 +657,9 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
   }
 
   function init() {
-    if (wired) return;
+    if (wired || !el('fm-volumes-modal')) return;
     wired = true;
+    mobile.addEventListener('change', syncPartitionActions);
     el('fm-volumes-btn')?.addEventListener('click', () => {
       closeAction();
       C.modalOpen?.(el('fm-volumes-modal'));
@@ -634,7 +672,7 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
     el('fm-volumes-refresh-btn')?.addEventListener('click', () => refresh());
     el('fm-volumes-list')?.addEventListener('click', handleListClick);
     el('fm-volumes-action')?.addEventListener('click', (event) => {
-      if (event.target.closest('[data-close-action]')) return closeAction();
+      if (event.target.closest('[data-close-action]')) return closeAction(true);
       const countButton = event.target.closest('[data-count]');
       if (countButton && !busy) setPartitionCount(Number(countButton.dataset.count));
     });

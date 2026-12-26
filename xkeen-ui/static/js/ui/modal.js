@@ -1305,6 +1305,9 @@ import { animateModalEnter, animateModalLayout, cancelAnimation } from '../pages
   // Init
   try {
     const syncViewport = () => {
+      // Modules uses native dialog sizing. Browser chrome moving during a swipe
+      // must not invalidate inherited editor variables across the whole list.
+      if (document.body.classList.contains('modules-page')) return;
       const { top, height } = editorViewport();
       const root = document.documentElement;
       root.toggleAttribute('data-mobile-editor-keyboard', mobileLayout.matches && window.innerHeight - height > 80);
@@ -1314,6 +1317,7 @@ import { animateModalEnter, animateModalLayout, cancelAnimation } from '../pages
     };
     window.visualViewport?.addEventListener('resize', syncViewport);
     window.visualViewport?.addEventListener('scroll', syncViewport);
+    window.addEventListener('xkeen:top-level-route-change', syncViewport);
     mobileLayout.addEventListener('change', syncViewport);
     syncViewport();
     bindDelegatedDrag();

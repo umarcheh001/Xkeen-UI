@@ -245,6 +245,53 @@ test('HWID HAPP redirect stays inside the form and opens the node importer', asy
 test.describe('phone HWID subscription', () => {
   test.use({ isMobile: true, hasTouch: true, userAgent: devices['Pixel 7'].userAgent, viewport: { width: 393, height: 700 }, deviceScaleFactor: 1 });
 
+  test('Liquid Glass follows the theme through the source and device profile', async ({ page }, testInfo) => {
+    await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+    await page.route('**/api/mihomo/hwid/probe', route => route.fulfill({
+      json: { ok: true, profile: { suggested_name: 'Mobile' }, probe: { http_status: 200 } },
+    }));
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await openMihomoConfig(page);
+    await clickMihomoEditorAction(page, 'mihomo-hwid-sub-btn');
+    const modal = page.locator('#mihomo-hwid-modal');
+    const profile = modal.locator('#mihomo-hwid-diag-toggle');
+    const url = modal.locator('#mihomo-hwid-url');
+    const probe = modal.locator('#mihomo-hwid-probe-btn');
+    const apply = modal.locator('#mihomo-hwid-apply-restart-btn');
+    await expect(modal.locator('.modal-content')).toHaveCSS('border-radius', '16px');
+    await expect(modal.locator('.xk-hw-body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+      await settleAnimations(modal);
+      for (const selector of [
+        '.xk-hw-header', '#mihomo-hwid-url', '#mihomo-hwid-name', '.xk-hw-switch',
+        '#mihomo-hwid-diag', '#mihomo-hwid-diag-toggle', '.xk-hw-footer', '#mihomo-hwid-probe-btn',
+      ]) {
+        await expect(modal.locator(selector)).toHaveCSS('background-image', /linear-gradient/);
+      }
+      const disabledColor = await apply.evaluate(el => getComputedStyle(el).color);
+      await expect(modal.locator('#mihomo-hwid-wizard-btn')).not.toHaveCSS('color', disabledColor);
+      await modal.screenshot({ path: testInfo.outputPath(`hwid-phone-glass-${theme}.png`) });
+    }
+    const accent = await probe.evaluate(el => getComputedStyle(el).backgroundColor);
+    await url.fill('https://subscription.example/mobile');
+    await probe.tap();
+    await expect(apply).toBeEnabled();
+    await expect(apply).toHaveCSS('background-color', accent);
+    await expect(apply).toHaveCSS('background-image', /linear-gradient/);
+    await expect(probe).not.toHaveCSS('background-color', accent);
+    await profile.tap();
+    const device = modal.locator('#mihomo-hwid-device-hwid');
+    await expect(device).toBeVisible();
+    await expect(device).toHaveCSS('background-image', /linear-gradient/);
+    await device.scrollIntoViewIfNeeded();
+    await modal.screenshot({ path: testInfo.outputPath('hwid-phone-glass-profile.png'), animations: 'disabled' });
+    await page.locator('#xk-liquid-glass-toggle').evaluate(toggle => toggle.click());
+    await expect(url).toHaveCSS('background-image', 'none');
+    await expect(device).toHaveCSS('background-image', 'none');
+  });
+
   test('profile, preview and actions stay usable through checking, rotation and the keyboard', async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     let releaseProbe;

@@ -8,9 +8,9 @@ const config = JSON.stringify({ routing: { domainStrategy: 'AsIs', rules: [
   { type: 'field', ruleTag: 'proxy', domain: ['domain:very-long-domain-name-without-spaces.example.test'], outboundTag: 'proxy' },
 ], balancers: [] } }, null, 2);
 
-async function openXray(page) {
-  await page.route('**/api/routing?*', r => r.fulfill({ body: config, contentType: 'text/plain' }));
-  await page.route('**/api/routing', r => r.fulfill({ body: config, contentType: 'text/plain' }));
+async function openXray(page, routingConfig = config) {
+  await page.route('**/api/routing?*', r => r.fulfill({ body: routingConfig, contentType: 'text/plain' }));
+  await page.route('**/api/routing', r => r.fulfill({ body: routingConfig, contentType: 'text/plain' }));
   for (const kind of ['routing', 'inbounds', 'outbounds']) {
     const name = { routing: '05_routing.json', inbounds: '03_inbounds.json', outbounds: '04_outbounds.cdn.example.test.json' }[kind];
     await page.route(`**/api/${kind}/fragments`, r => r.fulfill({ json: { ok: true, current: name, items: [{ name }] } }));
@@ -49,6 +49,75 @@ async function selectPane(page, pane) {
   await expect(page.locator('#view-routing')).toHaveAttribute('data-routing-mobile-pane', pane);
   await settleAnimations(page.locator('.xk-routing-mobile-nav'));
 }
+
+test('mobile routing rule editor gives lists full width and keeps conditions editable', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  const data = JSON.parse(config);
+  Object.assign(data.routing.rules[0], {
+    outboundTag: 'block', domain: ['ext:geosite_v2fly.dat:category-ads-all', 'domain:google-analytics.com'],
+    ip: ['ext:geoip_zkeenip.dat:!ru'], port: '443', network: 'udp',
+  });
+  await openXray(page, JSON.stringify(data));
+  await selectPane(page, 'rules');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await settleAnimations(page.locator('#routing-rules-card'));
+  await page.screenshot({ path: testInfo.outputPath('rules-overview.png') });
+  await page.locator('#routing-rules-list .routing-rule-toggle').first().click();
+  const form = page.locator('#routing-rules-list .routing-rule-form').first();
+  await expect(form).toBeVisible();
+  for (const [theme, glass] of [['dark', true], ['light', true], ['dark', false], ['light', false]]) {
+    await page.evaluate(({ theme, glass }) => {
+      window.XKeen.ui.applyTheme(theme);
+      document.documentElement.toggleAttribute('data-xk-liquid-glass', glass);
+    }, { theme, glass });
+    for (const width of [393, 320, 360, 430]) {
+      await page.setViewportSize({ width, height: 1040 });
+      await settleAnimations(form);
+      if (glass && [393, 320].includes(width)) {
+        await form.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await form.screenshot({ path: testInfo.outputPath(`rule-${theme}-${width}.png`) });
+      }
+      const layout = await form.evaluate(el => {
+        const lists = [...el.querySelectorAll('.routing-chip-editor')];
+        const ctx = document.createElement('canvas').getContext('2d');
+        const selects = [...el.querySelectorAll('select')];
+        const targets = [...el.querySelectorAll('.routing-rule-target-row > :last-child')];
+        const actions = [...document.querySelectorAll('.routing-rules-actions > button')];
+        return {
+          overflow: [...el.querySelectorAll('.routing-rule-field, .routing-rule-target-row, .routing-chip-list, .routing-chip, .routing-rule-add-field')].some(item => item.scrollWidth > item.clientWidth + 1),
+          widths: lists.map(list => Math.round(list.parentElement.clientWidth - list.offsetWidth)),
+          tall: lists.some(list => list.scrollHeight > list.clientHeight + 1),
+          clipped: selects.filter(select => {
+            const style = getComputedStyle(select);
+            ctx.font = style.font;
+            return select.clientWidth < ctx.measureText(select.selectedOptions[0].textContent).width + parseFloat(style.paddingLeft) + Math.max(20, parseFloat(style.paddingRight));
+          }).map(select => select.getAttribute('aria-label')),
+          wrapped: [...el.querySelectorAll('.routing-rule-target-label > span:first-child')].some(label => label.offsetHeight > 20),
+          targetLeft: targets.map(item => item.getBoundingClientRect().left),
+          toolbarRows: new Set(actions.map(item => item.offsetTop)).size,
+          fonts: [...el.querySelectorAll('.routing-rule-input, .routing-rule-textarea, .routing-chip-input')].map(input => parseFloat(getComputedStyle(input).fontSize)),
+        };
+      });
+      expect(layout.widths).toHaveLength(3);
+      expect(Math.max(...layout.widths)).toBeLessThanOrEqual(22);
+      expect(layout.clipped).toEqual([]);
+      expect(layout.overflow || layout.tall || layout.wrapped).toBe(false);
+      expect(layout.targetLeft[0]).toBeCloseTo(layout.targetLeft[1], 0);
+      expect(layout.toolbarRows).toBe(width < 384 ? 2 : 1);
+      expect(Math.max(...layout.fonts)).toBeLessThanOrEqual(14);
+    }
+  }
+  await form.locator('.routing-rule-add-field select').selectOption('sourcePort');
+  const added = form.locator('[data-field-key="sourcePort"]');
+  await expect(added).toBeVisible();
+  await added.locator('.routing-rule-remove-field').click();
+  await expect(added).toHaveCount(0);
+  await form.locator('[data-field-key="domain"] .routing-chip-remove').first().click();
+  await expect(form.locator('[data-field-key="domain"] .routing-chip-text')).toHaveText('domain:google-analytics.com');
+  await form.locator('input[value="balancer"]').check();
+  await form.locator('.routing-rule-target-pick select').selectOption('__custom__');
+  await expect(form.locator('.routing-rule-target-pick input')).toBeEditable();
+});
 
 test('mobile Xray section headers stay open and can collapse on desktop', async ({ page }) => {
   await openXray(page);
