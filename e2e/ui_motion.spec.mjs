@@ -52,6 +52,10 @@ for (const width of [1440, 393]) {
     await expect(select).toHaveCSS('appearance', 'base-select');
     await select.click();
     expect(await select.evaluate(e => e.matches(':open'))).toBe(true);
+    if (width === 393) {
+      expect(await select.evaluate(e => getComputedStyle(e, '::picker(select)').transitionDuration))
+        .toBe('0.14s, 0.2s, 0.2s, 0.2s');
+    }
     await page.screenshot({ path: test.info().outputPath(`selector-${width}.png`) });
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
@@ -78,7 +82,7 @@ for (const width of [1440, 393]) {
   });
 }
 
-test('group picker animates once, keeps search usable and closes on Escape', async ({ page }) => {
+test('group picker reveals from its card without squeezing text and closes on Escape', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 850 });
   await readyMihomo(page);
   const motion = await page.evaluate(() => {
@@ -90,13 +94,22 @@ test('group picker animates once, keeps search usable and closes on Escape', asy
     animation.pause();
     animation.currentTime = 0;
     const first = picker.getBoundingClientRect();
+    const style = getComputedStyle(picker);
+    const [top, right, bottom, left] = style.clipPath.match(/-?[\d.]+(?=px)/g).map(Number);
+    const result = {
+      x: first.left + left - origin.left,
+      y: first.top + top - origin.top,
+      width: first.width - right - left - origin.width,
+      height: first.height - top - bottom - origin.height,
+      scale: style.scale,
+    };
     animation.play();
-    return { width: first.width, height: first.height, originWidth: origin.width, originHeight: origin.height };
+    return result;
   });
   const picker = page.locator('dialog.xk-mihomo-picker-popover');
   await expect(picker).toBeVisible();
-  expect(motion.width).toBeCloseTo(motion.originWidth, 0);
-  expect(motion.height).toBeCloseTo(motion.originHeight, 0);
+  expect(motion.scale).toBe('1');
+  for (const axis of ['x', 'y', 'width', 'height']) expect(motion[axis]).toBeCloseTo(0, 0);
   await settle(picker);
   await picker.locator('[data-mihomo-picker-search]').fill('node-a');
   await expect(picker.locator('[role="option"]')).toHaveCount(1);
@@ -104,6 +117,29 @@ test('group picker animates once, keeps search usable and closes on Escape', asy
   await page.keyboard.press('Escape');
   await expect(picker).toHaveCount(0);
   await expect(page.locator('.xk-mihomo-group[data-group-name="AUTO"] .xk-mihomo-picker-trigger')).toBeFocused();
+
+  const interrupted = await page.evaluate(() => {
+    document.querySelector('.xk-mihomo-group[data-group-name="AUTO"] .xk-mihomo-group-head').click();
+    const picker = document.querySelector('.xk-mihomo-picker-popover');
+    const opening = picker.getAnimations()[0];
+    opening.pause();
+    opening.currentTime = 95;
+    const start = getComputedStyle(picker).clipPath;
+    picker.querySelector('[data-mihomo-picker-close]').click();
+    const closing = picker.getAnimations()[0];
+    return { start, exit: closing.effect.getKeyframes()[0].clipPath, inert: picker.inert };
+  });
+  expect(interrupted.exit).toBe(interrupted.start);
+  expect(interrupted.inert).toBe(true);
+  await expect(picker).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.xk-mihomo-group[data-group-name="AUTO"] .xk-mihomo-group-head').click();
+  await expect(picker).toBeVisible();
+  expect(await picker.evaluate(e => e.getAnimations({ subtree: true })
+    .filter(animation => animation.effect.getComputedTiming().duration > 1).length)).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
 });
 
 test('group expansion settles at its natural height after repeated toggles', async ({ page }) => {

@@ -11145,23 +11145,16 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
     background: var(--op-surface);
   }
   body.panel-page .xk-mihomo-picker-popover::backdrop { background: #0009; backdrop-filter: blur(3px); }
-@keyframes xk-mihomo-picker-backdrop-in {
-  from { background: rgb(0 0 0 / 0); backdrop-filter: blur(0); }
-}
-@keyframes xk-mihomo-picker-backdrop-out {
-  to { background: rgb(0 0 0 / 0); backdrop-filter: blur(0); }
-}
-body.panel-page .xk-mihomo-picker-popover::backdrop {
-  animation: xk-mihomo-picker-backdrop-in 300ms cubic-bezier(.32, .72, 0, 1) both;
-}
-body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop {
-  animation-name: xk-mihomo-picker-backdrop-out;
-  animation-duration: 220ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  body.panel-page .xk-mihomo-picker-popover::backdrop,
-  body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop { animation: none; }
-}
+  @media (prefers-reduced-motion: no-preference) {
+    body.panel-page .xk-mihomo-picker-popover:modal::backdrop {
+      opacity: 1;
+      transition: opacity 220ms var(--xk-motion-ease);
+    }
+    body.panel-page .xk-mihomo-picker-popover.is-closing::backdrop { opacity: 0; }
+    @starting-style {
+      body.panel-page .xk-mihomo-picker-popover:modal::backdrop { opacity: 0; }
+    }
+  }
   body.panel-page .xk-mihomo-picker-heading {
     display: flex;
     align-items: center;

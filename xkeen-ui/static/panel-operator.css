@@ -3857,13 +3857,6 @@ body.panel-page #view-xkeen .xkeen-mini-head {
   margin: 0;
 }
 
-/* Equal space for up to three lines of description in the two-column grid. */
-@media (min-width: 901px) {
-  body.panel-page #view-xkeen .xkeen-mini-head {
-    flex: 0 0 calc(78px * var(--xk-font-scale, 1));
-  }
-}
-
 body.panel-page #view-xkeen .xkeen-mini-head h3 {
   margin: 0 0 4px;
   color: var(--op-text-strong);
@@ -12662,6 +12655,13 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
 /* ==========================================================================
  * 8. RESPONSIVE
  * ========================================================================== */
+/* Equal space for up to three lines of description in the two-column grid. */
+@media (min-width: 901px) {
+  body.panel-page #view-xkeen .xkeen-mini-head {
+    flex: 0 0 calc(78px * var(--xk-font-scale, 1));
+  }
+}
+
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   html:has(> body.panel-page:not(.mihomo-generator-page)),
   body.panel-page:not(.mihomo-generator-page),
@@ -23754,12 +23754,16 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
   @media (prefers-reduced-motion: no-preference) {
     body.panel-page #view-files .fm-mobile-menu-panel[popover] {
       opacity: 0;
-      translate: 0 -6px;
-      transition: opacity 160ms ease, translate 220ms var(--xk-motion-ease), display 220ms allow-discrete, overlay 220ms allow-discrete;
+      translate: 0 -8px;
+      transition: opacity 120ms ease, translate 150ms ease, display 150ms allow-discrete, overlay 150ms allow-discrete;
     }
-    body.panel-page #view-files .fm-mobile-menu-panel:popover-open { opacity: 1; translate: 0 0; }
+    body.panel-page #view-files .fm-mobile-menu-panel:popover-open {
+      opacity: 1;
+      translate: 0 0;
+      transition: opacity 140ms ease, translate 200ms var(--xk-motion-ease), display 200ms allow-discrete, overlay 200ms allow-discrete;
+    }
     @starting-style {
-      body.panel-page #view-files .fm-mobile-menu-panel:popover-open { opacity: 0; translate: 0 -6px; }
+      body.panel-page #view-files .fm-mobile-menu-panel:popover-open { opacity: 0; translate: 0 -8px; }
     }
   }
 }
@@ -24093,22 +24097,31 @@ body.panel-page .xk-xlog-tools-heading { display: none; }
     body.panel-page .btn-icon:active:not(:disabled) { scale: 0.96; }
     @supports (transition-behavior: allow-discrete) {
       body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer) {
-        transition: opacity 190ms ease, display var(--xk-motion-panel) allow-discrete;
+        transition: opacity 180ms ease, display 240ms allow-discrete;
       }
       body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer) > .modal-content {
         translate: 0 var(--xk-modal-pull, 0px);
         scale: none;
-        transition: translate var(--xk-motion-panel) var(--xk-motion-ease);
+        transition: translate 240ms var(--xk-motion-ease);
       }
-      body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer).hidden > .modal-content { translate: 0 min(150px, 32dvh); }
+      body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer).hidden {
+        transition: opacity 180ms ease, display 200ms allow-discrete;
+      }
+      body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer).hidden > .modal-content {
+        translate: 0 min(150px, 42dvh);
+        transition: translate 200ms cubic-bezier(.4, 0, .8, 1);
+      }
       body.panel-page .modal[data-xk-modal-pulling] > .modal-content { transition: none !important; }
       body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer) .modal-header { touch-action: pan-x pinch-zoom; }
       body.panel-page .xk-header-disclosure > .xk-header-popover {
         transform-origin: top center;
-        transition: opacity var(--xk-motion-fast) ease, transform 220ms var(--xk-motion-ease), display 220ms allow-discrete;
+        transition: opacity 120ms ease, transform 150ms ease, display 150ms allow-discrete;
+      }
+      body.panel-page .xk-header-disclosure > .xk-header-popover:not([hidden]) {
+        transition: opacity 140ms ease, transform 200ms var(--xk-motion-ease), display 200ms allow-discrete;
       }
       @starting-style {
-        body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer):not(.hidden) > .modal-content { translate: 0 54px; }
+        body.panel-page .modal[data-operator-modal-family]:not(.modal-drawer):not(.hidden) > .modal-content { translate: 0 36px; }
         body.panel-page .xk-header-popover:not([hidden]) { opacity: 0; transform: translateY(-6px) scale(0.98); }
       }
     }

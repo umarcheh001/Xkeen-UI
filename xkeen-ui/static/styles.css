@@ -25965,6 +25965,24 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
       overflow-x: hidden;
       overscroll-behavior: contain;
     }
+    @media (prefers-reduced-motion: no-preference) {
+      body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select::picker(select) {
+        transform: translateY(-10px) scale(0.985);
+        transition: opacity 120ms ease, transform 150ms ease,
+          display 150ms allow-discrete, overlay 150ms allow-discrete;
+      }
+      body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:open::picker(select) {
+        transform: none;
+        transition: opacity 140ms ease, transform 200ms var(--xk-motion-ease),
+          display 200ms allow-discrete, overlay 200ms allow-discrete;
+      }
+      @starting-style {
+        body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:open::picker(select) {
+          opacity: 0;
+          transform: translateY(-10px) scale(0.985);
+        }
+      }
+    }
     body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option {
       min-width: 0;
       white-space: normal;

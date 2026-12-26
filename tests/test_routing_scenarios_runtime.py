@@ -398,6 +398,7 @@ def test_routing_scenario_switcher_is_wired_into_panel():
     settings_src = (ROOT / "xkeen-ui/static/js/ui/settings.js").read_text(encoding="utf-8")
     settings_panel_src = (ROOT / "xkeen-ui/static/js/ui/settings_panel.js").read_text(encoding="utf-8")
     styles = (ROOT / "xkeen-ui/static/styles.css").read_text(encoding="utf-8")
+    operator_styles = (ROOT / "xkeen-ui/static/panel-operator.css").read_text(encoding="utf-8")
 
     assert 'id="routing-scenario-normal"' in template
     assert 'id="routing-scenario-mobile"' in template
@@ -446,7 +447,7 @@ def test_routing_scenario_switcher_is_wired_into_panel():
     assert "body.panel-page .routing-side-card--scenario .commands-header h2" in styles
     assert "body.panel-page .routing-scenario-help-row" in styles
     assert "body.panel-page .routing-scenario-help-panel ul" in styles
-    assert ".routing-scenario-status.is-success" in styles
+    assert ".routing-scenario-status.is-success" in operator_styles
 
 
 def test_routing_dat_card_uses_shared_sidebar_collapse_style():

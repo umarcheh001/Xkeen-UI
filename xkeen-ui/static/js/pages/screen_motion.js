@@ -68,48 +68,34 @@ export async function animateScreenLeave(element) {
   try { await animation?.finished; } catch (error) {}
 }
 
+const pickerRest = { opacity: 1, translate: '0 0', scale: '1', clipPath: 'inset(-32px round 18px)' };
+
 function pickerOrigin(element, origin) {
-  if (!origin) return { opacity: 0, translate: '0 18px', scale: '0.96' };
+  const fallback = { opacity: 0, translate: '0 12px', scale: '0.98', clipPath: pickerRest.clipPath };
+  if (!origin?.width || !origin.height) return fallback;
   const target = element.getBoundingClientRect();
-  if (!target.width || !target.height) return { opacity: 0, translate: '0 18px', scale: '0.96' };
+  if (!target.width || !target.height || origin.bottom <= 0 || origin.top >= window.innerHeight) return fallback;
+  const right = Math.max(0, target.width - origin.width);
+  const bottom = Math.max(0, target.height - origin.height);
   return {
-    opacity: 0,
-    translate: `${origin.left + origin.width / 2 - target.left - target.width / 2}px ${origin.top + origin.height / 2 - target.top - target.height / 2}px`,
-    scale: `${origin.width / target.width} ${origin.height / target.height}`,
+    opacity: 0.9,
+    translate: `${origin.left - target.left}px ${origin.top - target.top}px`,
+    scale: '1',
+    clipPath: `inset(0px ${right}px ${bottom}px 0px round 12px)`,
   };
 }
 
-function pickerChildren(element) {
-  return [
-    element.querySelector('.xk-mihomo-picker-heading'),
-    element.querySelector('.xk-mihomo-picker-current'),
-    element.querySelector('.xk-mihomo-picker-search'),
-    element.querySelector('.xk-mihomo-picker-options'),
-  ].filter(Boolean);
-}
-
-function animatePickerChildren(element, closing = false) {
-  const children = pickerChildren(element);
-  children.forEach((child, index) => {
-    const delay = closing ? 0 : Math.min(120, index * 24);
-    const from = closing
-      ? { opacity: getComputedStyle(child).opacity, translate: getComputedStyle(child).translate }
-      : { opacity: 0, translate: '0 10px' };
-    const to = closing
-      ? { opacity: 0, translate: '0 4px' }
-      : { opacity: 1, translate: '0 0' };
-    play(child, [from, to], closing ? 150 : 260, delay);
-  });
-}
-
 export function animatePickerEnter(element, origin) {
-  if (!element) return;
+  if (!canAnimate(element)) return;
   element.classList.remove('is-closing');
-  animatePickerChildren(element);
-  play(element, [
-    { ...pickerOrigin(element, origin), '--xk-picker-backdrop-progress': '0', offset: 0 },
-    { opacity: 1, translate: '0 0', scale: '1', '--xk-picker-backdrop-progress': '1' },
-  ], 300);
+  // Reveal the sheet without scaling its text or controls as it leaves the card.
+  play(element, [pickerOrigin(element, origin), pickerRest], origin ? 300 : 200);
+  if (origin) {
+    play(element.querySelector('.xk-mihomo-picker-options'), [
+      { opacity: 0, translate: '0 6px' },
+      { opacity: 1, translate: '0 0' },
+    ], 200, 55);
+  }
 }
 
 export function animateModalEnter(element) {
@@ -209,15 +195,23 @@ export function animateDisclosureChange(body, update) {
 }
 
 export async function animatePickerLeave(element, origin) {
-  if (!element) return;
+  if (!canAnimate(element)) return;
   element.classList.add('is-closing');
   const style = getComputedStyle(element);
-  const from = { opacity: style.opacity, translate: style.translate, scale: style.scale };
-  animatePickerChildren(element, true);
+  const from = {
+    opacity: style.opacity,
+    translate: style.translate,
+    scale: style.scale,
+    clipPath: style.clipPath === 'none' ? pickerRest.clipPath : style.clipPath,
+  };
+  const options = element.querySelector('.xk-mihomo-picker-options');
+  if (options && origin) {
+    play(options, [{ opacity: getComputedStyle(options).opacity }, { opacity: 0 }], 90);
+  }
   cancelAnimation(element);
   const animation = play(element, [
-    { ...from, '--xk-picker-backdrop-progress': '1', offset: 0 },
-    { ...pickerOrigin(element, origin), '--xk-picker-backdrop-progress': '0', offset: 1 },
+    from,
+    { ...pickerOrigin(element, origin), opacity: 0 },
   ], 220);
   try { await animation?.finished; } catch (error) {}
   element.classList.remove('is-closing');
