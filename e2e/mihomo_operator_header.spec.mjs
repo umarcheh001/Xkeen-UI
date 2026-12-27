@@ -253,6 +253,12 @@ test('Mihomo header preserves controls, service state and navigation in both the
         if (id === 'xk-mihomo-panel-menu') {
           const activity = page.locator('#last-load');
           await expect(activity.locator('.xk-last-activity-menu-label')).toBeVisible();
+          if (width === 1668) {
+            const logout = await page.locator('#xk-mihomo-panel-menu .xk-logout-form button').boundingBox();
+            const chip = await activity.boundingBox();
+            expect(chip.x).toBeCloseTo(logout.x, 0);
+            expect(chip.width).toBeCloseTo(logout.width, 0);
+          }
           await activity.click();
           await expect(activity.locator('.last-load-chip__body')).toHaveCSS('opacity', '1');
           await activity.click();

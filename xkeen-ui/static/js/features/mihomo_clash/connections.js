@@ -53,6 +53,14 @@ let scrollTimer = 0;
 let mobileLayout;
 let rowsPending = false;
 const rowCache = new WeakMap();
+const inspectorMarkup = new WeakMap();
+
+// Keep copy buttons and the browser's scroll anchor intact during telemetry.
+function updateInspectorMarkup(element, markup) {
+  if (inspectorMarkup.get(element) === markup) return;
+  element.innerHTML = markup;
+  inspectorMarkup.set(element, markup);
+}
 
 function byId(id) { return document.getElementById(id); }
 
@@ -175,6 +183,7 @@ function ensureRouteVisuals(runGeneration) {
       if (!active || runGeneration !== generation) return;
       rebuildRouteVisuals(next);
       renderLiveRows();
+      renderInspector();
     })
     .catch(() => {})
     .finally(() => {
@@ -462,20 +471,23 @@ function renderInspector() {
   const metadata = row.metadata || {};
   const origin = source(row);
   const closed = closedConnections.has(row.id);
-  if (title) title.textContent = destination(row);
-  if (sourceCopy) sourceCopy.textContent = [origin.name, origin.address].filter(Boolean).join(' · ');
+  const host = destination(row);
+  const sourceText = [origin.name, origin.address].filter(Boolean).join(' · ');
+  if (title && title.textContent !== host) title.textContent = host;
+  if (sourceCopy && sourceCopy.textContent !== sourceText) sourceCopy.textContent = sourceText;
+  const newConnection = inspector.hidden || inspector.dataset.inspectedConnection !== row.id;
   inspector.dataset.connectionState = closed ? 'closed' : 'active';
   if (disconnect) {
     disconnect.hidden = closed || capabilities.connection_disconnect === false;
     disconnect.disabled = Boolean(pendingId);
     disconnect.dataset.mihomoConnectionClose = row.id;
-    disconnect.innerHTML = `${pendingId === row.id ? iconHtml('loading') : iconHtml('close')}<span>${pendingId === row.id ? 'Завершение…' : 'Завершить соединение'}</span>`;
+    updateInspectorMarkup(disconnect, `${pendingId === row.id ? iconHtml('loading') : iconHtml('close')}<span>${pendingId === row.id ? 'Завершение…' : 'Завершить соединение'}</span>`);
   }
   if (smartBlock) {
     smartBlock.hidden = closed || metadata.smart_block !== 'normal';
     smartBlock.disabled = Boolean(pendingSmartBlockId);
     smartBlock.dataset.mihomoConnectionSmartBlock = row.id;
-    smartBlock.innerHTML = `${pendingSmartBlockId === row.id ? iconHtml('loading') : iconHtml('alert')}<span>${pendingSmartBlockId === row.id ? 'Применение…' : 'Smart: заблокировать узел для хоста'}</span>`;
+    updateInspectorMarkup(smartBlock, `${pendingSmartBlockId === row.id ? iconHtml('loading') : iconHtml('alert')}<span>${pendingSmartBlockId === row.id ? 'Применение…' : 'Smart: заблокировать узел для хоста'}</span>`);
   }
   const rule = [row.rule, row.rule_payload].filter(Boolean).join(' · ') || '—';
   const traffic = `↓ ${formatBytes(row.download || 0)} · ↑ ${formatBytes(row.upload || 0)}`;
@@ -483,9 +495,11 @@ function renderInspector() {
     ['Состояние', closed ? 'Недавно закрыто' : 'Активно', 'status'],
     ['Цепочка', `<span class="xk-mihomo-route-summary">${routeMarkup(row)}${routeEvidenceBadge(row.routing_explanation)}</span>`, 'route'],
     ['Правило', filterButton(row.rule_payload || row.rule, 'правилу', escapeHtml(rule)), 'rule'],
-    ['Трафик', escapeHtml(traffic), 'traffic'],
+    ['Трафик', '', 'traffic'],
   ];
-  summary.innerHTML = summaryFields.map(([label, value, kind]) => `<div data-summary-kind="${kind}"><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`).join('');
+  updateInspectorMarkup(summary, summaryFields.map(([label, value, kind]) => `<div data-summary-kind="${kind}"><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`).join(''));
+  const counter = summary.querySelector('[data-summary-kind="traffic"] dd');
+  if (counter.textContent !== traffic) counter.textContent = traffic;
   const fields = [
     ['IP назначения', metadata.destination_ip, metadata.destination_ip],
     ['ASN назначения', metadata.destination_ip_asn, metadata.destination_ip_asn],
@@ -504,14 +518,22 @@ function renderInspector() {
     ...(closed
       ? [
         ['Закрыто', formatTimestamp(row.closed_at), '', row.closed_at],
-        ['Длительность сеанса', formatAge(row)],
       ]
-      : [['Длительность', formatAge(row)]]),
+      : []),
   ].filter(([, value]) => value !== null && value !== undefined && value !== '');
-  details.innerHTML = fields.map(([label, value, filterValue, copyValue]) => `<div><dt>${escapeHtml(label)}</dt><dd><span>${filterValue ? filterButton(filterValue, label, escapeHtml(value)) : escapeHtml(value)}</span>${copyButton(copyValue || value, label)}</dd></div>`).join('');
+  const durationLabel = closed ? 'Длительность сеанса' : 'Длительность';
+  const duration = formatAge(row);
+  const staticDetails = fields.map(([label, value, filterValue, copyValue]) => `<div><dt>${escapeHtml(label)}</dt><dd><span>${filterValue ? filterButton(filterValue, label, escapeHtml(value)) : escapeHtml(value)}</span>${copyButton(copyValue || value, label)}</dd></div>`).join('');
+  updateInspectorMarkup(details, staticDetails + `<div><dt>${durationLabel}</dt><dd><span></span>${copyButton('—', durationLabel)}</dd></div>`);
+  const age = details.lastElementChild.querySelector('dd span');
+  if (age.textContent !== duration) {
+    age.textContent = duration;
+    details.lastElementChild.querySelector('button').dataset.mihomoConnectionCopy = duration;
+  }
   inspector.dataset.inspectedConnection = row.id;
   inspector.inert = false;
   inspector.hidden = false;
+  if (newConnection) inspector.querySelector('.xk-mihomo-connection-inspector-body').scrollTop = 0;
 }
 
 function renderLiveRows() {

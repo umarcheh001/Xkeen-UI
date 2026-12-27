@@ -351,6 +351,13 @@ let routingCardsModuleApi = null;
   function onShow(opts) {
     const reason = (opts && opts.reason) ? String(opts.reason) : '';
 
+    // The shell refreshes open cards on tab changes. A browser return needs
+    // one metadata refresh, independent of the editor layout retries below.
+    if (reason === 'visibility' || reason === 'bfcache') {
+      const datBody = document.getElementById('routing-dat-body');
+      if (datBody?.getClientRects().length) RC.dat?.card?.refreshDatMeta?.();
+    }
+
     const refreshVisibleCards = () => {
       try {
         const view = document.getElementById('view-routing');
@@ -377,14 +384,6 @@ let routingCardsModuleApi = null;
         }
       } catch (e) {}
 
-      try {
-        const datBody = document.getElementById('routing-dat-body');
-        const isDatOpen = !!(datBody && datBody.style.display !== 'none');
-        const refreshDat = RC.dat && RC.dat.card && typeof RC.dat.card.refreshDatMeta === 'function'
-          ? RC.dat.card.refreshDatMeta
-          : null;
-        if (isDatOpen && refreshDat) refreshDat();
-      } catch (e) {}
     };
 
     try {

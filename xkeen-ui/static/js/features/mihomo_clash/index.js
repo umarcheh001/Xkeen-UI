@@ -1,6 +1,7 @@
 import {
   applyMihomoClashMigration,
   fetchMihomoClashStatus,
+  fetchMihomoClashGroups,
   previewMihomoClashMigration,
   setMihomoClashRuntimeMode,
 } from './client.js';
@@ -189,7 +190,7 @@ function stateTone(state) {
   return 'danger';
 }
 
-function renderStatus(state, payload = null) {
+function renderStatus(state, payload = null, initialGroups = null) {
   const root = runtimeRoot();
   if (!root) return;
   const copy = mihomoClashStateCopy(state);
@@ -231,7 +232,7 @@ function renderStatus(state, payload = null) {
   setHidden(stateBox, showGrid);
   setHidden(content, !showGrid);
   if (state === 'ready' && active && visible && currentSubview === 'control') {
-    activateMihomoClashGroups(payload?.capabilities || {}, runtimeMode, version);
+    activateMihomoClashGroups(payload?.capabilities || {}, runtimeMode, version, initialGroups);
     activateMihomoClashEgress();
     activateMihomoClashDns({
       ...(payload?.capabilities || {}),
@@ -434,18 +435,32 @@ export async function refreshMihomoClashStatus(options = {}) {
   renderStatus('loading', statusPayload);
 
   try {
-    const payload = await fetchMihomoClashStatus({
+    const status = fetchMihomoClashStatus({
       signal: controller ? controller.signal : undefined,
       reason: options.reason || 'manual',
     });
+    // Both endpoints validate the controller independently. Buffer the first
+    // groups response until the status confirms that the workspace is ready.
+    let initialGroups = null;
+    if (currentSubview === 'control' && !statusPayload) {
+      const result = fetchMihomoClashGroups({ signal: controller?.signal }).then(
+        data => ({ data }),
+        error => ({ error }),
+      );
+      initialGroups = { controller, result };
+    }
+    const payload = await status;
     if (!active || !visible || currentSubview === 'config' || sequence !== requestSequence) return false;
     statusPayload = payload && typeof payload === 'object' ? payload : null;
     statusLoadedAt = Date.now();
-    renderStatus(normalizeMihomoClashState(statusPayload), statusPayload);
+    const state = normalizeMihomoClashState(statusPayload);
+    if (state !== 'ready') controller?.abort();
+    renderStatus(state, statusPayload, initialGroups);
     return true;
   } catch (error) {
     if (controller && controller.signal.aborted) return false;
     if (sequence !== requestSequence) return false;
+    controller?.abort();
     statusLoadedAt = 0;
     renderStatus('error', statusPayload);
     return false;

@@ -4,7 +4,7 @@ import { mockPty, mockPtyCapabilities } from './pty_terminal_mock.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1, locale: 'ru-RU' });
 
-async function mockCommands(page) {
+async function mockCommands(page, updates = true) {
   await mockPtyCapabilities(page);
   await page.route('**/api/xkeen/command-capabilities', async route => route.fulfill({ json: { known: true,
     flags: await page.locator('.command-item[data-availability]').evaluateAll(items => items.map(item => item.dataset.flag)),
@@ -12,7 +12,7 @@ async function mockCommands(page) {
   const installed = { xray: { installed: true, version: '26.11.10' }, mihomo: { installed: true, version: '1.19.34-r4' } };
   await page.route('**/api/cores/versions', route => route.fulfill({ json: { ok: true, cores: installed } }));
   await page.route('**/api/cores/updates*', route => route.fulfill({ json: { ok: true, checked_ts: 1796569080, installed,
-    update_available: { xray: true, mihomo: true }, prerelease_update_available: { xray: true, mihomo: true },
+    update_available: { xray: updates, mihomo: updates }, prerelease_update_available: { xray: updates, mihomo: updates },
     latest: Object.fromEntries(['xray', 'mihomo'].map(core => [core, { ok: true,
       stable: { tag: core === 'xray' ? 'v26.11.11' : 'v1.19.35', url: `https://example.test/${core}` },
       prerelease: { tag: 'alpha-8800161-extra-long-build-version', url: `https://example.test/${core}-pre`,
@@ -40,6 +40,7 @@ for (const theme of ['dark', 'light']) {
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     for (const size of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
       await page.setViewportSize(size);
+      await page.evaluate(glass => document.documentElement.toggleAttribute('data-xk-liquid-glass', glass), size.width !== 320);
       await toggle.scrollIntoViewIfNeeded();
       await expect(cores).toBeHidden();
       const header = await view.locator('.commands-header').evaluate(el => {
@@ -51,17 +52,39 @@ for (const theme of ['dark', 'light']) {
       expect(header.action.height).toBeGreaterThanOrEqual(36);
       expect(header.height).toBeLessThan(125);
       await expect(view.locator('.command-group').first()).toBeInViewport();
-      if (size.width === 393) await view.screenshot({ path: testInfo.outputPath(`commands-collapsed-${theme}.png`) });
+      if (size.width === 393) await view.screenshot({ path: testInfo.outputPath(`commands-collapsed-${theme}.png`), style: '#toast-container { visibility: hidden }' });
       await toggle.tap();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await expect(view.locator('#core-mihomo-prerelease-update-btn')).toBeVisible();
       await expect(view.locator('.core-update-action:visible')).toHaveCount(4);
+      if (size.width === 393) {
+        await expect(view.locator('.core-pill').first()).toHaveCSS('background-image', /linear-gradient/);
+        await expect(view.locator('.command-group').first()).toHaveCSS('background-image', /linear-gradient/);
+      }
       await settleAnimations(view);
+      const layout = await toggle.evaluate(button => {
+        const card = button.closest('.commands-card').getBoundingClientRect();
+        const toggle = button.getBoundingClientRect();
+        const firstCore = document.querySelector('.core-pill').getBoundingClientRect();
+        const heading = document.querySelector('.commands-status-heading');
+        return {
+          left: toggle.left - card.left,
+          right: card.right - toggle.right,
+          coreOffset: firstCore.left - toggle.left,
+          gap: firstCore.top - heading.querySelector('.commands-status-meta').getBoundingClientRect().bottom,
+          divider: getComputedStyle(heading).borderBottomWidth,
+        };
+      });
+      expect(layout.left).toBeGreaterThanOrEqual(10);
+      expect(layout.right).toBeCloseTo(layout.left, 0);
+      expect(layout.coreOffset).toBeCloseTo(0, 0);
+      expect(layout.gap).toBeGreaterThanOrEqual(8);
+      expect(layout.divider).toBe('0px');
       expect(await view.evaluate(el => [...el.querySelectorAll('.commands-card, .commands-header, .commands-status-panel, .core-pill, .core-release, #commands-body, .command-group, .command-item, .command-item-desc')]
         .every(node => !node.clientWidth || node.scrollWidth <= node.clientWidth + 1))).toBe(true);
       const sizes = await view.locator('.command-item-action').evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().height));
       expect(sizes.every(height => height >= 36)).toBe(true);
-      if (size.width === 393) await view.screenshot({ path: testInfo.outputPath(`commands-expanded-${theme}.png`) });
+      if (size.width === 393) await view.screenshot({ path: testInfo.outputPath(`commands-expanded-${theme}.png`), style: '#toast-container { visibility: hidden }' });
       await view.locator('#cores-check-btn').tap();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await expect(view.locator('#cores-check-btn')).toBeEnabled();
@@ -88,6 +111,19 @@ for (const theme of ['dark', 'light']) {
     await expect(cores).toBeHidden();
   });
 }
+
+test('mobile cores keep versions aligned when there is no update action', async ({ page }) => {
+  await mockCommands(page, false);
+  await openCommands(page);
+  await page.locator('#commands-cores-toggle').tap();
+  const release = page.locator('#core-xray-stable-release');
+  await expect(release.locator('.core-latest')).toHaveText('v26.11.11');
+  await expect(release.locator('button')).toBeHidden();
+  const label = await release.locator('.core-release-kind').boundingBox();
+  const version = await release.locator('.core-latest').boundingBox();
+  expect(label.y + label.height / 2).toBeCloseTo(version.y + version.height / 2, 0);
+  expect(version.x).toBeGreaterThan(label.x + label.width);
+});
 
 test('mobile commands run only from their action and the terminal button opens the shell', async ({ page }) => {
   await mockCommands(page);

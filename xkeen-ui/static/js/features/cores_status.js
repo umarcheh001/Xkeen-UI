@@ -38,6 +38,7 @@ let coresStatusModuleApi = null;
 
   function show(el, yes) {
     if (!el) return;
+    el.hidden = !yes;
     el.style.display = yes ? '' : 'none';
   }
 

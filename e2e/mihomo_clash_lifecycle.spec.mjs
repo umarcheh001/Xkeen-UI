@@ -51,8 +51,8 @@ test('mobile reload restores proxies without waiting for Xray or the editor', as
     await expect(page.locator('#view-routing')).toBeHidden();
     await expect(list).not.toContainText('не найдены');
     await page.screenshot({ path: testInfo.outputPath('proxies-loading.png') });
-    releaseStatus();
     await expect.poll(() => groups).toBe(1);
+    releaseStatus();
     await expect(list.locator('.xk-mihomo-group-placeholder').first()).toBeVisible();
     await expect(list).not.toContainText('не найдены');
     releaseGroups();
@@ -66,6 +66,50 @@ test('mobile reload restores proxies without waiting for Xray or the editor', as
   }
   await openMihomoConfig(page);
   await expect(page.locator('#mihomo-editor-toolbar')).toBeVisible();
+});
+
+test('desktop proxies request groups in parallel and wait for controller readiness', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('xkeen.panel.last_view.v1', 'mihomo'));
+  let releaseStatus;
+  const gate = new Promise(resolve => { releaseStatus = resolve; });
+  let groups = 0;
+  const hiddenRequests = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/api\/(mihomo-templates|mihomo-config|mihomo\/dns|routing\/dns-over-vless|routing\/dat\/files)$/.test(path)) {
+      hiddenRequests.push(path);
+    }
+  });
+  await page.route('**/api/mihomo/clash/status', async route => {
+    await gate;
+    await route.fulfill({ json: statusPayload() });
+  });
+  await page.route('**/api/mihomo/clash/proxy-groups', route => {
+    groups++;
+    return route.fulfill({ json: groupsPayload() });
+  });
+  const response = page.waitForResponse('**/api/mihomo/clash/proxy-groups');
+  await page.goto('/');
+  const list = page.locator('#mihomo-clash-groups-list');
+  try {
+    await response;
+    await expect(list.locator('.xk-mihomo-group-placeholder').first()).toBeVisible();
+    await expect(list.locator('[data-group-name]')).toHaveCount(0);
+  } finally {
+    releaseStatus();
+  }
+  await expect(list.locator('[data-group-name="AUTO"]')).toBeVisible();
+  expect(groups).toBe(1);
+  expect(hiddenRequests).toEqual([]);
+  await openMihomoConfig(page);
+  await expect.poll(() => hiddenRequests).toEqual(expect.arrayContaining(['/api/mihomo-templates', '/api/mihomo/dns']));
+  await selectPanelView(page, 'routing');
+  await expect.poll(() => hiddenRequests).toContain('/api/routing/dns-over-vless');
+  await page.locator('#routing-dat-header').click();
+  await expect(page.locator('#routing-dat-refresh-btn')).toBeEnabled();
+  await expect.poll(() => hiddenRequests).toContain('/api/routing/dat/files');
+  expect(hiddenRequests.filter(path => path === '/api/routing/dat/files')).toHaveLength(1);
 });
 
 test('active control tab and status checks preserve a running latency probe', async ({ page }) => {

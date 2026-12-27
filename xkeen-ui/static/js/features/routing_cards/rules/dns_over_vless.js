@@ -2513,7 +2513,18 @@ import {
     document.addEventListener('xkeen-routing-fragment-saved', (event) => {
       if (event.detail && event.detail.reason === 'xray-subscriptions' && !busy) void refresh();
     });
-    void refresh().then(refreshClientWarning);
+    // Both DNS indicators belong to the routing screen. A restored Mihomo
+    // workspace can open before the Xray bundle has finished loading.
+    const loadOnRouting = event => {
+      if (event && event.detail?.view !== 'routing') return;
+      document.removeEventListener('xkeen:panel-view-changed', loadOnRouting);
+      void refresh().then(refreshClientWarning);
+    };
+    if ($('view-routing')?.style.display === 'none') {
+      document.addEventListener('xkeen:panel-view-changed', loadOnRouting);
+    } else {
+      loadOnRouting();
+    }
     setInterval(refreshClientWarning, 60000);
   }
 

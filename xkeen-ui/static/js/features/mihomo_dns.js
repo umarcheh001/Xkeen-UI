@@ -990,7 +990,11 @@ import { awaitDnsOperation, createDnsOperationNotice, newDnsOperationId } from '
     $(IDS.modal)?.addEventListener('click', (event) => {
       if (event.target === $(IDS.modal) && !busy) showModal(false);
     });
-    void refresh();
+    if (document.getElementById('mihomo-clash-panel-config')?.hidden) {
+      document.addEventListener('xkeen:mihomo-config-subview-shown', refresh, { once: true });
+    } else {
+      void refresh();
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

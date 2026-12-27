@@ -799,6 +799,16 @@ body.devtools-page :is(
 }
 
 /* Кнопки здесь стояли строкой, и зазором был пробел между тегами. */
+:root body.devtools-page #dt-panel-summary .xk-summary-link {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding-block: 5px;
+}
+
 body.devtools-page .dt-update-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1470,10 +1480,7 @@ html[data-theme="light"] body.devtools-page {
   }
 
   :root body.devtools-page #dt-panel-summary .xk-summary-link {
-    display: flex;
     min-height: 36px !important;
-    justify-content: center;
-    text-align: center;
   }
 
   body.devtools-page :is(.dt-update-actions, .dt-branding-row, .dt-logging-actions, .dt-actions-grid),

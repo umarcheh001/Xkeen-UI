@@ -78,6 +78,10 @@ test.describe('DevTools panel summary', () => {
     await expect(page.locator(`${summary} .xk-summary-chip`)).toHaveText('Предрелизный канал');
     await expect(stat(page, 'update').locator('b')).toHaveText('2.11.0 rc.1');
     await expect(page.locator(`${summary} .xk-summary-link`)).toHaveText('Обновить в «Модулях и обновлениях»');
+    const stats = await page.locator(`${summary} .xk-summary-stats`).boundingBox();
+    const update = await page.locator(`${summary} .xk-summary-link`).boundingBox();
+    expect(update.x).toBeCloseTo(stats.x, 0);
+    expect(update.width).toBeCloseTo(stats.width, 0);
 
     // Шапка «Модулей и обновлений» — та же сводка.
     await page.route('**/api/modules/operations/status', (route) => route.fulfill({ json: { ok: true, result: null } }));

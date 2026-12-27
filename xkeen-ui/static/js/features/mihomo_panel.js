@@ -4670,19 +4670,23 @@ let mihomoPanelModuleApi = null;
 
       attachProfilesHandlers();
       attachBackupsHandlers();
-      // Initial loads:
-      // avoid an unnecessary 404 on fresh installs/dev fallback when config.yaml
-      // does not exist yet. The user can still click "Load" explicitly later.
-      if (hasInitialMihomoConfig()) {
-        try { MP.loadConfig({ notify: false }); } catch (e) {}
+      // The editor can finish mounting before or after the first config tab click.
+      const loadInitialData = () => {
+        if (_configReloadPending) {
+          void reloadFromDiskIfClean().catch(() => {});
+        } else if (hasInitialMihomoConfig()) {
+          void MP.loadConfig({ notify: false });
+        } else {
+          setEditorTextClean('');
+          setStatus('config.yaml пока не создан. Открыт пустой редактор.', false, true);
+        }
+        if (!_templatesLoaded) void MP.loadTemplatesList({ silent: true });
+      };
+      if (document.getElementById('mihomo-clash-panel-config')?.hidden) {
+        document.addEventListener('xkeen:mihomo-config-subview-shown', loadInitialData, { once: true });
       } else {
-        try { setEditorTextClean(''); } catch (e) {}
-        try { setStatus('config.yaml пока не создан. Открыт пустой редактор.', false, true); } catch (e) {}
+        loadInitialData();
       }
-      if (_configReloadPending) {
-        try { void reloadFromDiskIfClean().catch(() => {}); } catch (e) {}
-      }
-      try { MP.loadTemplatesList({ silent: true }); } catch (e) {}
     };
 
     try {

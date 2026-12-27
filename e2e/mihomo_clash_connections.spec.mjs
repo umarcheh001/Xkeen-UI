@@ -545,6 +545,33 @@ test('Mihomo connections keeps one WebSocket and closes it outside the subview',
   await expect(page.locator('[data-connection-id="stream-51"]')).toContainText('updated.example');
   expect(await original.evaluate(row => row.isConnected)).toBe(true);
 
+  await page.evaluate(() => {
+    window.XKeen.ui.applyTheme('dark');
+    document.documentElement.setAttribute('data-xk-liquid-glass', '');
+  });
+  await page.setViewportSize({ width: 390, height: 640 });
+  await card.click();
+  const inspector = page.locator('#mihomo-clash-connection-inspector');
+  const body = inspector.locator('.xk-mihomo-connection-inspector-body');
+  await expect(body).toHaveCSS('scroll-behavior', 'auto');
+  await expect(inspector).toHaveCSS('overflow-y', 'hidden');
+  await expect(inspector.locator('dl').first()).toHaveCSS('background-image', /linear-gradient/);
+  await inspector.screenshot({ path: '.tmp/connection-glass.png' });
+  const copy = await body.locator('.xk-mihomo-connection-copy').last().elementHandle();
+  await body.hover();
+  await page.mouse.wheel(0, 900);
+  await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  const position = await body.evaluate(el => el.scrollTop);
+  snapshot.connections[50].download = 2097152;
+  await push(4);
+  await expect(inspector.locator('[data-summary-kind="traffic"]')).toContainText('2.00 МБ');
+  expect(await copy.evaluate(el => el.isConnected)).toBe(true);
+  expect(await body.evaluate(el => el.scrollTop)).toBe(position);
+  await expect(inspector.locator('.xk-mihomo-connection-inspector-footer')).toBeInViewport();
+  await inspector.locator('[data-mihomo-connection-inspector-close]').click();
+  await card.click();
+  expect(await body.evaluate(el => el.scrollTop)).toBe(0);
+  await inspector.locator('[data-mihomo-connection-inspector-close]').click();
   await page.locator('#mihomo-clash-tab-control').click();
   expect(await page.evaluate(() => window.__clashSockets.every((socket) => socket.closed))).toBe(true);
   const countBeforeReentry = await page.evaluate(() => window.__clashSockets.length);

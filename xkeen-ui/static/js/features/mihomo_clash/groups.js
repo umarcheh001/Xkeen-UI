@@ -1589,17 +1589,21 @@ async function refreshSmartWeights() {
   scheduleSmartWeightsRefresh();
 }
 
-export async function refreshMihomoClashGroups() {
+export async function refreshMihomoClashGroups(initialGroups = null) {
   if (!active) return false;
   abortLoad();
   const sequence = ++requestSequence;
-  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const controller = initialGroups?.controller ?? (typeof AbortController === 'function' ? new AbortController() : null);
   request = controller;
   loadError = '';
   root?.setAttribute('aria-busy', 'true');
   if (!payload) render();
   try {
-    const next = await fetchMihomoClashGroups({ signal: controller?.signal });
+    const result = initialGroups
+      ? await initialGroups.result
+      : { data: await fetchMihomoClashGroups({ signal: controller?.signal }) };
+    if (result.error) throw result.error;
+    const next = result.data;
     if (!active || sequence !== requestSequence) return false;
     payloadLoadedAt = Date.now();
     payload = next && typeof next === 'object' ? next : { groups: [] };
@@ -2290,7 +2294,7 @@ export function initMihomoClashGroups() {
   return true;
 }
 
-export function activateMihomoClashGroups(nextCapabilities = {}, nextRuntimeMode = '', nextCoreVersion = '') {
+export function activateMihomoClashGroups(nextCapabilities = {}, nextRuntimeMode = '', nextCoreVersion = '', initialGroups = null) {
   if (!initMihomoClashGroups()) return false;
   const wasActive = active;
   active = true;
@@ -2316,7 +2320,7 @@ export function activateMihomoClashGroups(nextCapabilities = {}, nextRuntimeMode
     if (!wasActive) scheduleSmartWeightsRefresh();
     return true;
   }
-  void refreshMihomoClashGroups();
+  void refreshMihomoClashGroups(initialGroups);
   return true;
 }
 

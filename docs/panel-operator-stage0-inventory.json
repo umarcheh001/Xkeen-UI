@@ -14318,6 +14318,8 @@
       ],
       "mihomo-clash-panel-config": [
         "xkeen-ui/static/js/features/mihomo_clash/index.js",
+        "xkeen-ui/static/js/features/mihomo_dns.js",
+        "xkeen-ui/static/js/features/mihomo_panel.js",
         "xkeen-ui/static/js/pages/panel.mihomo_header.js"
       ],
       "mihomo-clash-provider-filter": [
@@ -17060,6 +17062,7 @@
         "xkeen-ui/static/js/features/routing_cards.js",
         "xkeen-ui/static/js/features/routing_cards/common.js",
         "xkeen-ui/static/js/features/routing_cards/rules/controls.js",
+        "xkeen-ui/static/js/features/routing_cards/rules/dns_over_vless.js",
         "xkeen-ui/static/js/features/routing_mobile.js",
         "xkeen-ui/static/js/pages/panel.init.js",
         "xkeen-ui/static/js/pages/panel_shell.shared.js",

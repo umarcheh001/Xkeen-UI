@@ -147,10 +147,12 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
     } catch (e) {}
   }
 
-  async function listEntriesForDir(dir, kind) {
+  async function listEntriesForDir(dir, kind, directories) {
     const d = String(dir || '').trim().replace(/\/+$/g, '');
     if (!d) return [];
-    const data = (typeof api.list === 'function') ? await api.list(d) : null;
+    if (typeof api.list !== 'function') return [];
+    if (!directories.has(d)) directories.set(d, api.list(d));
+    const data = await directories.get(d);
     if (!data) return [];
     const items = Array.isArray(data.items) ? data.items : [];
     const out = [];
@@ -167,7 +169,7 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
     return out;
   }
 
-  async function resolveKindPrefs(kind, prefs, els) {
+  async function resolveKindPrefs(kind, prefs, els, directories) {
     const k = safeKind(kind);
     const p = prefs && prefs[k] ? prefs[k] : null;
     if (!p) return { dir: '', name: '', candidates: [], entries: [] };
@@ -176,7 +178,7 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
     // explicitly entered by the operator.
     const dir = String(p.dir || '').trim() || ((DEFAULTS[k] && DEFAULTS[k].dir) ? DEFAULTS[k].dir : '');
 
-    const entries = await listEntriesForDir(dir, k);
+    const entries = await listEntriesForDir(dir, k, directories);
     const candidates = entries.map((e) => String((e && e.name) || '')).filter(Boolean);
 
     // Update datalist suggestions
@@ -330,10 +332,13 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
     };
 
     // Auto-resolve existing files
-    let rSite = null;
-    let rIp = null;
-    try { rSite = await resolveKindPrefs('geosite', prefs, els.geosite); } catch (e) { rSite = null; }
-    try { rIp = await resolveKindPrefs('geoip', prefs, els.geoip); } catch (e) { rIp = null; }
+    // Share a directory listing only within this refresh. A manual refresh
+    // must pick up files that have appeared since the last scan.
+    const directories = new Map();
+    const [rSite, rIp] = await Promise.all([
+      resolveKindPrefs('geosite', prefs, els.geosite, directories).catch(() => null),
+      resolveKindPrefs('geoip', prefs, els.geoip, directories).catch(() => null),
+    ]);
 
     // Nothing is saved here. `prefs` was read before the router was asked, and
     // the operator may have typed an address since: writing the snapshot back
@@ -438,6 +443,7 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
 
     wireDatInputs();
 
+    const restoredOpen = datHeader.dataset.xkCollapseOpen === '1';
     // Collapsed by default
     wireCollapse(IDS.datHeader, IDS.datBody, IDS.datArrow, (LS_KEYS.datOpen || 'xk.routing.dat.open.v3'), refreshDatMeta, false);
 
@@ -510,10 +516,11 @@ import { getRoutingCardsNamespace } from '../../routing_cards_namespace.js';
       if (datBody.dataset) datBody.dataset.xkDatCardWired = '1';
     } catch (e) {}
 
-    // Initial meta load
-    setTimeout(() => {
-      try { refreshDatMeta(); } catch (e) {}
-    }, 400);
+    // The collapse handler refreshes metadata on open. An already wired
+    // header may have restored its expanded state before this module loaded.
+    if (restoredOpen && datHeader.getClientRects().length) {
+      void refreshDatMeta();
+    }
     return true;
   }
 

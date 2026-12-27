@@ -1273,10 +1273,13 @@ import { initPanelHolidayBrand } from './panel_holiday_brand.js';
   function scheduleRoutingInteractionRecovery() {
     if (!document.getElementById('view-routing')) return;
 
+    // A newly wired accordion refreshes itself when restoring an open state.
+    // Refresh existing cards once on return, without repeating network calls
+    // on every pass of the wiring recovery.
+    try { refreshOpenRoutingCards(); } catch (error) {}
     const run = () => {
       try { initRoutingCollapseFallbacks(); } catch (error) {}
       try { initRoutingDatActionsFallback(); } catch (error) {}
-      try { refreshOpenRoutingCards(); } catch (error) {}
     };
 
     run();
@@ -1300,7 +1303,6 @@ import { initPanelHolidayBrand } from './panel_holiday_brand.js';
     wirePanelLazyFeatureClicks();
     startLightweightXkeenStatusPolling();
     startLightweightXrayBadgePolling();
-    scheduleRoutingInteractionRecovery();
     wirePanelTerminalLazyOpen();
     initPanelTerminalCapabilityButtons();
 
