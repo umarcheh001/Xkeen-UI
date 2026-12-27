@@ -29,11 +29,16 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
   const mobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY);
 
   function syncMobileViewport() {
-    const { overlay } = getEls();
-    if (!overlay) return;
+    if (!mobileLayout.matches) return;
+    const { win } = getEls();
+    if (!win) return;
     const viewport = window.visualViewport;
-    overlay.style.setProperty('--xk-terminal-viewport-height', `${viewport ? viewport.height : window.innerHeight}px`);
-    overlay.style.setProperty('--xk-terminal-viewport-top', `${viewport ? viewport.offsetTop : 0}px`);
+    const height = viewport ? viewport.height : window.innerHeight;
+    const top = viewport ? viewport.offsetTop : 0;
+    win.style.setProperty('--xk-terminal-viewport-height', `${height}px`);
+    win.style.setProperty('--xk-terminal-viewport-top', `${top}px`);
+    // The xterm manager observes the resulting box and fits it before paint.
+    if (typeof ResizeObserver === 'undefined') fitXterm();
   }
 
   let openBound = false;
@@ -279,6 +284,51 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
     });
   }
 
+  // xterm handles the drag itself, but stops on finger-up. Let the browser
+  // carry a quick flick a little further in the same scrollback viewport.
+  function bindScrollbackFlick(win) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let drag = null;
+    let moving = null;
+    function stop() {
+      drag = null;
+      if (moving) moving.scrollTo({ top: moving.scrollTop, behavior: 'instant' });
+      moving = null;
+    }
+    addOpenListener(win, 'touchstart', event => {
+      stop();
+      if (!mobileLayout.matches || reduced.matches || event.touches.length !== 1 ||
+          !event.target.closest('.xterm') || state.term?.buffer.active.type !== 'normal') return;
+      drag = { y: event.touches[0].clientY, time: event.timeStamp, speed: 0 };
+    }, { passive: true });
+    addOpenListener(win, 'touchmove', event => {
+      if (!drag) return;
+      if (event.touches.length !== 1) { drag = null; return; }
+      const y = event.touches[0].clientY;
+      // Only continue vertical moves already consumed by xterm. Mouse
+      // reporting, selection and native browser gestures keep their behavior.
+      drag.speed = event.defaultPrevented ? (drag.y - y) / Math.max(8, event.timeStamp - drag.time) : 0;
+      drag.y = y;
+      drag.time = event.timeStamp;
+    }, { passive: true });
+    addOpenListener(win, 'touchend', event => {
+      const last = drag;
+      drag = null;
+      if (!last || event.timeStamp - last.time > 80 || Math.abs(last.speed) < 0.35 ||
+          state.term?.hasSelection() || state.term?.modes.mouseTrackingMode !== 'none') return;
+      const viewport = win.querySelector('.xterm-viewport');
+      if (!viewport) return;
+      const limit = viewport.clientHeight;
+      moving = viewport;
+      viewport.scrollBy({ top: Math.max(-limit, Math.min(limit, last.speed * 160)), behavior: 'smooth' });
+    }, { passive: true });
+    addOpenListener(win, 'touchcancel', stop);
+    addOpenListener(win, 'keydown', stop);
+    addOpenListener(win, 'beforeinput', stop);
+    addOpenListener(window.visualViewport, 'resize', stop);
+    openDisposers.push(stop);
+  }
+
   function bindWhileOpen() {
     if (openBound) return;
     openBound = true;
@@ -286,6 +336,7 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
 
     const { win, header } = getEls();
     if (!win || !header) return;
+    bindScrollbackFlick(win);
 
     const onHeaderDown = (e) => {
       if (e.button !== 0) return;
@@ -332,6 +383,7 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
 
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => {
+        if (mobileLayout.matches) return;
         const now = Date.now();
         if (!roWindowStartedAt || (now - roWindowStartedAt) > 2000) {
           roWindowStartedAt = now;
@@ -348,7 +400,6 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
           return;
         }
         if (roMutedUntil && now < roMutedUntil) return;
-        if (mobileLayout.matches) { fitXterm(); return; }
         if (isFullscreen) return;
         try {
           const r = win.getBoundingClientRect();
@@ -369,8 +420,7 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
     }
 
     const onWinResize = () => {
-      syncMobileViewport();
-      if (mobileLayout.matches) { fitXterm(); return; }
+      if (mobileLayout.matches) return syncMobileViewport();
       if (isFullscreen) return;
       try {
         const r = win.getBoundingClientRect();
@@ -383,11 +433,11 @@ const iconHtml = (name) => (window.XKeen && XKeen.ui && XKeen.ui.operatorIcons
     };
     addOpenListener(window, 'resize', onWinResize);
     addOpenListener(mobileLayout, 'change', () => {
-      syncMobileViewport();
-      if (!mobileLayout.matches) applyGeom(readGeom());
+      if (mobileLayout.matches) return syncMobileViewport();
+      applyGeom(readGeom());
       fitXterm();
     });
-    addOpenListener(window.visualViewport, 'resize', () => { syncMobileViewport(); fitXterm(); });
+    addOpenListener(window.visualViewport, 'resize', syncMobileViewport);
     addOpenListener(window.visualViewport, 'scroll', syncMobileViewport);
   }
 

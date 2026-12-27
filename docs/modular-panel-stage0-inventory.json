@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 707,
-      "size_bytes": 9725449,
+      "size_bytes": 9731921,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 4998188,
+      "size_bytes": 5003040,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -215,7 +215,7 @@
       ],
       "removable": true,
       "unit_count": 47,
-      "size_bytes": 488486,
+      "size_bytes": 491161,
       "kind_counts": {
         "backend_route": 1,
         "backend_service": 1,
@@ -15415,7 +15415,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/terminal_mobile.spec.mjs",
-      "size_bytes": 10829,
+      "size_bytes": 14567,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15686,7 +15686,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/editor_toolbar_menu.js",
-      "size_bytes": 9688,
+      "size_bytes": 9945,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15763,7 +15763,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/modal.js",
-      "size_bytes": 47928,
+      "size_bytes": 48044,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15818,7 +15818,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/operator_icons.js",
-      "size_bytes": 1348,
+      "size_bytes": 1390,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15849,7 +15849,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/operator_icons_manifest.js",
-      "size_bytes": 1219,
+      "size_bytes": 1292,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15880,7 +15880,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/responsive.js",
-      "size_bytes": 1693,
+      "size_bytes": 2150,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16339,7 +16339,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 945798,
+      "size_bytes": 947587,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20977,7 +20977,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_panel.js",
-      "size_bytes": 205562,
+      "size_bytes": 205164,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21184,7 +21184,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/panel.mihomo_header.js",
-      "size_bytes": 22906,
+      "size_bytes": 22986,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21622,7 +21622,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_mobile_phone.spec.mjs",
-      "size_bytes": 28467,
+      "size_bytes": 28745,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21748,7 +21748,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_validation_modal_layout.spec.mjs",
-      "size_bytes": 3173,
+      "size_bytes": 5712,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21769,7 +21769,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 507096,
+      "size_bytes": 509449,
       "depends_on": [
         "core",
         "tool.editor"
@@ -31926,7 +31926,7 @@
       "module_id": "tool.terminal",
       "kind": "frontend_terminal",
       "path": "xkeen-ui/static/js/terminal/chrome.js",
-      "size_bytes": 14840,
+      "size_bytes": 17143,
       "depends_on": [
         "core"
       ],
@@ -32368,7 +32368,7 @@
       "module_id": "tool.terminal",
       "kind": "frontend_terminal",
       "path": "xkeen-ui/static/js/terminal/core/xterm_manager.js",
-      "size_bytes": 40842,
+      "size_bytes": 41134,
       "depends_on": [
         "core"
       ],
@@ -32524,7 +32524,7 @@
       "module_id": "tool.terminal",
       "kind": "frontend_terminal",
       "path": "xkeen-ui/static/js/terminal/modules/overlay_controller.js",
-      "size_bytes": 6152,
+      "size_bytes": 6232,
       "depends_on": [
         "core"
       ],
@@ -39490,7 +39490,7 @@
         },
         "tool.terminal": {
           "unit_count": 47,
-          "size_bytes": 488486
+          "size_bytes": 491161
         },
         "tool.files": {
           "unit_count": 86,

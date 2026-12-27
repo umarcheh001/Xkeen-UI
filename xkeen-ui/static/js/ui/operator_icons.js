@@ -1,10 +1,10 @@
-import { OPERATOR_ICON_NAMES } from './operator_icons_manifest.js';
+import { OPERATOR_ICON_NAMES, OPERATOR_SPRITE_VERSION } from './operator_icons_manifest.js';
 
 window.XKeen = window.XKeen || {};
 const XKeen = window.XKeen;
 XKeen.ui = XKeen.ui || {};
 
-const SPRITE_URL = '/static/icons/operator.svg?v=20261130a';
+const SPRITE_URL = `/static/icons/operator.svg?v=${OPERATOR_SPRITE_VERSION}`;
 const SAFE_ICON_NAME = /^[a-z0-9-]+$/;
 const KNOWN_ICON_NAMES = new Set(OPERATOR_ICON_NAMES);
 

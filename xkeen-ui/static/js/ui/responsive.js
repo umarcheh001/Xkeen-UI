@@ -1,6 +1,13 @@
 // Keep aligned with the mobile header/workspace CSS, including rotated phones.
 export const MOBILE_LAYOUT_QUERY = '(max-width: 720px), (max-height: 520px) and (pointer: coarse)';
 
+// The terminal sizes itself locally. Updating inherited viewport variables
+// behind it would restyle the entire panel on every keyboard animation frame.
+export function terminalOwnsViewport() {
+  const overlay = document.getElementById('terminal-overlay');
+  return !!overlay && overlay.style.display !== 'none' && !document.body.classList.contains('modal-open');
+}
+
 export function editorViewport() {
   const viewport = window.visualViewport;
   return { top: viewport?.offsetTop || 0, height: viewport?.height || window.innerHeight };
@@ -13,7 +20,7 @@ export function editorSpace(field, reserved) {
 
 export function trackMobileOverlayPosition(header, media) {
   function update() {
-    if (!media.matches || !header.isConnected) return;
+    if (!media.matches || !header.isConnected || terminalOwnsViewport()) return;
     const { top: viewportTop, height } = editorViewport();
     const bottom = Math.floor(viewportTop + height);
     const headerBottom = Math.round(header.getBoundingClientRect().bottom);
@@ -30,6 +37,7 @@ export function trackMobileOverlayPosition(header, media) {
     });
   }
   window.addEventListener('resize', schedule);
+  window.addEventListener('xkeen:terminal-hidden', schedule);
   window.addEventListener('scroll', schedule, { passive: true });
   window.visualViewport?.addEventListener('resize', schedule);
   window.visualViewport?.addEventListener('scroll', schedule);

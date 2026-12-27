@@ -96,6 +96,85 @@ test('phone terminal opens at the top, keeps compact actions and follows the key
   await expect(page.locator('#terminal-search-row')).toBeVisible();
 });
 
+test('phone keyboard resizes only the terminal and restores the scrolled buffer', async ({ page }) => {
+  await openTerminal(page);
+  const terminal = page.locator('.terminal-window');
+  await settleAnimations(terminal);
+  const result = await page.evaluate(async () => {
+    const { term, fitAddon } = window.XKeen.terminal.__xtermManager.getRefs();
+    const frame = () => new Promise(requestAnimationFrame);
+    await new Promise(resolve => term.write(Array.from({ length: 400 }, (_, i) => `row ${i}\r\n`).join(''), resolve));
+    term.scrollToLine(100);
+    await frame();
+    await frame();
+    const root = document.documentElement;
+    const panelSize = () => [root.style.getPropertyValue('--xk-editor-viewport-height'), document.body.style.getPropertyValue('--xk-mobile-viewport-bottom')];
+    const before = panelSize();
+    const fullRows = term.rows;
+    const original = fitAddon.fit;
+    let fits = 0;
+    fitAddon.fit = function () { fits++; return original.call(this); };
+    for (const height of [620, 480, 390]) {
+      Object.defineProperty(visualViewport, 'height', { configurable: true, value: height });
+      visualViewport.dispatchEvent(new Event('resize'));
+      visualViewport.dispatchEvent(new Event('scroll'));
+    }
+    await frame();
+    await frame();
+    const smallRows = term.rows;
+    const during = panelSize();
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event('resize'));
+    await frame();
+    await frame();
+    fitAddon.fit = original;
+    return { before, during, fits, smallRows, fullRows, rows: term.rows, line: term.buffer.active.viewportY };
+  });
+  expect(result.during).toEqual(result.before);
+  expect(result.smallRows).toBeLessThan(result.fullRows);
+  expect(result.rows).toBe(result.fullRows);
+  expect(result.line).toBe(100);
+  expect(result.fits).toBe(2);
+  expect((await terminal.boundingBox()).height).toBe(838);
+});
+
+test('a fast touch flick continues in terminal history and stops on the next touch', async ({ page, context }) => {
+  await openTerminal(page);
+  const viewport = page.locator('.xterm-viewport');
+  await page.evaluate(async () => {
+    const term = window.XKeen.terminal.__xtermManager.term;
+    await new Promise(resolve => term.write('scrollback\r\n'.repeat(400), resolve));
+  });
+  const position = () => viewport.evaluate(el => el.scrollTop);
+  await expect.poll(position).toBeGreaterThan(2000);
+  const start = await position();
+  const client = await context.newCDPSession(page);
+  let timestamp = Date.now() / 1000;
+  const touch = (type, y) => {
+    timestamp += 0.02;
+    return client.send('Input.dispatchTouchEvent', { type, timestamp, touchPoints: y ? [{ x: 180, y }] : [] });
+  };
+  await touch('touchStart', 210);
+  for (const y of [250, 300, 360, 430]) await touch('touchMove', y);
+  await touch('touchEnd');
+  await expect.poll(position).toBeLessThan(start - 250);
+  await touch('touchStart', 430);
+  const stopped = await position();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await position()).toBe(stopped);
+  await touch('touchEnd');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const before = await position();
+  await touch('touchStart', 210);
+  for (const y of [250, 300, 360, 430]) await touch('touchMove', y);
+  await touch('touchEnd');
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const moved = before - await position();
+  expect(moved).toBeGreaterThan(0);
+  expect(moved).toBeLessThanOrEqual(220);
+});
+
 test('phone search opens on demand, resets on close and keeps the terminal usable with the keyboard', async ({ page }) => {
   await openTerminal(page, { echo: true });
   const terminal = page.locator('.terminal-window');
@@ -130,6 +209,7 @@ test('phone search opens on demand, resets on close and keeps the terminal usabl
   expect((await page.locator('#terminal-search-row').boundingBox()).y).toBeGreaterThanOrEqual(26);
   await toggle.tap();
   await page.locator('#terminal-btn-close').click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--xk-editor-viewport-height'))).toBe('390px');
   await page.locator('#terminal-open-pty-btn:visible').click();
   await expect(page.locator('#terminal-search-row')).toBeHidden();
 });

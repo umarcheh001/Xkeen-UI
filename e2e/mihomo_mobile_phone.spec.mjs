@@ -198,6 +198,9 @@ test('phone header stays above controls after scrolling and Smart keeps the same
   }
   await page.locator('#mihomo-clash-tab-connections').click();
   await expect(page.locator('[data-connection-id]')).toBeVisible();
+  const statistics = page.locator('#mihomo-clash-connections-summary-toggle use');
+  await expect(statistics).toHaveAttribute('href', /operator\.svg\?v=[a-f0-9]{12}#xk-statistics$/);
+  await expect.poll(() => statistics.evaluate(use => use.getBBox().width)).toBeGreaterThan(0);
   await page.evaluate(() => window.scrollTo(0, 70));
   const spacing = await page.evaluate(() => ({
     headerBottom: document.querySelector('.panel-header-shell').getBoundingClientRect().bottom,

@@ -2172,9 +2172,9 @@ let mihomoPanelModuleApi = null;
 
     if (!items.length) {
       if (payload && payload.ok) {
-        items.push('Mihomo не сообщил ошибок. При необходимости сверьтесь с полным логом проверки справа.');
+        items.push('Mihomo не сообщил об ошибках. Проверка не меняет сохранённый конфиг.');
       } else {
-        items.push('Сверьтесь с первой строкой ошибки и полным логом справа: обычно Mihomo указывает либо проблемную строку YAML, либо неверную ссылку на proxy/group/provider.');
+        items.push('В логе проверки найдите номер строки YAML или имя прокси, группы либо провайдера, на который ссылается правило.');
       }
     }
 
@@ -2252,7 +2252,6 @@ let mihomoPanelModuleApi = null;
     const text = buildValidationCopyText(payload);
     if (!text.trim()) {
       setValidationCopyStatus('Нечего копировать.', true);
-      try { toast('Нечего копировать.', true); } catch (e) {}
       return false;
     }
 
@@ -2268,11 +2267,9 @@ let mihomoPanelModuleApi = null;
         document.body.removeChild(ta);
       }
       setValidationCopyStatus('Детали скопированы.', false);
-      try { toast('Детали проверки скопированы.', false); } catch (e) {}
       return true;
     } catch (e) {
       setValidationCopyStatus('Не удалось скопировать.', true);
-      try { toast('Не удалось скопировать детали.', true); } catch (err) {}
     }
     return false;
   }
@@ -2389,7 +2386,7 @@ let mihomoPanelModuleApi = null;
     }
 
     clearYamlErrorMarker();
-    setStatus('Проверяю конфиг через mihomo...', false);
+    setStatus('Проверяю конфиг через mihomo...', false, true);
 
     try {
       const res = await fetch('/api/mihomo/validate_raw', {
@@ -2415,7 +2412,7 @@ let mihomoPanelModuleApi = null;
           source: 'Mihomo API',
           action: 'Валидация',
         });
-        setStatus(msg, true);
+        setStatus(msg, true, true);
         return false;
       }
 
@@ -2427,14 +2424,14 @@ let mihomoPanelModuleApi = null;
           kind: 'success',
           title: 'Проверка конфигурации пройдена',
           leadTitle: 'Mihomo подтвердил, что конфиг валиден',
-          leadDesc: firstIssue || 'Проверка через mihomo -t завершилась без ошибок.',
-          summary: firstIssue || 'Конфиг принят без ошибок.',
+          leadDesc: 'Проверка через mihomo -t завершилась без ошибок.',
+          summary: 'Конфиг принят без ошибок.',
           log,
           source: 'mihomo -t',
           action: 'Валидация',
         });
         clearYamlErrorMarker();
-        setStatus(firstLine || 'mihomo сообщает, что конфиг валиден (exit code 0).', false);
+        setStatus('Конфигурация прошла проверку.', false, true);
         return true;
       }
 
@@ -2454,7 +2451,7 @@ let mihomoPanelModuleApi = null;
         source: 'mihomo -t',
         action: 'Валидация',
       });
-      setStatus('В таком виде конфиг не будет работать: ' + (humanizeValidationMessage(firstIssue || firstLine) || 'ошибка проверки.'), true);
+      setStatus('В таком виде конфиг не будет работать: ' + (humanizeValidationMessage(firstIssue || firstLine) || 'ошибка проверки.'), true, true);
       return false;
     } catch (e) {
       console.error(e);
@@ -2470,7 +2467,7 @@ let mihomoPanelModuleApi = null;
         source: 'Браузер / fetch',
         action: 'Валидация',
       });
-      setStatus(msg, true);
+      setStatus(msg, true, true);
       return false;
     }
   }

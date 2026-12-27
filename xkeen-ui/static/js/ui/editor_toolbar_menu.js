@@ -1,5 +1,5 @@
 import { iconHtml } from './operator_icons.js';
-import { editorSpace, editorViewport, MOBILE_LAYOUT_QUERY } from './responsive.js';
+import { editorSpace, editorViewport, MOBILE_LAYOUT_QUERY, terminalOwnsViewport } from './responsive.js';
 
 export function openMobileEditor(field, trigger, layout) {
   if (!field?.getClientRects().length || document.getElementById('xk-mobile-editor-dialog')) return;
@@ -154,7 +154,7 @@ export function initEditorToolbarMenu(name) {
   }).filter(Boolean);
 
   function syncViewport() {
-    if (!media.matches || !body.isConnected) return;
+    if (!media.matches || !body.isConnected || terminalOwnsViewport()) return;
     const { top, height: available } = editorViewport();
     const root = document.documentElement;
     root.style.setProperty('--xk-editor-viewport-top', `${top}px`);
@@ -172,6 +172,7 @@ export function initEditorToolbarMenu(name) {
   window.visualViewport?.addEventListener('resize', syncViewport);
   window.visualViewport?.addEventListener('scroll', syncViewport);
   window.addEventListener('resize', syncViewport);
+  window.addEventListener('xkeen:terminal-hidden', syncViewport);
   const sizeObserver = new ResizeObserver(syncViewport);
   sizeObserver.observe(body);
   sizeObserver.observe(footer);
@@ -192,6 +193,7 @@ export function initEditorToolbarMenu(name) {
       footer.remove();
     }
     toolbar.classList.toggle('is-editor-fullscreen', active);
+    document.body.classList.toggle('xk-editor-fullscreen', !!document.querySelector('body > .xk-editor-toolbar-mobile.is-editor-fullscreen'));
     fullscreen.innerHTML = iconHtml(active ? 'fullscreen-exit' : 'fullscreen');
     fullscreen.setAttribute('aria-label', active ? 'Выйти из полного экрана' : 'Полный экран');
     syncViewport();

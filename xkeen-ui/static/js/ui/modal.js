@@ -1,4 +1,4 @@
-import { editorViewport, MOBILE_LAYOUT_QUERY } from './responsive.js';
+import { editorViewport, MOBILE_LAYOUT_QUERY, terminalOwnsViewport } from './responsive.js';
 import { wireMobileEditorButtons } from './editor_toolbar_menu.js';
 import { animateModalEnter, animateModalLayout, cancelAnimation } from '../pages/screen_motion.js';
 
@@ -1307,7 +1307,7 @@ import { animateModalEnter, animateModalLayout, cancelAnimation } from '../pages
     const syncViewport = () => {
       // Modules uses native dialog sizing. Browser chrome moving during a swipe
       // must not invalidate inherited editor variables across the whole list.
-      if (document.body.classList.contains('modules-page')) return;
+      if (document.body.classList.contains('modules-page') || terminalOwnsViewport()) return;
       const { top, height } = editorViewport();
       const root = document.documentElement;
       root.toggleAttribute('data-mobile-editor-keyboard', mobileLayout.matches && window.innerHeight - height > 80);
@@ -1318,6 +1318,7 @@ import { animateModalEnter, animateModalLayout, cancelAnimation } from '../pages
     window.visualViewport?.addEventListener('resize', syncViewport);
     window.visualViewport?.addEventListener('scroll', syncViewport);
     window.addEventListener('xkeen:top-level-route-change', syncViewport);
+    window.addEventListener('xkeen:terminal-hidden', syncViewport);
     mobileLayout.addEventListener('change', syncViewport);
     syncViewport();
     bindDelegatedDrag();

@@ -303,7 +303,7 @@
           "accessible_label": "Назад"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3284",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3281",
           "control_type": "runtime-action",
           "accessible_label": "Назад"
         },
@@ -494,7 +494,7 @@
           "accessible_label": "Подтвердить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2814",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2811",
           "control_type": "runtime-action",
           "accessible_label": "Подтвердить"
         },
@@ -807,7 +807,7 @@
           "accessible_label": "Закрыть"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3289",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3286",
           "control_type": "runtime-action",
           "accessible_label": "Закрыть"
         },
@@ -1554,7 +1554,7 @@
           "accessible_label": "Скачать"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2826",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2823",
           "control_type": "runtime-action",
           "accessible_label": "Скачать"
         },
@@ -1837,7 +1837,7 @@
           "accessible_label": "Редактировать"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2817",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2814",
           "control_type": "runtime-action",
           "accessible_label": "Редактировать"
         },
@@ -1930,7 +1930,7 @@
       "tabler_asset": "file-export",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L4218",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L4215",
           "control_type": "runtime-action",
           "accessible_label": "Экспорт"
         },
@@ -1992,7 +1992,7 @@
       "tabler_asset": "filter",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L4016",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L4013",
           "control_type": "runtime-action",
           "accessible_label": "Фильтры"
         },
@@ -2049,7 +2049,7 @@
           "accessible_label": "Форматировать"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3015",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3012",
           "control_type": "runtime-action",
           "accessible_label": "Форматировать"
         },
@@ -2171,7 +2171,7 @@
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/static/js/terminal/chrome.js:L209",
+          "location": "xkeen-ui/static/js/terminal/chrome.js:L214",
           "control_type": "runtime-action",
           "accessible_label": "Полный экран"
         },
@@ -2181,7 +2181,7 @@
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/static/js/ui/editor_toolbar_menu.js:L195",
+          "location": "xkeen-ui/static/js/ui/editor_toolbar_menu.js:L197",
           "control_type": "runtime-action",
           "accessible_label": "Полный экран"
         },
@@ -2267,7 +2267,7 @@
           "accessible_label": "Восстановить"
         },
         {
-          "location": "xkeen-ui/static/js/terminal/chrome.js:L205",
+          "location": "xkeen-ui/static/js/terminal/chrome.js:L210",
           "control_type": "runtime-action",
           "accessible_label": "Восстановить"
         },
@@ -2376,7 +2376,7 @@
           "accessible_label": "HWID"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3364",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3361",
           "control_type": "runtime-action",
           "accessible_label": "HWID"
         },
@@ -2417,7 +2417,7 @@
           "accessible_label": "Импортировать"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3753",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3750",
           "control_type": "runtime-action",
           "accessible_label": "Импортировать"
         },
@@ -3105,7 +3105,7 @@
           "accessible_label": "Пауза"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2793",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2790",
           "control_type": "runtime-action",
           "accessible_label": "Пауза"
         },
@@ -3238,7 +3238,7 @@
           "accessible_label": "Запустить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2793",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2790",
           "control_type": "runtime-action",
           "accessible_label": "Запустить"
         },
@@ -3335,7 +3335,7 @@
           "accessible_label": "Предпросмотр"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2897",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2894",
           "control_type": "runtime-action",
           "accessible_label": "Предпросмотр"
         },
@@ -3432,7 +3432,7 @@
           "accessible_label": "Обновить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2790",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2787",
           "control_type": "runtime-action",
           "accessible_label": "Обновить"
         },
@@ -3751,7 +3751,7 @@
           "accessible_label": "Восстановить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2903",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2900",
           "control_type": "runtime-action",
           "accessible_label": "Восстановить"
         },
@@ -3822,7 +3822,7 @@
           "accessible_label": "Сохранить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2801",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2798",
           "control_type": "runtime-action",
           "accessible_label": "Сохранить"
         },
@@ -4035,7 +4035,7 @@
           "accessible_label": "Настройки"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3051",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3048",
           "control_type": "runtime-action",
           "accessible_label": "Настройки"
         },
@@ -4106,7 +4106,7 @@
           "accessible_label": "smart"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3989",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3986",
           "control_type": "runtime-action",
           "accessible_label": "smart"
         }
@@ -4338,7 +4338,7 @@
           "accessible_label": "Шаблоны"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2605",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2602",
           "control_type": "runtime-action",
           "accessible_label": "Шаблоны"
         },
@@ -4522,7 +4522,7 @@
           "accessible_label": "Удалить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2840",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L2837",
           "control_type": "runtime-action",
           "accessible_label": "Удалить"
         },
@@ -4699,7 +4699,7 @@
           "accessible_label": "Проверить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3538",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L3535",
           "control_type": "runtime-action",
           "accessible_label": "Проверить"
         },

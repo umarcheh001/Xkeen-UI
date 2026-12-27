@@ -7179,22 +7179,26 @@ body.panel-page.mihomo-generator-page #mihomoResultModal .mihomo-result-modal-su
     min-height: 40px;
     justify-content: center;
   }
-  body.panel-page #mihomo-validation-modal {
+  html body.panel-page #mihomo-validation-modal {
     padding: 0 !important;
   }
 
   body.panel-page #mihomo-validation-modal .modal-content {
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100dvh !important;
-    min-height: 100dvh !important;
-    max-height: 100dvh !important;
-    grid-template-rows: 50px minmax(0, 1fr) 50px;
+    height: var(--xk-editor-viewport-height, 100dvh) !important;
+    min-height: 0 !important;
+    max-height: var(--xk-editor-viewport-height, 100dvh) !important;
+    margin-top: var(--xk-editor-viewport-top, 0px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
   body.panel-page #mihomo-validation-modal .xk-mihomo-validation-body {
     flex: 1 1 auto;
     max-height: none;
+    overscroll-behavior: contain;
+    scroll-behavior: auto;
+    overflow-wrap: anywhere;
   }
 
   body.panel-page #mihomo-validation-modal .xk-mihomo-validation-header {
@@ -7203,8 +7207,9 @@ body.panel-page.mihomo-generator-page #mihomoResultModal .mihomo-result-modal-su
     grid-template-rows: 1fr;
     align-items: start;
     gap: 8px;
-    height: 50px;
+    height: auto;
     min-height: 50px;
+    padding: max(10px, env(safe-area-inset-top)) 12px 10px !important;
   }
 
   body.panel-page #mihomo-validation-modal .modal-close {
@@ -7215,21 +7220,42 @@ body.panel-page.mihomo-generator-page #mihomoResultModal .mihomo-result-modal-su
 
   body.panel-page #mihomo-validation-modal .xk-mihomo-validation-titlebox {
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
   }
 
   body.panel-page #mihomo-validation-modal :is(
-    .xk-mihomo-validation-kicker,
     .xk-mihomo-validation-subtitle,
     .modal-title
   ) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  body.panel-page #mihomo-validation-modal .xk-mihomo-validation-kicker,
+  body.panel-page #mihomo-validation-modal .xk-mihomo-validation-state-badge,
+  body.panel-page #mihomo-validation-modal[data-kind="success"] :is(.xk-mihomo-validation-lead-desc, .xk-mihomo-validation-overview) {
+    display: none;
+  }
+
+  body.panel-page #mihomo-validation-modal .xk-mihomo-validation-lead {
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
   }
 
   body.panel-page #mihomo-validation-modal .xk-mihomo-validation-grid {
     grid-template-columns: minmax(0, 1fr);
+    flex: none;
+  }
+
+  body.panel-page #mihomo-validation-modal .xk-mihomo-validation-terminal {
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: calc(12px * var(--xk-font-scale, 1));
   }
 
   body.panel-page #mihomo-validation-modal .xk-mihomo-validation-panel--side {
@@ -7238,19 +7264,34 @@ body.panel-page.mihomo-generator-page #mihomoResultModal .mihomo-result-modal-su
   }
 
   body.panel-page #mihomo-validation-modal .xk-mihomo-validation-footer {
-    align-items: stretch;
-    flex-direction: column;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    flex-direction: row;
     min-height: 50px;
-    height: 50px;
-    padding: 5px 12px !important;
+    height: auto;
+    padding: 6px 12px max(6px, env(safe-area-inset-bottom)) !important;
   }
 
   body.panel-page #mihomo-validation-modal .xk-mihomo-validation-copy-status {
-    display: none;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 11px;
   }
 
   body.panel-page #mihomo-validation-modal .xk-mihomo-validation-footer-actions {
-    display: none;
+    display: flex;
+    flex: none;
+    margin-left: auto;
+  }
+
+  body.panel-page #mihomo-validation-modal #mihomo-validation-copy-btn {
+    min-height: 36px;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  body.panel-page #mihomo-validation-modal .xk-mihomo-validation-footer-actions [data-dismiss] {
+    display: none !important;
   }
 
   body.panel-page .xk-mihomo-topbar {
@@ -12987,6 +13028,24 @@ body.panel-page.mihomo-generator-page .generator-validation-body .validation-log
 }
 
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  html[data-xk-liquid-glass] body.panel-page #mihomo-validation-modal .modal-content {
+    border-radius: 0 !important;
+    background: var(--glass-sheet-background) !important;
+    border-color: var(--glass-edge) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-validation-modal .xk-mihomo-validation-body {
+    background: transparent !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-validation-modal .xk-mihomo-validation-grid {
+    background: var(--glass-card-background) !important;
+    border-color: var(--glass-edge) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--glass-card-shadow) !important;
+  }
+  html[data-xk-liquid-glass] body.panel-page #mihomo-validation-modal .xk-mihomo-validation-terminal {
+    background: color-mix(in srgb, var(--op-editor) 85%, transparent) !important;
+  }
   html[data-xk-liquid-glass] body.panel-page #mihomo-import-modal > .xk-mi-modal,
   html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-help-modal > .xk-hw-help-content,
   html[data-xk-liquid-glass] body.panel-page #mihomo-hwid-modal > .xk-hw-modal {

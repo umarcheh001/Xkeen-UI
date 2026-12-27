@@ -16926,7 +16926,8 @@
         "xkeen-ui/static/js/terminal/modules/terminal_controller.js",
         "xkeen-ui/static/js/terminal/modules/ui_controller.js",
         "xkeen-ui/static/js/terminal/search.js",
-        "xkeen-ui/static/js/terminal/terminal.js"
+        "xkeen-ui/static/js/terminal/terminal.js",
+        "xkeen-ui/static/js/ui/responsive.js"
       ],
       "terminal-qc-mode-insert": [
         "xkeen-ui/static/js/terminal/quick_commands.js"

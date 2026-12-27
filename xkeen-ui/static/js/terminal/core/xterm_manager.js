@@ -11,6 +11,7 @@ import {
   shouldEnableXkeenTerminalWebgl,
 } from '../../features/xkeen_runtime.js';
 import { appendTerminalDebug, markTerminalDebugState } from '../../features/terminal_debug.js';
+import { MOBILE_LAYOUT_QUERY } from '../../ui/responsive.js';
 
 // Terminal core: xterm_manager
 //
@@ -948,7 +949,12 @@ function readPrefs(ctx) {
       try {
         if (typeof ResizeObserver !== 'undefined') {
           if (!resizeObserver) {
-            resizeObserver = new ResizeObserver(() => {
+            const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+            resizeObserver = new ResizeObserver(([entry]) => {
+              if (mobile.matches) {
+                if (entry.contentRect.height && entry.contentRect.width) fit();
+                return;
+              }
               appendTerminalDebug('xterm:resize-observer', { target: 'manager' });
               try { scheduleFit(16); } catch (e3) {}
             });

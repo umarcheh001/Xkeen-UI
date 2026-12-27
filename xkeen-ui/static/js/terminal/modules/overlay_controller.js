@@ -138,6 +138,7 @@ import {
           if (lastOpen !== cur) {
             lastOpen = cur;
             syncBodyScrollLock();
+            if (!cur) window.dispatchEvent(new Event('xkeen:terminal-hidden'));
             safeEmit(events, cur ? 'overlay:show' : 'overlay:hide', { ts: Date.now(), via: 'mutation' });
           } else {
             // Even if open-state didn't change, we may still need to re-sync (e.g. other modals).

@@ -412,6 +412,7 @@ export function initPanelOperatorHeader() {
     document.body.classList.toggle('xk-routing-header-active', name === 'routing');
     document.body.classList.toggle('xk-mihomo-header-active', name === 'mihomo');
     document.body.classList.toggle('xk-xray-logs-header-active', name === 'xray-logs');
+    document.body.classList.toggle('xk-files-header-active', name === 'files');
     for (const { node, target, anchor } of moves) {
       if (active && node.parentNode !== target) target.append(node);
       else if (!active && anchor.nextSibling !== node) anchor.after(node);

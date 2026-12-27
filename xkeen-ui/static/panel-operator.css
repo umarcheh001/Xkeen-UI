@@ -17335,6 +17335,58 @@ body.panel-page #toast-container {
   bottom: auto;
 }
 
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body.panel-page #toast-container {
+    --toast-bottom: var(--xk-mobile-overlay-bottom, 84px);
+    top: auto;
+    bottom: calc(100dvh - var(--xk-mobile-viewport-bottom, 100dvh) + var(--toast-bottom));
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    margin-inline: auto;
+    max-width: 400px;
+    max-height: min(42dvh, calc(var(--xk-editor-viewport-height, 100dvh) - var(--toast-bottom) - 12px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    gap: 6px;
+  }
+  body.panel-page.modal-open #toast-container {
+    --toast-bottom: calc(62px + env(safe-area-inset-bottom));
+  }
+  body.panel-page #toast-container .toast {
+    flex: none;
+    min-width: 0;
+    max-width: none;
+    padding: 9px 10px 9px 12px;
+    gap: 8px;
+    font-size: calc(12px * var(--xk-font-scale, 1));
+    line-height: 1.4;
+  }
+  body.panel-page #toast-container .toast-close {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    margin: -5px -5px -5px 0;
+  }
+  body.panel-page #toast-container :is(.toast-copy, .toast-action) {
+    min-height: 32px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  html[data-xk-liquid-glass] body.panel-page #toast-container .toast {
+    border-color: var(--glass-edge);
+    border-radius: 14px;
+    background: var(--glass-shine), var(--glass-nav-surface);
+    box-shadow: var(--glass-rim), 0 3px 10px #0002;
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+  html[data-xk-liquid-glass] body.panel-page #toast-container :is(.toast-copy, .toast-action:not(.toast-action-primary)) {
+    background: var(--glass-control-sheen), var(--glass-field);
+    border-color: var(--glass-edge);
+  }
+}
+
 /* The legacy base sheet makes inline SVG block-level. Keep all labelled
  * groups actions on a single baseline, including the collapse control. */
 
@@ -21468,7 +21520,8 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
     --xk-mobile-viewport-bottom: calc(var(--xk-editor-viewport-top, 0px) + var(--xk-editor-viewport-height, 100dvh));
     --xk-mobile-overlay-bottom: max(calc(var(--xk-editor-footer-height, 0px) + 6px), env(safe-area-inset-bottom));
   }
-  body.panel-page:has(> .xk-editor-toolbar-mobile.is-editor-fullscreen) > :is(.CodeMirror-fullscreen, .xk-monaco-editor.is-fullscreen) {
+  /* Keep body-wide descendant checks out of the terminal's row refresh path. */
+  body.panel-page.xk-editor-fullscreen > :is(.CodeMirror-fullscreen, .xk-monaco-editor.is-fullscreen) {
     inset: calc(var(--xk-editor-viewport-top, 0px) + 54px + env(safe-area-inset-top)) 0 auto !important;
     height: calc(var(--xk-editor-viewport-height, 100dvh) - 54px - env(safe-area-inset-top) - var(--xk-editor-footer-height, 0px)) !important;
   }
@@ -21507,7 +21560,7 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
     display: none !important;
   }
   /* Panel modals live in the page container's stacking context. */
-  body.panel-page:has(.modal:not(.hidden)):has(> .xk-editor-toolbar-mobile.is-editor-fullscreen) > :is(.CodeMirror-fullscreen, .xk-monaco-editor.is-fullscreen, .xk-editor-toolbar-mobile.is-editor-fullscreen, .xk-editor-mobile-status) { z-index: 0 !important; }
+  body.panel-page.xk-editor-fullscreen:has(.modal:not(.hidden)) > :is(.CodeMirror-fullscreen, .xk-monaco-editor.is-fullscreen, .xk-editor-toolbar-mobile.is-editor-fullscreen, .xk-editor-mobile-status) { z-index: 0 !important; }
 }
 
 /* Phone terminal geometry follows the visible viewport above the keyboard. */
@@ -23495,12 +23548,12 @@ body.panel-page :is(.fm-mobile-menu, .fm-mobile-panels, .fm-mobile-actions, .fm-
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   /* The file list owns scrolling. Give it the space left by the actual
      header and safe-area padding, including when page scrolling is off. */
-  body.panel-page:has(.top-tab-btn.active[data-view="files"]) .container.container-wide {
+  body.panel-page.xk-files-header-active .container.container-wide {
     box-sizing: border-box;
     height: var(--xk-fm-viewport-height, 100dvh);
     min-height: 0;
   }
-  body.panel-page:has(.top-tab-btn.active[data-view="files"]) .panel-footer { display: none; }
+  body.panel-page.xk-files-header-active .panel-footer { display: none; }
   body.panel-page #view-files {
     --op-touch-target: 32px;
     --op-control-h: 32px;
