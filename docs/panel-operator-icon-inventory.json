@@ -1359,7 +1359,7 @@
           "accessible_label": "Сравнить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L723",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L721",
           "control_type": "runtime-action",
           "accessible_label": "Сравнить"
         },
@@ -2156,7 +2156,7 @@
           "accessible_label": "Полный экран"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L491",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L489",
           "control_type": "runtime-action",
           "accessible_label": "Полный экран"
         },
@@ -2498,7 +2498,7 @@
           "accessible_label": "Информация"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L1383",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L1381",
           "control_type": "runtime-action",
           "accessible_label": "Информация"
         },
@@ -3689,7 +3689,7 @@
           "accessible_label": "Заменить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L1058",
+          "location": "xkeen-ui/static/js/features/mihomo_panel.js:L1056",
           "control_type": "runtime-action",
           "accessible_label": "Заменить"
         },

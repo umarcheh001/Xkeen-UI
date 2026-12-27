@@ -648,6 +648,32 @@ test('routing CodeMirror offers quick fixes as buttons of the diagnostic tooltip
   await waitForRoutingText(page, '"ip": [');
 });
 
+for (const engine of ['codemirror', 'monaco']) {
+  test('Xray tag autocomplete reads current balancers in ' + engine, async ({ page }) => {
+    await page.goto('/');
+    await waitForRoutingEditor(page);
+    const monaco = engine === 'monaco';
+    if (monaco) await ensureMonacoRouting(page);
+    else await ensureCodeMirrorRouting(page);
+    await waitForRoutingSchema(page);
+    const text = '{"routing":{"balancers":[{"tag":"pool-eu","selector":["eu"]}],"rules":[{"type":"field","balancerTag":""}]}}';
+    await replaceRoutingText(page, text);
+    const needle = '"balancerTag":"';
+    if (monaco) {
+      await page.evaluate(token => {
+        const instance = window.XKeen.features.routingShell.getEditorInstance({ preferRaw: true });
+        const editor = instance.raw || instance;
+        editor.setPosition(editor.getModel().getPositionAt(editor.getValue().indexOf(token) + token.length));
+        editor.focus();
+      }, needle);
+    } else await moveRoutingCursorAfterText(page, needle);
+    await page.keyboard.type('po');
+    const selector = monaco ? '.suggest-widget.visible .monaco-list-row' : '.cm-tooltip-autocomplete li';
+    await page.locator(selector).filter({ hasText: 'pool-eu' }).first().click();
+    await waitForRoutingText(page, '"balancerTag":"pool-eu"');
+  });
+}
+
 test('routing Monaco shows Xray schema hover in browser', async ({ page }) => {
   await page.goto('/');
   await waitForRoutingEditor(page);

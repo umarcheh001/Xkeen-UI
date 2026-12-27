@@ -10018,6 +10018,56 @@ div.toast-icon {
   background-color: var(--op-surface-3, transparent) !important;
 }
 
+#toast-container .toast-close-auto {
+  display: none !important;
+}
+
+@media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  #toast-container .toast {
+    box-sizing: border-box;
+    flex: none;
+    align-items: center;
+    min-width: 0;
+    min-height: 50px;
+    max-width: min(400px, calc(100vw - 32px));
+    padding: 4px 5px 4px 12px;
+    gap: 8px;
+    font-size: calc(12px * var(--xk-font-scale, 1));
+    line-height: 1.4;
+  }
+  body.panel-page #toast-container .toast { max-width: none; }
+  #toast-container .toast-icon { margin-top: 0; }
+  #toast-container .toast-body { padding-block: 4px; }
+  #toast-container .toast-close {
+    display: inline-flex !important;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #toast-container :is(.toast-copy, .toast-action) {
+    min-height: 32px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  html[data-xk-liquid-glass] #toast-container .toast {
+    border-color: var(--glass-edge, var(--op-border-strong, #707781));
+    border-radius: 15px;
+    background: var(--glass-shine), var(--glass-nav-surface, var(--op-surface, var(--card-bg)));
+    box-shadow: var(--glass-rim), 0 3px 10px #0002;
+    backdrop-filter: var(--glass-blur, none);
+    -webkit-backdrop-filter: var(--glass-blur, none);
+  }
+  html[data-xk-liquid-glass] #toast-container :is(.toast-copy, .toast-action:not(.toast-action-primary)) {
+    background: var(--glass-control-sheen), var(--glass-field, var(--card-bg));
+    border-color: var(--glass-edge, var(--op-border-strong));
+  }
+}
+
 .toast-close svg {
   width: 13px;
   height: 13px;

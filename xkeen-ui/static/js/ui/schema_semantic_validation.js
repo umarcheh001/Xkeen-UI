@@ -275,7 +275,7 @@ function validateMihomoProxyGroupCycles(target, proxyGroups) {
   });
 }
 
-function splitTopLevelRuleParts(rule) {
+export function splitTopLevelRuleParts(rule, keepEmpty = false) {
   const text = cleanName(rule);
   if (!text) return [];
   const parts = [];
@@ -322,6 +322,7 @@ function splitTopLevelRuleParts(rule) {
     }
     chunk += ch;
   }
+  if (keepEmpty) return [...parts, chunk.trim()];
   if (chunk.trim() || !parts.length) parts.push(chunk.trim());
   return parts.filter((item) => item !== '');
 }
@@ -936,6 +937,13 @@ function collectXrayKnownTags(shape, options, kind) {
   });
 
   return uniqueSorted(out);
+}
+
+export function xrayRoutingTagChoices(data, options, kind) {
+  const shape = getXrayConfigShape(data, options);
+  if (!shape) return [];
+  if (kind === 'balancer') return collectXrayTagsFromArray(shape.routing?.balancers);
+  return collectXrayKnownTags(shape, options, kind);
 }
 
 function quoteRuleLabel(ruleTag, index) {

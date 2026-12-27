@@ -8,14 +8,14 @@ import { tags as t } from '@lezer/highlight';
 import { forceLinting, forEachDiagnostic, lintGutter, linter, setDiagnostics as cmSetDiagnostics } from '@codemirror/lint';
 import { search, openSearchPanel, closeSearchPanel, findNext, findPrevious, replaceNext, replaceAll as cmReplaceAll } from '@codemirror/search';
 import { toggleComment, undo, redo } from '@codemirror/commands';
-import { autocompletion } from '@codemirror/autocomplete';
+import { autocompletion, completionStatus } from '@codemirror/autocomplete';
 import { indentationMarkers } from '@replit/codemirror-indentation-markers';
 import { parse as parseJsonc, printParseErrorCode } from 'jsonc-parser';
 import {
   jsonSchemaLinter, handleRefresh, jsonSchemaHover, jsonCompletion,
   stateExtensions as schemaStateExtensions, updateSchema as schemaUpdateSchema, getJSONSchema
 } from 'codemirror-json-schema';
-import { completeYamlTextFromSchema, hoverYamlTextFromSchema } from './yaml_schema.js';
+import { completeYamlTextFromSchema, hoverYamlTextFromSchema, nextMihomoRulePrefix } from './yaml_schema.js';
 import { MOBILE_LAYOUT_QUERY } from './responsive.js';
 
 const GLOBAL_KEY = '__XKEEN_CM6_RUNTIME__';
@@ -669,6 +669,7 @@ function schemaExtensionFor(schema, opts) {
   if (!schema || isEditorExpertModeEnabled(opts)) return [];
   const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
   const completionOpts = {
+    semanticValidation: opts?.semanticValidation,
     snippetProvider: opts && opts.snippetProvider ? opts.snippetProvider : null,
     quickFixProvider: opts && opts.quickFixProvider ? opts.quickFixProvider : null,
     schemaKind: opts && opts.schemaKind ? opts.schemaKind : '',
@@ -731,9 +732,11 @@ function yamlAssistExtensionFor(opts) {
     return {
       from: defaultFrom,
       to: defaultTo,
+      filter: result.filter,
       options: result.options.map((item) => {
         let type = 'keyword';
         if (item.type === 'property') type = 'property';
+        else if (item.type === 'variable') type = 'variable';
         else if (item.type === 'snippet') type = 'snippet';
         const itemFrom = Math.max(0, Number(item && item.from != null ? item.from : defaultFrom));
         const itemTo = Math.max(itemFrom, Number(item && item.to != null ? item.to : defaultTo));
@@ -741,6 +744,7 @@ function yamlAssistExtensionFor(opts) {
         return {
           label: item.label,
           type,
+          followUp: item.followUp,
           detail: item.detail || '',
           apply: (itemFrom !== defaultFrom || itemTo !== defaultTo)
             ? ((view) => {
@@ -784,7 +788,18 @@ function yamlAssistExtensionFor(opts) {
   };
 
   return [
-    autocompletion({ override: [completionSource] }),
+    Prec.high(keymap.of([{ key: 'Enter', run(view) {
+      const { state } = view;
+      const { main, ranges } = state.selection;
+      if (ranges.length !== 1 || !main.empty || completionStatus(state) === 'active'
+          || isEditorExpertModeEnabled(opts) || state.readOnly || window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return false;
+      if (!/^\s*-\s+.*,/.test(state.doc.lineAt(main.head).text)) return false;
+      const prefix = nextMihomoRulePrefix(state.doc.toString(), main.head, getSchema());
+      if (!prefix) return false;
+      view.dispatch(state.replaceSelection('\n' + prefix), { scrollIntoView: true, userEvent: 'input' });
+      return true;
+    } }])),
+    autocompletion({ override: [completionSource], activateOnCompletion: item => !!item.followUp }),
     hoverTooltip(hoverSource),
   ];
 }

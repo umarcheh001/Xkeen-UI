@@ -28,6 +28,7 @@ import {
   getXkeenUiApi,
   getXkeenSettingsApi,
   setXkeenPageConfigValue,
+  toastXkeen,
 } from 'xk-core/js/features/xkeen_runtime.js';
 import { loadEditorSchema, resolveEditorSnippetProvider } from 'xk-core/js/ui/editor_schema.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
@@ -199,10 +200,7 @@ let mihomoPanelModuleApi = null;
   function setStatus(msg, isError, noToast) {
     const el = $(IDS.status);
     if (el) el.textContent = String(msg ?? '');
-    if (noToast) return;
-    try {
-      if (msg) toast(String(msg), !!isError);
-    } catch (e) {}
+    if (msg && !noToast) toastXkeen(String(msg), !!isError);
   }
 
   function schemaStatusLabel(spec) {
@@ -2367,6 +2365,8 @@ let mihomoPanelModuleApi = null;
       if (bodyNode) bodyNode.scrollTop = 0;
     } catch (e) {}
     try { document.body.classList.add('modal-open'); } catch (e) {}
+    // Keep the command and raw diagnostics in the dialog. Announce just the result once.
+    toastXkeen(title, { id: 'mihomo-validation-result', kind, durationMs: ok ? 3200 : 5000 });
   }
 
   function hideValidationModal() {

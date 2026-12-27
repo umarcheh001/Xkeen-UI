@@ -1,5 +1,5 @@
 import { load as loadYaml } from 'js-yaml';
-import { validateMihomoConfigSemantics } from './schema_semantic_validation.js';
+import { splitTopLevelRuleParts, validateMihomoConfigSemantics } from './schema_semantic_validation.js';
 
 function asString(value) {
   return value == null ? '' : String(value);
@@ -250,14 +250,15 @@ function splitYamlKeyValue(text) {
   return null;
 }
 
-function lineStartOffsets(text) {
-  const normalized = asString(text).replace(/\r\n/g, '\n');
+function lineStartOffsets(text, preserveOffsets = false) {
+  const normalized = preserveOffsets ? asString(text) : asString(text).replace(/\r\n/g, '\n');
   const lines = normalized.split('\n');
   const starts = [];
   let offset = 0;
   for (let index = 0; index < lines.length; index += 1) {
     starts.push(offset);
     offset += lines[index].length + 1;
+    if (preserveOffsets && lines[index].endsWith('\r')) lines[index] = lines[index].slice(0, -1);
   }
   return { normalized, lines, starts };
 }
@@ -830,7 +831,7 @@ function buildSchemaHelp(rawSchema, options = {}) {
 }
 
 function normalizeAssistOffset(text, offset) {
-  const source = asString(text).replace(/\r\n/g, '\n');
+  const source = asString(text);
   const raw = Number(offset);
   if (!Number.isFinite(raw)) return source.length;
   return Math.max(0, Math.min(source.length, raw));
@@ -945,7 +946,8 @@ function buildYamlStructuralStack(lines, uptoExclusive) {
 }
 
 function buildYamlCursorContext(text, offset) {
-  const index = lineStartOffsets(text);
+  // Monaco offsets count both characters of CRLF, including on pasted Windows profiles.
+  const index = lineStartOffsets(text, true);
   const safeOffset = normalizeAssistOffset(index.normalized, offset);
   const lineIndex = lineIndexFromOffset(index.starts, safeOffset);
   const lineStart = index.starts[Math.max(0, lineIndex)] || 0;
@@ -1339,11 +1341,94 @@ function buildYamlSnippetCompletionOptions(snippets, context) {
     });
 }
 
+function isMihomoRuleItem({ path, kind }) {
+  return kind === 'key' && typeof path[path.length - 1] === 'number'
+    && ((path[0] === 'rules' && path.length === 2) || (path[0] === 'sub-rules' && path.length === 3));
+}
+
+export function nextMihomoRulePrefix(text, offset, schema) {
+  const types = schema?.properties?.rules?.items?.['x-ui-rule-types'];
+  if (!Array.isArray(types)) return null;
+  const context = buildYamlCursorContext(text, offset);
+  if (!context || !isMihomoRuleItem(context) || offset !== context.lineStart + context.lineText.length) return null;
+  const match = /^(\s*)-\s+(.+)$/.exec(context.lineText);
+  if (!match) return null;
+  const parts = splitTopLevelRuleParts(unquoteYamlKey(match[2]), true);
+  if (!types.includes(parts[0]) || !parts[parts[0] === 'MATCH' ? 1 : 2]) return null;
+  return match[1] + '- ';
+}
+
+function completeMihomoRule(source, context, offset, types) {
+  const { lineStart, lineText } = context;
+  const head = /^\s*-\s+(["']?)/.exec(lineText);
+  if (!head) return null;
+  const column = offset - lineStart;
+  const quote = head[1];
+  const rule = stripYamlComment(lineText).trimEnd();
+  const end = quote && rule.endsWith(quote) ? rule.length - 1 : rule.length;
+  if (column < head[0].length || (column > end && lineText.slice(end, column).trim())) return null;
+  const before = lineText.slice(head[0].length, column);
+  const parts = splitTopLevelRuleParts(before, true);
+  if (!parts.length) return null;
+  const field = parts.length - 1;
+  const type = parts[0].toUpperCase();
+  const prefix = parts[field];
+  const tail = rule.slice(column, end).split(',')[0].trimEnd();
+  const from = prefix ? head[0].length + lineStart + before.lastIndexOf(prefix) : offset;
+  const to = offset + tail.length;
+  const hasComma = /^\s*,/.test(lineText.slice(to - lineStart));
+  // Ignore the active line so an unfinished quoted scalar cannot hide the profile's names.
+  const profile = () => parseYamlBestEffort(source.slice(0, lineStart) + source.slice(lineStart + lineText.length)) || {};
+  let names;
+  let appendComma = false;
+  let followUp = false;
+  if (field === 0) {
+    names = types;
+    appendComma = !hasComma;
+  } else if (field === 1 && (type === 'RULE-SET' || type === 'NETWORK')) {
+    names = type === 'NETWORK' ? ['TCP', 'UDP'] : Object.keys(profile()['rule-providers'] || {});
+    appendComma = followUp = !hasComma;
+  } else if (field === (type === 'MATCH' ? 1 : 2) && types.includes(type)) {
+    const data = profile();
+    if (type === 'SUB-RULE') {
+      names = Object.keys(data['sub-rules'] || {});
+    } else {
+      names = ['DIRECT', 'REJECT'];
+      for (const list of [data['proxy-groups'], data.proxies]) {
+        if (Array.isArray(list)) {
+          for (const entry of list) {
+            if (typeof entry?.name === 'string' && entry.name.trim()) names.push(entry.name);
+          }
+        }
+      }
+    }
+  } else if (field === 3 && /^(?:IP-CIDR6?|IP-ASN|IP-SUFFIX|GEOIP|RULE-SET)$/.test(type)) {
+    names = ['no-resolve'];
+  } else {
+    return null;
+  }
+  const search = prefix.toLowerCase();
+  const options = [...new Set(names)]
+    .filter((name) => name.toLowerCase().startsWith(search))
+    .map((label) => ({
+      label,
+      type: field === 0 ? 'keyword' : 'variable',
+      insertText: label + (appendComma ? ',' : ''),
+      followUp: followUp || (appendComma && ['MATCH', 'RULE-SET', 'NETWORK'].includes(label)),
+    }));
+  return options.length ? { from, to, options, filter: false, context: { kind: 'rule', path: pathToString(context.path) } } : null;
+}
+
 export function completeYamlTextFromSchema(text, schema, options = {}) {
   const source = asString(text);
   const rootSchema = schema || {};
   const context = buildYamlCursorContext(source, options.offset);
   if (!context) return null;
+
+  const types = rootSchema.properties?.rules?.items?.['x-ui-rule-types'];
+  if (Array.isArray(types) && isMihomoRuleItem(context)) {
+    return completeMihomoRule(source, context, normalizeAssistOffset(source, options.offset), types);
+  }
 
   const data = parseYamlBestEffort(source);
   let targetSchema = resolveSchemaAtPath(rootSchema, context.path, data, rootSchema);

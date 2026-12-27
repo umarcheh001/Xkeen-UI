@@ -20,8 +20,9 @@
 import { StateEffect, StateField } from '@codemirror/state';
 import { hoverTooltip } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
-import { parse as parseJsonc, parseTree as parseJsoncTree } from 'jsonc-parser';
+import { getLocation, parse as parseJsonc, parseTree as parseJsoncTree } from 'jsonc-parser';
 import {
+  xrayRoutingTagChoices,
   validateXrayConfigSemantics,
   validateXrayRoutingSemantics,
 } from '../ui/schema_semantic_validation.js';
@@ -1727,6 +1728,45 @@ function collectSnippetOptionsFor(ctx, options, fallbackPointer) {
   return buildSnippetCompletionOptions(snippets);
 }
 
+// Both editors replace the whole JSON string, including any auto-closed quote.
+export function completeXrayRoutingTags(text, offset, semanticValidation) {
+  const { path, previousNode: node, isAtPropertyKey } = getLocation(text, offset);
+  if (isAtPropertyKey) return null;
+  const route = path[0] === 'routing' ? path.slice(1) : path;
+  const [section, index, field, item] = route;
+  if (typeof index !== 'number') return null;
+  const scalar = route.length === 3;
+  const inArray = route.length === 4 && typeof item === 'number';
+  let kind;
+  if (section === 'rules') {
+    if (scalar && field === 'outboundTag') kind = 'outbound';
+    if (scalar && field === 'balancerTag') kind = 'balancer';
+    if (inArray && field === 'inboundTag') kind = 'inbound';
+  } else if (section === 'balancers') {
+    if ((scalar && field === 'fallbackTag') || (inArray && field === 'selector')) kind = 'outbound';
+  }
+  if (!kind) return null;
+  let from = offset;
+  let to = offset;
+  if (node?.type === 'string') {
+    from = node.offset;
+    to = from + node.length;
+    if (offset <= from || offset > to) return null;
+    const closed = node.length > 1 && text[to - 1] === '"';
+    if (closed && offset === to) return null;
+    // An unclosed JSONC string may swallow the rest of the line, including brackets.
+    if (!closed) to = offset;
+  } else if (node || !/^\s*[,}\]]/.test(text.slice(offset))) {
+    return null;
+  }
+  const prefix = text.slice(from, offset).toLowerCase();
+  const data = parseJsonc(text, [], { allowTrailingComma: true });
+  const names = xrayRoutingTagChoices(data, semanticValidation?.options || {}, kind);
+  const options = names.map(label => ({ label, insertText: JSON.stringify(label) }))
+    .filter(item => item.insertText.toLowerCase().startsWith(prefix));
+  return options.length ? { from, to, options } : null;
+}
+
 function jsonCompletion(options) {
   return function jsonDoCompletion(ctx) {
     const schema = getJSONSchema(ctx.state);
@@ -1735,6 +1775,13 @@ function jsonCompletion(options) {
     const tree = syntaxTree(ctx.state);
     const node = tree.resolveInner(ctx.pos, -1);
     const doc = ctx.state.doc;
+    if (node.name !== 'PropertyName' && (ctx.explicit || node.name === 'String' || node.type.isError)) {
+      const tags = completeXrayRoutingTags(doc.toString(), ctx.pos, options?.semanticValidation);
+      if (tags) return {
+        from: tags.from, to: tags.to, filter: false,
+        options: tags.options.map(item => ({ label: item.label, type: 'variable', apply: item.insertText })),
+      };
+    }
     const nodeIsError = !!(node && node.type && node.type.isError);
     const snippetPointer = resolveSnippetPointerFromContext(ctx, node);
     const snippetOptions = collectSnippetOptionsFor(ctx, options, snippetPointer);

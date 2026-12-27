@@ -1,5 +1,46 @@
 import { test, expect, selectPanelView, serveAdvancedEditorVariant, openMihomoConfig } from './fixtures.mjs';
 
+for (const engine of ['codemirror', 'monaco']) {
+  test('Mihomo rule autocomplete follows the cursor in ' + engine, async ({ page }) => {
+    await serveAdvancedEditorVariant(page);
+    await page.goto('/');
+    await selectPanelView(page, 'mihomo');
+    await openMihomoConfig(page);
+    const monaco = engine === 'monaco';
+    const config = 'proxy-groups:\n  - name: Main\n    type: select\n    proxies: [DIRECT]\nrules:\n  - ';
+    await page.evaluate(text => window.XKeen.features.mihomoPanel.setEditorText(text), config);
+    if (monaco) await page.locator('#mihomo-editor-engine-select').selectOption(engine);
+    const editor = page.locator(monaco ? '#mihomo-editor-monaco .view-lines' : '#mihomo-body .cm-content').first();
+    const popup = page.locator(monaco ? '.suggest-widget.visible' : '.cm-tooltip-autocomplete');
+    const waitForChoice = async (label) => {
+      await expect(popup).toContainText(label);
+      // CodeMirror ignores navigation keys for the first 75 ms after opening.
+      if (!monaco) await page.waitForTimeout(100);
+    };
+    const read = () => page.evaluate(() => window.XKeen.features.mihomoPanel.getEditorText());
+    await editor.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('do');
+    await waitForChoice('DOMAIN-SUFFIX');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect.poll(read).toBe(config + 'DOMAIN-SUFFIX,');
+    await page.keyboard.type('example.com,');
+    await waitForChoice('Main');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect.poll(read).toBe(config + 'DOMAIN-SUFFIX,example.com,Main');
+    await page.keyboard.press('Enter');
+    await expect.poll(read).toBe(config + 'DOMAIN-SUFFIX,example.com,Main\n  - ');
+    await page.keyboard.type('mat');
+    await waitForChoice('MATCH');
+    await page.keyboard.press('Enter');
+    await expect(popup).toContainText('REJECT');
+  });
+}
+
 // proxies of a group as a bare name instead of a list.
 const SCALAR_PROXIES_CONFIG = [
   'proxy-groups:',

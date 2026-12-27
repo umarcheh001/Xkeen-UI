@@ -996,7 +996,7 @@ def test_phase2_semantic_validation_runtime_is_wired_into_mihomo_and_xray_editor
     assert 'export function resolveEditorSemanticValidation(ctx)' in editor_schema_runtime
     assert "setEditorSemanticValidation(target, semanticValidation, o);" in editor_schema_runtime
     assert "kind: inferredKind === 'xray' ? 'xray-config' : inferredKind," in editor_schema_runtime
-    assert "import { validateMihomoConfigSemantics } from './schema_semantic_validation.js';" in yaml_schema_runtime
+    assert "import { splitTopLevelRuleParts, validateMihomoConfigSemantics } from './schema_semantic_validation.js';" in yaml_schema_runtime
     assert 'const semanticErrors = validateMihomoConfigSemantics(parsed, options);' in yaml_schema_runtime
     assert 'validateXrayConfigSemantics,' in json_schema_runtime
     assert 'validateXrayRoutingSemantics,' in json_schema_runtime

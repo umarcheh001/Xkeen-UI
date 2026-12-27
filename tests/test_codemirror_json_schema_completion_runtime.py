@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _run_completion_labels(doc_with_marker: str, schema_path: str = "./xkeen-ui/static/schemas/xray-routing.schema.json") -> list[str] | None:
+def _run_completion_labels(doc_with_marker: str, schema_path: str = "./xkeen-ui/static/schemas/xray-routing.schema.json", *, known_tags=None) -> list[str] | None:
     if shutil.which("node") is None:
         pytest.skip("node is not available in this environment")
 
@@ -36,7 +36,7 @@ const draft = EditorState.create({{
 // успевает, и схема видит обрывок дерева — поэтому разбор доводится до конца.
 ensureSyntaxTree(draft, draft.doc.length, 5000);
 const state = draft.update({{}}).state;
-const result = await jsonCompletion()(new CompletionContext(state, pos, true));
+const result = await jsonCompletion({{ semanticValidation: {{ options: {json.dumps(known_tags or {})} }} }})(new CompletionContext(state, pos, true));
 console.log(JSON.stringify(result ? result.options.map((option) => option.label) : null));
 """
 
@@ -53,6 +53,18 @@ console.log(JSON.stringify(result ? result.options.map((option) => option.label)
 
     assert result.returncode == 0, result.stdout + result.stderr
     return json.loads(result.stdout.strip())
+
+
+def test_live_routing_tag_choices_use_matching_fragment_and_inline_tags():
+    known = {"knownOutboundTags": ["eu-a", "eu-b"], "knownInboundTags": ["lan"]}
+    doc = '{"routing":{"rules":[{"outboundTag":"EU-__CURSOR__"}]}}'
+    assert _run_completion_labels(doc, known_tags=known) == ["eu-a", "eu-b"]
+    doc = '{"rules":[{"inboundTag":["other","__CURSOR__"]}]}'
+    assert _run_completion_labels(doc, known_tags=known) == ["lan"]
+    doc = '{"outbounds":[{"tag":"eu-local"}], "routing":{"balancers":[{"selector":["__CURSOR__"]}]}}'
+    assert _run_completion_labels(doc, known_tags=known) == ["eu-a", "eu-b", "eu-local"]
+    doc = '{"balancers":[{"tag":"pool"}], "rules":[{"balancerTag":"__CURSOR__"}]}'
+    assert _run_completion_labels(doc, known_tags=known) == ["pool"]
 
 
 def _run_linter_diagnostics(doc: str, schema_path: str = "./xkeen-ui/static/schemas/xray-routing.schema.json") -> list[dict[str, object]]:

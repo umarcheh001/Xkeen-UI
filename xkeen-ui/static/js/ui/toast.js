@@ -331,9 +331,8 @@
     applyEntryActions(entry, Array.isArray(data.actions) ? data.actions : ACTIONS_BY_UID.get(entry.uid));
     entry.actions.hidden = !detail && !entry.actionButtons.length;
 
-    // A toast that never expires must be closable, and an error is always
-    // worth a close affordance even while its timer runs.
-    entry.close.hidden = !(sticky || kind === 'error');
+    // On phones even a short-lived notice can obscure controls underneath.
+    entry.close.classList.toggle('toast-close-auto', !sticky && kind !== 'error');
 
     entry.el.style.opacity = '';
     entry.el.style.transform = '';
@@ -434,7 +433,6 @@
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'toast-close';
-    close.hidden = true;
     close.setAttribute('aria-label', 'Закрыть');
     close.appendChild(makeSpriteIcon('', SPRITE_URL + '#xk-close').svg);
 

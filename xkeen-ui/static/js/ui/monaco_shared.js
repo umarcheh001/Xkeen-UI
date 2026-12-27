@@ -7,10 +7,11 @@ import {
 import {
   buildJsonSchemaHoverInfo,
   buildJsoncPointerMap,
+  completeXrayRoutingTags,
   findDiagnosticMapping,
   safeParseJson,
 } from '../vendor/codemirror_json_schema.js';
-import { completeYamlTextFromSchema, hoverYamlTextFromSchema } from './yaml_schema.js';
+import { completeYamlTextFromSchema, hoverYamlTextFromSchema, nextMihomoRulePrefix } from './yaml_schema.js';
 import { enrichSchemaDiagnostic, isEnrichedMessage, findPointerAtRange } from './schema_diagnostic_format.js';
 import {
   validateXrayConfigSemantics,
@@ -2272,7 +2273,7 @@ import {
     if (!monaco || !monaco.languages || _state.yamlAssistProvidersInstalled) return;
 
     monaco.languages.registerCompletionItemProvider('yaml', {
-      triggerCharacters: [':', '-', ' '],
+      triggerCharacters: [':', '-', ' ', ','],
       provideCompletionItems(model, position) {
         if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return { suggestions: [] };
         if (_isEditorExpertModeEnabled()) return { suggestions: [] };
@@ -2311,6 +2312,7 @@ import {
               sortText: `${isSnippet ? '9' : (item.type === 'property' ? '0' : '1')}-${String(index).padStart(4, '0')}-${item.label}`,
               filterText: item.label,
             };
+            if (item.followUp) base.command = { id: 'editor.action.triggerSuggest', title: 'Продолжить правило' };
             if (isSnippet) {
               try {
                 base.insertTextRules = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
@@ -2356,6 +2358,20 @@ import {
         if (_isEditorExpertModeEnabled()) return { suggestions: [] };
         if (!_supportsJsonSchemaOnModel(model) || !model || typeof model.getOffsetAt !== 'function') {
           return { suggestions: [] };
+        }
+        const semantic = _getModelSemanticValidation(model);
+        if (semantic) {
+          const tags = completeXrayRoutingTags(model.getValue(), model.getOffsetAt(position), semantic);
+          if (tags) {
+            const start = model.getPositionAt(tags.from);
+            const end = model.getPositionAt(tags.to);
+            const range = new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column);
+            return { suggestions: tags.options.map(item => ({
+              ...item, range, filterText: item.insertText,
+              kind: monaco.languages.CompletionItemKind.Reference,
+              sortText: '0-' + item.label,
+            })) };
+          }
         }
         const snippetProvider = _getModelSnippetProvider(model);
         if (!snippetProvider) return { suggestions: [] };
@@ -2574,7 +2590,9 @@ import {
         selectionHighlight: !perf.lite && !safari,
         occurrencesHighlight: (perf.lite || safari) ? 'off' : 'singleFile',
         renderLineHighlight: (perf.lite || safari) ? 'none' : 'line',
-        quickSuggestions: !perf.lite && !safari,
+        quickSuggestions: !perf.lite && !safari && (o.yamlAssist || o.semanticValidation)
+          ? { other: true, strings: true, comments: false } : !perf.lite && !safari,
+        ...(o.yamlAssist ? { wordBasedSuggestions: 'off' } : {}),
         suggestOnTriggerCharacters: !perf.lite && !safari,
         folding: !perf.lite && !safari,
         matchBrackets: (perf.lite || safari) ? 'never' : 'always',
@@ -2590,6 +2608,25 @@ import {
       };
       const editor = monaco.editor.create(el, editorOptions);
       const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+      if (language === 'yaml' && o.yamlAssist && !readOnly) {
+        const continueRule = editor.createContextKey('xkeenContinueRule', false);
+        let prefix;
+        editor.onKeyDown(event => {
+          if (event.keyCode !== monaco.KeyCode.Enter) return;
+          const current = editor.getModel();
+          const selection = editor.getSelection();
+          prefix = null;
+          if (current && !mobile.matches && !_isEditorExpertModeEnabled() && selection?.isEmpty()
+              && editor.getSelections().length === 1 && /^\s*-\s+.*,/.test(current.getLineContent(selection.positionLineNumber))) {
+            const schema = _resolveYamlAssistSchema(_getModelYamlAssist(current));
+            prefix = nextMihomoRulePrefix(current.getValue(), current.getOffsetAt(editor.getPosition()), schema);
+          }
+          continueRule.set(!!prefix);
+        });
+        editor.addCommand(monaco.KeyCode.Enter, () => {
+          editor.executeEdits('mihomo-rule', [{ range: editor.getSelection(), text: '\n' + prefix }]);
+        }, 'xkeenContinueRule && editorTextFocus && !editorReadonly && !suggestWidgetVisible && !inSnippetMode');
+      }
       const syncMobile = () => {
         const nextTypo = _editorTypographyOpts(_getSettingsApi()?.get());
         editor.updateOptions({

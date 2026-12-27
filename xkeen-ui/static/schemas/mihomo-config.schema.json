@@ -833,6 +833,14 @@
       "x-ui-warning": "Порядок важен: если `MATCH` стоит первым — остальные правила никогда не сработают.",
       "items": {
         "type": "string",
+        "x-ui-rule-types": [
+          "DOMAIN", "DOMAIN-REGEX", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-WILDCARD",
+          "RULE-SET", "GEOSITE", "GEOIP", "IP-CIDR", "IP-CIDR6", "IP-ASN", "IP-SUFFIX",
+          "SRC-GEOIP", "SRC-IP-CIDR", "SRC-IP-ASN", "SRC-IP-SUFFIX", "SRC-PORT", "DST-PORT",
+          "IN-PORT", "IN-TYPE", "IN-USER", "IN-NAME", "PROCESS-NAME", "PROCESS-PATH",
+          "PROCESS-NAME-REGEX", "PROCESS-PATH-REGEX", "NETWORK", "UID",
+          "AND", "OR", "NOT", "SUB-RULE", "MATCH"
+        ],
         "examples": [
           "DOMAIN-SUFFIX,google.com,PROXY",
           "DOMAIN-KEYWORD,youtube,PROXY",

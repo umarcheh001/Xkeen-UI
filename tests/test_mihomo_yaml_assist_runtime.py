@@ -471,6 +471,35 @@ rules:
     assert "max-connections" in result["labels"]
 
 
+def test_rule_completion_preserves_the_rest_of_the_scalar_and_uses_live_names():
+    profile = (
+        "proxy-groups:\n  - name: 🚀 Европа\n  - name: Main\n"
+        "proxies:\n  - name: Main\n  - name: Node A\n"
+        "rule-providers:\n  blocked: {type: file}\nrules:\n"
+    )
+    result = _run_completion(profile + "  - do__CURSOR__")
+    assert result["labels"] == ["DOMAIN", "DOMAIN-REGEX", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-WILDCARD"]
+    assert _apply_completion(profile + "  - do__CURSOR__", "DOMAIN-SUFFIX")["insertText"] == "DOMAIN-SUFFIX,"
+    assert _run_completion(profile + "  - DOMAIN-SUFFIX,example.__CURSOR__") is None
+    result = _run_completion(profile + "  - AND,((NETWORK,UDP),(DST-PORT,443)),__CURSOR__")
+    assert result["labels"] == ["DIRECT", "REJECT", "🚀 Европа", "Main", "Node A"]
+    result = _apply_completion(profile + "  - 'IP-CIDR,10.0.0.0/8, ma__CURSOR__in,no-resolve' # lan", "Main")
+    assert result["applied"] == profile + "  - 'IP-CIDR,10.0.0.0/8, Main,no-resolve' # lan"
+    assert _apply_completion(profile + "  - RULE-SET,b__CURSOR__", "blocked")["insertText"] == "blocked,"
+    assert _apply_completion(profile + "  - RULE-SET,b__CURSOR__,Main", "blocked")["insertText"] == "blocked"
+    assert _run_completion(profile + "  - MATCH,Main # __CURSOR__") is None
+    windows = profile.replace("\n", "\r\n") + "  - MATCH, __CURSOR__"
+    assert _apply_completion(windows, "Main")["applied"] == windows.replace("__CURSOR__", "Main")
+
+
+def test_rule_completion_in_sub_rules_and_incomplete_quoted_rules():
+    profile = "proxy-groups: [{name: Main}]\nsub-rules:\n  special:\n    - MATCH,m__CURSOR__"
+    assert _run_completion(profile)["labels"] == ["Main"]
+    doc = profile.replace("__CURSOR__", "ain") + "\nrules:\n- SUB-RULE,(NETWORK,TCP),__CURSOR__"
+    assert _run_completion(doc)["labels"] == ["special"]
+    assert _run_completion('proxy-groups: [{name: Main}]\nrules:\n- "MATCH,m__CURSOR__')["labels"] == ["Main"]
+
+
 def test_key_completion_reuses_existing_yaml_mapping_delimiter_without_duplicating_colon():
     result = _apply_completion("log-lev__CURSOR__: silent\n", "log-level")
 
