@@ -13,8 +13,8 @@
     "panel_redesign_rules_allowed_in_legacy_stylesheet": false,
     "operator_stylesheet_owns_presentation_only": true,
     "legacy_panel_rule_guard": {
-      "frozen_rule_block_count": 347,
-      "frozen_rule_blocks_sha256": "0178fec962459dfda802697bb355797aefbf07f6484f3a202dddd6be5d816bdb",
+      "frozen_rule_block_count": 346,
+      "frozen_rule_blocks_sha256": "ce3fae7a46e0eb176781fd5660341879df6aec6c3fe2b29634f9a7fdbcff6930",
       "policy": "Existing legacy blocks are frozen; do not add or edit panel redesign rules here."
     }
   },

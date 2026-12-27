@@ -17375,6 +17375,7 @@ body.panel-page #toast-container {
     overscroll-behavior: contain;
     gap: 6px;
   }
+  body.panel-page #toast-container .toast { max-width: none; }
   body.panel-page.modal-open #toast-container {
     --toast-bottom: calc(62px + env(safe-area-inset-bottom));
   }

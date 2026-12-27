@@ -10035,7 +10035,6 @@ div.toast-icon {
     font-size: calc(12px * var(--xk-font-scale, 1));
     line-height: 1.4;
   }
-  body.panel-page #toast-container .toast { max-width: none; }
   #toast-container .toast-icon { margin-top: 0; }
   #toast-container .toast-body { padding-block: 4px; }
   #toast-container .toast-close {
