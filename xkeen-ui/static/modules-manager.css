@@ -935,6 +935,11 @@ body.modules-page .modules-tile-menu-panel {
   box-shadow: var(--op-shadow-float, 0 12px 32px rgba(0, 0, 0, 0.35));
 }
 
+body.modules-page .modules-tile-menu.opens-up .modules-tile-menu-panel {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
 body.modules-page .modules-tile-menu-item {
   display: flex !important;
   align-items: center;
@@ -1567,7 +1572,7 @@ html body.modules-page .modules-plan-actions button.btn-primary:disabled {
   body.modules-page .modules-tile-menu-panel {
     box-sizing: border-box;
     min-width: 0;
-    width: min(260px, calc(100vw - 42px));
+    width: min(304px, calc(100vw - 42px));
   }
 
   body.modules-page .modules-tile-menu-item,
@@ -1712,7 +1717,6 @@ html body.modules-page .modules-plan-actions button.btn-primary:disabled {
     .modules-operation button,
     .modules-summary .xk-summary-actions > button,
     .modules-tile-menu-button,
-    .modules-tile-menu-item,
     .modules-inline-action
   ) {
     border-color: var(--glass-edge) !important;
@@ -1761,7 +1765,6 @@ html body.modules-page .modules-plan-actions button.btn-primary:disabled {
   html[data-xk-liquid-glass] body.modules-page :is(
     .modules-module-icon,
     .modules-tile-menu-button,
-    .modules-tile-menu-panel,
     .modules-variant,
     .modules-variant .modules-variant-option
   ) {

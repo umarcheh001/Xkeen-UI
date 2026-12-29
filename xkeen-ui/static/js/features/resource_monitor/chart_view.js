@@ -29,8 +29,8 @@ const ZONE_CLASS = ["z0", "z1", "z2"];
 export function createChartView(host, callbacks = {}) {
   host.innerHTML = `<section class="xkm-panel xkc" hidden>
     <div class="xkc-mobile-controls">
-      <label>Показатель<select data-chart-metric aria-label="Показатель графика">${METRICS.map(m => `<option value="${m}">${METRIC_LABELS[m]}</option>`).join("")}</select></label>
-      <label>История за<select data-chart-range aria-label="Период истории">${RANGES.map(r => `<option value="${r}">${RANGE_LABELS[r]}</option>`).join("")}</select></label>
+      <label>Показатель<select part="chart-select" data-chart-metric aria-label="Показатель графика">${METRICS.map(m => `<option part="chart-option" value="${m}">${METRIC_LABELS[m]}</option>`).join("")}</select></label>
+      <label>История за<select part="chart-select" data-chart-range aria-label="Период истории">${RANGES.map(r => `<option part="chart-option" value="${r}">${RANGE_LABELS[r]}</option>`).join("")}</select></label>
     </div>
     <div class="xkc-bar">
       <div class="xkc-tabs" role="group" aria-label="Показатель">${METRICS.map((m) => `<button type="button" class="xkc-b" data-metric="${m}" aria-pressed="false">${METRIC_LABELS[m]}</button>`).join("")}</div>

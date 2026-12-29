@@ -1,4 +1,5 @@
 import { test, expect, settleAnimations } from './fixtures.mjs';
+import { checkMobilePicker } from './mobile_picker_support.mjs';
 import { readFileSync } from 'node:fs';
 import { aggregationLabel, frequenciesWord, hasModems } from '../xkeen-ui/static/js/features/resource_monitor/tool_modems.js';
 
@@ -1835,13 +1836,30 @@ test('every tab fits the width at 1024 and 390 without a horizontal scroll', asy
 
 test.describe('Router diagnostics on a phone', () => {
   test.use({ isMobile: true, hasTouch: true });
+  test('mobile picker themes inside the router chart', async ({ page }, testInfo) => {
+    const view = await openDashboard(page, { width: 393 });
+    const metric = view.locator('[data-chart-metric]');
+    const range = view.locator('[data-chart-range]');
+    await checkMobilePicker(page, testInfo, 'history', range);
+    await range.click();
+    await range.locator('option[value="1h"]').click();
+    await checkMobilePicker(page, testInfo, 'metric', metric);
+    await metric.click();
+    await metric.locator('option[value="memory"]').click();
+    await expect(view.locator('.xkc-tabs [data-metric="memory"]')).toHaveAttribute('aria-pressed', 'true');
+  });
   for (const theme of ['dark', 'light']) {
     test(`mobile controls and all diagnostic panels fit in ${theme}`, async ({ page }, testInfo) => {
       test.setTimeout(120_000);
       await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
       const processes = processesFixture();
       processes.items.push({ pid: 101, name: 'nginx: worker process with a long descriptive name', service: 'Обслуживание запросов веб-интерфейса роутера', cpu_percent: 0.2, memory_bytes: 9 * MB, memory_source: 'rss' });
-      const view = await openDashboard(page, { width: 393, sum: withModems(), tools: { clients: clientsFixture(60), lte: lteFixture(), processes, events: eventsFixture(), channel: channelFixture() } });
+      const sum = withModems();
+      sum.router.interfaces.items[0] = ifaceItem('WifiMaster1/AccessPoint0', 'wifi', true, {
+        description: '5GHz Wi-Fi access point', receive_errors: 348814, send_dropped: 18,
+      });
+      const lte = lteFixture([{ ...modemMegafon(), firmware: 'T77W968.F1.0.0.5.2.GC.013 045 1 [May 31 2021 08:00:00]', priority: 33117 }]);
+      const view = await openDashboard(page, { width: 393, sum, tools: { clients: clientsFixture(60), lte, processes, events: eventsFixture(), channel: channelFixture() } });
       await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
       const modal = page.locator('#xk-resource-dashboard-modal');
       for (const size of [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }]) {
@@ -1892,6 +1910,32 @@ test.describe('Router diagnostics on a phone', () => {
         for (const id of ['devices', 'ping', 'ifaces', 'procs', 'modems', 'events']) {
           await tab(view, id).click();
           await expect(pane(view, id)).toBeVisible();
+          if (id === 'ifaces' || id === 'procs') {
+            const first = pane(view, id).locator('.xkt-row').first();
+            await expect(first).toHaveCSS('background-image', /linear-gradient/);
+            expect(await first.locator('.xkt-c, small, b').evaluateAll(nodes =>
+              nodes.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+          }
+          if (id === 'ifaces') {
+            const row = pane(view, id).locator('[data-iface="WifiMaster1/AccessPoint0"]');
+            await expect(row.locator('.xkt-warn')).toBeVisible();
+            expect((await rect(row.locator('.xkt-warn'))).top).toBeGreaterThanOrEqual((await rect(row.locator('.xkt-ident'))).bottom);
+          }
+          if (id === 'modems') {
+            const modem = pane(view, id).locator('.xkt-modem');
+            await expect(modem.locator('.xkt-sig-tile').first()).toHaveCSS('background-image', /linear-gradient/);
+            expect(await modem.locator('.xkt-signals').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
+            await modem.locator('summary').evaluate(el => { el.parentElement.open = true; });
+            expect(await modem.locator('dd').evaluateAll(nodes => nodes.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+          }
+          if (size.width === 393 && ['ifaces', 'modems'].includes(id)) {
+            await pane(view, id).evaluate(el => el.scrollIntoView({ block: 'start' }));
+            await page.screenshot({ path: testInfo.outputPath(`diagnostics-${id}-${theme}.png`) });
+            if (id === 'modems') {
+              await pane(view, id).locator('.xkt-probe').scrollIntoViewIfNeeded();
+              await page.screenshot({ path: testInfo.outputPath(`diagnostics-modem-details-${theme}.png`) });
+            }
+          }
           if (id === 'procs') {
             await expect(pane(view, id).locator('.xkt-row')).toHaveCount(4);
             await view.locator('[data-sort="memory"]').click();

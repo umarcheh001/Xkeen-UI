@@ -1,4 +1,5 @@
 import { test, expect, selectPanelView, openMihomoConfig, clickMihomoEditorAction } from './fixtures.mjs';
+import { checkMobilePicker } from './mobile_picker_support.mjs';
 import yaml from 'js-yaml';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
@@ -45,6 +46,15 @@ test('review precedes commit, warns about editor changes, and goes back without 
   await page.locator('#mihomo-import-review-btn').click();
   await expect(page.locator('#mihomo-import-review')).toBeVisible();
   expect(commits).toBe(0);
+});
+
+test('mobile picker themes in Mihomo review', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 393, height: 850 });
+  await setup(page, LINK.replace('?type=tcp#Review', '?type=tcp&security=reality&pbk=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&sid=1234#Review'));
+  await page.locator('#mihomo-import-review-btn').click();
+  for (const key of ['fingerprint', 'x25519']) {
+    await checkMobilePicker(page, testInfo, key, page.locator(`#mihomo-import-${key}-trigger`), page.locator(`#mihomo-import-${key}-menu`));
+  }
 });
 
 for (const viewport of [{ width: 1000, height: 820 }, { width: 640, height: 480 }]) test(`review dropdowns remain inside clipping ancestors at ${viewport.width}x${viewport.height}`, async ({ page }) => {

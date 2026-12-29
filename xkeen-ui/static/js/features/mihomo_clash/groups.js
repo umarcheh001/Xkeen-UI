@@ -1,7 +1,9 @@
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
-import { animatePickerEnter, animatePickerLeave, animateDisclosureResize } from 'xk-core/js/pages/screen_motion.js';
+import {
+  animatePickerEnter, animatePickerLeave, animateDisclosureResize, animateDisclosureChange, animateMenuEnter,
+} from 'xk-core/js/pages/screen_motion.js';
 import { toastXkeen } from 'xk-core/js/features/xkeen_runtime.js';
 import { mihomoCountryFlag, mihomoNodeCountryCode, mihomoNodeDisplayName } from './visuals.js';
 import {
@@ -615,10 +617,39 @@ function openPickerElement() {
   return picker?.open ? picker : null;
 }
 
+function showMobilePicker(picker) {
+  picker.showModal();
+  // Moving an open dialog or one of its parents removes it from the top
+  // layer but leaves [open] set. Restore modality before the next paint.
+  const observer = new MutationObserver(() => {
+    if (!picker.isConnected || !picker.open || !pickerGroup) {
+      observer.disconnect();
+      return;
+    }
+    if (picker.matches(':modal') || !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return;
+    observer.disconnect();
+    picker.close();
+    showMobilePicker(picker);
+  });
+  observer.observe(picker, { attributeFilter: ['open'] });
+  // Only watch direct child changes along the mounting path. Probes and
+  // search update the list inside the dialog and need no observation.
+  for (let parent = picker.parentElement; parent; parent = parent.parentElement) {
+    observer.observe(parent, { childList: true });
+  }
+}
+
+function delaySummaryContent(summary) {
+  if (!summary) return '';
+  return summary.items.map(({ tone, icon, label }) =>
+    `<span data-result="${tone}">${iconHtml(icon)}${escapeHtml(label)}</span>`
+  ).join(' ') + ` <span class="xk-mihomo-delay-duration">${escapeHtml(summary.duration)}</span>`;
+}
+
 function delaySummaryMarkup() {
   if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return '';
   return `<div class="xk-mihomo-picker-delay-summary" role="status" aria-live="polite"
-    data-delay-tone="${escapeHtml(delaySummary?.tone || 'success')}"${delaySummary ? '' : ' hidden'}>${escapeHtml(delaySummary?.text || '')}</div>`;
+    data-delay-tone="${delaySummary?.tone || 'info'}"${delaySummary ? '' : ' hidden'}>${delaySummaryContent(delaySummary)}</div>`;
 }
 
 function syncPickerDelaySummary() {
@@ -629,9 +660,9 @@ function syncPickerDelaySummary() {
     summary.textContent = '';
     return;
   }
-  summary.hidden = false;
-  summary.dataset.delayTone = String(delaySummary.tone || 'success');
-  summary.textContent = delaySummary.text;
+  summary.dataset.delayTone = delaySummary.tone;
+  summary.innerHTML = delaySummaryContent(delaySummary);
+  animateDisclosureChange(summary, () => { summary.hidden = false; });
 }
 
 function scheduleDelayHistory(owner, immediate = false) {
@@ -722,15 +753,9 @@ function nodeProbeStatus(group, node) {
   if (result?.state === 'pending') {
     return { state: 'pending', label: 'проверка', tooltip: 'Выполняется проверка задержки узла.' };
   }
-  // A probe that came back empty is an observation about the node, not a fault
-  // of the panel or the core: Mihomo answers ``delay: 0`` for it and its own
-  // health-check records the same zero. Showing that as a red "таймаут" made a
-  // perfectly ordinary result look broken, while Zashboard — measuring the very
-  // same thing — leaves it neutral. Keep it neutral here too, and keep the
-  // wording about the node.
   if (result?.state === 'timeout') {
     return {
-      state: 'unknown',
+      state: 'unavailable',
       label: 'нет ответа',
       tooltip: 'Узел не ответил на проверку. Нажмите, чтобы повторить.',
     };
@@ -757,10 +782,8 @@ function nodeProbeStatus(group, node) {
     };
   }
   if (result?.state === 'invalid') {
-    // The core answered the batch but said nothing about this node — the same
-    // "no measurement" as an empty probe, so it reads the same way.
     return {
-      state: 'unknown',
+      state: 'failed',
       label: 'нет результата',
       tooltip: 'Mihomo не вернул задержку этого узла. Нажмите, чтобы повторить.',
     };
@@ -1310,7 +1333,7 @@ function render() {
   });
   syncDelayControls(visibleExpandedNodes);
   const picker = root.querySelector('dialog.xk-mihomo-picker-popover');
-  if (picker && !picker.open) picker.showModal();
+  if (picker && mobile) showMobilePicker(picker);
   if (picker && picker.id !== previousPicker?.id) animatePickerEnter(picker, mobile ? previousGroups.get(pickerGroup)?.rect : null);
   if (picker) {
     picker.querySelector('.xk-mihomo-picker-options').scrollTop = pickerScroll;
@@ -1415,6 +1438,14 @@ function renderDelayNodes(keys) {
     for (const node of group.nodes || []) {
       const nodeKey = delayKey(group.name, node.name, node.provider);
       if (!keySet.has(nodeKey)) continue;
+      // The mobile dialog stays mounted during a run. Update its current
+      // selection as well as the option, even when search hides that option.
+      if (group.now === node.name) {
+        const picker = root.querySelector(`[data-mihomo-group-picker="${CSS.escape(group.name)}"]`);
+        picker?.querySelectorAll('.xk-mihomo-picker-delay').forEach(badge => {
+          badge.outerHTML = pickerSelectedDelayHtml(group, node);
+        });
+      }
       const matchingCards = cards.get(encodeURIComponent(nodeKey)) || [];
       for (const card of matchingCards) {
         const probe = card.querySelector('.xk-mihomo-node-probe');
@@ -1983,30 +2014,38 @@ function buildDelaySummary(finished) {
     else if (state === 'cancelled') counts.skipped += 1;
     else counts.failed += 1;
   }
-  const elapsedSeconds = Math.max(0, (performance.now() - finished.startedAt) / 1000).toFixed(1);
-  const fallbackCopy = finished.fallbacks ? ` · Cloudflare fallback: ${finished.fallbacks}` : '';
-  return {
-    text: `Успешно: ${counts.done} · Без ответа: ${counts.timeout} · Ошибка: ${counts.failed} · Пропущено: ${counts.skipped} · ${elapsedSeconds} с${fallbackCopy}`,
-    // Nodes that did not answer are an ordinary outcome of a probe run, so they
-    // no longer colour the summary by themselves; only real request failures do.
-    tone: counts.failed ? (counts.done ? 'warning' : 'danger') : 'success',
-  };
+  const duration = `${Math.max(0, (performance.now() - finished.startedAt) / 1000).toFixed(1).replace('.', ',')}\u00a0с`;
+  const items = [];
+  if (counts.done) items.push({ tone: 'success', icon: 'check', label: `Успешно: ${counts.done}` });
+  if (counts.timeout) items.push({ tone: 'warning', icon: 'server-off', label: `Без ответа: ${counts.timeout}` });
+  if (counts.failed) items.push({ tone: 'danger', icon: 'alert', label: `Ошибок: ${counts.failed}` });
+  if (counts.skipped) items.push({ tone: 'info', icon: 'info', label: `Пропущено: ${counts.skipped}` });
+  if (finished.fallbacks) items.push({ tone: 'info', icon: 'info', label: `Cloudflare fallback: ${finished.fallbacks}` });
+  let tone = 'info';
+  if (counts.failed && !counts.done) tone = 'danger';
+  else if (counts.timeout || counts.failed || (counts.skipped && counts.done)) tone = 'warning';
+  else if (counts.done) tone = 'success';
+  return { items, duration, tone };
 }
 
 function showDelaySummary(summary) {
-  if (!summary?.text) return;
+  if (!summary.items.length) return;
   const picker = openPickerElement();
   if (picker && window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
     delaySummary = summary;
     syncPickerDelaySummary();
     return;
   }
-  toastXkeen({
+  const toast = toastXkeen({
     id: 'mihomo-clash-delay-result',
-    message: summary.text,
+    message: [...summary.items.map(item => item.label), summary.duration].join(' · '),
     kind: summary.tone,
     durationMs: summary.tone === 'success' ? 4000 : 5200,
   });
+  if (toast?.dataset) {
+    toast.dataset.mihomoDelayResult = '';
+    animateMenuEnter(toast.querySelector('.toast-body'));
+  }
 }
 
 async function runDelayQueue(items, source = {}) {

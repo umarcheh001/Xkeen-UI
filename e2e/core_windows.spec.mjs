@@ -830,6 +830,32 @@ for (const [running, other] of [['xray', 'mihomo'], ['mihomo', 'xray']]) {
   }
 }
 
+test('mobile Mihomo installation shows all file details in glass', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await serveCores(page, { cores: ['xray', 'mihomo'], current: 'mihomo' });
+  const payload = sourceProfiles('mihomo', '1.19.14', '1.19.35');
+  const profile = payload.data.profiles[0];
+  profile.release.asset.name = 'prizrak-core-linux-arm64-v1.19.35-r1.gz';
+  await page.route('**/api/mihomo/core-profiles', r => r.fulfill({ json: payload }));
+  await page.route('**/api/mihomo/core-install/prepare', r => r.fulfill({ json: {
+    ok: true, confirmation: { confirmation_id: 'mobile', profile, release: profile.release },
+  } }));
+  await page.goto('/');
+  await engineSwitch(await openServiceMenu(page), 'mihomo').click();
+  await page.locator('#core-modal [data-core-engine="mihomo"] [data-core-source-action="prepare"]').click();
+  const dialog = page.locator('#mihomo-core-install-modal');
+  const details = dialog.locator('[data-core-install-details]');
+  await expect(details).toContainText(profile.release.checksum.sha256);
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.evaluate(t => window.XKeen.ui.applyTheme(t), width === 320 ? 'light' : 'dark');
+    await expect(details).toHaveCSS('background-image', /linear-gradient/);
+    await expect(dialog.locator('.modal-actions')).toBeInViewport({ ratio: 1 });
+    expect(await details.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await dialog.locator('.modal-content').screenshot({ path: testInfo.outputPath(`install-glass-${width}.png`) });
+  }
+});
+
 test('reinstalling an inactive core explains that the current service keeps running', async ({ page }) => {
   await serveCores(page, { cores: ['xray', 'mihomo'], current: 'xray' });
   const payload = sourceProfiles('mihomo', '1.19.14', '1.19.14');

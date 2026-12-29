@@ -1,6 +1,8 @@
 import { devices } from '@playwright/test';
 import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
+import { checkMobilePicker } from './mobile_picker_support.mjs';
+import { installIdleLifecycleRoutes } from './modules_manager_support.mjs';
 
 test.use({ ...devices['Pixel 7'], viewport: { width: 393, height: 850 }, deviceScaleFactor: 1 });
 const sizes = [{ width: 320, height: 580 }, { width: 393, height: 850 }, { width: 900, height: 360 }];
@@ -9,6 +11,32 @@ const fragments = [
   '04_outbounds.cp.landing-cz.rfid-technologies.org.json',
   `04_outbounds.${'very-long-subscription-domain.'.repeat(8)}json`,
 ];
+
+test('mobile picker themes on the panel', async ({ page }, testInfo) => {
+  const config = { ok: true, file: fragments[0], config: { outbounds: [] }, text: '{"outbounds":[]}', url: '' };
+  await page.route('**/api/outbounds', r => r.fulfill({ json: config }));
+  await page.route('**/api/outbounds?*', r => r.fulfill({ json: config }));
+  await page.goto('/');
+  await selectPanelView(page, 'routing');
+  await expect(page.locator('#view-routing')).toHaveClass(/xk-routing-mobile-ready/);
+  await page.locator('[data-routing-mobile-tab="outbounds"]').click();
+  await checkMobilePicker(page, testInfo, 'panel', page.locator('#outbounds-proto'));
+});
+
+test('mobile picker themes in DevTools', async ({ page }, testInfo) => {
+  await page.goto('/devtools');
+  await expect(page.locator('.dt-env-group-toggle').first()).toBeVisible();
+  const card = page.locator('#dt-ui-prefs-card');
+  if (!await card.evaluate(el => el.open)) await card.locator('summary').first().click();
+  await checkMobilePicker(page, testInfo, 'devtools', card.locator('#dt-typo-family'));
+});
+
+test('mobile picker themes in the module manager', async ({ page }, testInfo) => {
+  await installIdleLifecycleRoutes(page);
+  await page.goto('/modules');
+  const menu = page.locator('.modules-tile-menu:has(.modules-tile-menu-item + .modules-tile-menu-item)').first();
+  await checkMobilePicker(page, testInfo, 'modules', menu.locator('summary'), menu.locator('.modules-tile-menu-panel'));
+});
 
 async function checkSelect(page, select) {
   const indicator = await select.evaluate(el => {
@@ -49,7 +77,7 @@ async function checkSelect(page, select) {
 }
 
 for (const theme of ['dark', 'light']) {
-  test(`phone outbound hints share one row and their help stays readable in ${theme}`, async ({ page }, testInfo) => {
+  test(`phone outbound hints align by row and their help stays readable in ${theme}`, async ({ page }, testInfo) => {
     const config = { ok: true, file: fragments[0], config: { outbounds: [] }, text: '{"outbounds":[]}', url: '' };
     await page.route('**/api/outbounds', r => r.fulfill({ json: config }));
     await page.route('**/api/outbounds?*', r => r.fulfill({ json: config }));
@@ -65,8 +93,13 @@ for (const theme of ['dark', 'light']) {
       await hints.scrollIntoViewIfNeeded();
       const controls = await hints.locator('select, summary').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
       expect(controls).toHaveLength(4);
-      expect(Math.max(...controls.map(box => box.bottom)) - Math.min(...controls.map(box => box.bottom))).toBeLessThanOrEqual(1);
-      for (let i = 1; i < controls.length; i++) expect(controls[i].left).toBeGreaterThanOrEqual(controls[i - 1].right);
+      const [protocol, transport, security, info] = controls;
+      const rows = size.width <= 440 ? [[protocol, info], [transport, security]] : [controls];
+      if (rows.length === 2) expect(transport.top).toBeGreaterThan(protocol.bottom);
+      for (const row of rows) {
+        expect(Math.max(...row.map(box => box.bottom)) - Math.min(...row.map(box => box.bottom))).toBeLessThanOrEqual(1);
+        for (let i = 1; i < row.length; i++) expect(row[i].left).toBeGreaterThanOrEqual(row[i - 1].right);
+      }
       await help.locator('summary').click();
       await expect(help).toHaveAttribute('open', '');
       await settleAnimations(help);

@@ -222,6 +222,38 @@ test('Mihomo import opens as a compact source form and expands into the Operator
 });
 
 
+test('mobile import separates picker options and fills the provider interval background', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await page.route('**/api/mihomo/parse/xray-json', r => r.fulfill({ json: { ok: false, code: 'not_xray_json' } }));
+  await page.route('**/api/mihomo/provider/probe', r => r.fulfill({ json: {
+    ok: true, provider_mode: 'adapter', provider_url: 'https://provider.example/fixture.yaml',
+  } }));
+  await page.goto('/');
+  await openMihomoImport(page);
+  const mode = page.locator('#mihomo-import-mode');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    await mode.click();
+    await settleAnimations(mode);
+    const options = mode.locator('option:visible');
+    await expect(options.first()).toHaveCSS('border-top-width', '1px');
+    await expect(options.nth(1)).toHaveCSS('background-image', /linear-gradient/);
+    const first = await options.first().boundingBox();
+    expect((await options.nth(1).boundingBox()).y).toBeGreaterThan(first.y + first.height);
+    await page.screenshot({ path: testInfo.outputPath(`import-options-${theme}.png`) });
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('#mihomo-import-input').fill('https://provider.example/subscription');
+  await page.locator('#mihomo-import-parse-btn').click();
+  const hours = page.locator('#mihomo-import-provider-interval');
+  await expect(hours).toBeVisible();
+  await expect(hours).toHaveCSS('background-size', '100% 100%');
+  await expect(hours).toHaveCSS('background-image', /linear-gradient/);
+  await hours.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('provider-hours.png') });
+});
+
 test('Mihomo import keeps its mobile frame and source actions within the viewport', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {

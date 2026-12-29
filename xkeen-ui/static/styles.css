@@ -8296,13 +8296,6 @@ html[data-theme="light"] .xk-sub-draft-badge {
   padding-top: 0;
 }
 
-#outbounds-body.xk-outbounds-subscription-fragment .xk-outbounds-node-item .xk-sub-node-latency {
-  min-width: 50px;
-  min-height: 18px;
-  padding: 0 6px;
-  font-size: calc(10px * var(--xk-font-scale));
-}
-
 #outbounds-body.xk-outbounds-subscription-fragment .xk-outbounds-node-item .xk-sub-node-state {
   font-size: calc(10px * var(--xk-font-scale));
   line-height: 1.1;
@@ -25972,14 +25965,16 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
 }
 /* Keep legacy field resets from removing or shifting the shared arrow. */
 @layer xkeen-selects {
-  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) {
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]),
+  #xk-resource-dashboard-view::part(chart-select) {
     background-image: var(--xk-select-chevron) !important;
     background-repeat: no-repeat !important;
     background-position: right 9px center !important;
     background-size: 14px 14px !important;
   }
   @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
-    html[data-xk-liquid-glass] body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) {
+    html[data-xk-liquid-glass] body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]),
+    html[data-xk-liquid-glass] #xk-resource-dashboard-view::part(chart-select) {
       background-image: var(--xk-select-chevron), var(--glass-control-sheen) !important;
       background-position: right 9px center, center !important;
       background-size: 14px 14px, 100% 100% !important;
@@ -25987,12 +25982,14 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
   }
 }
 @supports (appearance: base-select) {
-  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size])::picker-icon {
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size])::picker-icon,
+  #xk-resource-dashboard-view::part(chart-select)::picker-icon {
     display: none;
   }
 }
 @supports not (appearance: base-select) {
-  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) {
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]),
+  #xk-resource-dashboard-view::part(chart-select) {
     appearance: none !important;
     -webkit-appearance: none !important;
   }
@@ -26000,43 +25997,119 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
 
 /* Show options in a viewport-wide panel while keeping the native select. */
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) {
+    --xk-picker-gap: 5px;
+    --xk-picker-surface: var(--glass-sheet-background, var(--op-surface));
+    --xk-picker-shadow: var(--glass-sheet-shadow, var(--op-shadow-float));
+  }
+  /* The import dialog and module actions use button menus, including on
+     browsers that still delegate native select popups to the OS. */
+  body.panel-page #mihomo-import-modal .xk-mi-custom-select .xk-mi-custom-select-menu,
+  body.modules-page .modules-tile-menu .modules-tile-menu-panel {
+    gap: var(--xk-picker-gap);
+    padding: 6px;
+    border-color: var(--glass-edge, var(--op-border-strong));
+    border-radius: 10px;
+    background: var(--xk-picker-surface) !important;
+    box-shadow: var(--xk-picker-shadow);
+  }
   @supports (appearance: base-select) {
-    body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size])::picker(select) {
+    #xk-resource-dashboard-view::part(chart-select) { appearance: base-select; }
+    body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size])::picker(select),
+    #xk-resource-dashboard-view::part(chart-select)::picker(select) {
+      appearance: base-select;
       box-sizing: border-box;
       position: fixed;
       position-area: none;
-      inset: var(--xk-mobile-menu-top, max(12px, env(safe-area-inset-top))) var(--xk-mobile-panel-right, 12px) auto var(--xk-mobile-panel-left, 12px);
+      inset: var(--xk-mobile-menu-top, max(12px, env(safe-area-inset-top))) var(--xk-mobile-panel-right, max(4px, env(safe-area-inset-right))) auto var(--xk-mobile-panel-left, max(4px, env(safe-area-inset-left)));
       width: auto;
       min-width: 0;
       max-width: none;
       max-height: calc(var(--xk-mobile-viewport-bottom, 100dvh) - var(--xk-mobile-menu-top, max(12px, env(safe-area-inset-top))) - var(--xk-mobile-overlay-bottom, max(12px, env(safe-area-inset-bottom))));
       margin: 0;
-      overflow-x: hidden;
+      overflow: hidden auto;
       overscroll-behavior: contain;
+      padding: 6px;
+      color: var(--op-text);
+      border: 1px solid var(--glass-edge, var(--op-border-strong));
+      border-radius: 10px;
+      background: var(--xk-picker-surface);
+      box-shadow: var(--xk-picker-shadow);
     }
     @media (prefers-reduced-motion: no-preference) {
-      body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select::picker(select) {
+      body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select::picker(select),
+      #xk-resource-dashboard-view::part(chart-select)::picker(select) {
+        opacity: 0;
+        transform-origin: top center;
         transform: translateY(-10px) scale(0.985);
         transition: opacity 120ms ease, transform 150ms ease,
           display 150ms allow-discrete, overlay 150ms allow-discrete;
       }
-      body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:open::picker(select) {
+      body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:open::picker(select),
+      #xk-resource-dashboard-view::part(chart-select):open::picker(select) {
+        opacity: 1;
         transform: none;
         transition: opacity 140ms ease, transform 200ms var(--xk-motion-ease),
           display 200ms allow-discrete, overlay 200ms allow-discrete;
       }
       @starting-style {
-        body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:open::picker(select) {
+        body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:open::picker(select),
+        #xk-resource-dashboard-view::part(chart-select):open::picker(select) {
           opacity: 0;
           transform: translateY(-10px) scale(0.985);
         }
       }
     }
-    body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option {
-      min-width: 0;
-      white-space: normal;
-      overflow-wrap: anywhere;
-      line-height: 1.4;
+    body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option + option {
+      margin-top: var(--xk-picker-gap);
+    }
+  }
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option,
+  #xk-resource-dashboard-view::part(chart-option),
+  body.panel-page #mihomo-import-modal .xk-mi-custom-select-option,
+  body.modules-page .modules-tile-menu-panel .modules-tile-menu-item {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 40px !important;
+    padding: 7px 10px !important;
+    font-size: calc(15px * var(--xk-font-scale, 1)) !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+    border: 1px solid var(--glass-edge, var(--op-border)) !important;
+    border-radius: 8px !important;
+    background: var(--glass-compact-sheen, none), var(--glass-field, var(--op-surface-2)) !important;
+    box-shadow: var(--glass-rim, none) !important;
+  }
+  body.panel-page #mihomo-import-modal .xk-mi-custom-select-menu .xk-mi-custom-select-option {
+    grid-template-columns: 14px minmax(0, 1fr);
+    color: var(--op-text);
+  }
+  body.panel-page #mihomo-import-modal .xk-mi-custom-select-menu .xk-mi-custom-select-option > span:first-child {
+    grid-column: 2;
+    white-space: normal;
+  }
+  body.panel-page #mihomo-import-modal .xk-mi-custom-select-check { grid-area: 1 / 1; }
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option:checked,
+  #xk-resource-dashboard-view::part(chart-option):checked,
+  body.panel-page #mihomo-import-modal .xk-mi-custom-select-option.is-current {
+    border-color: var(--op-accent-border) !important;
+    background: var(--glass-active-sheen, none), var(--op-accent-soft) !important;
+    color: var(--op-text-strong) !important;
+  }
+  body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option:focus-visible,
+  #xk-resource-dashboard-view::part(chart-option):focus-visible,
+  body.panel-page #mihomo-import-modal .xk-mi-custom-select-option:focus-visible,
+  body.modules-page .modules-tile-menu-panel .modules-tile-menu-item:focus-visible {
+    outline: 1px solid var(--op-accent);
+    outline-offset: -1px;
+  }
+  @media (hover: hover) {
+    body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([multiple]):not([size]) option:hover:not(:disabled),
+    #xk-resource-dashboard-view::part(chart-option):hover:not(:disabled),
+    body.panel-page #mihomo-import-modal .xk-mi-custom-select-option:hover,
+    body.modules-page .modules-tile-menu-panel .modules-tile-menu-item:hover:not(:disabled) {
+      border-color: var(--op-accent-border) !important;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -26056,7 +26129,7 @@ body:is(.panel-page, .devtools-page, .modules-page, .xkeen-page) select:not([mul
     --glass-switch-on: linear-gradient(165deg, #8e87d4, #665ba9);
   }
   html[data-xk-liquid-glass] > body {
-    --glass-sheet-background: linear-gradient(var(--glass-sheet-top) 52px, var(--op-surface-2) 150px), var(--op-surface-2);
+    --glass-sheet-background: linear-gradient(var(--glass-sheet-top, var(--op-surface-3)) 52px, var(--op-surface-2) 150px), var(--op-surface-2);
     --glass-page-reflection: radial-gradient(ellipse at top left, var(--op-surface-3), transparent 68%);
   }
   html[data-theme="light"][data-xk-liquid-glass] {

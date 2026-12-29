@@ -18,6 +18,44 @@ async function mockJournal(page) {
   await page.addInitScript(() => localStorage.setItem('xkeen-theme', 'dark'));
 }
 
+test('short mobile journal keeps glass actions above the dock after a network error and refresh', async ({ page }, testInfo) => {
+  await mockJournal(page);
+  let failed = true;
+  await page.route('**/api/restart-log', r => failed ? r.abort() : r.fulfill({ json: { lines: [] } }));
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await openMihomoConfig(page);
+  const card = page.locator('#view-mihomo .xk-restart-log-card');
+  const menu = card.locator('.xk-jr-menu-panel');
+  for (const state of ['Не удалось загрузить журнал', 'Журнал пуст']) {
+    await expect(card.locator('.xk-jr-empty')).toContainText(state);
+    await card.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await card.locator('.xk-jr-menu summary').click();
+    await settleAnimations(menu);
+    await expect(menu).toHaveCSS('background-image', /linear-gradient/);
+    await expect(menu.getByRole('menuitem').last()).toHaveCSS('background-image', /linear-gradient/);
+    const dock = await page.locator('.xk-mihomo-workspace-tabs').boundingBox();
+    const box = await menu.boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(dock.y);
+    const message = await card.locator('.xk-jr-empty').boundingBox();
+    expect(message.y + message.height).toBeLessThanOrEqual(dock.y);
+    await menu.getByRole('menuitem').last().click({ trial: true });
+    await page.screenshot({ path: testInfo.outputPath(failed ? 'journal-error.png' : 'journal-empty.png') });
+    if (!failed) {
+      await page.setViewportSize({ width: 900, height: 360 });
+      await settleAnimations(menu);
+      const landscape = await menu.boundingBox();
+      const tabs = await page.locator('.xk-mihomo-workspace-tabs').boundingBox();
+      expect(landscape.y).toBeGreaterThanOrEqual(0);
+      expect(landscape.y + landscape.height).toBeLessThanOrEqual(tabs.y);
+    }
+    failed = false;
+    await menu.getByRole('menuitem', { name: 'Обновить' }).click();
+    await expect(menu).toBeHidden();
+  }
+});
+
 test('mobile journal keeps controls and full-width messages readable, including expanded errors', async ({ page }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
   await mockJournal(page);

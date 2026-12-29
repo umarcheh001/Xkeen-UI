@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.mjs';
+import { test, expect, settleAnimations } from './fixtures.mjs';
 
 async function openPanel(page, theme = 'dark', viewport = { width: 1440, height: 900 }) {
   await page.setViewportSize(viewport);
@@ -67,4 +67,35 @@ test('Xray preflight opens its output pane only when diagnostic output exists', 
     (node) => getComputedStyle(node).gridTemplateColumns.split(' ').length,
   );
   expect(columns).toBe(2);
+});
+
+test('mobile Xray preflight keeps the diagnosis above the output when code help expands', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openPanel(page, 'dark', { width: 393, height: 710 });
+  await showPreflight(page, {
+    phase: 'xray_test', returncode: 23, timeout_s: 30,
+    stdout: 'Failed to start: failed to build outbound config with tag proxy > infra/conf: VLESS vnext: "address" is not set',
+    error: 'xray preflight failed',
+  });
+  const modal = page.locator('#xray-preflight-modal');
+  await expect(modal.locator('[data-xk-preflight-summary-wrap]')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(modal.locator('[data-xk-preflight-explainer-wrap]')).toBeVisible();
+  await settleAnimations(modal);
+  await page.screenshot({ path: testInfo.outputPath('preflight-mobile.png') });
+  await page.evaluate(() => window.XKeen.ui.applyTheme('light'));
+  await modal.locator('[data-xk-preflight-code-trigger]').click();
+  await expect(modal.locator('[data-xk-preflight-code-help-wrap]')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('preflight-help-light.png') });
+  for (const width of [320, 393, 720]) {
+    await page.setViewportSize({ width, height: 580 });
+    const body = modal.locator('.xk-preflight-body');
+    expect(await body.evaluate(el => {
+      const blocks = [...el.querySelectorAll('.xk-preflight-block, .xk-preflight-meta-grid')].filter(n => n.clientHeight);
+      return el.scrollWidth <= el.clientWidth + 1 && blocks.every((n, i) =>
+        n.scrollHeight <= n.clientHeight + 1 && (!i || n.getBoundingClientRect().top >= blocks[i - 1].getBoundingClientRect().bottom));
+    })).toBe(true);
+    await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(modal.locator('[data-xk-preflight-stdout]')).toBeInViewport({ ratio: 1 });
+    await expect(modal.locator('[data-xk-preflight-copy]')).toBeInViewport({ ratio: 1 });
+  }
 });

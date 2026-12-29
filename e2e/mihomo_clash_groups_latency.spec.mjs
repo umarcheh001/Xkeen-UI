@@ -409,14 +409,13 @@ test('retryable Mihomo 503 reads as a node that did not answer, not a panel erro
   await page.locator('[data-group-name="AUTO"] .xk-mihomo-group-head').click();
   const latency = page.locator('[data-node-name="node-a"] .xk-mihomo-node-delay');
   await latency.click();
-  // Nothing was measured — that is a fact about the node, so the badge stays
-  // neutral (the icon variant) instead of shouting a red API error.
-  await expect(latency).toHaveAttribute('data-delay-tone', 'unknown');
+  await expect(latency).toHaveAttribute('data-delay-tone', 'unavailable');
   await expect(latency.locator('.xk-visually-hidden')).toHaveText('нет ответа');
+  await expect(page.locator('#toast-container .toast-warning')).toContainText('Без ответа: 1');
 });
 
 
-test('group delay probes unique nodes without group endpoint and reconciles the snapshot', async ({ page }) => {
+test('group delay probes unique nodes without group endpoint and reconciles the snapshot', async ({ page }, testInfo) => {
   const data = groupsPayload();
   const requests = [];
   let groupReads = 0;
@@ -454,15 +453,17 @@ test('group delay probes unique nodes without group endpoint and reconciles the 
 
   await expect(page.locator('[data-node-name="node-a"] .xk-mihomo-node-delay')).toHaveText('51 мс');
   const silent = page.locator('[data-node-name="node-b"] .xk-mihomo-node-delay');
-  await expect(silent).toHaveAttribute('data-delay-tone', 'unknown');
+  await expect(silent).toHaveAttribute('data-delay-tone', 'unavailable');
   await expect(silent.locator('.xk-visually-hidden')).toHaveText('нет ответа');
   await expect(page.locator('[data-node-name="DIRECT"] .xk-mihomo-node-delay')).toHaveCount(0);
   const resultToast = page.locator('#toast-container .toast');
   await expect(resultToast).toContainText('Успешно: 1');
   await expect(resultToast).toContainText('Без ответа: 1');
-  // A node that stayed silent is an ordinary outcome, so the run itself
-  // succeeded; only a failed request would colour this warning.
-  await expect(resultToast).toHaveClass(/toast-success/);
+  await expect(resultToast).toHaveClass(/toast-warning/);
+  await expect(resultToast).not.toContainText('Пропущено');
+  await expect(resultToast).toHaveAttribute('data-mihomo-delay-result', '');
+  await expect(resultToast.locator('.toast-icon')).toHaveCSS('color', await silent.evaluate(el => getComputedStyle(el).color));
+  await resultToast.screenshot({ path: testInfo.outputPath('ping-desktop-mixed.png') });
   const toastBox = await resultToast.boundingBox();
   expect(toastBox?.y).toBeLessThan(80);
   await expect(page.locator('#mihomo-clash-delay-summary')).toHaveCount(0);
@@ -577,7 +578,7 @@ test('visible delay de-duplicates the same provider node across expanded groups'
   await page.locator('[data-group-name="DUPLICATE"] .xk-mihomo-group-head').click();
   await page.locator('#mihomo-clash-test-visible').click();
 
-  await expect(page.locator('#toast-container .toast')).toContainText('Успешно: 2');
+  await expect(page.locator('#toast-container .toast-success')).toContainText('Успешно: 2');
   expect(requests).toHaveLength(2);
   expect(requests.filter((item) => item.name === 'node-b')).toEqual([
     { scope: 'provider-proxy', name: 'node-b', provider: 'provider-one', preset: 'auto', timeout_ms: 2000 },
@@ -894,6 +895,7 @@ test('Mihomo group disclosures keep the workspace compact and keyboard accessibl
   await expect(page.locator('[data-node-name="node-b"] .xk-mihomo-node-unavailable')).toHaveCount(0);
   await page.locator('[data-node-name="node-b"] .xk-mihomo-node-delay').click();
   await expect(page.locator('[data-node-name="node-b"] .xk-mihomo-node-delay')).toHaveText('API недоступен');
+  await expect(page.locator('#toast-container .toast-error')).toContainText('Ошибок: 1');
   await expect(page.locator('[data-node-name="node-b"] .xk-mihomo-node-delay')).toHaveAttribute('data-delay-tone', 'failed');
   await expect(page.locator('[data-node-name="node-b"] .xk-mihomo-node-delay use')).toHaveAttribute('href', /#xk-alert$/);
   await expect(page.locator('[data-node-name="node-b"] .xk-mihomo-node-delay')).toHaveAttribute(

@@ -120,6 +120,8 @@ for (const theme of ['dark', 'light']) {
       expect(box.y + box.height).toBeLessThanOrEqual(size.height + 1);
       const hidden = await menu.locator('#fm-dotfiles-wrap').boundingBox();
       const help = await menu.locator('#fm-help-btn').boundingBox();
+      expect(await menu.locator('.fm-mobile-menu-actions > :visible, :scope > button:visible, select:visible')
+        .evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().height >= 40))).toBe(true);
       expect(hidden.y).toBeCloseTo(help.y, 0);
       expect(hidden.width).toBeCloseTo(help.width, 0);
       expect(hidden.height).toBeCloseTo(help.height, 0);
@@ -441,6 +443,10 @@ test('mobile file operations show empty, filtered, failed and running states in 
   await page.route('**/api/fileops/jobs?**', route => route.fulfill({ json: { ok: !!jobs, jobs } }));
   const menu = page.locator('.fm-mobile-menu > summary');
   await menu.click();
+  const actions = page.locator('.fm-mobile-menu-panel');
+  await settleAnimations(actions);
+  await expect(actions.locator('#fm-mkdir-btn')).toHaveCSS('min-height', '40px');
+  await actions.screenshot({ path: testInfo.outputPath('files-actions-glass.png') });
   await page.locator('#fm-ops-btn').click();
   const modal = page.locator('#fm-ops-modal');
   const summary = modal.getByRole('status');

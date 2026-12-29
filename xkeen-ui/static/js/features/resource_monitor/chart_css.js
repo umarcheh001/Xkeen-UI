@@ -91,7 +91,7 @@ export const CHART_CSS = `
     width: 100%;
     min-width: 0;
     height: 40px;
-    padding: 0 8px;
+    padding: 0 30px 0 8px;
     border: 1px solid var(--op-border);
     border-radius: 8px;
     background-color: var(--glass-field, var(--op-surface));
@@ -99,6 +99,8 @@ export const CHART_CSS = `
     color: var(--op-text);
     font-size: 16px;
   }
+  /* Sibling combinators cannot cross the shadow boundary via ::part(). */
+  .xkc-mobile-controls option + option { margin-top: var(--xk-picker-gap); }
   .xkc-info { gap: 5px 10px; padding: 8px 10px 0; font-size: 11px; }
   .xkc-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; padding: 8px 10px; font-size: 11px; }
   .xkc-summary > * { min-width: 0; overflow-wrap: anywhere; }

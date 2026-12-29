@@ -105,11 +105,73 @@ test('Mihomo selectors do not retain hover highlighting on phones', async ({ pag
       await expect(trigger).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       await trigger.tap();
       await expect(picker).toBeVisible();
+      // The trigger is already visible behind the fading modal before it
+      // gets replaced by the collapsed card.
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await expect(trigger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(trigger).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       await picker.locator('[data-mihomo-picker-close]').tap();
       await expect(picker).toBeHidden();
       await expect(trigger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(trigger).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
     }
+  }
+});
+
+test('phone picker stays viewport-wide when an open dialog loses its modal state', async ({ page }, testInfo) => {
+  const payload = phoneGroups(24);
+  payload.groups.push(...['Discord', 'Twitch', 'Reddit', 'Meta'].map(name => ({ ...payload.groups[1], name })));
+  await openPhone(page, payload);
+  const card = page.locator('[data-group-name="Twitch"]');
+  const picker = card.locator('.xk-mihomo-picker-popover');
+  for (const [width, glass] of [[393, true], [320, false]]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.evaluate(glass => {
+      document.documentElement.dataset.theme = glass ? 'dark' : 'light';
+      document.documentElement.toggleAttribute('data-xk-liquid-glass', glass);
+    }, glass);
+    await card.locator('.xk-mihomo-group-head').tap();
+    await expect(picker).toBeVisible();
+    await settleAnimations(picker);
+    const original = await picker.boundingBox();
+    expect(original.width).toBeGreaterThanOrEqual(width - 16);
+    // Reattaching an open dialog takes it out of the browser's top layer.
+    const lostModality = await picker.evaluate((el, moveCard) => {
+      const target = moveCard ? el.closest('.xk-mihomo-group') : el;
+      const { parentNode, nextSibling } = target;
+      target.remove();
+      parentNode.insertBefore(target, nextSibling);
+      return el.open && !el.matches(':modal');
+    }, glass);
+    expect(lostModality).toBe(true);
+    await expect(picker).toBeVisible();
+    await settleAnimations(picker);
+    const geometry = await picker.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const title = el.querySelector('.xk-mihomo-picker-heading strong');
+      const options = el.querySelector('.xk-mihomo-picker-options');
+      return { width: box.width, left: box.left, bottom: box.bottom, top: box.top,
+        overflow: [el, ...el.children].filter(child => child.scrollWidth > child.clientWidth + 1)
+          .map(child => [child.className, child.scrollWidth, child.clientWidth]),
+        closeInset: box.right - el.querySelector('[data-mihomo-picker-close]').getBoundingClientRect().right,
+        tileInset: box.right - options.children[1].getBoundingClientRect().right,
+        titleHeight: title.offsetHeight, listHeight: options.clientHeight,
+        scrollable: options.scrollHeight > options.clientHeight, modal: el.matches(':modal') };
+    });
+    expect(geometry.width).toBeCloseTo(original.width, 0);
+    expect(geometry.modal).toBe(true);
+    expect(geometry.left).toBeCloseTo(original.x, 0);
+    expect(geometry.top).toBeCloseTo(original.y, 0);
+    expect(geometry.bottom).toBeLessThanOrEqual(700);
+    expect(geometry.overflow).toEqual([]);
+    expect(geometry.closeInset).toBeGreaterThanOrEqual(10);
+    expect(geometry.tileInset).toBeGreaterThanOrEqual(10);
+    expect(geometry.titleHeight).toBeLessThan(30);
+    expect(geometry.listHeight).toBeGreaterThan(80);
+    expect(geometry.scrollable).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`twitch-picker-${width}.png`) });
+    await picker.locator('[data-mihomo-picker-close]').tap();
+    await expect(picker).toHaveCount(0);
   }
 });
 
@@ -403,6 +465,89 @@ test('phone rotation keeps navigation, header menus and server selection usable 
     await page.screenshot({ path: `.tmp/phone-landscape-picker-${theme}.png` });
     await picker.locator('[data-mihomo-picker-close]').click();
     await expect(picker).toHaveCount(0);
+  }
+});
+
+test('phone ping all replaces the clock with one centered spinner', async ({ page }, testInfo) => {
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/mihomo/clash/delay', async r => {
+    await held;
+    await r.fulfill({ json: { ok: true, results: [{ name: r.request().postDataJSON().name, delay_ms: 42 }] } });
+  });
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openPhone(page, phoneGroups(3));
+  const ping = page.locator('#mihomo-clash-test-visible');
+  const icon = ping.locator('.xk-action-icon');
+  const spinner = ping.locator('.xk-mihomo-delay-spinner');
+  await expect(icon).toBeVisible();
+  await ping.click();
+  try {
+    await expect(ping).toHaveAttribute('aria-busy', 'true');
+    await expect(icon).toBeHidden();
+    await expect(spinner).toBeVisible();
+    const box = await ping.boundingBox();
+    const spin = await spinner.boundingBox();
+    expect(spin.x + spin.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
+    expect(spin.y + spin.height / 2).toBeCloseTo(box.y + box.height / 2, 0);
+    await page.screenshot({ path: testInfo.outputPath('ping-all-mobile.png') });
+  } finally { release(); }
+  await expect(ping).toBeEnabled();
+  await expect(spinner).toHaveCount(0);
+  await expect(icon).toBeVisible();
+});
+
+test('phone ping results distinguish timeout, errors, mixed and successful runs', async ({ page }, testInfo) => {
+  const payload = phoneGroups(6);
+  const selected = payload.groups[1].now;
+  let outcome = 'mixed';
+  await page.route('**/api/mihomo/clash/delay', async route => {
+    const { name } = route.request().postDataJSON();
+    if (outcome === 'error') return route.fulfill({ status: 502, json: { ok: false, code: 'upstream_unreachable' } });
+    const silent = outcome === 'timeout' || (outcome === 'mixed' && name === selected);
+    await route.fulfill({ json: { ok: true, results: [{ name, delay_ms: silent ? 0 : 42 }] } });
+  });
+  await openPhone(page, payload);
+  await page.locator('[data-group-name="YouTube"] .xk-mihomo-group-head').tap();
+  const picker = page.locator('.xk-mihomo-picker-popover:modal');
+  const summary = picker.locator('.xk-mihomo-picker-delay-summary');
+  const current = picker.locator('.xk-mihomo-picker-current .xk-mihomo-picker-delay');
+  const probe = picker.locator('.xk-mihomo-picker-option.is-current .xk-mihomo-node-probe');
+  await summary.evaluate(el => {
+    new MutationObserver(() => {
+      if (!el.hidden) el.dataset.animated = String(el.getAnimations().some(animation =>
+        animation.effect.getKeyframes().some(frame => frame.height && frame.opacity !== undefined)));
+    }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  });
+  for (const [result, tone, nodeTone, text, theme, glass] of [
+    ['mixed', 'warning', 'unavailable', 'Без ответа: 1', 'dark', true],
+    ['timeout', 'warning', 'unavailable', 'Без ответа: 1', 'light', false],
+    ['error', 'danger', 'failed', 'Ошибок: 1', 'dark', false],
+    ['success', 'success', 'good', 'Успешно: 1', 'light', true],
+  ]) {
+    outcome = result;
+    await page.evaluate(({ theme, glass }) => {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.toggleAttribute('data-xk-liquid-glass', glass);
+    }, { theme, glass });
+    if (result === 'success') await page.emulateMedia({ reducedMotion: 'reduce' });
+    if (result === 'mixed') await picker.locator('[data-mihomo-group-delay]').tap();
+    else await probe.tap();
+    await expect(summary).toBeVisible();
+    await expect(summary).toHaveAttribute('data-delay-tone', tone);
+    await expect(summary).toHaveAttribute('data-animated', String(result !== 'success'));
+    await expect(summary).toContainText(text);
+    await expect(summary.locator('[data-result]')).toHaveCount(result === 'mixed' ? 2 : 1);
+    if (result === 'mixed') await expect(summary).toContainText('Успешно: 5');
+    await expect(current).toHaveAttribute('data-delay-tone', nodeTone);
+    await expect(probe).toHaveAttribute('data-delay-tone', nodeTone);
+    const status = summary.locator(`[data-result="${tone}"]`);
+    const color = await status.evaluate(el => getComputedStyle(el).color);
+    await expect(current).toHaveCSS('color', color);
+    await expect(probe).toHaveCSS('color', color);
+    await settleAnimations(picker);
+    expect(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`ping-${result}-${theme}.png`) });
   }
 });
 

@@ -492,8 +492,14 @@ function tileMenu(item, names, { onPlan, busy, openMenus, offer = null }) {
   const menu = node('details', 'modules-tile-menu');
   menu.open = openMenus.has(item.id);
   menu.addEventListener('toggle', () => {
-    if (menu.open) openMenus.add(item.id);
-    else openMenus.delete(item.id);
+    if (!menu.open) {
+      openMenus.delete(item.id);
+      return;
+    }
+    openMenus.add(item.id);
+    const { top, bottom } = menu.getBoundingClientRect();
+    const below = window.innerHeight - bottom;
+    menu.classList.toggle('opens-up', below < panel.offsetHeight + 12 && top > below);
   });
   const summary = node('summary', 'modules-tile-menu-button');
   summary.setAttribute('aria-label', `Действия: ${label}`);

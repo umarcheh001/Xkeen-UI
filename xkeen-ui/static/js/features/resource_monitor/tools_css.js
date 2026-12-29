@@ -200,9 +200,11 @@ export const TOOLS_CSS = `
   .xkt-ev-l { grid-column: 3; }
 }
 @media (max-width: 520px) {
-  .xkt-tiles, .xkt-signals { grid-template-columns: 1fr; }
-  .xkt-info { grid-template-columns: 1fr 1fr; }
-  .xkt-modem { padding: 12px; }
+  .xkt-tiles { grid-template-columns: 1fr; }
+  .xkt-info { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+  .xkt-info-c { display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: 10px; align-items: baseline; padding: 7px 0; }
+  .xkt-info-c + .xkt-info-c { border-top: 1px solid var(--op-border); }
+  .xkt-info dd { margin: 0; text-align: right; }
 }
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   .xkt-top { padding: 8px; }
@@ -218,21 +220,46 @@ export const TOOLS_CSS = `
   .xkt-btn { min-height: 36px; padding: 5px 8px; font-size: 12px; }
   .xkt-seg { min-width: 0; padding: 2px; gap: 2px; }
   .xkt-seg .xkt-btn { padding: 4px 6px; min-height: 32px; }
-  .xkt-cpu .xkt-meter { display: none; }
-  .xkt-head.xkt-pr-cols { display: none; }
-  .xkt-row.xkt-pr-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px 10px; padding: 10px; }
-  .xkt-pr-cols .xkt-ident { grid-column: 1 / -1; white-space: normal; overflow: visible; }
-  .xkt-pr-cols .xkt-ident b, .xkt-pr-cols .xkt-ident small { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-  .xkt-pr-cols .xkt-cpu { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 6px; }
-  .xkt-pr-cols .xkt-cpu::before { content: 'CPU'; color: var(--op-muted); font-size: 10px; }
-  .xkt-pr-cols > :nth-child(3) { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; overflow: visible; white-space: normal; }
-  .xkt-pr-cols > :nth-child(3)::before { content: 'Память'; color: var(--op-muted); font-size: 10px; }
-  .xkt-pr-cols > :nth-child(3) small { flex-basis: 100%; overflow: visible; white-space: normal; font-size: 10px; }
-  .xkt-pr-cols > :nth-child(4), .xkt-pr-cols > :nth-child(5) { display: none; }
+  .xkt-head:is(.xkt-if-cols, .xkt-pr-cols) { display: none; }
+  .xkt-row:is(.xkt-if-cols, .xkt-pr-cols) {
+    align-items: start; gap: 6px 12px; margin: 0 8px 8px; padding: 10px;
+    border: 1px solid var(--glass-edge, var(--op-border)); border-radius: var(--op-radius-lg, 10px);
+    background: var(--glass-card-background, var(--op-surface)); box-shadow: var(--glass-rim, none);
+  }
+  :is(.xkt-if-cols, .xkt-pr-cols) :is(.xkt-c, b, small) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  .xkt-row.xkt-if-cols { grid-template-columns: minmax(0, 1fr) fit-content(40%); }
+  .xkt-if-cols > :is(:nth-child(3), :nth-child(4), :nth-child(5)) { display: none; }
+  .xkt-if-cols .xkt-st i { flex: none; }
+  .xkt-if-cols > :last-child, .xkt-pr-cols .xkt-cpu, .xkt-pr-cols > :nth-child(3) {
+    flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 3px 6px;
+  }
+  .xkt-if-cols > :last-child { grid-column: 1 / -1; }
+  .xkt-if-cols > :last-child::before { content: 'Ошибки'; }
+  .xkt-row.xkt-pr-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .xkt-pr-cols .xkt-ident { grid-column: 1 / -1; }
+  .xkt-pr-cols .xkt-cpu::before { content: 'CPU'; }
+  .xkt-pr-cols > :nth-child(3)::before { content: 'Память'; }
+  :is(.xkt-if-cols, .xkt-pr-cols) .xkt-c::before { color: var(--op-muted); font-size: 11px; }
+  .xkt-pr-cols .xkt-meter { order: 1; flex: 0 0 100%; margin-top: 4px; }
+  .xkt-pr-cols > :nth-child(3) small, .xkt-if-cols > :last-child small { flex-basis: 100%; font-size: 11px; }
+  .xkt-pr-cols > :nth-child(n+4) { display: none; }
   .xkt-info dd { white-space: normal; overflow-wrap: anywhere; }
   .xkt-ping-form input, .xkt-bar input, .xkt-bar select { min-width: 0; min-height: 40px; font-size: 16px; }
   .xkt-exception, .xkt-ev { gap: 6px; padding: 8px 10px; }
-  .xkt-modem { padding: 10px; }
-  .xkt-tiles, .xkt-signals { gap: 8px; }
+  .xkt-modems { padding: 0 8px 8px; gap: 8px; }
+  .xkt-modem { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; overflow-wrap: anywhere; }
+  .xkt-modem, .xkt-sig-tile, .xkt-carrier, .xkt-tile, .xkt-seg {
+    background: var(--glass-compact-sheen, none), var(--glass-field, var(--op-surface));
+    border-color: var(--glass-edge, var(--op-border)); box-shadow: var(--glass-rim, none);
+  }
+  .xkt-tiles, .xkt-signals, .xkt-carriers { gap: 8px; }
+  .xkt-sig-tile, .xkt-carrier {
+    padding: 9px; background: var(--glass-card-background, var(--op-surface-2));
+  }
+  .xkt-sig-tile .xkt-tile-h { font-size: 12px; }
+  .xkt-sig-tile .xkt-tile-v { margin-top: auto; font-size: 19px; }
+  .xkt-modem-details summary { padding: 8px 0; }
+  .xkt-modem-details[open] summary { margin-bottom: 0; }
+  .xkt-probe .xkt-btn { width: 100%; }
 }
 `;
