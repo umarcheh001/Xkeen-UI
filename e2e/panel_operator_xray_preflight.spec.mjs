@@ -81,11 +81,16 @@ test('mobile Xray preflight keeps the diagnosis above the output when code help 
   await expect(modal.locator('[data-xk-preflight-summary-wrap]')).toHaveCSS('background-image', /linear-gradient/);
   await expect(modal.locator('[data-xk-preflight-explainer-wrap]')).toBeVisible();
   await settleAnimations(modal);
+  const frame = modal.locator('.xk-preflight-modal');
+  await expect(frame).toHaveCSS('border-radius', '12px');
+  await expect(frame).toHaveCSS('overflow', 'hidden');
   await page.screenshot({ path: testInfo.outputPath('preflight-mobile.png') });
   await page.evaluate(() => window.XKeen.ui.applyTheme('light'));
   await modal.locator('[data-xk-preflight-code-trigger]').click();
   await expect(modal.locator('[data-xk-preflight-code-help-wrap]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('preflight-help-light.png') });
+  await page.evaluate(() => document.documentElement.removeAttribute('data-xk-liquid-glass'));
+  await expect(frame).toHaveCSS('border-radius', '12px');
   for (const width of [320, 393, 720]) {
     await page.setViewportSize({ width, height: 580 });
     const body = modal.locator('.xk-preflight-body');

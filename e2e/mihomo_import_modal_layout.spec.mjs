@@ -77,6 +77,100 @@ test('Amnezia Premium locations use compact flags and a two-column scroller', as
 });
 
 
+test('phone Amnezia Premium key, locations and result fit the import dialog', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.addInitScript(() => {
+    localStorage.setItem('xkeen-liquid-glass', '1');
+    localStorage.setItem('xkeen-theme', 'dark');
+  });
+  const locations = [
+    { code: 'DE', name: 'Германия' },
+    { code: 'US-EAST', name: 'Соединённые Штаты Америки (восток)' },
+    { code: 'AE', name: 'Объединённые Арабские Эмираты' },
+    { code: 'PL', name: 'Польша' },
+    { code: 'FI', name: 'Финляндия' },
+    { code: 'NL', name: 'Нидерланды' },
+    { code: 'JP', name: 'Япония' },
+  ];
+  await page.route('**/api/mihomo/amnezia-premium/locations', route => route.fulfill({
+    json: route.request().postDataJSON().text === 'vpn://invalid'
+      ? { ok: false, error: 'Проверьте ключ и состояние подписки.' }
+      : { ok: true, locations },
+  }));
+  const requests = [];
+  await page.route('**/api/mihomo/parse/amnezia-premium', route => {
+    const codes = route.request().postDataJSON().server_country_codes;
+    requests.push(codes);
+    return route.fulfill({ json: { ok: true, proxies: codes.map(code => ({
+      proxy_name: `Amnezia-${code}`, proxy_yaml: `- name: Amnezia-${code}\n  type: wireguard\n  server: example.test\n  port: 1234\n`,
+    })) } });
+  });
+  await page.goto('/');
+  await openMihomoImport(page);
+  const modal = page.locator('#mihomo-import-modal');
+  const submit = modal.locator('#mihomo-import-parse-btn');
+  const shell = modal.locator('#mihomo-import-amnezia-locations');
+  const count = modal.locator('#mihomo-import-amnezia-locations-count');
+  const review = modal.locator('#mihomo-import-review-btn');
+  const status = modal.locator('#mihomo-import-status');
+  const input = modal.locator('#mihomo-import-input');
+  const capture = name => page.screenshot({ path: testInfo.outputPath(name + '.png'), animations: 'disabled' });
+  await modal.locator('#mihomo-import-mode').selectOption('amnezia-premium');
+  await input.fill('vpn://' + 'synthetic'.repeat(100));
+  await capture('key');
+  await submit.click();
+  await expect(shell.locator('input')).toHaveCount(locations.length);
+  await expect(shell).toBeInViewport({ ratio: 1 });
+  await expect(submit).toBeDisabled();
+  await capture('loaded');
+  await modal.locator('#mihomo-import-amnezia-locations-all-btn').click();
+  await expect(count).toContainText('7 из 7');
+  await modal.locator('#mihomo-import-amnezia-locations-none-btn').click();
+  await expect(count).toContainText('0 из 7');
+  await expect(submit).toBeDisabled();
+  await shell.locator('[data-location-code="US-EAST"]').check();
+  await expect(count).toContainText('1 из 7');
+  expect(requests).toEqual([]);
+  for (const [width, height, theme, glass] of [
+    [320, 568, 'light', true], [390, 844, 'dark', false], [680, 360, 'light', false], [360, 700, 'dark', true],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(({ theme, glass }) => {
+      window.XKeen.ui.applyTheme(theme);
+      document.documentElement.toggleAttribute('data-xk-liquid-glass', glass);
+    }, { theme, glass });
+    await count.scrollIntoViewIfNeeded();
+    await expect(submit).toBeInViewport({ ratio: 1 });
+    await expect(shell.locator('label:has(:checked)')).toHaveCSS('background-image', glass ? /linear-gradient/ : 'none');
+    expect(await modal.evaluate(node => ['.xk-mi-body', '.xk-mi-footer', '#mihomo-import-amnezia-locations', '.xk-mi-amnezia-location-row']
+      .every(selector => [...node.querySelectorAll(selector)].every(el => el.scrollWidth <= el.clientWidth + 1)))).toBe(true);
+    await capture(`locations-${width}`);
+  }
+  await capture('selected');
+  await submit.click();
+  await expect(review).toBeEnabled();
+  await expect(status).toBeInViewport({ ratio: 1 });
+  await expect(review).toBeInViewport({ ratio: 1 });
+  await capture('result');
+  expect(requests).toEqual([['US-EAST']]);
+  await modal.locator('#mihomo-import-preview-toggle').click();
+  await expect(modal.locator('.cm-content')).toContainText('Amnezia-US-EAST');
+  await expect(modal.locator('.xk-mi-preview-wrap')).toBeInViewport({ ratio: 1 });
+  await capture('preview');
+  await modal.locator('#mihomo-import-preview-toggle').click();
+  await shell.locator('[data-location-code="JP"]').check();
+  await expect(review).toBeHidden();
+  await expect(submit).toBeEnabled();
+  await input.fill('vpn://invalid');
+  await expect(shell).toBeHidden();
+  await expect(submit).toHaveText('Распознать');
+  await submit.click();
+  await expect(status).toHaveClass(/error/);
+  await expect(status).toBeInViewport({ ratio: 1 });
+  await capture('error');
+  expect(requests).toEqual([['US-EAST']]);
+});
+
 test('Mihomo import compact form is draggable, remembers its position, and keeps the refresh interval compact', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 960 });
   await page.addInitScript(() => {

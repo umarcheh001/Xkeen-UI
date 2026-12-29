@@ -230,6 +230,29 @@ test('phone proxy list scrolls by touch with hidden scrollbars', async ({ page, 
   await expect(workspace).toHaveCSS('scrollbar-width', 'none');
 });
 
+test('phone connection summary recovers a missing sprite symbol without a reload', async ({ page }) => {
+  // Simulate missing symbols in both the template and JS sprite versions.
+  await page.route(/\/static\/icons\/operator\.svg\?v=\w+$/, async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/<symbol id="xk-(?:statistics|ping)"[\s\S]*?<\/symbol>/g, '');
+    await route.fulfill({ response, body });
+  });
+  await openPhone(page, phoneGroups());
+  const ping = page.locator('#mihomo-clash-test-visible use');
+  await expect(ping).toHaveAttribute('href', /&retry=1#xk-ping$/);
+  await expect.poll(() => ping.evaluate(use => use.getBBox().width)).toBeGreaterThan(0);
+  const toggle = page.locator('#mihomo-clash-connections-summary-toggle');
+  for (let i = 0; i < 2; i++) {
+    await page.locator('#mihomo-clash-tab-connections').click();
+    await expect(toggle).toBeVisible();
+    await expect.poll(() => toggle.locator('use').evaluate(use => use.getBBox().width)).toBeGreaterThan(0);
+    await expect(toggle.locator('use')).toHaveAttribute('href', /&retry=1#xk-statistics$/);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', String(i === 0));
+    await page.locator('#mihomo-clash-tab-control').click();
+  }
+});
+
 test('phone header stays above controls after scrolling and Smart keeps the same card height', async ({ page }) => {
   await openPhone(page, phoneGroups());
   await expect(page.locator('link[href*="panel-operator.css"]')).toHaveAttribute('href', /v=\d{10,}$/);
@@ -495,6 +518,62 @@ test('phone ping all replaces the clock with one centered spinner', async ({ pag
   await expect(ping).toBeEnabled();
   await expect(spinner).toHaveCount(0);
   await expect(icon).toBeVisible();
+});
+
+test('phone ping keeps the last server visible as the result opens', async ({ page }, testInfo) => {
+  const payload = phoneGroups(22);
+  payload.groups[1].nodes.at(-1).name = '🇵🇱 Польша ab45';
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await page.route('**/api/mihomo/clash/delay', route => route.fulfill({
+    json: { ok: true, results: [{ name: route.request().postDataJSON().name, delay_ms: 0 }] },
+  }));
+  await openPhone(page, payload);
+  await page.locator('[data-group-name="YouTube"] .xk-mihomo-group-head').tap();
+  const picker = page.locator('.xk-mihomo-picker-popover:modal');
+  const list = picker.locator('.xk-mihomo-picker-options');
+  const tile = list.locator('.xk-mihomo-picker-option').last();
+  await settleAnimations(picker);
+  await list.evaluate(el => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }));
+  await expect(tile).toBeInViewport({ ratio: 1 });
+  await tile.locator('.xk-mihomo-node-probe').tap();
+  await expect(picker.locator('.xk-mihomo-picker-delay-summary')).toContainText('Без ответа: 1');
+  await settleAnimations(picker);
+  const gap = await tile.evaluate(el => el.parentElement.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(10);
+  await page.screenshot({ path: testInfo.outputPath('poland-ping.png') });
+});
+
+test('phone background refresh keeps the open dialog, search and backdrop mounted', async ({ page }) => {
+  const payload = phoneGroups(22);
+  const group = payload.groups[1];
+  group.nodes[0] = { ...group.nodes[0], name: 'Smart', type: 'Smart', delay_ms: 0 };
+  group.now = 'Smart';
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/mihomo/clash/delay', async route => {
+    await held;
+    await route.fulfill({ json: { ok: true, results: [{ name: 'Smart', delay_ms: 73 }] } });
+  });
+  await openPhone(page, payload);
+  await page.locator('[data-group-name="YouTube"] .xk-mihomo-group-head').tap();
+  const picker = page.locator('.xk-mihomo-picker-popover:modal');
+  const search = picker.locator('[data-mihomo-picker-search]');
+  await search.fill('reality');
+  await settleAnimations(picker);
+  const original = await picker.elementHandle();
+  release();
+  await expect(picker.locator('.xk-mihomo-picker-current .xk-mihomo-picker-delay')).toHaveText('73 мс');
+  expect(await original.evaluate(el => el.isConnected && el.matches(':modal'))).toBe(true);
+  await page.evaluate(async () => {
+    const mod = await (await import('xk-module/engine.mihomo')).load('clash');
+    await mod.refreshMihomoClashStatus({ reason: 'e2e-background-refresh' });
+  });
+  await expect(page.locator('#mihomo-clash-groups')).not.toHaveAttribute('aria-busy', 'true');
+  expect(await original.evaluate(el => el.isConnected && el.matches(':modal'))).toBe(true);
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('reality');
+  await picker.locator('[data-mihomo-picker-close]').tap();
+  await expect(picker).toHaveCount(0);
 });
 
 test('phone ping results distinguish timeout, errors, mixed and successful runs', async ({ page }, testInfo) => {

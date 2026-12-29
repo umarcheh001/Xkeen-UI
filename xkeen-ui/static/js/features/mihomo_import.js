@@ -12,6 +12,7 @@ import {
 } from './mihomo_runtime.js';
 import { getXkeenFilePath, getXkeenLazyRuntimeApi } from 'xk-core/js/features/xkeen_runtime.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { appendHappDecryptorCardLink } from 'xk-core/js/ui/happ_decryptor_link.js';
 import { mihomoCountryFlag } from './mihomo_clash/visuals.js';
 import { appendProviderDiagnosticsHint } from 'xk-core/js/features/provider_diagnostics_hint.js';
@@ -206,6 +207,8 @@ let mihomoImportModuleApi = null;
     if (!inp) return;
     const mode = getImportMode();
     const premiumHint = $(IDS.amneziaPremiumHint);
+    $(IDS.modal)?.toggleAttribute('data-mi-amnezia', mode === 'amnezia-premium');
+    inp.setAttribute('aria-describedby', mode === 'amnezia-premium' ? IDS.amneziaPremiumHint : 'mihomo-import-input-hint');
     if (premiumHint) premiumHint.classList.toggle('hidden', mode !== 'amnezia-premium');
     const premiumLocations = $(IDS.amneziaLocationsBlock);
     if (premiumLocations && mode !== 'amnezia-premium') premiumLocations.classList.add('hidden');
@@ -591,11 +594,15 @@ let mihomoImportModuleApi = null;
     const save = $(IDS.btnSave);
     const apply = $(IDS.btnApply);
     if (parse) {
-      parse.disabled = busy || _actionBusy;
+      const needsLocation = getImportMode() === 'amnezia-premium' && _amneziaLocations.length > 0
+        && !$(IDS.amneziaLocations)?.querySelector('input:checked');
+      parse.disabled = busy || _actionBusy || needsLocation;
       parse.classList.toggle('loading', busy);
       parse.classList.toggle('btn-primary', !hasResult);
       parse.classList.toggle('btn-secondary', hasResult);
     }
+    const locations = $(IDS.amneziaLocationsBlock);
+    if (locations) locations.inert = busy || _actionBusy;
     if (insert) {
       insert.hidden = !hasResult || (!_reviewOpen && !directInsert);
       insert.classList.toggle('hidden', insert.hidden);
@@ -2083,6 +2090,7 @@ let mihomoImportModuleApi = null;
       $(IDS.hwidChoice)?.classList.add('hidden');
       _reviewOpen = false;
       resetMihomoImportState(_importState);
+      resetAmneziaLocations();
       _lastResult = null;
       _parseOperation = null;
       _lastCandidate = null;
@@ -3593,7 +3601,7 @@ let mihomoImportModuleApi = null;
       return (
         '<label class="global-autorestart-toggle xk-mi-amnezia-location-row">' +
           '<input type="checkbox" class="mihomo-import-amnezia-location-cb" data-location-code="' + escapeHtml(code) + '"' + checked + '>' +
-          '<span class="xk-mi-amnezia-location-label"><span class="xk-sub-node-country xk-mi-amnezia-location-flag" data-country="' + escapeHtml(flagCode) + '" aria-hidden="true">' + flagHtml + '</span>' + escapeHtml(name) + ' <code>' + escapeHtml(code) + '</code></span>' +
+          '<span class="xk-mi-amnezia-location-label"><span class="xk-sub-node-country xk-mi-amnezia-location-flag" data-country="' + escapeHtml(flagCode) + '" aria-hidden="true">' + flagHtml + '</span><span>' + escapeHtml(name) + '</span> <code>' + escapeHtml(code) + '</code></span>' +
         '</label>'
       );
     }).filter(Boolean);
@@ -3635,11 +3643,24 @@ let mihomoImportModuleApi = null;
     if (!count) return;
     const selected = readSelectedAmneziaLocations().length;
     const total = _amneziaLocations.length;
-    count.textContent = total
-      ? `Выбрано: ${selected} из ${total}. Конфиг будет выпущен только для выбранных локаций.`
-      : 'Локации ещё не загружены.';
-    if (total && getImportMode() === 'amnezia-premium' && !_lastResult) {
+    count.textContent = `Выбрано: ${selected} из ${total}`;
+    if (_lastResult && _amneziaIssuedSelectionKey !== selectedAmneziaLocationsKey()) {
+      invalidateImportUiResult();
     }
+    syncImportActions();
+  }
+
+  // Scroll only the dialog body, leaving the page and the nested country list in place.
+  function revealAmneziaStep(id) {
+    if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) return;
+    requestAnimationFrame(() => {
+      const step = $(id);
+      const body = step?.closest('.xk-mi-body');
+      if (!body || !step.getClientRects().length || getImportMode() !== 'amnezia-premium') return;
+      const frame = body.getBoundingClientRect();
+      const box = step.getBoundingClientRect();
+      if (box.top < frame.top || box.bottom > frame.bottom) body.scrollTop += box.top - frame.top - 10;
+    });
   }
 
   async function loadAmneziaLocations(connectionKey) {
@@ -3661,13 +3682,14 @@ let mihomoImportModuleApi = null;
     }
     _amneziaLocationKey = String(connectionKey || '').trim();
     renderAmneziaLocations(_amneziaLocations);
-    setParseButtonLabel('Получить выбранные');
+    setParseButtonLabel('Получить узлы');
     setPreview('');
-    setHint('Выберите нужные локации, затем нажмите «Получить выбранные».');
+    setHint('');
     updateXrayRefreshUi([]);
     const insert = $(IDS.btnInsert);
     if (insert) insert.disabled = true;
-    setStatus(`Доступно локаций: ${_amneziaLocations.length}. Выберите нужные серверы.`, false);
+    setStatus('', false);
+    revealAmneziaStep(IDS.amneziaLocationsBlock);
   }
 
   async function parseSelectedAmneziaLocations(connectionKey, existingConfig) {
@@ -3814,6 +3836,9 @@ let mihomoImportModuleApi = null;
         _parseOperation = null;
         $(IDS.modal)?.setAttribute('aria-busy', 'false');
         syncImportActions();
+        if (getImportMode() === 'amnezia-premium' && !$(IDS.status)?.classList.contains('hidden')) {
+          revealAmneziaStep(IDS.status);
+        }
       }
     }
   }
@@ -4149,10 +4174,7 @@ let mihomoImportModuleApi = null;
       const intervalHours = readXrayIntervalHours();
       setStatus(buildImportStatusSummary(presentation, selectedOutputs, mode, _selectedDestination === 'provider' ? 'proxy-providers' : 'proxies', intervalHours), false);
     } else if (mode === 'amnezia-premium') {
-      setStatus(
-        `Готово: ${outputs.length} ${pluralRu(outputs.length, ['локация', 'локации', 'локаций'])} будет добавлено в выбранные proxy-groups. После применения выбирайте их в селекторах Mihomo/Clash API.`,
-        false,
-      );
+      setStatus(`Получено: ${outputs.length} ${pluralRu(outputs.length, ['узел', 'узла', 'узлов'])}. Проверьте изменения перед сохранением.`, false);
     } else {
       setStatus(buildImportStatusSummary(presentation, selectedOutputs, mode, _selectedDestination === 'provider' ? 'proxy-providers' : 'proxies', readXrayIntervalHours()), false);
     }
@@ -4213,6 +4235,9 @@ let mihomoImportModuleApi = null;
       _previewOpen = !_previewOpen;
       _previewGeneration += 1;
       setSourceLayout(true);
+      if (getImportMode() === 'amnezia-premium') {
+        revealAmneziaStep(_previewOpen ? 'mihomo-import-preview-panel' : IDS.previewToggle);
+      }
     });
 
     // Groups (proxy-groups) selection helpers
@@ -4374,6 +4399,7 @@ let mihomoImportModuleApi = null;
     const inp = $(IDS.input);
     if (inp && (!inp.dataset || inp.dataset.xkKeys !== '1')) {
       inp.addEventListener('input', () => {
+        if (_amneziaLocationKey && inp.value.trim() !== _amneziaLocationKey) resetAmneziaLocations();
         invalidateImportUiResult();
       });
       inp.addEventListener('keydown', (e) => {

@@ -652,7 +652,37 @@ function delaySummaryMarkup() {
     data-delay-tone="${delaySummary?.tone || 'info'}"${delaySummary ? '' : ' hidden'}>${delaySummaryContent(delaySummary)}</div>`;
 }
 
-function syncPickerDelaySummary() {
+function revealPickerResult(summary, tile) {
+  const list = tile?.parentElement;
+  const bounds = list && summary.closest('dialog').contains(tile) ? list.getBoundingClientRect() : null;
+  const row = bounds && tile.getBoundingClientRect();
+  const animation = animateDisclosureChange(summary, () => { summary.hidden = false; });
+  if (!row || row.bottom <= bounds.top || row.top >= bounds.bottom) return;
+
+  // Follow the tested row as the result takes space from the grid.
+  const inset = Math.min(12, Math.max(0, bounds.bottom - row.bottom));
+  const keepVisible = () => {
+    if (tile.parentElement !== list || !list.isConnected) return;
+    const clipped = tile.getBoundingClientRect().bottom + inset - list.getBoundingClientRect().bottom;
+    if (clipped > 0) list.scrollBy({ top: clipped, behavior: 'instant' });
+  };
+  if (!animation) {
+    keepVisible();
+    return;
+  }
+  const observer = new ResizeObserver(keepVisible);
+  const stop = () => {
+    observer.disconnect();
+    list.removeEventListener('pointerdown', stop);
+    list.removeEventListener('wheel', stop);
+  };
+  list.addEventListener('pointerdown', stop);
+  list.addEventListener('wheel', stop);
+  observer.observe(list);
+  animation.finished.then(stop, stop);
+}
+
+function syncPickerDelaySummary(tile) {
   const summary = openPickerElement()?.querySelector('.xk-mihomo-picker-delay-summary');
   if (!summary) return;
   if (!delaySummary) {
@@ -662,7 +692,7 @@ function syncPickerDelaySummary() {
   }
   summary.dataset.delayTone = delaySummary.tone;
   summary.innerHTML = delaySummaryContent(delaySummary);
-  animateDisclosureChange(summary, () => { summary.hidden = false; });
+  revealPickerResult(summary, tile);
 }
 
 function scheduleDelayHistory(owner, immediate = false) {
@@ -1267,6 +1297,12 @@ function render() {
   hideDelayHistory();
   scheduleDelayFreshnessRender();
   scheduleSmartDelay();
+  // Replacing the list would remove the dialog from the top layer and
+  // replay its backdrop. Closing the picker renders the latest snapshot.
+  if (mobile && pickerGroup && previousPicker?.open && !selection) {
+    renderDelayNodes();
+    return;
+  }
   const list = document.getElementById('mihomo-clash-groups-list');
   const count = document.getElementById('mihomo-clash-groups-count');
   const hiddenToggle = document.getElementById('mihomo-clash-show-hidden');
@@ -1424,8 +1460,8 @@ function syncDelayControls(visibleExpandedNodes) {
 
 function renderDelayNodes(keys) {
   if (!root) return;
-  const keySet = new Set(keys || []);
-  if (!keySet.size) return;
+  const keySet = keys && new Set(keys);
+  if (keySet?.size === 0) return;
   const cards = new Map();
   root.querySelectorAll('[data-node-key]').forEach((card) => {
     const key = card.dataset.nodeKey;
@@ -1437,20 +1473,22 @@ function renderDelayNodes(keys) {
   for (const group of filteredGroups()) {
     for (const node of group.nodes || []) {
       const nodeKey = delayKey(group.name, node.name, node.provider);
-      if (!keySet.has(nodeKey)) continue;
+      if (keySet && !keySet.has(nodeKey)) continue;
       // The mobile dialog stays mounted during a run. Update its current
       // selection as well as the option, even when search hides that option.
       if (group.now === node.name) {
         const picker = root.querySelector(`[data-mihomo-group-picker="${CSS.escape(group.name)}"]`);
         picker?.querySelectorAll('.xk-mihomo-picker-delay').forEach(badge => {
-          badge.outerHTML = pickerSelectedDelayHtml(group, node);
+          const html = pickerSelectedDelayHtml(group, node);
+          if (badge.outerHTML !== html) badge.outerHTML = html;
         });
       }
       const matchingCards = cards.get(encodeURIComponent(nodeKey)) || [];
       for (const card of matchingCards) {
         const probe = card.querySelector('.xk-mihomo-node-probe');
         if (!probe) continue;
-        probe.outerHTML = renderNodeProbe(group, node);
+        const html = renderNodeProbe(group, node);
+        if (probe.outerHTML !== html) probe.outerHTML = html;
         card.classList.toggle('is-checking', nodeDelayResult(group, node)?.state === 'pending');
       }
     }
@@ -2028,12 +2066,12 @@ function buildDelaySummary(finished) {
   return { items, duration, tone };
 }
 
-function showDelaySummary(summary) {
+function showDelaySummary(summary, tile) {
   if (!summary.items.length) return;
   const picker = openPickerElement();
   if (picker && window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
     delaySummary = summary;
-    syncPickerDelaySummary();
+    syncPickerDelaySummary(tile);
     return;
   }
   const toast = toastXkeen({
@@ -2109,7 +2147,7 @@ async function runDelayQueue(items, source = {}) {
     renderDelayNodes([...finished.results.keys()]);
     syncDelayControls();
     pendingGroupsRefresh = true;
-    showDelaySummary(summary);
+    showDelaySummary(summary, finished.source.tile);
   } else {
     render();
     syncDelayControls();
@@ -2280,6 +2318,7 @@ function bind() {
       const item = nodeQueueFromGroups([{ name: target.dataset.group, nodes: [node] }])[0];
       void runDelayQueue([item], {
         type: 'node',
+        tile: target.closest('.xk-mihomo-picker-option'),
         node: String(target.dataset.node || ''),
         provider,
       });

@@ -1,7 +1,7 @@
 import { MOBILE_LAYOUT_QUERY, trackMobileOverlayPosition } from '../ui/responsive.js';
 import { animateMenuEnter, cancelAnimation } from './screen_motion.js';
 // Presentation only: move existing controls without cloning IDs or handlers.
-import { iconHtml, setIcon } from '../ui/operator_icons.js';
+import { iconHtml, recoverToolbarIcons, setIcon } from '../ui/operator_icons.js';
 import { syncModulesUpdateBadges } from '../features/module_manager/badge.js';
 let initialized = false;
 const LIQUID_GLASS_KEY = 'xkeen-liquid-glass';
@@ -234,7 +234,6 @@ export function initPanelOperatorHeader() {
     summaryToggle.hidden = true;
     summaryToggle.setAttribute('aria-controls', 'mihomo-clash-connections-summary');
     summaryToggle.setAttribute('aria-label', 'Сводка соединений');
-    setIcon(summaryToggle, 'statistics', { label: 'Сводка' });
     const summaryStorageKey = 'xkeen:mihomo-clash-connections-summary-visible';
     let summaryPreference = null;
     try { summaryPreference = localStorage.getItem(summaryStorageKey); } catch (_) {}
@@ -353,7 +352,11 @@ export function initPanelOperatorHeader() {
         if (mobile.matches && connections) toolbarHost = byId('mihomo-clash-connections')?.querySelector('.xk-mihomo-connections-view-tabs');
         if (mobile.matches && rules) toolbarHost = byId('mihomo-clash-rules')?.querySelector('.xk-mihomo-rules-views');
         if (mobile.matches && logs) toolbarHost = byId('mihomo-clash-logs')?.querySelector('.xk-xlog-head');
-        if (toolbarHost && toolbar.parentElement !== toolbarHost) toolbarHost.append(toolbar);
+        const toolbarMoved = toolbarHost && toolbar.parentElement !== toolbarHost;
+        if (toolbarMoved) toolbarHost.append(toolbar);
+        if (connections && (subviewChanged || toolbarMoved)) {
+          setIcon(summaryToggle, 'statistics', { label: 'Сводка' });
+        }
         if (subviewChanged) {
           setIcon(params.trigger, logs ? 'settings' : 'more');
           params.trigger.setAttribute('aria-label', logs ? 'Параметры Mihomo' : 'Настройки групп Mihomo');
@@ -361,6 +364,7 @@ export function initPanelOperatorHeader() {
         }
         titleActions.hidden = configuration;
         toolbar.hidden = configuration;
+        if (!configuration && (subviewChanged || toolbarMoved)) recoverToolbarIcons(toolbar);
         if (diagnosticsTabs) diagnosticsTabs.hidden = !diagnostics;
         toolbar.dataset.controlReady = String(control && !controlContent?.hidden);
         const inlineSearch = mobile.matches && control;
@@ -411,6 +415,10 @@ export function initPanelOperatorHeader() {
     document.body.classList.toggle('xk-operator-header-active', active);
     document.body.classList.toggle('xk-routing-header-active', name === 'routing');
     document.body.classList.toggle('xk-mihomo-header-active', name === 'mihomo');
+    if (name === 'mihomo') {
+      const toolbar = mihomoView?.querySelector('.xk-mihomo-groups-toolbar:not([hidden])');
+      if (toolbar) recoverToolbarIcons(toolbar);
+    }
     document.body.classList.toggle('xk-xray-logs-header-active', name === 'xray-logs');
     document.body.classList.toggle('xk-files-header-active', name === 'files');
     for (const { node, target, anchor } of moves) {

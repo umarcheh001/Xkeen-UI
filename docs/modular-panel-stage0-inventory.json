@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 707,
-      "size_bytes": 9761745,
+      "size_bytes": 9763446,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -88,7 +88,7 @@
       ],
       "removable": true,
       "unit_count": 174,
-      "size_bytes": 4621340,
+      "size_bytes": 4621660,
       "kind_counts": {
         "backend_route": 13,
         "backend_service": 27,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 183,
-      "size_bytes": 5027587,
+      "size_bytes": 5045100,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -14305,7 +14305,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/mobile_overlays.spec.mjs",
-      "size_bytes": 32700,
+      "size_bytes": 33101,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15355,7 +15355,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/subscriptions_modal_layout.spec.mjs",
-      "size_bytes": 73963,
+      "size_bytes": 74714,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15818,7 +15818,7 @@
       "module_id": "core",
       "kind": "frontend_ui",
       "path": "xkeen-ui/static/js/ui/operator_icons.js",
-      "size_bytes": 1390,
+      "size_bytes": 2163,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16339,7 +16339,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 956277,
+      "size_bytes": 956053,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20436,7 +20436,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/groups.js",
-      "size_bytes": 105819,
+      "size_bytes": 107503,
       "depends_on": [
         "core",
         "tool.editor"
@@ -20856,7 +20856,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_import.js",
-      "size_bytes": 192458,
+      "size_bytes": 193687,
       "depends_on": [
         "core",
         "tool.editor",
@@ -21184,7 +21184,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_javascript",
       "path": "xkeen-ui/static/js/pages/panel.mihomo_header.js",
-      "size_bytes": 22986,
+      "size_bytes": 23399,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21475,7 +21475,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_generator_scroll.spec.mjs",
-      "size_bytes": 22796,
+      "size_bytes": 22899,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21496,7 +21496,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_import_modal_layout.spec.mjs",
-      "size_bytes": 22203,
+      "size_bytes": 27057,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21622,7 +21622,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_mobile_phone.spec.mjs",
-      "size_bytes": 36803,
+      "size_bytes": 41183,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21769,7 +21769,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 513038,
+      "size_bytes": 517724,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21832,7 +21832,7 @@
       "module_id": "engine.mihomo",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/mihomo.html",
-      "size_bytes": 54686,
+      "size_bytes": 54850,
       "depends_on": [
         "core",
         "tool.editor"
@@ -26164,7 +26164,7 @@
       "module_id": "engine.xray",
       "kind": "frontend_test",
       "path": "e2e/panel_operator_xray_preflight.spec.mjs",
-      "size_bytes": 4884,
+      "size_bytes": 5204,
       "depends_on": [
         "core",
         "tool.editor"

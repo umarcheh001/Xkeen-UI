@@ -223,7 +223,18 @@ test.describe('phone subscriptions', () => {
     await nav.getByRole('button', { name: 'Подписки', exact: true }).click();
     await expect(modal.locator('.xk-sub-table tbody tr')).toHaveCount(1);
     await assertGlass('.xk-sub-table tbody tr');
+    await expect(modal.locator('.xk-sub-table tbody tr')).toHaveCSS('border-radius', '12px');
     await modal.screenshot({ path: testInfo.outputPath('phone-glass-subscriptions.png') });
+    await page.evaluate(() => document.documentElement.removeAttribute('data-xk-liquid-glass'));
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+      for (const selector of ['.xk-sub-tablewrap', '.xk-sub-table']) {
+        await expect(modal.locator(selector)).toHaveCSS('border-width', '0px');
+        await expect(modal.locator(selector)).toHaveCSS('box-shadow', 'none');
+      }
+      await expect(modal.locator('.xk-sub-table tbody tr')).toHaveCSS('border-radius', '12px');
+      await modal.screenshot({ path: testInfo.outputPath(`phone-subscriptions-${theme}.png`) });
+    }
   });
 
   test('shows all downloaded servers by subscription until a subscription is selected', async ({ page }, testInfo) => {

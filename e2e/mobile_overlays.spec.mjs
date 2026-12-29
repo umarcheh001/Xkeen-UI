@@ -346,11 +346,17 @@ test('phone Mihomo parameters use 44px controls in both themes and orientations'
     await page.evaluate(glass => document.documentElement.toggleAttribute('data-xk-liquid-glass', glass), glass);
     for (const theme of ['dark', 'light']) {
       await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
-      for (const size of [sizes[1], sizes[2]]) {
+      for (const size of sizes) {
         await page.setViewportSize(size);
         await page.locator('[aria-controls="xk-mihomo-parameters-menu"]').tap();
         await expect(menu).toBeVisible();
         await settleAnimations(menu);
+        const [row, ip, dns] = await Promise.all(['.xk-mihomo-operator-actions', '#mihomo-clash-egress-toggle', '#mihomo-clash-dns-toggle']
+          .map(selector => menu.locator(selector).boundingBox()));
+        expect(ip.x).toBeCloseTo(row.x, 0);
+        expect(ip.y).toBeCloseTo(dns.y, 0);
+        expect(ip.width).toBeCloseTo(dns.width, 0);
+        expect(dns.x + dns.width).toBeCloseTo(row.x + row.width, 0);
         for (const control of await menu.locator('button:not([data-xk-menu-close]):visible, select:visible, .dt-switch:visible').all()) {
           await expect(control).toHaveCSS('height', '44px');
         }

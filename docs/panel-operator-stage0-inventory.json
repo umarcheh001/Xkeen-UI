@@ -2609,13 +2609,13 @@
               "control": "mihomo-import-amnezia-locations-all-btn",
               "icons": [],
               "icon_only": false,
-              "accessible_name": false
+              "accessible_name": true
             },
             {
               "control": "mihomo-import-amnezia-locations-none-btn",
               "icons": [],
               "icon_only": false,
-              "accessible_name": false
+              "accessible_name": true
             },
             {
               "control": "mihomo-import-use-hwid-btn",
@@ -2640,7 +2640,7 @@
               "accessible_name": false
             },
             {
-              "control": "control@16288",
+              "control": "control@16434",
               "icons": [],
               "icon_only": false,
               "accessible_name": false
@@ -2658,7 +2658,7 @@
               "accessible_name": false
             },
             {
-              "control": "control@17913",
+              "control": "control@18059",
               "icons": [],
               "icon_only": false,
               "accessible_name": false
@@ -7101,8 +7101,8 @@
     ]
   },
   "dom_contract": {
-    "id_count": 1507,
-    "unique_id_count": 1507,
+    "id_count": 1508,
+    "unique_id_count": 1508,
     "duplicate_ids": [],
     "ids": [
       "backups-clear-snapshots-btn",
@@ -7757,6 +7757,7 @@
       "mihomo-import-amnezia-locations-count",
       "mihomo-import-amnezia-locations-none-btn",
       "mihomo-import-amnezia-premium-hint",
+      "mihomo-import-amnezia-title",
       "mihomo-import-apply-btn",
       "mihomo-import-cancel-btn",
       "mihomo-import-candidate-summary",
@@ -12923,7 +12924,7 @@
       "#outbounds-file-code",
       ".xk-mihomo-topbar .xk-routing-active-inline"
     ],
-    "js_referenced_template_id_count": 1383,
+    "js_referenced_template_id_count": 1385,
     "js_referenced_template_ids": {
       "backups-clear-snapshots-btn": [
         "xkeen-ui/static/js/features/backups.js"
@@ -14890,6 +14891,9 @@
       "mihomo-import-input": [
         "xkeen-ui/static/js/features/mihomo_import.js"
       ],
+      "mihomo-import-input-hint": [
+        "xkeen-ui/static/js/features/mihomo_import.js"
+      ],
       "mihomo-import-insert-btn": [
         "xkeen-ui/static/js/features/mihomo_import.js"
       ],
@@ -14918,6 +14922,9 @@
         "xkeen-ui/static/js/features/mihomo_import.js"
       ],
       "mihomo-import-preview-monaco": [
+        "xkeen-ui/static/js/features/mihomo_import.js"
+      ],
+      "mihomo-import-preview-panel": [
         "xkeen-ui/static/js/features/mihomo_import.js"
       ],
       "mihomo-import-preview-toggle": [

@@ -170,6 +170,7 @@ test('Mihomo Generator keeps inputs and YAML reachable on a narrow phone', async
     expect(box.y + box.height).toBeLessThan(first.y);
   }
   await expect(preview.locator('#previewToolbarHost button[data-action-id="find"]')).toBeVisible();
+  await expect(preview.locator('.generator-editor-menu-tools')).toHaveCSS('background-image', 'none');
   await expect(preview.locator('.generator-yaml-menu-panel')).toHaveCSS('background-image', /linear-gradient/);
   await expect(preview.locator('.generator-yaml-menu-actions > button').first()).toHaveCSS('background-image', /linear-gradient/);
   await page.screenshot({ path: testInfo.outputPath('mihomo-generator-mobile-menu.png'), animations: 'disabled' });

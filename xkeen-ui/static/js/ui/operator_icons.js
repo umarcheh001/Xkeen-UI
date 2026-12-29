@@ -27,6 +27,21 @@ function setIcon(target, name, options = {}) {
   return target;
 }
 
+// A moved toolbar can retain an empty external <use> even after the sprite
+// has loaded. Retry only missing, visible glyphs with one shared cache key.
+export function recoverToolbarIcons(toolbar) {
+  window.setTimeout(() => {
+    if (!toolbar.isConnected) return;
+    for (const use of toolbar.querySelectorAll('.xk-action-icon use')) {
+      // Templates and JS can use different versions of the same sprite.
+      const match = use.getAttribute('href')?.match(/^\/static\/icons\/operator\.svg\?v=\w+#xk-([a-z0-9-]+)$/);
+      if (!match || !KNOWN_ICON_NAMES.has(match[1]) || !use.ownerSVGElement?.getClientRects().length) continue;
+      if (use.getBBox().width > 0) continue;
+      use.setAttribute('href', `${SPRITE_URL}&retry=1#xk-${match[1]}`);
+    }
+  }, 350);
+}
+
 XKeen.ui.operatorIcons = Object.freeze({
   spriteUrl: SPRITE_URL,
   href: iconHref,

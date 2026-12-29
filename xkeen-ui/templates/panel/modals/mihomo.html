@@ -308,21 +308,21 @@ https://..."></textarea>
                 <button type="button" id="mihomo-import-full-profile" class="btn-secondary" aria-haspopup="dialog" data-tooltip="Открыть мастер импорта отдельного профиля из этой подписки.">{{ op_icon('file-add') }} Импортировать полный профиль</button>
               </div>
               <p id="mihomo-import-amnezia-premium-hint" class="modal-hint xk-mi-target hidden">
-                Ключ будет однократно отправлен в Amnezia для выпуска AmneziaWG-конфига. В Xkeen ключ не сохраняется.
+                Для поиска локаций и получения конфигурации ключ отправляется в Amnezia. Xkeen его не сохраняет.
               </p>
               <div id="mihomo-import-amnezia-locations-block" class="xk-mi-groups-card hidden">
                 <div class="xk-mi-section-head">
                   <div>
-                    <div class="xk-mi-section-title">Локации Amnezia Premium</div>
-                    <div class="xk-mi-section-subtitle">Выберите серверы. Конфиг выпускается только для отмеченных локаций.</div>
+                    <div id="mihomo-import-amnezia-title" class="xk-mi-section-title">Локации Amnezia Premium</div>
+                    <div class="xk-mi-section-subtitle">Выберите локации для выпуска конфигурации.</div>
                   </div>
                   <div class="xk-mi-inline-actions">
-                    <button type="button" id="mihomo-import-amnezia-locations-all-btn" class="btn-compact">Все</button>
-                    <button type="button" id="mihomo-import-amnezia-locations-none-btn" class="btn-compact">Снять</button>
+                    <div id="mihomo-import-amnezia-locations-count" class="xk-card-desc" role="status">Локации ещё не загружены.</div>
+                    <button type="button" id="mihomo-import-amnezia-locations-all-btn" class="btn-compact" aria-label="Выбрать все локации">Все</button>
+                    <button type="button" id="mihomo-import-amnezia-locations-none-btn" class="btn-compact" aria-label="Снять выбор локаций">Снять</button>
                   </div>
                 </div>
-                <div id="mihomo-import-amnezia-locations" class="xk-mi-groups-shell"></div>
-                <div id="mihomo-import-amnezia-locations-count" class="xk-card-desc">Локации ещё не загружены.</div>
+                <div id="mihomo-import-amnezia-locations" class="xk-mi-groups-shell" role="group" aria-labelledby="mihomo-import-amnezia-title"></div>
               </div>
 
               <div id="mihomo-import-status" class="status xk-mi-status hidden" role="status" aria-live="polite" aria-atomic="true"></div>

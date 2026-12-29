@@ -17068,7 +17068,7 @@ body.panel-page #xray-preflight-modal [data-xk-preflight-copy].is-error {
     height: 100dvh;
     min-height: 100dvh;
     max-height: 100dvh;
-    border-radius: 0 !important;
+    overflow: hidden;
   }
 
   body.panel-page #xray-preflight-modal.has-output .xk-preflight-grid {
@@ -23407,7 +23407,15 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-list-head-actions > button { flex: 1 1 0; min-width: 0; gap: 4px; padding: 4px !important; white-space: normal; line-height: 1.2; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-list-head-actions > .xk-sub-delete-all { flex: 0 0 36px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-tablewrap { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; border: 0 !important; box-shadow: none; }
-  body.panel-page #outbounds-subscriptions-modal .xk-sub-table { display: block; width: 100%; min-width: 0; border-collapse: separate; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-table :is(thead, colgroup) { display: none; }
   body.panel-page #outbounds-subscriptions-modal :is(.xk-sub-desktop-title, .xk-sub-source-details) { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-open-nodes .xk-sub-mobile-title { display: inline; }
@@ -23418,8 +23426,8 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
     gap: 6px;
     padding: 8px;
     border: 1px solid var(--op-border);
-    border-radius: var(--op-control-radius);
-    background: var(--op-editor);
+    border-radius: var(--op-radius-lg) !important;
+    background: var(--op-editor) !important;
   }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-table td { grid-column: 1 / -1; width: auto; min-width: 0; padding: 0; border: 0 !important; overflow-wrap: anywhere; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-table tbody tr:is(:hover, .is-selected) td,
@@ -26132,17 +26140,8 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     background: transparent !important;
     box-shadow: none !important;
   }
-  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-table {
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-  html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-table tbody {
-    gap: 6px;
-  }
   html[data-xk-liquid-glass] body.panel-page #outbounds-subscriptions-modal .xk-sub-table tbody tr {
     border-color: var(--glass-edge) !important;
-    border-radius: 12px !important;
     background: var(--glass-card-background) !important;
     box-shadow: var(--glass-card-shadow) !important;
   }
