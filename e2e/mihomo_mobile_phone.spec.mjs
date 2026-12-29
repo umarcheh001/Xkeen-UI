@@ -543,6 +543,65 @@ test('phone ping keeps the last server visible as the result opens', async ({ pa
   await page.screenshot({ path: testInfo.outputPath('poland-ping.png') });
 });
 
+test('phone cancelling a server switch returns to the tile without opening search', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));
+  await openPhone(page, phoneGroups(24));
+  await page.locator('[data-group-name="YouTube"] .xk-mihomo-group-head').tap();
+  const picker = page.locator('.xk-mihomo-picker-popover:modal');
+  const list = picker.locator('.xk-mihomo-picker-options');
+  const search = picker.locator('[data-mihomo-picker-search]');
+  const choice = list.locator('[data-mihomo-group-select]').last();
+  const confirm = page.locator('#confirm-modal');
+  await search.fill('reality');
+  await settleAnimations(picker);
+  const scroll = await list.evaluate(el => {
+    el.scrollTo({ top: el.scrollHeight, behavior: 'instant' });
+    return el.scrollTop;
+  });
+  expect(scroll).toBeGreaterThan(0);
+  const selected = await list.locator('[aria-selected="true"]').getAttribute('data-node');
+  await page.evaluate(() => {
+    window.searchFocusedOnCancel = false;
+    document.addEventListener('focusin', event => {
+      if (event.target.matches('[data-mihomo-picker-search]')) window.searchFocusedOnCancel = true;
+    });
+  });
+  for (const [theme, dismiss] of [['dark', 'cancel'], ['light', 'close']]) {
+    await page.evaluate(theme => window.XKeen.ui.applyTheme(theme), theme);
+    await choice.tap();
+    await expect(confirm).toBeVisible();
+    await settleAnimations(confirm);
+    await expect(confirm.locator('.modal-content')).toHaveCSS('border-radius', '16px');
+    for (const selector of ['.modal-content', '.modal-actions', '#confirm-modal-cancel-btn']) {
+      await expect(confirm.locator(selector)).toHaveCSS('background-image', /linear-gradient/);
+    }
+    const offsets = await confirm.locator('.modal-actions > button').evaluateAll(buttons => buttons.map(button => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const text = range.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      return text.top + text.height / 2 - (box.top + box.height / 2);
+    }));
+    expect(offsets).toHaveLength(2);
+    expect(Math.abs(offsets[0] - offsets[1])).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: testInfo.outputPath(`switch-${theme}.png`) });
+    await page.evaluate(async () => {
+      const clash = await (await import('xk-module/engine.mihomo')).load('clash');
+      await clash.refreshMihomoClashStatus({ reason: 'e2e-switch-confirmation' });
+    });
+    await confirm.locator(`#confirm-modal-${dismiss}-btn`).tap();
+    await expect(picker).toBeVisible();
+    await settleAnimations(picker);
+    expect(await page.evaluate(() => window.searchFocusedOnCancel)).toBe(false);
+    await expect(choice).toBeFocused();
+    await expect(search).toHaveValue('reality');
+    await expect(list.locator('[aria-selected="true"]')).toHaveAttribute('data-node', selected);
+    expect(await list.evaluate(el => el.scrollTop)).toBeCloseTo(scroll, 0);
+  }
+  await search.tap();
+  await expect(search).toBeFocused();
+});
+
 test('phone background refresh keeps the open dialog, search and backdrop mounted', async ({ page }) => {
   const payload = phoneGroups(22);
   const group = payload.groups[1];

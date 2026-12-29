@@ -46,6 +46,45 @@ for (const scope of ['routing', 'mihomo']) {
       await page.keyboard.press('Control+y');
       await expect.poll(readText).toBe(text);
 
+      const status = page.locator(`#${scope}-status`);
+      const meta = page.locator(`#${scope}-editor-meta`);
+      const normalHeight = (await canvas.boundingBox()).height;
+      await setVisualViewport(page, 410, 12);
+      const checkGap = () => expect.poll(() => status.evaluate(el =>
+        Math.round(visualViewport.offsetTop + visualViewport.height - el.getBoundingClientRect().bottom))).toBe(6);
+      await checkGap();
+      expect((await meta.boundingBox()).height).toBeLessThanOrEqual(24);
+      const compact = await canvas.boundingBox();
+      expect(422 - compact.y - compact.height).toBeLessThanOrEqual(50);
+      await page.screenshot({ path: testInfo.outputPath(`${scope}-${engine}-inline-keyboard.png`),
+        clip: { x: 0, y: 12, width: 393, height: 410 } });
+
+      // A wrapped diagnostic must still fit, and the canvas should reclaim its space afterwards.
+      const feedback = scope === 'routing' ? page.locator('#routing-error') : status;
+      const original = await feedback.textContent();
+      await feedback.evaluate(el => { el.textContent = 'Ошибка проверки конфигурации. '.repeat(4); });
+      await expect.poll(async () => (await canvas.boundingBox()).height).toBeLessThan(compact.height);
+      await checkGap();
+      await feedback.evaluate((el, text) => { el.textContent = text; }, original);
+
+      await page.evaluate(() => {
+        window.XKeen.ui.applyTheme('dark');
+        document.documentElement.setAttribute('data-xk-liquid-glass', '');
+      });
+      for (const [width, height, visible, top] of [[320, 680, 350, 0], [850, 393, 255, 60]]) {
+        await page.setViewportSize({ width, height });
+        await setVisualViewport(page, visible, top);
+        await checkGap();
+        expect(await meta.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await page.screenshot({ path: testInfo.outputPath(`${scope}-${engine}-glass-${width}.png`),
+          clip: { x: 0, y: top, width, height: visible } });
+      }
+      await page.evaluate(() => document.documentElement.removeAttribute('data-xk-liquid-glass'));
+      await page.setViewportSize({ width: 393, height: 850 });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await setVisualViewport(page, 850);
+      await expect.poll(async () => (await canvas.boundingBox()).height).toBeCloseTo(normalHeight, 0);
+
       if (engine === 'codemirror') {
         expect(await canvas.locator('.cm-editor').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(16);
         await expect(page.locator('.cm-tooltip-autocomplete')).toBeHidden();

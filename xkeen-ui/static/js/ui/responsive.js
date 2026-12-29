@@ -10,12 +10,13 @@ export function terminalOwnsViewport() {
 
 export function editorViewport() {
   const viewport = window.visualViewport;
-  return { top: viewport?.offsetTop || 0, height: viewport?.height || window.innerHeight };
+  const height = viewport?.height || window.innerHeight;
+  return { top: viewport?.offsetTop || 0, height, keyboard: window.innerHeight - height > 80 };
 }
 
-export function editorSpace(field, reserved) {
+export function editorSpace(field, reserved, minimum = 160) {
   const { top, height } = editorViewport();
-  return Math.max(160, Math.round(height - Math.max(0, field.getBoundingClientRect().top - top) - reserved));
+  return Math.max(minimum, Math.round(height - Math.max(0, field.getBoundingClientRect().top - top) - reserved));
 }
 
 export function trackMobileOverlayPosition(header, media) {

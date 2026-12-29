@@ -155,7 +155,7 @@ export function initEditorToolbarMenu(name) {
 
   function syncViewport() {
     if (!media.matches || !body.isConnected || terminalOwnsViewport()) return;
-    const { top, height: available } = editorViewport();
+    const { top, height: available, keyboard } = editorViewport();
     const root = document.documentElement;
     root.style.setProperty('--xk-editor-viewport-top', `${top}px`);
     root.style.setProperty('--xk-editor-viewport-height', `${available}px`);
@@ -164,13 +164,20 @@ export function initEditorToolbarMenu(name) {
     } else {
       const canvas = [...body.querySelectorAll(':scope > .xkeen-cm6-host, :scope > .xk-monaco-editor')].find(node => node.getBoundingClientRect().width);
       if (!canvas) return;
-      const feedbackHeight = feedback.reduce((height, { node }) => height + node.getBoundingClientRect().height, 0);
-      body.style.setProperty('--xk-editor-mobile-height', `${editorSpace(canvas, feedbackHeight + 100)}px`);
+      // Include gaps and wrapped diagnostics. The bottom navigation is behind the keyboard.
+      const bottom = canvas.getBoundingClientRect().bottom;
+      const feedbackHeight = Math.max(0, ...feedback.map(({ node }) => node.getBoundingClientRect().bottom - bottom));
+      const height = editorSpace(canvas, feedbackHeight + (keyboard ? 6 : 100), keyboard ? 96 : 160);
+      body.style.setProperty('--xk-editor-mobile-height', `${height}px`);
     }
   }
   // The keyboard resizes the visual viewport without resizing the layout viewport.
   window.visualViewport?.addEventListener('resize', syncViewport);
   window.visualViewport?.addEventListener('scroll', syncViewport);
+  // Revealing the caret after rotation can also scroll the document itself.
+  window.addEventListener('scroll', () => {
+    if (media.matches && !restore && editorViewport().keyboard && body.matches(':focus-within')) syncViewport();
+  }, { passive: true });
   window.addEventListener('resize', syncViewport);
   window.addEventListener('xkeen:terminal-hidden', syncViewport);
   const sizeObserver = new ResizeObserver(syncViewport);

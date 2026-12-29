@@ -894,13 +894,20 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
     return _routingQuickFixProviderProxy;
   }
 
+  function setEditorBadgeValue(badge, label, value) {
+    const prefix = document.createElement('span');
+    prefix.className = 'xk-editor-badge-prefix';
+    prefix.textContent = label + ': ';
+    badge.replaceChildren(prefix, value);
+  }
+
   function updateRoutingSchemaBadge(result) {
     const el = $(IDS.editorSchemaBadge);
     if (!el) return;
     const spec = result && result.spec ? result.spec : null;
     const ok = !!(result && result.ok && spec);
     const label = schemaStatusLabel(spec);
-    el.textContent = ok && label ? `Schema: ${label}` : 'Schema: —';
+    setEditorBadgeValue(el, 'Schema', ok && label ? label : '—');
     el.classList.toggle('is-ok', ok);
     el.classList.toggle('is-muted', !ok);
     el.setAttribute('data-tooltip', ok && label
@@ -1718,7 +1725,7 @@ import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
         validEl.setAttribute('data-tooltip', validTitle);
       }
       if (dirtyEl) {
-        dirtyEl.textContent = dirty ? 'Состояние: изменён' : 'Состояние: сохранён';
+        setEditorBadgeValue(dirtyEl, 'Состояние', dirty ? 'изменён' : 'сохранён');
         dirtyEl.classList.toggle('is-warn', dirty);
         dirtyEl.classList.toggle('is-ok', !dirty);
         dirtyEl.setAttribute('data-tooltip', dirty

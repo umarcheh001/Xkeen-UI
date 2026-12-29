@@ -21112,7 +21112,11 @@ body.panel-page :is(#view-xray-logs,#mihomo-clash-logs) .xk-xlog-chip.is-on:is([
   }
   body.panel-page #xk-mihomo-sections-menu .header-tabs .top-tab-btn { min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--op-border) !important; border-radius: 8px !important; background: transparent !important; font-size: 13px; white-space: normal; line-height: 1.4; }
   body.panel-page #xk-mihomo-sections-menu .top-tab-btn.active { background: var(--op-accent-soft) !important; color: var(--op-accent) !important; }
-  body.panel-page #confirm-modal #confirm-modal-cancel-btn { display: inline-flex !important; }
+  body.panel-page #confirm-modal #confirm-modal-cancel-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
 }
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
   body.panel-page { --xk-mobile-overlay-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
@@ -21625,10 +21629,35 @@ body.panel-page .xk-editor-toolbar-shell:not(.xk-editor-toolbar-mobile) .xk-miho
   body.panel-page .xk-editor-mobile-status :is(.routing-editor-meta, .status, .error) { margin: 0; font-size: 11px; }
   body.panel-page .xk-editor-mobile-status .routing-editor-meta { flex-wrap: nowrap; gap: 4px; overflow-x: auto; }
   body.panel-page .xk-editor-mobile-status .routing-editor-badge { flex-shrink: 0; padding: 2px 4px; font-size: 10px; white-space: nowrap; }
+  body.panel-page :is(#routing-body, #mihomo-body) > .routing-editor-meta {
+    min-height: 0;
+    margin: 4px 0 0;
+    padding-top: 3px;
+    gap: 2px 10px;
+  }
+  body.panel-page :is(#routing-body, #mihomo-body) > .routing-editor-meta .routing-editor-badge {
+    min-height: 0;
+    max-width: 100%;
+    padding: 0;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  body.panel-page :is(#routing-body, .xk-editor-mobile-status) .xk-editor-badge-prefix { display: none; }
+  body.panel-page :is(#routing-body, #mihomo-body) > :is(#routing-status, #routing-error, #mihomo-status) {
+    margin: 0;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  body.panel-page :is(#routing-body, #mihomo-body) > :is(#routing-status, #routing-error, #mihomo-status):not(:empty) {
+    padding-top: 2px;
+  }
   body.panel-page :is(#routing-body, #mihomo-body) > :is(.xkeen-cm6-host, #routing-editor-monaco, #mihomo-editor-monaco):not(.is-fullscreen) {
     height: var(--xk-editor-mobile-height, max(160px, calc(100dvh - 340px))) !important;
     min-height: 160px !important;
     max-height: none !important;
+  }
+  html[data-mobile-editor-keyboard] body.panel-page :is(#routing-body, #mihomo-body) > :is(.xkeen-cm6-host, #routing-editor-monaco, #mihomo-editor-monaco):not(.is-fullscreen) {
+    min-height: 96px !important;
   }
   body.panel-page .xkeen-cm6-host .cm-editor {
     font-size: max(13px, calc(var(--xk-cm-editor-font-size, 15px) * .9));
@@ -25489,6 +25518,17 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
     color: #fff !important;
   }
 
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal > .modal-content {
+    border-color: var(--glass-edge) !important;
+    border-radius: 16px !important;
+    background: var(--glass-sheet-background) !important;
+    box-shadow: var(--glass-sheet-shadow) !important;
+    overflow: hidden;
+  }
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal :is(.modal-header, .modal-actions) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-compact-sheen), var(--glass-sheet-top) !important;
+  }
   html[data-xk-liquid-glass] body.panel-page #confirm-modal .modal-body {
     background: transparent !important;
     padding: 14px 12px !important;
@@ -25501,22 +25541,23 @@ body.panel-page .xk-liquid-glass-switch { display: none; }
   html[data-xk-liquid-glass] body.panel-page #confirm-modal .modal-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    background: var(--op-surface-2) !important;
+    gap: 8px;
   }
   html[data-xk-liquid-glass] body.panel-page #confirm-modal .modal-actions > button {
     justify-content: center;
     width: 100%;
     min-width: 0;
     height: auto !important;
-    min-height: 40px !important;
+    min-height: 44px !important;
     padding: 6px 10px !important;
-    border-radius: 8px !important;
+    border-radius: 10px !important;
+    box-shadow: var(--glass-control-rim) !important;
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  html[data-xk-liquid-glass] body.panel-page #confirm-modal #confirm-modal-cancel-btn {
-    border-color: var(--op-border) !important;
-    background: var(--glass-compact-sheen), var(--glass-field) !important;
+  html[data-xk-liquid-glass] body.panel-page #confirm-modal :is(#confirm-modal-close-btn, #confirm-modal-cancel-btn) {
+    border-color: var(--glass-edge) !important;
+    background: var(--glass-control-sheen), var(--glass-field) !important;
     color: var(--op-text) !important;
   }
   html[data-xk-liquid-glass] body.panel-page #confirm-modal #confirm-modal-ok-btn:not(.btn-danger) {

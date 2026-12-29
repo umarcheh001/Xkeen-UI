@@ -1724,24 +1724,32 @@ async function selectProxy(group, node) {
   const disconnectAffected = document.getElementById('mihomo-clash-disconnect-after-select')?.checked === true;
   // The shared confirmation must be above the mobile picker in the top layer.
   const modalPicker = root?.querySelector('.xk-mihomo-picker-popover:modal');
+  const scrollTop = modalPicker?.querySelector('.xk-mihomo-picker-options')?.scrollTop;
   if (modalPicker) {
     pickerGroup = '';
     modalPicker.close();
   }
   const accepted = await confirmMihomoAction({
     title: `Переключить группу «${group}»?`,
-    message: disconnectAffected
-      ? `Выбрать «${node}» и после успешного переключения завершить только соединения, затронутые группой «${group}»?`
-      : `Выбрать «${node}» для группы «${group}»? Текущие соединения продолжат работу.`,
+    message: `Выбрать «${node}»?`,
+    details: disconnectAffected
+      ? 'После переключения закроются только соединения, которые используют эту группу.'
+      : 'Текущие соединения продолжат работу.',
     okText: 'Переключить',
     cancelText: 'Отменить',
     danger: disconnectAffected,
-  }, `Переключить ${group} на ${node}?`);
+  }, `Переключить ${group} на ${node}?${disconnectAffected ? ' Соединения этой группы будут завершены.' : ''}`);
   if (!accepted || !active) {
     if (modalPicker && active) {
       pickerGroup = group;
       render();
-      root.querySelector('[data-mihomo-picker-search]')?.focus({ preventScroll: true });
+      // A background refresh can replace the closed picker while confirming.
+      // Restore the tapped option without summoning the phone keyboard.
+      const options = openPickerElement()?.querySelector('.xk-mihomo-picker-options');
+      if (options) {
+        options.scrollTo({ top: scrollTop ?? 0, behavior: 'instant' });
+        options.querySelector(`[data-mihomo-group-select][data-node="${CSS.escape(node)}"]`)?.focus({ preventScroll: true });
+      }
     }
     return;
   }

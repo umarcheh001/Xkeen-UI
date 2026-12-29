@@ -1308,9 +1308,9 @@ import { animateModalEnter, animateModalLayout, cancelAnimation } from '../pages
       // Modules uses native dialog sizing. Browser chrome moving during a swipe
       // must not invalidate inherited editor variables across the whole list.
       if (document.body.classList.contains('modules-page') || terminalOwnsViewport()) return;
-      const { top, height } = editorViewport();
+      const { top, height, keyboard } = editorViewport();
       const root = document.documentElement;
-      root.toggleAttribute('data-mobile-editor-keyboard', mobileLayout.matches && window.innerHeight - height > 80);
+      root.toggleAttribute('data-mobile-editor-keyboard', mobileLayout.matches && keyboard);
       if (!mobileLayout.matches) return;
       root.style.setProperty('--xk-editor-viewport-top', `${top}px`);
       root.style.setProperty('--xk-editor-viewport-height', `${height}px`);
