@@ -347,7 +347,8 @@ scan_backup_dir() {
 
   [ -d "$dir" ] || return 0
 
-  for f in "$dir"/*entware*backup*.tar.gz; do
+  # In a Keenetic bundle only the main archive is a complete backup.
+  for f in "$dir"/*entware*backup*.tar.gz "$dir"/*_entware_backup_*_keenetic/*_keenetic.tar.gz; do
     append_backup_entry "$raw_file" "$f"
   done
 

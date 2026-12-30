@@ -3,8 +3,12 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import sqlite3
 import stat
 import subprocess
+import tarfile
+import time
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -48,7 +52,8 @@ SH_PATH = _find_sh()
 pytestmark = pytest.mark.skipif(not SH_PATH, reason="POSIX shell is not available")
 
 
-def test_entware_backup_uses_local_backup_dir_when_rci_is_unavailable(tmp_path: Path) -> None:
+@pytest.fixture
+def entware(tmp_path: Path):
     opt_dir = tmp_path / "opt"
     tmp_dir = tmp_path / "tmp"
     local_backup_dir = tmp_path / "opt-backups"
@@ -100,17 +105,25 @@ def test_entware_backup_uses_local_backup_dir_when_rci_is_unavailable(tmp_path: 
     env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
     env["XKEEN_UI_STATE_DIR"] = _to_sh_path(tmp_path / "state")
 
-    result = subprocess.run(
-        [SH_PATH, str(script_dst)],
-        cwd=str(tmp_path),
-        env=env,
-        input="0\n",
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        capture_output=True,
-        check=False,
-    )
+    def run(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [SH_PATH, str(script_dst), *args],
+            cwd=str(tmp_path),
+            env=env,
+            input="0\n",
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            check=False,
+        )
+
+    return run
+
+
+def test_entware_backup_uses_local_backup_dir_when_rci_is_unavailable(tmp_path: Path, entware) -> None:
+    local_backup_dir = tmp_path / "opt-backups"
+    result = entware()
 
     output = _strip_ansi(result.stdout + result.stderr)
 
@@ -119,6 +132,126 @@ def test_entware_backup_uses_local_backup_dir_when_rci_is_unavailable(tmp_path: 
     assert "Локальная папка бэкапов" in output
     assert "Бэкап успешно сохранён" in output
     assert list(local_backup_dir.glob("*entware_backup*.tar.gz"))
+
+
+def test_entware_snapshot_includes_committed_wal_and_restores_long_names(tmp_path: Path, entware) -> None:
+    opt = tmp_path / "opt"
+    db = Path("etc/xkeen-ui/mihomo-traffic.sqlite3")
+    (opt / db).parent.mkdir()
+    module = Path("lib/python3.13/site-packages/gevent/_gevent_c_greenlet_primitives.cpython-313-aarch64-linux-gnu.so")
+    (opt / module).parent.mkdir(parents=True)
+    for suffix in ("", ".debug"):
+        (opt / (str(module) + suffix)).write_bytes(b"gevent" + suffix.encode())
+    with closing(sqlite3.connect(opt / db)) as writer:
+        writer.execute("PRAGMA journal_mode=WAL")
+        writer.execute("CREATE TABLE traffic (value INTEGER)")
+        writer.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        writer.execute("INSERT INTO traffic VALUES (42)")
+        writer.commit()
+        writer.execute("INSERT INTO traffic VALUES (99)")
+        result = entware()
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "длиннее 100 байт" in result.stdout
+        assert writer.execute("SELECT COUNT(*) FROM traffic").fetchone() == (2,)
+
+    archive, = (tmp_path / "opt-backups").glob("*.tar.gz")
+    with tarfile.open(archive) as tar:
+        assert [p for p in tar.getnames() if "mihomo-traffic.sqlite3" in p] == ["./" + db.as_posix()]
+    restored = tmp_path / "new drive"
+    restored.mkdir()
+    args = ("--restore-to", _to_sh_path(archive), _to_sh_path(restored))
+    result = entware(*args)
+    assert result.returncode == 0, result.stdout + result.stderr
+    with closing(sqlite3.connect(restored / db)) as copy:
+        assert copy.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        assert copy.execute("SELECT * FROM traffic").fetchall() == [(42,)]
+    for suffix in ("", ".debug"):
+        assert (restored / (str(module) + suffix)).read_bytes() == b"gevent" + suffix.encode()
+    assert entware(*args).returncode != 0
+    assert entware("--restore-to", args[1], _to_sh_path(opt)).returncode != 0
+
+
+def test_entware_refuses_broken_traffic_database(tmp_path: Path, entware) -> None:
+    state = tmp_path / "opt/etc/xkeen-ui"
+    state.mkdir()
+    (state / "mihomo-traffic.sqlite3").write_bytes(b"not a database")
+    result = entware()
+    assert result.returncode != 0
+    assert "Бэкап отменён" in result.stdout
+    assert not list((tmp_path / "opt-backups").iterdir())
+
+
+def test_keenetic_install_restores_long_names_before_starting_services(tmp_path: Path, entware) -> None:
+    opt = tmp_path / "opt"
+    init = Path("etc/init.d/rc.unslung")
+    (opt / init.parent).mkdir()
+    for tool in ("sh", "ash", "gzip", "tar", "sha256sum", "rm", "rmdir", "mkdir", "mv"):
+        _write_exec(opt / "bin" / tool, f'#!/bin/sh\nexec /usr/bin/{tool} "$@"\n')
+    module = Path("lib/python3.13/site-packages/gevent/_gevent_c_greenlet_primitives.cpython-313-aarch64-linux-gnu.so")
+    (opt / module.parent).mkdir(parents=True)
+    original = f'#!/bin/sh\ntest -f "{module.as_posix()}" && test -f etc/init.d/S99panel || exit 1\necho "$1" > started\n'
+    _write_exec(opt / init, original)
+    _write_exec(opt / init.parent / "S99panel", "#!/bin/sh\nexit 0\n")
+    for suffix in ("", ".debug"):
+        (opt / (str(module) + suffix)).write_bytes(b"gevent" + suffix.encode())
+    if os.name != "nt":
+        (opt / "lib/link").symlink_to(str(module.relative_to("lib")))
+        (opt / "bin/short").symlink_to("busybox")
+        os.link(opt / module, opt / "lib/hardlink")
+
+    result = entware("--keenetic")
+    assert result.returncode == 0, result.stdout + result.stderr
+    bundle, = (tmp_path / "opt-backups").glob("*_keenetic")
+    archive, = bundle.glob("*_keenetic.tar.gz")
+    bootstrap = bundle / "install/restore.tar.gz"
+    with tarfile.open(bootstrap) as tar:
+        directories = {Path(".")}
+        for item in tar:
+            assert Path(item.name).parent in directories
+            if item.isdir():
+                directories.add(Path(item.name))
+            assert len(os.fsencode(item.name)) + item.isdir() <= 80
+            assert len(os.fsencode(item.linkname)) <= 80
+            assert not item.pax_headers
+        assert "./etc/init.d/S99panel" not in tar.getnames()
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    assert entware("--restore-to", _to_sh_path(bootstrap), _to_sh_path(usb)).returncode != 0
+    subprocess.run([SH_PATH, "-c", 'tar -xzf "$1"', "sh", _to_sh_path(bootstrap)], cwd=usb, check=True)
+    assert not (usb / module).exists()
+    boot = [SH_PATH, _to_sh_path(usb / init), "start"]
+    payload = usb / archive.name
+    payload.write_bytes(archive.read_bytes()[:-1])
+    subprocess.run(boot, cwd=usb, check=True)
+    work = usb / ".xkeen-install"
+    for _ in range(100):
+        if not (work / "running").exists():
+            break
+        time.sleep(0.05)
+    assert "FAILED" in (work / "restore.log").read_text()
+    assert not (usb / "started").exists()
+    assert not (usb / module).exists()
+    shutil.copyfile(archive, payload)
+    subprocess.run(boot, cwd=usb, check=True)
+    for _ in range(100):
+        if (usb / "started").exists() and (usb / "started").stat().st_size:
+            break
+        time.sleep(0.05)
+    assert (usb / "started").read_text().strip() == "start"
+    offline = tmp_path / "offline"
+    offline.mkdir()
+    result = entware("--restore-to", _to_sh_path(archive), _to_sh_path(offline))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (offline / "started").exists()
+    for dest in (usb, offline):
+        assert (dest / init).read_text() == original
+        assert not (dest / ".xkeen-install").exists()
+        for suffix in ("", ".debug"):
+            assert (dest / (str(module) + suffix)).read_bytes() == b"gevent" + suffix.encode()
+        if os.name != "nt":
+            assert (dest / "lib/link").resolve() == dest / module
+            assert (dest / "bin/short").is_symlink()
+            assert (dest / "lib/hardlink").samefile(dest / module)
 
 
 def test_entware_backup_deduplicates_same_device_mounted_via_opt(tmp_path: Path) -> None:

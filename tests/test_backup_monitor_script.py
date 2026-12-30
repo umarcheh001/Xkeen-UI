@@ -104,6 +104,19 @@ def test_backup_monitor_uses_found_archive_when_state_is_missing(tmp_path: Path)
     assert "архив валиден" in output
 
 
+def test_backup_monitor_lists_only_the_payload_of_a_keenetic_bundle(tmp_path: Path) -> None:
+    mount_dir = tmp_path / "mnt"
+    bundle = mount_dir / "aarch64_entware_backup_2026-03-07_15-22_keenetic"
+    (bundle / "install").mkdir(parents=True)
+    archive = bundle / (bundle.name + ".tar.gz")
+    _write_archive(archive)
+    _write_archive(bundle / "install/restore.tar.gz")
+    output = _run_backup_monitor(tmp_path, ["--list", _to_sh_path(mount_dir)])
+    assert archive.name in output
+    assert "restore.tar.gz" not in output
+    assert "Всего: 1 бэкап(ов)" in output
+
+
 def test_backup_monitor_list_honors_explicit_directory(tmp_path: Path) -> None:
     first_dir = tmp_path / "mnt-a"
     second_dir = tmp_path / "mnt-b"

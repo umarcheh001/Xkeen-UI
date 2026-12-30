@@ -5,6 +5,8 @@
 #   sh /opt/etc/xkeen-ui/tools/entware_backup.sh
 # or via wrapper:
 #   entware-backup
+#   entware-backup --keenetic    # short USTAR names for the firmware's install folder
+#   entware-backup --restore-to /path/to/backup.tar.gz /path/to/empty-directory
 #
 # Features (adapted from Flashkeen):
 #   - Real-time speed/size monitor during archiving
@@ -15,6 +17,7 @@
 #   - Summary line: size, time, speed
 
 export LD_LIBRARY_PATH=/lib:/usr/lib:${LD_LIBRARY_PATH}
+umask 077
 
 RED='\033[1;31m'
 GREEN='\033[1;32m'
@@ -40,6 +43,7 @@ LAST_BACKUP_FINAL_BYTES=0
 LAST_BACKUP_ELAPSED=0
 LAST_BACKUP_AVG_SPEED_BPS=0
 BACKUP_STAGING_DIR=""
+KEENETIC=0
 
 # ---------------------------------------------------------------------------
 #  Formatting helpers
@@ -273,22 +277,24 @@ validate_archive() {
   archive="$1"
   [ -f "$archive" ] || return 1
 
-  # Quick integrity check: list contents without extracting.
-  if ! tar -tzf "$archive" >/dev/null 2>&1; then
+  # Read the compressed stream once, keeping tar's exit code (including I/O errors).
+  listing="$BACKUP_STAGING_DIR/contents"
+  if ! tar --quoting-style=literal -tzf "$archive" >"$listing"; then
     return 1
   fi
 
   # Verify Entware signatures: expect at least bin, etc, lib, sbin.
   sig_count=0
   for sig in bin etc lib sbin usr var; do
-    if tar -tzf "$archive" 2>/dev/null | grep -q "^\./$sig/"; then
+    if grep -Eq "^(\./)?$sig/" "$listing"; then
       sig_count=$((sig_count + 1))
     fi
   done
 
-  if [ "$sig_count" -lt 4 ]; then
+  if [ "$sig_count" -lt 4 ] || grep -Eq '^(\./)?\.xkeen-install/' "$listing"; then
     return 1
   fi
+  long_paths=$(LC_ALL=C awk 'length($0) > 100 { n++ } END { print n+0 }' "$listing")
   return 0
 }
 
@@ -598,9 +604,164 @@ select_drive() {
   return 0
 }
 
-# ---------------------------------------------------------------------------
-#  Main backup function
-# ---------------------------------------------------------------------------
+prepare_backup_files() {
+  py=python3
+  python3 -V >/dev/null 2>&1 || py=python
+  # Use Entware's SQLite, not the firmware library used by the RCI utilities.
+  LD_LIBRARY_PATH="/opt/lib:$LD_LIBRARY_PATH" "$py" -I -B -S - "$OPT_DIR" "$staging_dir" "${XKEEN_UI_STATE_DIR:-${XKEEN_UI_DIR:-}}" "$KEENETIC" <<'PY'
+import os
+import shutil
+import sys
+import time
+from contextlib import closing
+from pathlib import Path
+
+root, stage = (Path(arg).resolve() for arg in sys.argv[1:3])
+snapshot = stage / "snapshot"
+snapshot.mkdir()
+keenetic = sys.argv[4] == "1"
+init = Path("etc/init.d/rc.unslung")
+if keenetic:
+    if os.path.lexists(root / ".xkeen-install"):
+        raise RuntimeError("Незавершённое восстановление /opt/.xkeen-install")
+    # Only the tools needed to unpack the real backup go through the firmware.
+    # Preserve symlink chains, including Entware's absolute /opt/bin links.
+    tools = ("sh", "ash", "tar", "gzip", "sha256sum", "mv", "rm", "rmdir", "mkdir")
+    bootstrap = set()
+    def include(path):
+        if path in bootstrap:
+            return
+        if not path.is_relative_to(root) or not os.path.lexists(path):
+            raise RuntimeError(f"Недоступен при первом запуске Keenetic: {path}")
+        name = path.relative_to(root).as_posix()
+        if len(os.fsencode("./" + name)) > 80 or "\n" in name:
+            raise RuntimeError(f"Длинное имя в загрузчике Keenetic: {name}")
+        bootstrap.add(path)
+        if path.is_symlink():
+            link = os.readlink(path)
+            if len(os.fsencode(link)) > 80:
+                raise RuntimeError(f"Длинная ссылка в загрузчике Keenetic: {name}")
+            target = Path(os.path.abspath(path.parent / link))
+            if target.is_relative_to("/opt"):
+                target = root / target.relative_to("/opt")
+            include(target)
+        elif not path.is_file():
+            raise RuntimeError(f"Неподдерживаемый тип файла: {name}")
+
+    for tool in tools:
+        include(root / "bin" / tool)
+    for pattern in ("ld*.so*", "lib*.so*"):
+        for lib in (root / "lib").glob(pattern):
+            if lib.is_file():
+                include(lib)
+    if not os.access(root / init, os.X_OK) or not (root / init).is_file() or (root / init).is_symlink():
+        raise RuntimeError("Для установки Keenetic нужен исполняемый файл rc.unslung")
+    work = snapshot / ".xkeen-install"
+    work.mkdir()
+    (snapshot / init.parent).mkdir(parents=True)
+    shutil.copy2(root / init, work / "rc.unslung")
+    names = [b"./" + os.fsencode(p.relative_to(root).as_posix()) for p in sorted(bootstrap)]
+    # npkg does not create missing parents (even for the first bin/ link).
+    parents = {p for item in bootstrap for p in item.parents if p != root and root in p.parents}
+    directories = [b"./" + os.fsencode(p.relative_to(root).as_posix()) for p in sorted(parents)]
+    (stage / "bootstrap").write_bytes(b"\0".join(directories + names) + b"\0")
+    # Keep running binaries intact and replace the init script only on success.
+    (work / "exclude").write_bytes(b"\n".join(names) + b"\n./etc/init.d/rc.unslung\n")
+states = {root / "etc/xkeen-ui"}
+if sys.argv[3]:
+    states.add(Path(sys.argv[3]).resolve())
+
+def snapshot_db(source, target):
+    import sqlite3
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + 120
+    def progress(status, remaining, total):
+        if time.monotonic() > deadline:
+            raise TimeoutError("Mihomo SQLite backup timed out")
+    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src, \
+            closing(sqlite3.connect(target)) as dst:
+        src.backup(dst, pages=256, progress=progress)
+        dst.execute("PRAGMA journal_mode=DELETE")
+        if dst.execute("PRAGMA quick_check").fetchone() != ("ok",):
+            raise RuntimeError("Mihomo SQLite quick_check failed")
+    target.chmod(0o600)
+
+def collect(folder):
+    # Never follow directory symlinks. Fail on unreadable trees instead of
+    # silently publishing an incomplete archive.
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            name = entry.name
+            if name.startswith(".xkeen-entware-backup.") or (
+                    "_entware_backup_" in name and name.endswith((".tar.gz", "_keenetic"))):
+                continue
+            relative = folder / name
+            if relative == Path("var/cache/opkg"):
+                continue
+            member = b"./" + os.fsencode(relative.as_posix())
+            record = member + b"\0"
+            if root / folder in states and name in {
+                "mihomo-traffic.sqlite3", "mihomo-traffic.sqlite3-wal",
+                "mihomo-traffic.sqlite3-shm", "mihomo-traffic.sqlite3-journal",
+            } and not entry.is_symlink():
+                if name == "mihomo-traffic.sqlite3":
+                    snapshot_db(root / relative, snapshot / relative)
+                    databases.write(record)
+                continue
+            files.write(record)
+            if entry.is_dir(follow_symlinks=False) and relative.as_posix() not in ("tmp", "var/run", "var/lock"):
+                collect(relative)
+
+os.chdir(root)
+with (stage / "files").open("wb") as files, (stage / "databases").open("wb") as databases:
+    files.write(b".\0")
+    collect(Path("."))
+PY
+}
+
+# The firmware has a short install timeout. Only give it the bootstrap.
+prepare_keenetic_install() {
+  snapshot="$staging_dir/snapshot"
+  bundle="$staging_dir/bundle"
+  mkdir -p "$bundle/install" || return 1
+  mv "$backup_work_file" "$bundle/$bn" || return 1
+  (cd "$bundle" && sha256sum "$bn") > "$snapshot/.xkeen-install/SHA256SUMS" || return 1
+  (cd "$snapshot" && sha256sum .xkeen-install/rc.unslung .xkeen-install/exclude) >> "$snapshot/.xkeen-install/SHA256SUMS" || return 1
+  cat > "$snapshot/etc/init.d/rc.unslung" <<'BOOT' || return 1
+#!/bin/sh
+set -e
+cd "${0%/*}/../.."
+export PATH="$PWD/bin:$PWD/sbin:/usr/bin:/bin"
+unset LD_LIBRARY_PATH
+case "${1:-start}" in
+  start|restart) ;;
+  *) exit 0 ;;
+esac
+mkdir .xkeen-install/running || exit 1
+(
+  trap '' HUP
+  trap 'rmdir .xkeen-install/running' EXIT
+  read -r digest archive < .xkeen-install/SHA256SUMS
+  # GNU sha256sum marks binary mode with an asterisk on some hosts.
+  archive=${archive#\*}
+  sha256sum -c .xkeen-install/SHA256SUMS
+  tar --numeric-owner --no-wildcards --anchored -X .xkeen-install/exclude -xzpf "$archive"
+  mv -f .xkeen-install/rc.unslung etc/init.d/rc.unslung
+  rm -f .xkeen-install/exclude .xkeen-install/SHA256SUMS .xkeen-install/restore.log
+  trap - EXIT HUP
+  rmdir .xkeen-install/running .xkeen-install
+  [ "$#" -gt 0 ] || set -- start
+  exec ./etc/init.d/rc.unslung "$@" >/dev/null 2>&1
+) </dev/null >.xkeen-install/restore.log 2>&1 &
+BOOT
+  chmod 755 "$snapshot/etc/init.d/rc.unslung" || return 1
+  tar -czf "$bundle/install/restore.tar.gz" --format=ustar --no-recursion --hard-dereference --null \
+    -C "$OPT_DIR" -T "$staging_dir/bootstrap" \
+    -C "$snapshot" ./etc ./etc/init.d ./etc/init.d/rc.unslung ./.xkeen-install \
+    ./.xkeen-install/rc.unslung ./.xkeen-install/exclude ./.xkeen-install/SHA256SUMS || return 1
+  tar -tzf "$bundle/install/restore.tar.gz" >/dev/null
+}
 
 backup_entware() {
   [ -d "$OPT_DIR" ] || {
@@ -612,6 +773,16 @@ backup_entware() {
 
   if ! select_drive "Выберите накопитель для бэкапа Entware:"; then
     exit 1
+  fi
+
+  if [ "$KEENETIC" = 0 ] && [ -t 0 ]; then
+    printf '1. Обычный архив Entware\n2. Для папки install Keenetic (короткие пути)\n'
+    read -r -p "Формат бэкапа [1]: " mode || exit 1
+    case "$mode" in
+      1|"") ;;
+      2) KEENETIC=1 ;;
+      *) print_message "Неверный формат" "$RED"; exit 1 ;;
+    esac
   fi
 
   [ -n "$selected_drive" ] || {
@@ -626,14 +797,21 @@ backup_entware() {
     exit 1
   fi
 
-  backup_file="$selected_drive/$(get_architecture)_entware_backup_$DATE.tar.gz"
+  variant=""
+  [ "$KEENETIC" = 1 ] && variant="_keenetic"
+  backup_file="$selected_drive/$(get_architecture)_entware_backup_$DATE$variant.tar.gz"
   bn=$(basename "$backup_file")
+  bundle_dir="$selected_drive/${bn%.tar.gz}"
+  if [ "$KEENETIC" = 1 ] && [ -e "$bundle_dir" ]; then
+    print_message "Комплект $bundle_dir уже существует" "$RED"
+    exit 1
+  fi
   staging_dir="$selected_drive/.xkeen-entware-backup.$$"
   backup_work_file="$staging_dir/$bn.part"
   session_start_ts=$(date +%s 2>/dev/null)
   [ -n "$session_start_ts" ] || session_start_ts=0
 
-  if ! mkdir -p "$staging_dir" 2>/dev/null; then
+  if ! mkdir "$staging_dir" 2>/dev/null; then
     print_message "Не удалось создать временный каталог для бэкапа" "$RED"
     exit 1
   fi
@@ -646,45 +824,24 @@ backup_entware() {
   # --- Start real-time monitor ---
   start_backup_monitor "$staging_dir" "*.part"
 
-  # Build exclude list: skip old backups, current backup, and temp/cache files
-  set --
-  # Exclude all previous entware backup archives anywhere under /opt
-  for old_bak in "$OPT_DIR"/*_entware_backup_*.tar.gz; do
-    [ -f "$old_bak" ] || continue
-    old_bn=$(basename "$old_bak")
-    set -- "$@" "--exclude=./$old_bn"
-  done
-  # Also check selected_drive — it may be inside /opt (e.g. /opt/mnt/...)
-  for old_bak in "$selected_drive"/*_entware_backup_*.tar.gz; do
-    [ -f "$old_bak" ] || continue
-    # Convert to path relative to OPT_DIR
-    rel="${old_bak#$OPT_DIR/}"
-    if [ "$rel" != "$old_bak" ]; then
-      set -- "$@" "--exclude=./$rel"
-    else
-      set -- "$@" "--exclude=./$(basename "$old_bak")"
-    fi
-  done
-  # Exclude current/future backup artifacts. This is critical when the selected
-  # destination is the same Entware partition exposed via /tmp/mnt/... and /opt:
-  # tar must not read the archive while it is being written.
-  set -- "$@" "--exclude=$bn"
-  set -- "$@" "--exclude=./$bn"
-  set -- "$@" "--exclude=./.xkeen-entware-backup.*"
-  # Exclude common temp/cache that shouldn't be in backup
-  set -- "$@" "--exclude=./tmp/*"
-  set -- "$@" "--exclude=./var/cache/opkg"
-  set -- "$@" "--exclude=./var/run/*"
-  set -- "$@" "--exclude=./var/lock/*"
+  printf 'Подготавливаю список файлов и снимок базы Mihomo, если она есть...\n'
+  if ! prepare_backup_files; then
+    print_message "Не удалось подготовить файлы и снимок базы Mihomo. Бэкап отменён." "$RED"
+    exit 1
+  fi
 
-  tar_output=$(tar czf "$backup_work_file" -C "$OPT_DIR" "$@" . 2>&1)
+  # Archive directory metadata separately from its children. SQLite can create
+  # and remove WAL/SHM files while tar is still reading the rest of the panel.
+  tar_output=$(tar -czf "$backup_work_file" --format=gnu --no-recursion --null \
+    -C "$OPT_DIR" -T "$staging_dir/files" \
+    -C "$staging_dir/snapshot" -T "$staging_dir/databases" 2>&1)
   rc=$?
-  log_operation=$(echo "$tar_output" | tail -n 8)
+  log_operation=$(printf '%s\n' "$tar_output" | tail -n 8)
 
   # --- Stop monitor ---
   stop_backup_monitor
 
-  if [ "$rc" -ne 0 ] || echo "$log_operation" | grep -iq "error\|no space left on device"; then
+  if [ "$rc" -ne 0 ]; then
     print_message "Ошибка при создании бэкапа" "$RED"
     [ -n "$log_operation" ] && echo "$log_operation"
     cleanup_staging_backup
@@ -706,7 +863,13 @@ backup_entware() {
     exit 1
   fi
 
-  if ! mv -f "$backup_work_file" "$backup_file" 2>/dev/null; then
+  if [ "$KEENETIC" = 1 ]; then
+    if ! prepare_keenetic_install || [ -e "$bundle_dir" ] || ! mv "$bundle" "$bundle_dir"; then
+      print_message "Не удалось сохранить комплект для установки Keenetic" "$RED"
+      exit 1
+    fi
+    backup_file="$bundle_dir/$bn"
+  elif ! mv -f "$backup_work_file" "$backup_file" 2>/dev/null; then
     printf " ОШИБКА\n"
     print_message "Не удалось переместить архив в каталог назначения" "$RED"
     cleanup_staging_backup
@@ -724,6 +887,13 @@ backup_entware() {
     "$LAST_BACKUP_ELAPSED"
   echo ""
   print_message "Бэкап успешно сохранён в $backup_file" "$GREEN"
+  if [ "$KEENETIC" = 1 ]; then
+    printf 'Скопируйте содержимое %s (архив и папку install) в корень пустого раздела EXT4. Дождитесь запуска Entware.\n' "$bundle_dir"
+  elif [ "$long_paths" -gt 0 ]; then
+    printf 'Для папки install создайте совместимую копию командой entware-backup --keenetic.\n'
+    printf 'Путей длиннее 100 байт: %s. Если прошивка обрезает имена, распакуйте архив через GNU tar на пустой раздел:\n' "$long_paths"
+    printf '  entware-backup --restore-to "%s" /tmp/mnt/NEW_USB\n' "$backup_file"
+  fi
 }
 
 # ---------------------------------------------------------------------------
@@ -738,5 +908,44 @@ cleanup() {
   exit "$rc"
 }
 
+# For a trusted Entware archive on a second drive. Never unpack over the
+# running installation, start services, or change Keenetic's OPKG settings.
+restore_to() {
+  archive=$1
+  target=$2
+  if [ ! -f "$archive" ] || [ ! -d "$target" ] || [ "$target" -ef "$OPT_DIR" ]; then
+    print_message "Укажите архив и отдельный пустой каталог, не рабочий /opt" "$RED"
+    return 1
+  fi
+  for item in "$target"/* "$target"/.[!.]* "$target"/..?*; do
+    [ -e "$item" ] || [ -L "$item" ] || continue
+    if [ "$item" = "$target/lost+found" ] && [ -d "$item" ] && [ ! -L "$item" ]; then
+      continue
+    fi
+    print_message "Каталог назначения не пуст. Файлы не изменены." "$RED"
+    return 1
+  done
+  if ! tar --version 2>/dev/null | grep -q 'GNU tar'; then
+    print_message "Для восстановления нужен GNU tar из Entware" "$RED"
+    return 1
+  fi
+  BACKUP_STAGING_DIR=$(mktemp -d "$TMP_DIR/.xkeen-entware-backup.XXXXXX") || return 1
+  if ! validate_archive "$archive"; then
+    print_message "Архив повреждён или не содержит структуру Entware" "$RED"
+    return 1
+  fi
+  printf 'Распаковываю Entware в %s...\n' "$target"
+  if ! tar --keep-old-files --numeric-owner -xzpf "$archive" -C "$target"; then
+    print_message "Распаковка не завершена. Не подключайте этот каталог как /opt." "$RED"
+    return 1
+  fi
+  print_message "Entware распакован в $target. Настройки OPKG не изменены." "$GREEN"
+}
+
 trap cleanup HUP INT TERM EXIT
-backup_entware
+case "$#:$1" in
+  0:) backup_entware ;;
+  1:--keenetic) KEENETIC=1; backup_entware ;;
+  3:--restore-to) restore_to "$2" "$3" ;;
+  *) echo "entware-backup [--keenetic | --restore-to АРХИВ ПУСТОЙ_КАТАЛОГ]" >&2; exit 1 ;;
+esac
