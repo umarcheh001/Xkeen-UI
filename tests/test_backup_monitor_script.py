@@ -55,6 +55,8 @@ def _run_backup_monitor(
     args: list[str],
     *,
     scan_roots: list[Path] | None = None,
+    expected_code: int = 0,
+    answer: str = "",
 ) -> str:
     tools_dir = tmp_path / "tools"
     state_dir = tmp_path / "state"
@@ -74,6 +76,8 @@ def _run_backup_monitor(
         [SH_PATH, str(script_dst), *args],
         cwd=str(tmp_path),
         env=env,
+        input=answer,
+        timeout=15,
         text=True,
         encoding="utf-8",
         errors="replace",
@@ -81,7 +85,7 @@ def _run_backup_monitor(
         check=False,
     )
 
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == expected_code, result.stdout + result.stderr
     return _strip_terminal_noise(result.stdout)
 
 
@@ -167,3 +171,57 @@ def test_backup_monitor_lists_config_backup_directories(tmp_path: Path) -> None:
     assert config_dir.name in output
     assert "Xray конфиг-бэкап" in output
     assert "каталог доступен" in output
+
+
+def test_backup_state_is_data_and_cannot_hide_a_broken_archive(tmp_path: Path) -> None:
+    mount = tmp_path / "mount with spaces"
+    mount.mkdir()
+    archive = mount / "arm_entware_backup_one.tar.gz"
+    archive.write_bytes(b"broken")
+    (tmp_path / "state").mkdir()
+    (tmp_path / "state/backup.state").write_text(
+        f"state=done\nfile={_to_sh_path(archive)}\ntimestamp=invalid\necho unsafe > executed\n", encoding="utf-8"
+    )
+    output = _run_backup_monitor(tmp_path, ["--status"], scan_roots=[mount], expected_code=1)
+    assert "Создание завершено" in output and "архив повреждён" in output
+    assert "mount with spaces" in output
+    assert not (tmp_path / "executed").exists()
+    history = _run_backup_monitor(tmp_path, [], scan_roots=[mount])
+    assert "без проверки содержимого" in history
+    assert "архив повреждён" not in history
+
+
+def test_interactive_verification_checks_only_selected_copy(tmp_path: Path) -> None:
+    mount = tmp_path / "mount"
+    mount.mkdir()
+    bad = mount / "arm_entware_backup_old.tar.gz"
+    bad.write_bytes(b"bad")
+    os.utime(bad, (1000, 1000))
+    _write_archive(mount / "arm_entware_backup_new.tar.gz")
+    output = _run_backup_monitor(tmp_path, ["--verify"], scan_roots=[mount], answer="1\n")
+    assert "архив валиден" in output and "повреждён" not in output
+    output = _run_backup_monitor(tmp_path, ["--verify"], scan_roots=[mount], answer="2\n", expected_code=1)
+    assert "архив повреждён" in output
+    empty = mount / "configs_xray_empty"
+    empty.mkdir()
+    os.utime(empty, (2000000000, 2000000000))
+    output = _run_backup_monitor(tmp_path, ["--status"], scan_roots=[mount], expected_code=1)
+    assert "Каталог пуст" in output
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses POSIX command shims")
+def test_history_uses_only_metadata_on_busybox_without_stat_format(tmp_path: Path, monkeypatch) -> None:
+    mount = tmp_path / "mount"
+    mount.mkdir()
+    archive = mount / "arm_entware_backup_example.tar.gz"
+    archive.write_bytes(b"z" * 2048)
+    tools = tmp_path / "shim"
+    tools.mkdir()
+    for name in ("stat", "wc", "tar", "sha256sum"):
+        command = tools / name
+        command.write_text("#!/bin/sh\necho called >> slow-commands\nexit 1\n")
+        command.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tools) + os.pathsep + os.environ["PATH"])
+    result = _run_backup_monitor(tmp_path, [], scan_roots=[mount])
+    assert "2.0 КБ" in result
+    assert not (tmp_path / "slow-commands").exists()

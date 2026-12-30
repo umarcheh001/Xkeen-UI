@@ -7,7 +7,10 @@
 #   --short     меньше вывода
 #   --full      больше диагностики (top, подробные логи)
 #   --no-color  отключить ANSI цвета
-#   --json      машиночитаемый вывод (best-effort)
+#   --json      текст и строка JSON в конце
+#   --format json  только JSON
+#   --support   обезличенный отчёт
+#   --check-config  отдельная проверка конфигураций ядер
 # Env:
 #   LOG=/opt/var/log/sysmon.txt     append output to file
 #   MODE=short|default|full         same as flags
@@ -16,6 +19,8 @@ LOG="${LOG:-}"
 MODE="${MODE:-default}"
 NO_COLOR=0
 AS_JSON=0
+JSON_ONLY=0
+ACTION=report
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -23,10 +28,19 @@ while [ $# -gt 0 ]; do
     --full|full) MODE="full";;
     --no-color) NO_COLOR=1;;
     --json) AS_JSON=1;;
+    --format)
+      [ "$2" = json ] || { echo "Ожидается --format json" >&2; exit 2; }
+      shift
+      JSON_ONLY=1; AS_JSON=1; NO_COLOR=1;;
+    --format=json) JSON_ONLY=1; AS_JSON=1; NO_COLOR=1;;
+    --support|--check-config)
+      [ "$ACTION" = report ] || { echo "Выберите один режим диагностики" >&2; exit 2; }
+      ACTION="${1#--}";;
     -h|--help)
-      echo "sysmon: sh /opt/etc/xkeen-ui/tools/sysmon_keenetic.sh [--short|--full] [--no-color] [--json]";
+      echo "sysmon: sh /opt/etc/xkeen-ui/tools/sysmon_keenetic.sh [--short|--full|--support|--check-config] [--no-color] [--json|--format json]";
       exit 0
       ;;
+    *) echo "Неизвестный параметр. См. sysmon --help" >&2; exit 2 ;;
   esac
   shift
 done
@@ -46,7 +60,7 @@ get_rci_token() {
     | sed -n 's/.*"rci_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
     | head -n 1
 }
-RCI_TOKEN="$(get_rci_token)"
+
 
 # --- Keenetic RCI helpers (borrowed from KeenKit, trimmed; no firmware/OTA actions) ---
 rci_request() {
@@ -90,69 +104,9 @@ rci_json_num() {
   printf '%s' "$v"
 }
 
-get_device_name() {
-  j="$(rci_request "show/version" 2>/dev/null || true)"
-  rci_json_str "$j" device
-}
-
-get_fw_title() {
-  j="$(rci_request "show/version" 2>/dev/null || true)"
-  rci_json_str "$j" title
-}
-
-get_hw_id() {
-  j="$(rci_request "show/version" 2>/dev/null || true)"
-  rci_json_str "$j" hw_id
-}
-
 get_uptime_rci() {
   j="$(rci_request "show/system" 2>/dev/null || true)"
   rci_json_num "$j" uptime
-}
-
-get_ram_usage_rci() {
-  # Returns "used / total MB" from show/system memory field if present.
-  j="$(rci_request "show/system" 2>/dev/null || true)"
-  mem="$(rci_json_str "$j" memory 2>/dev/null || true)"
-
-  case "$mem" in
-    */*)
-      used="${mem%%/*}"
-      total="${mem##*/}"
-      ;;
-    *)
-      used=""; total=""
-      ;;
-  esac
-  case "$used" in ''|*[!0-9]*) used="";; esac
-  case "$total" in ''|*[!0-9]*) total="";; esac
-  [ -n "$used" ] && [ -n "$total" ] || return 1
-  [ "$total" -gt 0 ] 2>/dev/null || return 1
-
-  # Keenetic/RCI may return KB or bytes depending on firmware/build.
-  if [ "$total" -ge 100000000 ] 2>/dev/null; then
-    # bytes -> MiB
-    um=$((used/1048576))
-    tm=$((total/1048576))
-  else
-    # KB -> MiB
-    um=$((used/1024))
-    tm=$((total/1024))
-  fi
-
-  echo "${um} / ${tm} MB"
-  return 0
-}
-
-
-get_boot_current() {
-  # Dual image slot if present (0/1). Not all devices have it.
-  if [ -r /proc/dual_image/boot_current ]; then
-    v="$(cat /proc/dual_image/boot_current 2>/dev/null | tr -d '\r\n')"
-    case "$v" in 0|1) echo "$v"; return 0;; esac
-  fi
-  echo ""
-  return 1
 }
 
 get_arch_short() {
@@ -189,19 +143,6 @@ get_radio_temp_c() {
   case "$t" in ''|*[!0-9]*) echo ""; return 1;; esac
   echo "$t"
   return 0
-}
-
-get_wifi_temps_summary() {
-  # Returns "Wi-Fi: 2.4G 55°C, 5G 62°C" (best-effort)
-  t0="$(get_radio_temp_c WifiMaster0 2>/dev/null || true)"
-  t1="$(get_radio_temp_c WifiMaster1 2>/dev/null || true)"
-  msg=""
-  if [ -n "$t0" ]; then msg="2.4G ${t0}°C"; fi
-  if [ -n "$t1" ]; then
-    [ -n "$msg" ] && msg="${msg}, "
-    msg="${msg}5G ${t1}°C"
-  fi
-  [ -n "$msg" ] && printf 'Wi-Fi: %s' "$msg"
 }
 
 get_modem_info() {
@@ -278,25 +219,6 @@ list_modem_ifaces() {
     | tr -d '\r' \
     | grep -oE 'Usb(Qmi|Mbim|Ndis|Lte|Eth|Modem|Cdc|Rndis|Ras|Serial)[0-9]+' \
     | sort -u
-}
-
-get_iface_state_ndmc() {
-  # $1 = interface name (ndm). prints: up|down|"" (best-effort)
-  ifc="$1"
-  [ -z "$ifc" ] && { echo ""; return 1; }
-  have ndmc || { echo ""; return 1; }
-  out="$(ndmc -c "show interface $ifc" 2>/dev/null | tr -d '\r' || true)"
-  st="$(printf '%s\n' "$out" | awk '
-    {
-      k=tolower($1); gsub(/:$/, "", k);
-      if ((k=="state" || k=="link") && NF>=2) { print $2; exit; }
-    }')"
-  st_l="$(printf '%s' "$st" | tr 'A-Z' 'a-z')"
-  case "$st_l" in
-    up|down) echo "$st_l"; return 0;;
-  esac
-  echo ""
-  return 1
 }
 
 get_modem_details() {
@@ -377,30 +299,6 @@ guess_wan_modem() {
 
 
 
-get_opkg_storage_rci() {
-  # Returns "used/total" for OPKG disk (best-effort, requires RCI).
-  jdisk="$(rci_request "show/sc/opkg/disk" 2>/dev/null || true)"
-  disk="$(rci_json_str "$jdisk" disk 2>/dev/null || true)"
-  disk="${disk%/}"
-  disk="${disk%:}"
-  [ -z "$disk" ] && { echo ""; return 1; }
-
-  jls="$(rci_request "ls" 2>/dev/null || true)"
-  # Cheap parse: just search free/total near the disk name
-  free="$(printf '%s\n' "$jls" | grep -A12 "\"${disk}\"" 2>/dev/null | grep -o '"free"[[:space:]]*:[[:space:]]*[0-9]\+' 2>/dev/null | head -n1 | grep -o '[0-9]\+')"
-  total="$(printf '%s\n' "$jls" | grep -A12 "\"${disk}\"" 2>/dev/null | grep -o '"total"[[:space:]]*:[[:space:]]*[0-9]\+' 2>/dev/null | head -n1 | grep -o '[0-9]\+')"
-  case "$free" in ''|*[!0-9]*) free="";; esac
-  case "$total" in ''|*[!0-9]*) total="";; esac
-  if [ -n "$free" ] && [ -n "$total" ] && [ "$total" -gt 0 ] 2>/dev/null; then
-    used=$((total - free))
-    [ "$used" -lt 0 ] 2>/dev/null && used=0
-    echo "$(human_bytes "$used")/$(human_bytes "$total")"
-    return 0
-  fi
-  echo ""
-  return 1
-}
-
 section() {
   # Colored box header with emoji and right border.
   # Uses ANSI escape \033[36G to position right ║ at column 36
@@ -434,19 +332,8 @@ print_device_summary() {
     _out "${CYAN}${pad}${NC}  $v"
   }
 
-  model_line="$(get_device_model_line 2>/dev/null || true)"
-  [ -z "$model_line" ] && model_line="$(get_model 2>/dev/null || true)"
-
-  soc="$(get_cpu_soc 2>/dev/null || true)"
-  arch="$(get_arch_short 2>/dev/null || true)"
   wifi_max="$(get_wifi_temp_max_c 2>/dev/null || true)"
-  cput="$(read_temp_c 2>/dev/null || true)"
-
-  ramr="$(get_ram_usage_rci 2>/dev/null || true)"
-  [ -z "$ramr" ] && ramr="$(get_ram_usage 2>/dev/null || true)"
-
-  opkg="$(get_opkg_storage 2>/dev/null || true)"
-  up="$(get_uptime_human 2>/dev/null || true)"
+  cput="$tc"
 
   modem_lines="$(get_modem_info 2>/dev/null || true)"
 
@@ -471,9 +358,6 @@ print_device_summary() {
     fi
   fi
 
-  _kv "ОЗУ:" "$ramr"
-  _kv "OPKG:" "$opkg"
-  _kv "Время работы:" "$up"
 
   _out ""
 }
@@ -504,6 +388,7 @@ fi
 
 _ts() { date '+%H:%M:%S' 2>/dev/null || echo '??:??:??'; }
 _out() {
+  [ "$JSON_ONLY" -eq 0 ] || return 0
   # Use printf for portable escape handling (dash/busybox differences).
   if [ -n "$LOG" ]; then
     if have tee; then
@@ -528,8 +413,7 @@ na()   { log "${DIM}— $1${NC}"; }
 
 hdr() {
   _out "========================================"
-  _out "МОНИТОРИНГ РОУТЕРА: $(hostname 2>/dev/null || echo router)"
-  _out "Время: $(date 2>/dev/null || echo '')"
+  _out "МОНИТОРИНГ РОУТЕРА"
   _out "Режим: ${CYAN}${MODE}${NC}"
   _out "========================================"
 }
@@ -608,55 +492,20 @@ get_uptime_human() {
       return 0
     fi
   fi
-  if [ -r /proc/uptime ]; then
-    up_s="$(cut -d. -f1 /proc/uptime 2>/dev/null)"
-    [ -n "$up_s" ] && { fmt_uptime "$up_s"; return 0; }
-  fi
+  [ -n "$up_s" ] && { fmt_uptime "$up_s"; return 0; }
   rci_up="$(get_uptime_rci 2>/dev/null || true)"
   [ -n "$rci_up" ] && { fmt_uptime "$rci_up"; return 0; }
   echo "неизвестно"
 }
 
 get_ram_usage() {
-  # Best-effort RAM from /proc/meminfo. Returns "USED / TOTAL MB" string.
-  [ -r /proc/meminfo ] || return 1
-  total="$(awk '/MemTotal/ {print $2}' /proc/meminfo 2>/dev/null)"
-  avail="$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null)"
-  free_m="$(awk '/MemFree/ {print $2}' /proc/meminfo 2>/dev/null)"
-  [ -z "$avail" ] && avail="$free_m"
-  [ -n "$total" ] && [ -n "$avail" ] || return 1
-
-  used=$((total - avail))
-  free_left="$avail"
-
-  # Try procps-ng-free for nicer output.
-  if have free; then
-    free_out="$(free -h --mega 2>/dev/null || true)"
-    if [ -n "$free_out" ]; then
-      printf '%s' "$free_out" | awk '/Mem/{print $2" (всего) / "$3" (использовано) / "$7" (свободно)"}'
-      return 0
-    fi
-  fi
-
-  echo "$((total/1024))M (всего) / $((used/1024))M (использовано) / $((free_left/1024))M (свободно)"
-  return 0
+  [ -n "$total" ] || return 1
+  echo "$((total/1024))M (всего) / $((used/1024))M (использовано) / $((avail/1024))M (доступно)"
 }
 
 get_swap_usage() {
-  if have free; then
-    free_out="$(free -h --mega 2>/dev/null || true)"
-    if [ -n "$free_out" ]; then
-      swap_line="$(printf '%s' "$free_out" | awk '/Swap/{print $2" (total) / "$3" (used) / "$4" (free)"}')"
-      [ -n "$swap_line" ] && { echo "$swap_line"; return 0; }
-    fi
-  fi
-  [ -r /proc/meminfo ] || return 1
-  swt="$(awk '/SwapTotal/ {print $2}' /proc/meminfo 2>/dev/null)"
-  swf="$(awk '/SwapFree/ {print $2}' /proc/meminfo 2>/dev/null)"
-  [ -n "$swt" ] && [ "$swt" -gt 0 ] 2>/dev/null || return 1
-  swu=$((swt - swf))
+  [ "${swt:-0}" -gt 0 ] || return 1
   echo "$((swt/1024))M (total) / $((swu/1024))M (used) / $((swf/1024))M (free)"
-  return 0
 }
 
 get_opkg_storage() {
@@ -677,8 +526,8 @@ get_opkg_storage() {
 
 get_device_model_line() {
   # Model name: try RCI first, then /proc.
-  dev="$(get_device_name 2>/dev/null || true)"
-  hw="$(get_hw_id 2>/dev/null || true)"
+  dev="$(rci_json_str "$version_info" device)"
+  hw="$(rci_json_str "$version_info" hw_id)"
   if [ -n "$dev" ]; then
     line="$dev"
     [ -n "$hw" ] && line="$line ($hw)"
@@ -689,7 +538,7 @@ get_device_model_line() {
     tr -d '\000' < /proc/device-tree/model 2>/dev/null
     return 0
   fi
-  hostname 2>/dev/null
+  awk -F: '/model name/ {gsub(/^ +/,"",$2); print $2; exit}' /proc/cpuinfo 2>/dev/null
 }
 
 get_wifi_temp_max_c() {
@@ -713,24 +562,18 @@ print_colored_banner() {
   _accessed_ip="$(get_banner_accessed_ip 2>/dev/null || echo '—')"
   [ -n "$_accessed_ip" ] || _accessed_ip='—'
   _date="$(date 2>/dev/null || echo '—')"
-  _uptime="$(get_uptime_human 2>/dev/null || echo '—')"
+  _uptime="$up"
   _os="$(uname -s 2>/dev/null || echo 'Linux')"
-  _kernel="$(uname -r 2>/dev/null || echo '—')"
-  _arch="$(uname -m 2>/dev/null || echo '—')"
+  _kernel="$kernel"
+  _arch="$arch"
 
-  # CPU type (adapted from the provided .profile snippet)
-  _cpu_type="$(awk -F: '/(model|system)/{print $2; exit}' /proc/cpuinfo 2>/dev/null | sed 's/^ //')"
-  if [ "$_arch" != "aarch64" ]; then
-    _cpu_model_extra="$(awk -F: '/cpu model/{print $2; exit}' /proc/cpuinfo 2>/dev/null)"
-    [ -n "$_cpu_model_extra" ] && _cpu_type="${_cpu_type}${_cpu_model_extra}"
-  fi
-  [ -z "$_cpu_type" ] && _cpu_type="$_arch"
+  _cpu_type="${soc:-$arch}"
 
   # Disk, Memory, Swap, LA
   _disk="$(get_opkg_storage 2>/dev/null || echo '—')"
   _memory="$(get_ram_usage 2>/dev/null || echo '—')"
   _swap="$(get_swap_usage 2>/dev/null || echo '—')"
-  _la="$(awk '{print $1" (1m) / "$2" (5m) / "$3" (15m)"}' /proc/loadavg 2>/dev/null || echo '—')"
+  _la="$load_summary"
 
   # User
   _user="${USER:-$(whoami 2>/dev/null || echo 'root')}"
@@ -875,6 +718,8 @@ progress_bar() {
   # Usage: progress_bar 75
   # Colors: green <70%, yellow 70-89%, red 90+%
   pct="$1"
+  case "$pct" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$pct" -le 100 ] || pct=100
   width=20
   filled=$((pct * width / 100))
   empty=$((width - filled))
@@ -902,6 +747,20 @@ progress_bar() {
   fi
 }
 
+# Paths on either side of the numeric fields can contain spaces.
+df_usage() {
+  df "$1" "$2" 2>/dev/null | awk '
+    NR == 2 {
+      for (i=5; i<=NF; i++) {
+        if ($i ~ /^[0-9]+%$/ && $(i-3) ~ /^[0-9]+$/ && $(i-2) ~ /^[0-9]+$/ && $(i-1) ~ /^-?[0-9]+$/) {
+          sub(/%$/, "", $i)
+          print $(i-3), $(i-2), $(i-1), $i
+          exit
+        }
+      }
+    }'
+}
+
 check_df() {
   mp="$1"
   label="$2"
@@ -921,13 +780,11 @@ check_df() {
     fi
   fi
 
-  df_line="$(df -Pk "$mp" 2>/dev/null | awk 'NR==2 {print $1" "$2" "$3" "$4" "$5}')"
+  df_line="$(df_usage -Pk "$mp")"
   [ -z "$df_line" ] && return 1
   # shellcheck disable=SC2086
   set -- $df_line
-  total_k="$2"; used_k="$3"; avail_k="$4"; use_raw="$5"
-  use="$(printf '%s' "$use_raw" | tr -d '%')"
-  [ -z "$use" ] && return 1
+  total_k="$1"; used_k="$2"; avail_k="$3"; use="$4"
 
   used_h="$(human_kb "$used_k")"
   total_h="$(human_kb "$total_k")"
@@ -973,13 +830,11 @@ check_df() {
 check_inodes() {
   mp="$1"
   label="$2"
-  out="$(df -Pi "$mp" 2>/dev/null | awk 'NR==2 {print $2" "$3" "$4" "$5}')"
+  out="$(df_usage -Pi "$mp")"
   [ -z "$out" ] && return 0
   # shellcheck disable=SC2086
   set -- $out
-  total_i="$1"; used_i="$2"; avail_i="$3"; use_raw="$4"
-  use="$(printf '%s' "$use_raw" | tr -d '%')"
-  [ -z "$use" ] && return 0
+  total_i="$1"; used_i="$2"; avail_i="$3"; use="$4"
   details="${use}% (inode: ${used_i}/${total_i}, свободно: ${avail_i})"
   if [ "$use" -ge 95 ] 2>/dev/null; then
     crit "${label} inode: ${details}"
@@ -1025,12 +880,6 @@ is_running() {
   return 1
 }
 
-is_running_contains() {
-  needle="$1"
-  ps w 2>/dev/null | grep -v grep | grep -q "$needle" && return 0
-  return 1
-}
-
 ping_stats() {
   # Returns: "<loss>% loss, avg <ms> ms"
   # Works with BusyBox ping and iputils ping variants.
@@ -1066,16 +915,38 @@ ping_stats() {
 
 
 dns_test() {
-  domain="$1"
   if have nslookup; then
-    nslookup "$domain" 2>/dev/null | grep -Eiq 'Address:|Name:' && return 0
-    return 1
+    answer="$(nslookup "$1" 2>&1)"
+    rc=$?
+    case "$answer" in
+      *NXDOMAIN*|*"No answer"*|*"no answer"*|*NODATA*|*"No such host"*) echo no_record; return;;
+      *"timed out"*|*"timeout"*|*"no servers could be reached"*) echo timeout; return;;
+    esac
+    # Address before Name belongs to the resolver. Accept only the queried
+    # name (or an alias) and an address in the answer section.
+    if [ "$rc" -eq 0 ] && printf '%s\n' "$answer" | awk -v query="$1" '
+      function canonical(name) {sub(/[.]$/, "", name); return tolower(name)}
+      BEGIN {query = canonical(query)}
+      tolower($1) == "name:" {matched = (canonical($2) == query || canonical($2) in alias)}
+      tolower($2) == "canonical" && (canonical($1) == query || canonical($1) in alias) {
+        alias[canonical($NF)] = 1
+      }
+      matched && tolower($1) ~ /^address(:|[[:digit:]]*)$/ {
+        addr = ($1 == "Address:" ? $2 : $3)
+        if (addr ~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$/ || addr ~ /^[a-fA-F0-9:]*:[a-fA-F0-9:]+$/) found = 1
+      }
+      END {exit !found}' ; then
+      echo ok
+    elif [ "$rc" -eq 0 ]; then
+      echo no_record
+    else
+      echo error
+    fi
+  elif have getent; then
+    if getent hosts "$1" >/dev/null 2>&1; then echo ok; else echo no_record; fi
+  else
+    echo unavailable
   fi
-  if have getent; then
-    getent hosts "$domain" >/dev/null 2>&1 && return 0
-    return 1
-  fi
-  return 2
 }
 
 http_test() {
@@ -1129,14 +1000,18 @@ conntrack_usage() {
 
 # --- JSON helpers (best-effort) ---
 json_escape() {
-  # escape backslash and quotes, keep it simple
-  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+  # Drop control characters from external strings.
+  printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
 JSON_KV=""
 json_add() {
   k="$1"; v="$2"; t="$3" # t: s|n|b
+  [ "$AS_JSON" -eq 1 ] || return 0
   [ -z "$k" ] && return 0
+  if [ "$t" = n ]; then
+    case "$v" in ''|*[!0-9]*|0?*) return 0 ;; esac
+  fi
   if [ -n "$JSON_KV" ]; then JSON_KV="$JSON_KV,"; fi
   case "$t" in
     n|b) JSON_KV="$JSON_KV\"$k\":$v";;
@@ -1153,23 +1028,9 @@ proc_rss_kb() {
   awk '/^VmRSS:/ {print $2; exit}' "/proc/$pid/status" 2>/dev/null | tr -d '\r\n'
 }
 
-proc_cmd() {
-  pid="$1"
-  # Prefer cmdline; fall back to comm (kernel threads)
-  if [ -r "/proc/$pid/cmdline" ]; then
-    cmd="$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null | sed 's/[[:space:]]\+$//')"
-  else
-    cmd=""
-  fi
-  if [ -z "$cmd" ] && [ -r "/proc/$pid/comm" ]; then
-    c="$(cat "/proc/$pid/comm" 2>/dev/null | tr -d '\r\n')"
-    [ -n "$c" ] && cmd="[$c]"
-  fi
-  [ -z "$cmd" ] && cmd="[$pid]"
-  # Trim very long commands for readability (with ellipsis)
-  # ASCII-only truncation (BusyBox-friendly).
-  max=120
-  printf '%s' "$cmd" | awk -v m="$max" '{ if (length($0) > m) print substr($0, 1, m-3) "..."; else print $0 }'
+proc_name() {
+  # /proc/<pid>/comm contains the name only, without arguments.
+  tr -d '\000-\037\177' < "/proc/$1/comm" 2>/dev/null || printf '?'
 }
 
 proc_stat_cpu_ticks() {
@@ -1198,9 +1059,10 @@ proc_total_cpu_ticks() {
 
 proc_top_cpu() {
   # Top by CPU usage over ~1s sample (overall % across all cores)
-  tmp1="/tmp/sysmon_cpu1.$$"
-  tmp2="/tmp/sysmon_cpu2.$$"
-  tmpd="/tmp/sysmon_cpud.$$"
+  tmpdir=$(mktemp -d /tmp/sysmon.XXXXXXXX) || return 1
+  tmp1="$tmpdir/cpu1"
+  tmp2="$tmpdir/cpu2"
+  tmpd="$tmpdir/delta"
   self_pid="$$"
   total1="$(proc_total_cpu_ticks)"
   proc_stat_cpu_ticks > "$tmp1" 2>/dev/null
@@ -1213,7 +1075,8 @@ proc_top_cpu() {
   # compute deltas
   td=$((total2 - total1))
   if [ "$td" -le 0 ] 2>/dev/null; then
-    rm -f "$tmp1" "$tmp2" "$tmpd" 2>/dev/null
+    rm -f "$tmp1" "$tmp2" "$tmpd"
+    rmdir "$tmpdir"
     return 1
   fi
 
@@ -1223,7 +1086,7 @@ proc_top_cpu() {
       }' "$tmp1" "$tmp2" 2>/dev/null | sort -k2,2nr | head -n 30 > "$tmpd" 2>/dev/null
 
   _out "${DIM}CPU (≈1s sample), top 10 (CPU% = доля времени всех ядер)${NC}"
-  _out "${DIM}PID   CPU%  RSS(MB)  COMMAND${NC}"
+  _out "${DIM}PID   CPU%  RSS(MB)  NAME${NC}"
 
   shown=0
   while IFS=' ' read -r pid d; do
@@ -1234,73 +1097,186 @@ proc_top_cpu() {
     rss="$(proc_rss_kb "$pid" 2>/dev/null || echo 0)"
     case "$rss" in ''|*[!0-9]*) rss=0;; esac
     rssm=$((rss/1024))
-    cmd="$(proc_cmd "$pid")"
+    cmd="$(proc_name "$pid")"
     case "$cmd" in *sysmon_keenetic.sh*) continue;; esac
-    _out "${DIM}$(printf '%-5s %-5s %-7s %s' "$pid" "${pct}%" "${rssm}M" "$cmd")${NC}"
+    _out "${DIM}$(printf '%-5s %-5s %-7s %s' "$pid" "${pct}%" "${rssm}M" "$(printf '%s' "$cmd" | sed 's/\\/\\\\/g')")${NC}"
     shown=$((shown+1))
     [ "$shown" -ge 10 ] && break
   done < "$tmpd"
 
-  rm -f "$tmp1" "$tmp2" "$tmpd" 2>/dev/null
+  rm -f "$tmp1" "$tmp2" "$tmpd"
+  rmdir "$tmpdir"
   return 0
 }
 
 proc_top_mem() {
   # Top by RSS (VmRSS) snapshot
-  tmpm="/tmp/sysmon_mem.$$"
   self_pid="$$"
+  _out "${DIM}RAM (RSS), top 10 snapshot${NC}"
+  _out "${DIM}PID   RSS(MB)  NAME${NC}"
+  shown=0
   for d in /proc/[0-9]*; do
     pid="${d##*/}"
     rss="$(proc_rss_kb "$pid" 2>/dev/null)"
     case "$rss" in ''|*[!0-9]*) rss=0;; esac
     [ "$rss" -gt 0 ] 2>/dev/null || continue
     echo "$pid $rss"
-  done | sort -k2,2nr | head -n 30 > "$tmpm" 2>/dev/null
-
-  _out "${DIM}RAM (RSS), top 10 snapshot${NC}"
-  _out "${DIM}PID   RSS(MB)  COMMAND${NC}"
-
-  shown=0
+  done | sort -k2,2nr | head -n 30 |
   while IFS=' ' read -r pid rss; do
     [ -n "$pid" ] || continue
     [ "$pid" = "$self_pid" ] && continue
     case "$rss" in ''|*[!0-9]*) rss=0;; esac
     rssm=$((rss/1024))
-    cmd="$(proc_cmd "$pid")"
+    cmd="$(proc_name "$pid")"
     case "$cmd" in *sysmon_keenetic.sh*) continue;; esac
-    _out "${DIM}$(printf '%-5s %-7s %s' "$pid" "${rssm}M" "$cmd")${NC}"
+    _out "${DIM}$(printf '%-5s %-7s %s' "$pid" "${rssm}M" "$(printf '%s' "$cmd" | sed 's/\\/\\\\/g')")${NC}"
     shown=$((shown+1))
     [ "$shown" -ge 10 ] && break
-  done < "$tmpm"
-
-  rm -f "$tmpm" 2>/dev/null
+  done
   return 0
 }
 
 proc_top_full() {
-  # Prefer our stable /proc based lists; fall back to top/ps if needed.
-  if proc_top_cpu 2>/dev/null; then
-    _out ""
-    proc_top_mem 2>/dev/null || true
-    return 0
-  fi
-
-  if have top; then
-    # Fallback: filter out the 'top -bn1' line (it is our own)
-    top -bn1 2>/dev/null | grep -v 'top -bn1' | head -n 25 | while IFS= read -r l; do _out "${DIM}${l}${NC}"; done
-    return 0
-  fi
-
-  ps w 2>/dev/null | head -n 30 | while IFS= read -r l; do _out "${DIM}${l}${NC}"; done
-  return 0
+  proc_top_cpu 2>/dev/null || na "Данные CPU по процессам недоступны"
+  _out ""
+  proc_top_mem 2>/dev/null || na "Данные RAM по процессам недоступны"
 }
 
 # -------------------
 
-START_TS="$(date +%s 2>/dev/null || echo '')"
+print_memory() {
+  section "ПАМЯТЬ" "$B_BLU"
+  if [ -z "$memory_status" ]; then
+    warn "Данные памяти недоступны"
+    json_add memory_status unavailable s
+    return
+  fi
+  case "$memory_status" in
+    CRITICAL) report_level=crit ;;
+    WARNING) report_level=warn ;;
+    *) report_level=ok ;;
+  esac
+  "$report_level" "RAM: ${ram_pct}% — $(get_ram_usage)"
+  if [ "$swt" -gt 0 ]; then
+    log "Swap: ${swap_pct}% — $(get_swap_usage)"
+  else
+    log "Swap не настроен"
+  fi
+  json_add mem_total_kb "$total" n
+  json_add mem_avail_kb "$avail" n
+  json_add mem_used_pct "$ram_pct" n
+  json_add swap_total_kb "$swt" n
+  json_add swap_used_pct "$swap_pct" n
+  json_add memory_status "$memory_status" s
+}
 
-# 0) Colored banner (like .profile on the screenshot)
-print_colored_banner 2>/dev/null || true
+check_core() {
+  core_name=$1
+  config_key=$2
+  config_src=$3
+  shift 3
+  if [ ! -e "$config_src" ]; then
+    na "$core_name: конфигурация не найдена"
+    config_status=missing
+  elif [ "$ACTION" != check-config ]; then
+    log "$core_name: найдено $config_src (проверка: sysmon --check-config)"
+    config_status=found
+  elif ! have "$1"; then
+    warn "$core_name: ядро недоступно"
+    config_status=unavailable
+  elif "$@" >/dev/null 2>&1; then
+    ok "$core_name: проверка пройдена"
+    config_status=ok
+  else
+    crit "$core_name: ошибка проверки конфигурации"
+    config_status=error
+  fi
+  json_add "$config_key" "$config_status" s
+}
+
+check_configs() {
+  section "КОНФИГУРАЦИИ ЯДЕР" "$B_CYN"
+  xr_dir=${XRAY_CONFDIR:-/opt/etc/xray/configs}
+  xr_bin=${XKEEN_XRAY_BINARY:-xray}
+  xr_file=${XRAY_CONFIG_FILE:-$(dirname "$xr_dir")/config.json}
+  set -- "$xr_dir"/*.json "$xr_dir"/*.jsonc
+  for fragment do
+    if [ -f "$fragment" ]; then
+      xr_file=$xr_dir
+      break
+    fi
+  done
+  if [ "$xr_file" = "$xr_dir" ]; then
+    check_core Xray xray_config "$xr_dir" "$xr_bin" -test -confdir "$xr_dir"
+  else
+    check_core Xray xray_config "$xr_file" "$xr_bin" -test -c "$xr_file"
+  fi
+  mh_root=${MIHOMO_ROOT:-/opt/etc/mihomo}
+  mh_file=${MIHOMO_CONFIG_FILE:-${MIHOMO_CONFIG:-}}
+  if [ -z "$mh_file" ]; then
+    mh_file=$mh_root/config.yaml
+    if [ ! -f "$mh_file" ] && [ -f "$mh_root/config.yml" ]; then mh_file=$mh_root/config.yml; fi
+  fi
+  check_core Mihomo mihomo_config "$mh_file" "${MIHOMO_BIN:-mihomo}" -t -d "$(dirname "$mh_file")" -f "$mh_file"
+  if [ "$ACTION" = check-config ] && [ ! -e "$xr_file" ] && [ ! -f "$mh_file" ]; then
+    warn "Нет конфигураций для проверки"
+  fi
+}
+
+# Support is an allowlist. Do not collect logs, host names, routes or process details.
+support_report() {
+  _out "Диагностика для поддержки"
+  print_memory
+  cpuu=$(cpu_usage_pct 2>/dev/null)
+  if [ -n "$cpuu" ]; then
+    log "CPU: ${cpuu}%"
+    json_add cpu_used_pct "$cpuu" n
+  fi
+  dns_status=$(dns_test "$DNS_DOMAIN")
+  json_add dns_status "$dns_status" s
+  if [ "$dns_status" = ok ]; then ok "DNS"; else warn "DNS: $dns_status"; fi
+  check_http
+}
+
+check_http() {
+  http_test "$HTTP_URL"
+  case $? in
+    0) http_status=ok; ok "HTTPS${http_label}" ;;
+    2) http_status=unavailable; warn "HTTPS: проверка недоступна (нет curl/wget)" ;;
+    *) http_status=error; warn "HTTPS: нет ответа/ошибка${http_label}" ;;
+  esac
+  json_add http_status "$http_status" s
+}
+
+START_TS="$(date +%s 2>/dev/null || echo '')"
+DNS_DOMAIN="${DNS_DOMAIN:-keenetic.com}"
+HTTP_URL="${HTTP_URL:-https://connectivitycheck.gstatic.com/generate_204}"
+http_label=""
+if [ "$ACTION" != check-config ]; then
+  snapshot=$(sh "$(dirname "$0")/memory_check.sh" --snapshot 2>/dev/null)
+  read -r total avail used free_kb buffers cached slab shmem swt swf swu swap_cached ram_pct swap_pct memory_status <<EOF
+$snapshot
+EOF
+fi
+
+if [ "$ACTION" = check-config ]; then
+  check_configs
+elif [ "$ACTION" = support ]; then
+  support_report
+else
+RCI_TOKEN="$(get_rci_token)"
+version_info="$(rci_request show/version 2>/dev/null)"
+model_line="$(get_device_model_line)"
+arch=$(get_arch_short)
+soc=$(get_cpu_soc)
+tc=$(read_temp_c)
+kernel=$(uname -r)
+up_s=$(cut -d. -f1 /proc/uptime 2>/dev/null)
+up=$(get_uptime_human)
+cores=$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)
+load_summary=$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)
+load=${load_summary%% *}
+if [ "$JSON_ONLY" -eq 0 ]; then print_colored_banner 2>/dev/null || true; fi
 
 hdr
 
@@ -1346,66 +1322,10 @@ if command -v rci_request >/dev/null 2>&1; then
 fi
 
 # 2) ПАМЯТЬ
-section "ПАМЯТЬ" "$B_PUR" "🧠"
-if [ -r /proc/meminfo ]; then
-  total="$(awk '/MemTotal/ {print $2}' /proc/meminfo 2>/dev/null)"
-  avail="$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null)"
-  free="$(awk '/MemFree/ {print $2}' /proc/meminfo 2>/dev/null)"
-  cached="$(awk '/^Cached:/ {print $2}' /proc/meminfo 2>/dev/null)"
-  buffers="$(awk '/^Buffers:/ {print $2}' /proc/meminfo 2>/dev/null)"
-  slab="$(awk '/^Slab:/ {print $2}' /proc/meminfo 2>/dev/null)"
-  swt="$(awk '/SwapTotal/ {print $2}' /proc/meminfo 2>/dev/null)"
-  swf="$(awk '/SwapFree/ {print $2}' /proc/meminfo 2>/dev/null)"
-
-  [ -z "$avail" ] && avail="$free"
-
-  if [ -n "$total" ] && [ -n "$avail" ]; then
-    used=$((total - avail))
-    pct=$((used * 100 / total))
-
-    used_m=$((used/1024))
-    total_m=$((total/1024))
-    avail_m=$((avail/1024))
-
-    msg="Память: ${pct}% (исп.: ${used_m}M/${total_m}M, доступно: ${avail_m}M) $(progress_bar "$pct")"
-
-    if [ "$pct" -ge 95 ] 2>/dev/null; then
-      crit "$msg"
-    elif [ "$pct" -ge 85 ] 2>/dev/null; then
-      warn "$msg"
-    else
-      ok "$msg"
-    fi
-
-    json_add mem_total_kb "$total" n
-    json_add mem_avail_kb "$avail" n
-    json_add mem_used_pct "$pct" n
-
-    if [ "$MODE" != "short" ]; then
-      [ -n "$cached" ] && log "${DIM}Cached: $((cached/1024))M${NC}"
-      [ -n "$buffers" ] && log "${DIM}Buffers: $((buffers/1024))M${NC}"
-      [ -n "$slab" ] && log "${DIM}Slab: $((slab/1024))M${NC}"
-    fi
-
-    if [ -n "$swt" ] && [ "$swt" -gt 0 ] 2>/dev/null; then
-      swu=$((swt - swf))
-      swp=$((swu * 100 / swt))
-      log "Swap: ${swp}% (исп.: $((swu/1024))M/$((swt/1024))M, свободно: $((swf/1024))M)"
-      json_add swap_total_kb "$swt" n
-      json_add swap_used_pct "$swp" n
-    fi
-  else
-    warn "Не удалось прочитать /proc/meminfo"
-  fi
-else
-  warn "/proc/meminfo отсутствует"
-fi
+print_memory
 
 # 3) CPU
 section "CPU" "$B_YLW" "⚡"
-cores="$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)"
-[ -z "$cores" ] && cores=1
-load=""; [ -r /proc/loadavg ] && load="$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)"
 [ -n "$load" ] && log "Load: ${CYAN}${load}${NC} (ядер: ${cores})" || log "Load: неизвестно (ядер: ${cores})"
 
 cpuu="$(cpu_usage_pct 2>/dev/null || true)"
@@ -1420,7 +1340,6 @@ if [ -n "$cpuu" ]; then
   json_add cpu_used_pct "$cpuu" n
 fi
 
-tc="$(read_temp_c 2>/dev/null || true)"
 if [ -n "$tc" ]; then
   if [ "$tc" -ge 85 ] 2>/dev/null; then
     crit "Температура: ${tc}°C"
@@ -1484,26 +1403,18 @@ else
 fi
 
 # DNS resolve
-DNS_DOMAIN="${DNS_DOMAIN:-keenetic.com}"
-dns_test "$DNS_DOMAIN"; drc=$?
-if [ "$drc" -eq 0 ]; then
-  ok "DNS: резолв ${DNS_DOMAIN}"
-elif [ "$drc" -eq 2 ]; then
-  [ "$MODE" = "short" ] || log "DNS: проверка недоступна (нет nslookup/getent)"
-else
-  warn "DNS: не резолвит ${DNS_DOMAIN}"
-fi
+dns_status=$(dns_test "$DNS_DOMAIN")
+json_add dns_status "$dns_status" s
+case "$dns_status" in
+  ok) ok "DNS: резолв $DNS_DOMAIN";;
+  no_record) warn "DNS: нет записи для $DNS_DOMAIN";;
+  timeout) warn "DNS: тайм-аут запроса $DNS_DOMAIN";;
+  unavailable) warn "DNS: проверка недоступна (нет nslookup/getent)";;
+  *) warn "DNS: ошибка запроса $DNS_DOMAIN";;
+esac
 
-# HTTP/HTTPS check
-HTTP_URL="${HTTP_URL:-https://connectivitycheck.gstatic.com/generate_204}"
-http_test "$HTTP_URL"; hrc=$?
-if [ "$hrc" -eq 0 ]; then
-  ok "Интернет (HTTPS): ${HTTP_URL}"
-elif [ "$hrc" -eq 2 ]; then
-  [ "$MODE" = "short" ] || log "Интернет (HTTPS): проверка недоступна (нет curl/wget)"
-else
-  warn "Интернет (HTTPS): нет ответа/ошибка (${HTTP_URL})"
-fi
+http_label=": $HTTP_URL"
+check_http
 
 # IPv6 (best-effort)
 if have ip; then
@@ -1732,27 +1643,7 @@ if have ndmc; then
   fi
 fi
 
-# Xray config validation
-for xray_conf in /opt/etc/xray/config.json /opt/etc/xkeen/xkeen.conf; do
-  if [ -f "$xray_conf" ]; then
-    if have xray && xray run -test -c "$xray_conf" >/dev/null 2>&1; then
-      ok "Xray конфиг ($xray_conf): валидный"
-    elif have xray; then
-      warn "Xray конфиг ($xray_conf): ошибка валидации"
-    fi
-  fi
-done
-
-# Mihomo config validation (YAML — just check it's not empty and parseable)
-for mihomo_conf in /opt/etc/mihomo/config.yaml /opt/etc/mihomo/config.yml; do
-  if [ -f "$mihomo_conf" ]; then
-    if [ -s "$mihomo_conf" ]; then
-      ok "Mihomo конфиг ($mihomo_conf): файл найден ($(wc -l < "$mihomo_conf") строк)"
-    else
-      warn "Mihomo конфиг ($mihomo_conf): пустой файл"
-    fi
-  fi
-done
+check_configs
 
 # 6) ПРОЦЕССЫ (TOP) — только full
 if [ "$MODE" = "full" ]; then
@@ -1777,10 +1668,11 @@ if [ -z "$LOGTEXT" ]; then
   warn "Логи недоступны (нет logread/dmesg или нет прав)"
 else
   # patterns
-  p_oom='(oom|Out of memory|Killed process)'
+  p_oom='(oom[-_]kill|Out of memory|Killed process)'
   p_disk='(EXT4-fs error|Buffer I/O error|I/O error|SCSI error|usb .*reset|reset high-speed|FAT-fs|XFS.*error)'
-  p_crash='(panic|Oops|BUG:|watchdog|soft lockup|hard lockup|segfault)'
-  p_therm='(thermal|overheat|throttl|temperature.*(high|critical))'
+  # Ignore normal driver messages such as "mtdoops_proc: Attached" and watchdog startup.
+  p_crash='(^|[^[:alnum:]_])(kernel panic|Oops:|BUG:|watchdog.*(lockup|timed out|timeout expired)|soft lockup|hard lockup|segfault)'
+  p_therm='(overheat|throttl|thermal.*(critical|trip point reached)|temperature.*(high|critical))'
 
   found=0
 
@@ -1815,25 +1707,13 @@ fi
 
 # 8) ИНФОРМАЦИЯ
 section "ИНФОРМАЦИЯ" "$B_BLU" "ℹ️"
-if [ -r /proc/uptime ]; then
-  up_s="$(cut -d. -f1 /proc/uptime 2>/dev/null)"
-  log "Аптайм: $(fmt_uptime "$up_s")"
-  json_add uptime_s "$up_s" n
-else
-  log "Аптайм: неизвестно"
-fi
-log "Kernel: $(uname -r 2>/dev/null || uname 2>/dev/null || echo 'unknown')"
-
-model=""
-if [ -r /proc/device-tree/model ]; then
-  model="$(tr -d '\000' < /proc/device-tree/model 2>/dev/null)"
-fi
-[ -z "$model" ] && model="$(awk -F: '/model name/ {gsub(/^ +/,"",$2); print $2; exit}' /proc/cpuinfo 2>/dev/null)"
-[ -n "$model" ] && log "Модель: $model" && json_add model "$model" s
-
+[ -n "$up_s" ] && json_add uptime_s "$up_s" n
+[ -n "$model_line" ] && json_add model "$model_line" s
 if have ndmc; then
   ver="$(ndmc -c 'show version' 2>/dev/null | head -n 3 | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g; s/[[:space:]]\+$//')"
   [ -n "$ver" ] && log "NDM: ${DIM}${ver}${NC}" && json_add ndm "$ver" s
+fi
+
 fi
 
 # 9) ИТОГО
@@ -1862,11 +1742,11 @@ _out "Подсказка: sysmon --short | sysmon --full | sysmon --json  (в в
 _out "========================================"
 
 if [ "$AS_JSON" -eq 1 ]; then
-  # Minimal JSON payload. It is printed AFTER human output to preserve backward compatibility.
+  # --json keeps the original text followed by the JSON line.
   json_add warn_count "$WARN_N" n
   json_add crit_count "$CRIT_N" n
   json_add exit_code "$EXIT_CODE" n
-  _out "{${JSON_KV}}"
+  printf '{%s}\n' "$JSON_KV"
 fi
 
 exit "$EXIT_CODE"

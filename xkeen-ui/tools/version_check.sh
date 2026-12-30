@@ -27,7 +27,10 @@ fi
 
 CACHE_DIR="${XKEEN_UI_CACHE_DIR:-/opt/var/cache/xkeen-ui}"
 CACHE_SCHEMA="${XKEEN_UI_CACHE_NS:-v2}"
+case "$CACHE_SCHEMA" in *[!A-Za-z0-9._-]*) CACHE_SCHEMA=v2 ;; esac
+CACHE_PREFIX="$CACHE_DIR/version-check_${CACHE_SCHEMA}_"
 CACHE_TTL=43200
+STATE_DIR="${XKEEN_UI_STATE_DIR:-${XKEEN_UI_DIR:-$UI_DIR}}"
 
 ensure_cache_dir() {
   [ -d "$CACHE_DIR" ] || mkdir -p "$CACHE_DIR" 2>/dev/null
@@ -85,17 +88,14 @@ github_latest_tag_from_web() {
 
 read_cache() {
   key="$1"
-  cache_file="$CACHE_DIR/${CACHE_SCHEMA}_${key}"
-  [ -f "$cache_file" ] || return 1
+  cache_file="${CACHE_PREFIX}${key}"
+  [ -f "$cache_file" ] && [ ! -L "$cache_file" ] || return 1
 
-  if has_cmd stat; then
-    file_ts=$(stat -c '%Y' "$cache_file" 2>/dev/null || stat -f '%m' "$cache_file" 2>/dev/null)
-    now_ts=$(date +%s 2>/dev/null)
-    if [ -n "$file_ts" ] && [ -n "$now_ts" ]; then
-      age=$((now_ts - file_ts))
-      [ "$age" -gt "$CACHE_TTL" ] && return 1
-    fi
-  fi
+  # Entware BusyBox may have stat without format flags.
+  file_ts=$(date -r "$cache_file" +%s 2>/dev/null) || return 1
+  now_ts=$(date +%s 2>/dev/null) || return 1
+  age=$((now_ts - file_ts))
+  [ "$age" -ge 0 ] && [ "$age" -lt "$CACHE_TTL" ] || return 1
 
   cat "$cache_file" 2>/dev/null
 }
@@ -103,8 +103,19 @@ read_cache() {
 write_cache() {
   key="$1"
   value="$2"
-  ensure_cache_dir
-  printf '%s' "$value" > "$CACHE_DIR/${CACHE_SCHEMA}_${key}" 2>/dev/null
+  ensure_cache_dir || return 1
+  cache_file="${CACHE_PREFIX}${key}"
+  [ ! -L "$cache_file" ] || return 1
+  printf '%s' "$value" > "$cache_file" 2>/dev/null
+}
+
+clear_cache() {
+  for file in "${CACHE_PREFIX}"github_stable_* "${CACHE_PREFIX}"github_panel_stable_* \
+      "${CACHE_PREFIX}"github_prerelease_* \
+      "${CACHE_PREFIX}"github_beta_jameszeroX_XKeen; do
+    [ -f "$file" ] && [ ! -L "$file" ] || continue
+    rm -f -- "$file" || return 1
+  done
 }
 
 trim_text() {
@@ -118,6 +129,20 @@ extract_version() {
       exit
     }
   '
+}
+
+extract_semver() {
+  printf '%s\n' "$1" | sed -nE 's/^[vV]?([0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?(\+[A-Za-z0-9.-]+)?)$/\1/p'
+}
+
+panel_python() {
+  code="$1"
+  shift
+  interpreter=python3
+  has_cmd python3 || interpreter=python
+  "$interpreter" -I -B -c "import sys
+sys.path.insert(0, sys.argv.pop(1))
+$code" "$UI_DIR" "$@"
 }
 
 extract_version_with_suffix() {
@@ -172,6 +197,7 @@ compare_versions() {
 
 build_info_candidates() {
   printf '%s\n' \
+    "$STATE_DIR/BUILD.json" \
     "$UI_DIR/BUILD.json" \
     "/opt/etc/xkeen-ui/BUILD.json" \
     "/opt/share/www/custom/xkeen-ui/BUILD.json"
@@ -189,7 +215,9 @@ panel_metadata_candidates() {
 
 get_github_latest() {
   repo="$1"
-  cache_key="github_$(printf '%s' "$repo" | tr '/:' '__')"
+  channel="${2:-stable}"
+  printf '%s\n' "$repo" | grep -Eq '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$' || return 1
+  cache_key="github_${channel}_$(printf '%s' "$repo" | tr '/' '_')"
 
   cached=$(read_cache "$cache_key")
   if [ -n "$cached" ]; then
@@ -197,42 +225,36 @@ get_github_latest() {
     return 0
   fi
 
-  # Сначала без GitHub API: его анонимный лимит — 60 запросов в час на адрес.
-  tag=$(github_latest_tag_from_web "$repo" 12)
-  ver=$(extract_version "$tag")
-  if [ -n "$ver" ]; then
-    write_cache "$cache_key" "$ver"
-    printf '%s' "$ver"
-    return 0
-  fi
-
-  json=$(github_api_get "https://api.github.com/repos/${repo}/releases/latest" 12)
-  if [ -n "$json" ]; then
-    tag=$(printf '%s' "$json" | tr ',' '\n' | \
-      sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | \
-      awk 'NR==1{print; exit}')
-    ver=$(extract_version "$tag")
-    if [ -n "$ver" ]; then
-      write_cache "$cache_key" "$ver"
-      printf '%s' "$ver"
-      return 0
+  if [ "$channel" = "prerelease" ]; then
+    ver=$(github_api_get "https://api.github.com/repos/${repo}/releases?per_page=10" 12 | \
+      panel_python 'import json
+from services.module_catalog_client import parse_latest_prerelease
+print(parse_latest_prerelease(json.load(sys.stdin)))' 2>/dev/null)
+  else
+    # Сначала без GitHub API: его анонимный лимит — 60 запросов в час на адрес.
+    tag=$(github_latest_tag_from_web "$repo" 12)
+    if [ -z "$tag" ]; then
+      json=$(github_api_get "https://api.github.com/repos/${repo}/releases/latest" 12)
+      tag=$(printf '%s' "$json" | tr ',' '\n' | \
+        sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
     fi
-  fi
-
-  json=$(github_api_get "https://api.github.com/repos/${repo}/tags?per_page=1" 12)
-  if [ -n "$json" ]; then
-    tag=$(printf '%s' "$json" | tr ',' '\n' | \
-      sed -n 's/^[[:space:]]*"name":[[:space:]]*"\([^"]*\)".*/\1/p' | \
-      awk 'NR==1{print; exit}')
-    ver=$(extract_version "$tag")
-    if [ -n "$ver" ]; then
-      write_cache "$cache_key" "$ver"
-      printf '%s' "$ver"
-      return 0
+    if [ -z "$tag" ] && [ "$channel" = "stable" ]; then
+      json=$(github_api_get "https://api.github.com/repos/${repo}/tags?per_page=1" 12)
+      tag=$(printf '%s' "$json" | tr ',' '\n' | \
+        sed -n 's/.*"name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
     fi
+    case "$channel" in
+      panel_stable)
+        ver=$(extract_semver "$tag")
+        case "${ver%%+*}" in *-*) return 1 ;; esac
+        ;;
+      *) ver=$(extract_version "$tag") ;;
+    esac
   fi
 
-  return 1
+  [ -n "$ver" ] || return 1
+  write_cache "$cache_key" "$ver"
+  printf '%s' "$ver"
 }
 
 # Получить версию XKeen Beta из test/README.md в репозитории
@@ -298,34 +320,67 @@ get_local_xkeen_version() {
 }
 
 get_local_xkeen_ui_version() {
-  for f in $(build_info_candidates); do
+  while IFS= read -r f; do
     ver=$(json_field version "$f")
-    ver=$(extract_version "$ver")
+    ver=$(extract_semver "$(trim_text "$ver")")
     [ -n "$ver" ] && {
       printf '%s' "$ver"
       return 0
     }
-  done
+  done <<EOF
+$(build_info_candidates)
+EOF
 
-  for f in $(panel_metadata_candidates); do
+  while IFS= read -r f; do
     case "$f" in
       *.json)
         ver=$(json_field version "$f")
-        ver=$(extract_version "$ver")
         ;;
       *)
         ver=$(head -n 1 "$f" 2>/dev/null)
-        ver=$(extract_version "$ver")
         ;;
     esac
+    ver=$(extract_semver "$(trim_text "$ver")")
 
     [ -n "$ver" ] && {
       printf '%s' "$ver"
       return 0
     }
-  done
+  done <<EOF
+$(panel_metadata_candidates)
+EOF
 
   return 1
+}
+
+get_panel_channel() {
+  channel_file="$STATE_DIR/module-update-channel.json"
+  if [ -f "$channel_file" ]; then
+    channel=$(panel_python 'from pathlib import Path
+from services.module_update_channel import read_channel
+print(read_channel(Path(sys.argv[1])))' "$STATE_DIR" 2>/dev/null)
+    [ -n "$channel" ] || channel=$(json_field channel "$channel_file")
+  else
+    channel="$XKEEN_UI_UPDATE_CHANNEL"
+  fi
+  case "$channel" in
+    prerelease|beta) printf 'prerelease' ;;
+    *) printf 'stable' ;;
+  esac
+}
+
+get_core_profile() {
+  panel_python 'import json
+from pathlib import Path
+path = Path(sys.argv[1]) / "core-profiles" / "state.json"
+state = json.loads(path.read_text(encoding="utf-8")).get(sys.argv[2], {}) if path.exists() else {}
+selected = state.get("selected_profile_id")
+installed = state.get("installed_profile_id")
+profile = selected if state.get("selected_explicit") or not installed else installed
+if not state.get("selected_explicit") and not installed and "alpha-" in sys.argv[3].lower():
+    profile = "official-prerelease"
+print(profile or "official")
+print(installed or "")' "$STATE_DIR" "$1" "$2" 2>/dev/null
 }
 
 get_local_xkeen_ui_repo() {
@@ -334,14 +389,16 @@ get_local_xkeen_ui_repo() {
     return 0
   fi
 
-  for f in $(build_info_candidates); do
+  while IFS= read -r f; do
     repo=$(json_field repo "$f")
     repo=$(trim_text "$repo")
     [ -n "$repo" ] && {
       printf '%s' "$repo"
       return 0
     }
-  done
+  done <<EOF
+$(build_info_candidates)
+EOF
 
   printf '%s' "umarcheh001/Xkeen-UI"
 }
@@ -377,7 +434,8 @@ get_local_mihomo_version() {
     line=$(/opt/bin/mihomo -v 2>/dev/null | head -n 1)
   fi
 
-  ver=$(extract_version "$line")
+  ver=$(printf '%s\n' "$line" | sed -nE 's/.*(alpha-[0-9a-f]{6,}).*/\1/p')
+  [ -n "$ver" ] || ver=$(extract_version "$line")
   [ -n "$ver" ] && {
     printf '%s' "$ver"
     return 0
@@ -500,11 +558,26 @@ print_component() {
   fi
 
   if [ -z "$remote_ver" ]; then
-    printf "  ${B_WHT}%-16s${NC} ${CYN}%s${NC}  ${YLW}(нет данных о последней)${NC}\n" "$name" "$local_ver"
+    if [ "$offline" = "1" ]; then
+      print_local_line "$name" "$local_ver"
+    else
+      printf "  ${B_WHT}%-16s${NC} ${CYN}%s${NC}  ${YLW}(нет данных о последней)${NC}\n" "$name" "$local_ver"
+    fi
     return 0
   fi
 
-  cmp=$(compare_versions "$local_ver" "$remote_ver")
+  if [ "$name" = "xkeen-ui" ]; then
+    cmp=$(panel_python 'from services.module_update_channel import panel_update_available
+print(-1 if panel_update_available(*sys.argv[1:]) else 0)' \
+      "$local_ver" "$remote_ver" "$panel_channel" 2>/dev/null)
+    if [ -z "$cmp" ]; then
+      print_local_line "$name" "$local_ver"
+      _out "  ${YLW}Сравнение версий панели недоступно.${NC}"
+      return 0
+    fi
+  else
+    cmp=$(compare_versions "$local_ver" "$remote_ver")
+  fi
 
   if [ "$cmp" -lt 0 ] 2>/dev/null; then
     printf "  ${B_WHT}%-16s${NC} ${CYN}%s${NC}  ->  ${B_GRN}%s${NC}  ${B_YLW}обновление доступно${NC}\n" \
@@ -512,6 +585,30 @@ print_component() {
   else
     printf "  ${B_WHT}%-16s${NC} ${B_GRN}%s${NC}  ${GRN}актуально${NC}\n" \
       "$name" "$local_ver"
+  fi
+}
+
+show_core() {
+  engine="$1"
+  local_v="$2"
+  repo="$3"
+  profile_info=$(get_core_profile "$engine" "$local_v")
+  profile=$(printf '%s\n' "$profile_info" | head -n 1)
+  installed=$(printf '%s\n' "$profile_info" | sed -n '2p')
+  remote_v=""
+  if [ "$offline" = "1" ] || [ -z "$local_v" ]; then
+    print_component "$engine" "$local_v" ""
+  elif [ "$profile" = "official" ] && [ "${installed:-official}" = "official" ] && \
+      [ "${local_v#alpha-}" = "$local_v" ]; then
+    remote_v=$(get_github_latest "$repo")
+    print_component "$engine" "$local_v" "$remote_v"
+  else
+    print_local_line "$engine" "$local_v"
+    _out "  ${YLW}Сравнение недоступно для этого профиля.${NC}"
+  fi
+  print_local_line "Профиль" "${profile:-не определён}"
+  if [ -n "$installed" ] && [ "$installed" != "$profile" ]; then
+    print_local_line "Установлен" "$installed"
   fi
 }
 
@@ -614,29 +711,24 @@ show_versions_section() {
   if want_component "$selected" "xkeen-ui"; then
     local_v=$(get_local_xkeen_ui_version)
     remote_v=""
+    panel_channel=$(get_panel_channel)
     panel_repo=$(get_local_xkeen_ui_repo)
-    if [ "$offline" != "1" ] && [ -n "$panel_repo" ]; then
-      remote_v=$(get_github_latest "$panel_repo")
+    if [ "$offline" != "1" ] && [ -n "$local_v" ] && [ -n "$panel_repo" ]; then
+      case "$panel_channel" in
+        prerelease) remote_v=$(get_github_latest "$panel_repo" prerelease) ;;
+        stable) remote_v=$(get_github_latest "$panel_repo" panel_stable) ;;
+      esac
     fi
     print_component "xkeen-ui" "$local_v" "$remote_v"
+    print_local_line "Канал" "$panel_channel"
   fi
 
   if want_component "$selected" "xray"; then
-    local_v=$(get_local_xray_version)
-    remote_v=""
-    if [ "$offline" != "1" ]; then
-      remote_v=$(get_github_latest "XTLS/Xray-core")
-    fi
-    print_component "xray" "$local_v" "$remote_v"
+    show_core xray "$(get_local_xray_version)" "${XKEEN_UI_XRAY_REPO:-XTLS/Xray-core}"
   fi
 
   if want_component "$selected" "mihomo"; then
-    local_v=$(get_local_mihomo_version)
-    remote_v=""
-    if [ "$offline" != "1" ]; then
-      remote_v=$(get_github_latest "MetaCubeX/mihomo")
-    fi
-    print_component "mihomo" "$local_v" "$remote_v"
+    show_core mihomo "$(get_local_mihomo_version)" "${XKEEN_UI_MIHOMO_REPO:-MetaCubeX/mihomo}"
   fi
 
   if [ "$offline" != "1" ]; then
@@ -662,6 +754,7 @@ show_entware_section() {
   count=$(get_entware_package_count)
   [ -n "$count" ] || count="0"
   printf "  ${B_WHT}%-16s${NC} ${CYN}%s${NC}\n" "Установлено" "$count"
+  [ "$selected" = "entware" ] || return 0
 
   packages=$(get_entware_packages)
   if [ -z "$packages" ]; then
@@ -700,13 +793,13 @@ main() {
         shift
         ;;
       --clear-cache)
-        rm -rf "$CACHE_DIR" 2>/dev/null
+        clear_cache || return 1
         _out "${GRN}Кэш очищен${NC}"
         return 0
         ;;
       --help|-h)
         _out "Использование: version_check.sh [опции]"
-        _out "  Без аргументов            Проверить версии и пакеты Entware"
+        _out "  Без аргументов            Проверить версии и число пакетов Entware"
         _out "  --offline, -o             Без обращения к GitHub"
         _out "  --component, -c ИМЯ       Один компонент: xkeen, xkeen-ui, xray, mihomo, system, entware"
         _out "  --clear-cache             Очистить кэш версий"

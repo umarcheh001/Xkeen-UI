@@ -125,6 +125,36 @@ test('mobile cores keep versions aligned when there is no update action', async 
   expect(version.x).toBeGreaterThan(label.x + label.width);
 });
 
+test('four panel utility sections dispatch their terminal actions separately', async ({ page }, testInfo) => {
+  await mockCommands(page);
+  const inputs = await mockPty(page);
+  await openCommands(page);
+  const utilities = page.locator('#view-commands .panel-utilities');
+  await expect(utilities.locator('.command-group-count')).toHaveText('4');
+  await expect(utilities.locator('h4')).toHaveText([
+    'Диагностика системы', 'Накопители', 'Резервные копии', 'Проверка версий',
+  ]);
+  for (const width of [320, 393, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await utilities.scrollIntoViewIfNeeded();
+    if (width === 393 || width === 1440) {
+      await utilities.screenshot({ path: testInfo.outputPath(`utilities-${width}.png`) });
+    }
+    expect(await utilities.locator('button').evaluateAll(nodes => nodes.every(node =>
+      node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1
+      && node.getBoundingClientRect().height >= 36))).toBe(true);
+  }
+  await page.setViewportSize({ width: 393, height: 800 });
+  await utilities.locator('h4').first().tap();
+  expect(inputs.join('')).toBe('');
+  for (const cmd of ['sysmon --support', 'device-locks --choose', 'backup-monitor --verify', 'version-check --offline']) {
+    await utilities.locator(`[data-command="${cmd}"] button`).tap();
+    await expect.poll(() => inputs.join('')).toContain(cmd + '\r');
+    await page.locator('#terminal-btn-close').click();
+    await expect(page.locator('#terminal-overlay')).toBeHidden();
+  }
+});
+
 test('mobile commands run only from their action and the terminal button opens the shell', async ({ page }) => {
   await mockCommands(page);
   const inputs = await mockPty(page);

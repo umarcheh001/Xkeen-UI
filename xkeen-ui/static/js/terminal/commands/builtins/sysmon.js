@@ -53,13 +53,23 @@ import {
       argv = [];
     }
 
-    const ALLOWED = new Set(['--short', '--full', '--no-color', '--json', '--help', '-h']);
+    const ALLOWED = new Set(['--short', '--full', '--no-color', '--json', '--help', '-h',
+      '--support', '--check-config', '--format=json']);
     const safeArgs = [];
-    for (const a of argv) {
-      if (ALLOWED.has(a)) safeArgs.push(a);
+    for (let i = 0; i < argv.length; i++) {
+      if (argv[i] === '--format' && argv[i + 1] === 'json') {
+        safeArgs.push('--format=json');
+        i++;
+      } else if (ALLOWED.has(argv[i])) {
+        safeArgs.push(argv[i]);
+      } else {
+        emitToast(ctx, 'Неизвестный параметр. См. sysmon --help', 'error');
+        return { ok: false, error: 'invalid sysmon option' };
+      }
     }
 
-    const mode = safeArgs.includes('--full') ? 'full' : (safeArgs.includes('--short') ? 'short' : 'default');
+    const mode = safeArgs.find(arg => arg === '--support' || arg === '--check-config')
+      || (safeArgs.includes('--full') ? 'full' : (safeArgs.includes('--short') ? 'short' : 'default'));
     emitPrint(ctx, `[sysmon] Режим: ${mode}`);
     emitPrint(ctx, '[sysmon] Сбор метрик...');
 

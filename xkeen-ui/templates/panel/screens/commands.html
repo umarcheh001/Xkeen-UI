@@ -130,103 +130,47 @@
   {% endfor %}
 
   {% if loop.last %}
-    <div class="command-group tone-info" data-tone="info">
+    {% set utilities = [
+      ('Диагностика системы', [
+        ('sysmon_full', 'sysmon --full', 'Полный отчёт'),
+        ('memory_check', 'memory-check', 'Память и swap'),
+        ('config_check', 'sysmon --check-config', 'Конфигурации'),
+        ('sysmon_support', 'sysmon --support', 'Для поддержки')
+      ]),
+      ('Накопители', [
+        ('storage_dashboard', 'storage-dashboard', 'Разделы'),
+        ('device_lock_detector', 'device-locks', 'Блокировки'),
+        ('device_lock_choose', 'device-locks --choose', 'По разделу')
+      ]),
+      ('Резервные копии', [
+        ('entware_backup', 'entware-backup', 'Создать'),
+        ('backup_monitor', 'backup-monitor', 'История'),
+        ('backup_verify', 'backup-monitor --verify', 'Проверить')
+      ]),
+      ('Проверка версий', [
+        ('version_local', 'version-check --offline', 'Установлено'),
+        ('version_check', 'version-check', 'Обновления'),
+        ('version_packages', 'version-check -c entware', 'Пакеты')
+      ])
+    ] %}
+    <div class="command-group tone-info panel-utilities" data-tone="info">
       <div class="command-group-head">
         <div class="command-group-title tone-info">Утилиты панели</div>
-        <span class="command-group-count">7</span>
+        <span class="command-group-count">{{ utilities|length }}</span>
       </div>
       <ul class="command-list">
-        <li class="command-item-wrap">
-          <div class="command-item"
-                  data-flag="__sysmon_full"
-                  data-label="sysmon --full"
-                  data-command="sysmon --full"
-                  data-action="run"
-                  data-tooltip="Мониторинг (расширенно): сеть/DNS/HTTPS/conntrack/ошибки интерфейсов/логи">
-            <span class="command-item-prefix">panel</span>
-            <code>sysmon --full</code>
-            <span class="command-item-desc">Расширенный мониторинг сети, DNS, HTTPS, conntrack, интерфейсов и логов</span>
-            <button type="button" class="command-item-action" aria-label="Выполнить sysmon --full">Выполнить</button>
-          </div>
-        </li>
-        <li class="command-item-wrap">
-          <div class="command-item"
-                  data-flag="__entware_backup"
-                  data-label="entware-backup"
-                  data-command="entware-backup"
-                  data-action="run"
-                  data-tooltip="Создать tar.gz-бэкап Entware (/opt) на выбранный накопитель">
-            <span class="command-item-prefix">panel</span>
-            <code>entware-backup</code>
-            <span class="command-item-desc">Создать tar.gz-бэкап Entware (/opt) на выбранный накопитель</span>
-            <button type="button" class="command-item-action" aria-label="Выполнить entware-backup">Выполнить</button>
-          </div>
-        </li>
-        <li class="command-item-wrap">
-          <div class="command-item"
-                  data-flag="__storage_dashboard"
-                  data-label="storage-dashboard"
-                  data-command="storage-dashboard"
-                  data-action="run"
-                  data-tooltip="Дашборд хранилища: разделы, размеры, тип FS, использование, swap">
-            <span class="command-item-prefix">panel</span>
-            <code>storage-dashboard</code>
-            <span class="command-item-desc">Показать разделы, размеры, тип FS, использование и swap</span>
-            <button type="button" class="command-item-action" aria-label="Выполнить storage-dashboard">Выполнить</button>
-          </div>
-        </li>
-        <li class="command-item-wrap">
-          <div class="command-item"
-                  data-flag="__device_lock_detector"
-                  data-label="device-locks"
-                  data-command="device-locks"
-                  data-action="run"
-                  data-tooltip="Детектор блокировок: какие процессы удерживают диски">
-            <span class="command-item-prefix">panel</span>
-            <code>device-locks</code>
-            <span class="command-item-desc">Найти процессы, которые удерживают диски</span>
-            <button type="button" class="command-item-action" aria-label="Выполнить device-locks">Выполнить</button>
-          </div>
-        </li>
-        <li class="command-item-wrap">
-          <div class="command-item"
-                  data-flag="__memory_check"
-                  data-label="memory-check"
-                  data-command="memory-check"
-                  data-action="run"
-                  data-tooltip="Диагностика памяти: RAM, swap, буферы, предупреждения, топ процессов">
-            <span class="command-item-prefix">panel</span>
-            <code>memory-check</code>
-            <span class="command-item-desc">Проверить RAM, swap, буферы, предупреждения и топ процессов</span>
-            <button type="button" class="command-item-action" aria-label="Выполнить memory-check">Выполнить</button>
-          </div>
-        </li>
-        <li class="command-item-wrap">
-          <div class="command-item"
-                  data-flag="__version_check"
-                  data-label="version-check"
-                  data-command="version-check"
-                  data-action="run"
-                  data-tooltip="Проверка версий: xkeen, xkeen-ui, xray, mihomo — сравнение с GitHub">
-            <span class="command-item-prefix">panel</span>
-            <code>version-check</code>
-            <span class="command-item-desc">Сравнить версии XKeen, UI, Xray и Mihomo с GitHub</span>
-            <button type="button" class="command-item-action" aria-label="Выполнить version-check">Выполнить</button>
-          </div>
-        </li>
-        <li class="command-item-wrap">
-          <div class="command-item"
-                  data-flag="__backup_monitor"
-                  data-label="backup-monitor"
-                  data-command="backup-monitor"
-                  data-action="run"
-                  data-tooltip="Монитор бэкапов: список архивов, валидация, статус последнего бэкапа">
-            <span class="command-item-prefix">panel</span>
-            <code>backup-monitor</code>
-            <span class="command-item-desc">Показать архивы, валидацию и статус последнего бэкапа</span>
-            <button type="button" class="command-item-action" aria-label="Выполнить backup-monitor">Выполнить</button>
-          </div>
-        </li>
+        {% for heading, actions in utilities %}
+          <li class="command-item-wrap">
+            <h4>{{ heading }}</h4>
+            <div class="utility-actions" role="group" aria-label="{{ heading }}">
+              {% for flag, command, label in actions %}
+                <div class="command-item" data-flag="__{{ flag }}" data-command="{{ command }}" data-action="run">
+                  <button type="button" class="command-item-action" title="{{ command }}" aria-label="{{ label }} — {{ command }}">{{ label }}</button>
+                </div>
+              {% endfor %}
+            </div>
+          </li>
+        {% endfor %}
       </ul>
     </div>
   {% endif %}

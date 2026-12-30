@@ -37,8 +37,7 @@ PROC_MOUNTS_FILE="${XKEEN_PROC_MOUNTS_FILE:-/proc/mounts}"
 
 # --- Globals for backup monitor ---
 BACKUP_MONITOR_PID=""
-BACKUP_MONITOR_STATE_FILE=""
-BACKUP_START_TS=""
+BACKUP_ACTIVE=0
 LAST_BACKUP_FINAL_BYTES=0
 LAST_BACKUP_ELAPSED=0
 LAST_BACKUP_AVG_SPEED_BPS=0
@@ -101,14 +100,7 @@ format_elapsed() {
 }
 
 get_file_size_bytes() {
-  file="$1"
-  size=$(stat -c %s "$file" 2>/dev/null || true)
-  [ -z "$size" ] && size=$(stat -f %z "$file" 2>/dev/null || true)
-  if [ -z "$size" ]; then
-    size_kib=$(du -sk "$file" 2>/dev/null | awk 'NR==1{print $1+0}')
-    [ -n "$size_kib" ] || size_kib=0
-    size=$((size_kib * 1024))
-  fi
+  size=$(LC_ALL=C ls -ldn "$1" 2>/dev/null | awk 'NR==1 {print $5}')
   printf "%s" "${size:-0}"
 }
 
@@ -116,25 +108,18 @@ ensure_state_dir() {
   mkdir -p "$STATE_DIR" 2>/dev/null || true
 }
 
-save_last_backup_state() {
-  backup_file="$1"
-  start_ts="$2"
-  current_size="$3"
-  speed_bps="$4"
-  elapsed="$5"
-
-  [ -n "$backup_file" ] || return 0
+# Only the creator can publish a final result. Readers may see the previous
+# record during a write, never a partial file or a success inferred from size.
+write_backup_state() {
   ensure_state_dir
-
-  cat > "$STATE_FILE" <<EOF
-state=done
-file=$backup_file
-start_ts=$start_ts
-current_size=$current_size
-speed_bps=$speed_bps
-elapsed=$elapsed
-timestamp=$(date +%s 2>/dev/null)
-EOF
+  record=$(mktemp "$STATE_DIR/.backup.state.XXXXXX") || return 1
+  if ! printf '%s\n' "state=$1" "file=$2" "start_ts=$session_start_ts" \
+      "current_size=${3:-0}" "speed_bps=${4:-0}" "elapsed=${5:-0}" \
+      "timestamp=$(date +%s)" "pid=$$" > "$record" ||
+      ! mv -f "$record" "$STATE_FILE"; then
+    rm -f "$record"
+    return 1
+  fi
 }
 
 # ---------------------------------------------------------------------------
@@ -142,62 +127,23 @@ EOF
 # ---------------------------------------------------------------------------
 
 start_backup_monitor() {
-  monitor_dir="$1"
-  monitor_glob="$2"
-  monitor_max_sec="${3:-1800}"
-  [ -n "$monitor_glob" ] || monitor_glob="*.tar.gz"
-
   stop_backup_monitor 2>/dev/null
-
-  BACKUP_START_TS=$(date +%s 2>/dev/null)
-  BACKUP_MONITOR_STATE_FILE="/tmp/entware_backup_monitor_state.$$"
-  : > "$BACKUP_MONITOR_STATE_FILE" 2>/dev/null || true
-
   (
-    elapsed=0
-    last_file=""
     last_kib=0
-    idle_ticks=0
-    while [ "$elapsed" -lt "$monitor_max_sec" ] 2>/dev/null; do
-      latest=""
-      if [ -n "$monitor_dir" ] && [ -d "$monitor_dir" ]; then
-        latest=$(ls -1t "$monitor_dir"/$monitor_glob 2>/dev/null | awk 'NR==1{print; exit}')
-      fi
-
-      if [ -n "$latest" ] && [ -f "$latest" ]; then
-        cur_bytes=$(get_file_size_bytes "$latest")
-        cur_kib=$((cur_bytes / 1024))
-
-        if [ "$latest" != "$last_file" ]; then
-          last_file="$latest"
-          last_kib="$cur_kib"
-          idle_ticks=0
-        else
-          d_kib=$((cur_kib - last_kib))
-          [ "$d_kib" -lt 0 ] 2>/dev/null && d_kib=0
-
-          speed=$(awk -v k="$d_kib" 'BEGIN{ printf "%.2f", k/1024 }')
-          done_h=$(format_size_precise $((cur_kib * 1024)))
-          printf "\r\033[K  Скорость: %s MB/s | Размер: %s" "$speed" "$done_h" 2>/dev/null || true
-
-          printf "latest=%s\ncur_kib=%s\n" "$latest" "$cur_kib" > "$BACKUP_MONITOR_STATE_FILE" 2>/dev/null || true
-
-          if [ "$d_kib" -gt 0 ] 2>/dev/null; then
-            idle_ticks=0
-          else
-            idle_ticks=$((idle_ticks + 1))
-          fi
-          last_kib="$cur_kib"
-        fi
-      fi
-
-      [ "$idle_ticks" -ge 40 ] 2>/dev/null && break
+    while kill -0 "$$" 2>/dev/null; do
       sleep 1
-      elapsed=$((elapsed + 1))
+      [ -f "$backup_work_file" ] || continue
+      cur_bytes=$(get_file_size_bytes "$backup_work_file")
+      cur_kib=$((cur_bytes / 1024))
+      d_kib=$((cur_kib - last_kib))
+      [ "$d_kib" -ge 0 ] || d_kib=0
+      speed=$(awk -v k="$d_kib" 'BEGIN{ printf "%.2f", k/1024 }')
+      done_h=$(format_size_precise "$cur_bytes")
+      printf "\r\033[K  Скорость: %s MB/s | Размер: %s" "$speed" "$done_h" 2>/dev/null || true
+      last_kib=$cur_kib
     done
   ) &
   BACKUP_MONITOR_PID=$!
-  return 0
 }
 
 stop_backup_monitor() {
@@ -295,55 +241,6 @@ validate_archive() {
     return 1
   fi
   long_paths=$(LC_ALL=C awk 'length($0) > 100 { n++ } END { print n+0 }' "$listing")
-  return 0
-}
-
-# ---------------------------------------------------------------------------
-#  Cleanup of failed/broken backups (adapted from flashkeen keensnap_offer_delete_failed_backup_dirs)
-# ---------------------------------------------------------------------------
-
-cleanup_failed_backups() {
-  backup_dir="$1"
-  start_ts="$2"
-  [ -n "$backup_dir" ] || return 0
-  [ -d "$backup_dir" ] || return 0
-
-  found=""
-  for f in "$backup_dir"/*_entware_backup_*.tar.gz; do
-    [ -f "$f" ] || continue
-    # Check if file was created during this session (after start_ts).
-    f_mtime=$(stat -c %Y "$f" 2>/dev/null || true)
-    [ -z "$f_mtime" ] && f_mtime=$(stat -f %m "$f" 2>/dev/null || true)
-    [ -n "$f_mtime" ] || continue
-    [ "$f_mtime" -ge "$start_ts" ] 2>/dev/null || continue
-
-    # Check if it's a broken archive (zero-size or fails validation).
-    f_size=$(stat -c %s "$f" 2>/dev/null || true)
-    [ -z "$f_size" ] && f_size=0
-    if [ "$f_size" -lt 100 ] 2>/dev/null || ! tar -tzf "$f" >/dev/null 2>&1; then
-      found="$found $f"
-    fi
-  done
-
-  [ -n "$found" ] || return 0
-
-  printf "${YELLOW}Обнаружены повреждённые/пустые бэкапы:${NC}\n"
-  for f in $found; do
-    printf "  - %s\n" "$(basename "$f")"
-  done
-
-  printf "\nУдалить их? [y/N]: "
-  if ! read -r ans; then
-    echo ""
-    return 0
-  fi
-  case "$ans" in
-    y|Y|д|Д)
-      for f in $found; do
-        rm -f "$f" 2>/dev/null && printf "  Удалён: %s\n" "$(basename "$f")"
-      done
-      ;;
-  esac
   return 0
 }
 
@@ -608,7 +505,7 @@ prepare_backup_files() {
   py=python3
   python3 -V >/dev/null 2>&1 || py=python
   # Use Entware's SQLite, not the firmware library used by the RCI utilities.
-  LD_LIBRARY_PATH="/opt/lib:$LD_LIBRARY_PATH" "$py" -I -B -S - "$OPT_DIR" "$staging_dir" "${XKEEN_UI_STATE_DIR:-${XKEEN_UI_DIR:-}}" "$KEENETIC" <<'PY'
+  LD_LIBRARY_PATH="/opt/lib:$LD_LIBRARY_PATH" "$py" -I -B -S - "$OPT_DIR" "$staging_dir" "${XKEEN_UI_STATE_DIR:-${XKEEN_UI_DIR:-}}" "$KEENETIC" "$STATE_DIR" <<'PY'
 import os
 import shutil
 import sys
@@ -620,6 +517,7 @@ root, stage = (Path(arg).resolve() for arg in sys.argv[1:3])
 snapshot = stage / "snapshot"
 snapshot.mkdir()
 keenetic = sys.argv[4] == "1"
+monitor_dir = Path(sys.argv[5]).resolve()
 init = Path("etc/init.d/rc.unslung")
 if keenetic:
     if os.path.lexists(root / ".xkeen-install"):
@@ -693,6 +591,8 @@ def collect(folder):
     with os.scandir(folder) as entries:
         for entry in entries:
             name = entry.name
+            if root / folder == monitor_dir and (name == "backup.state" or name.startswith(".backup.state.")):
+                continue
             if name.startswith(".xkeen-entware-backup.") or (
                     "_entware_backup_" in name and name.endswith((".tar.gz", "_keenetic"))):
                 continue
@@ -816,13 +716,15 @@ backup_entware() {
     exit 1
   fi
   BACKUP_STAGING_DIR="$staging_dir"
+  BACKUP_ACTIVE=1
+  write_backup_state running "$backup_work_file" || print_message "Не удалось записать статус бэкапа" "$YELLOW"
 
   print_message "Создаю бэкап Entware" "$CYAN"
   printf "  Архив: %s\n" "$bn"
   printf "  Назначение: %s\n\n" "$selected_drive"
 
   # --- Start real-time monitor ---
-  start_backup_monitor "$staging_dir" "*.part"
+  start_backup_monitor
 
   printf 'Подготавливаю список файлов и снимок базы Mihomo, если она есть...\n'
   if ! prepare_backup_files; then
@@ -846,8 +748,6 @@ backup_entware() {
     [ -n "$log_operation" ] && echo "$log_operation"
     cleanup_staging_backup
 
-    # Offer to clean up failed backup
-    cleanup_failed_backups "$selected_drive" "$session_start_ts"
     exit 1
   fi
 
@@ -859,7 +759,6 @@ backup_entware() {
     printf " ОШИБКА\n"
     print_message "Архив повреждён или не содержит структуру Entware" "$RED"
     cleanup_staging_backup
-    cleanup_failed_backups "$selected_drive" "$session_start_ts"
     exit 1
   fi
 
@@ -879,12 +778,9 @@ backup_entware() {
 
   # --- Print summary ---
   print_backup_summary "$backup_file" "$session_start_ts"
-  save_last_backup_state \
-    "$backup_file" \
-    "$session_start_ts" \
-    "$LAST_BACKUP_FINAL_BYTES" \
-    "$LAST_BACKUP_AVG_SPEED_BPS" \
-    "$LAST_BACKUP_ELAPSED"
+  BACKUP_ACTIVE=0
+  write_backup_state done "$backup_file" "$LAST_BACKUP_FINAL_BYTES" \
+    "$LAST_BACKUP_AVG_SPEED_BPS" "$LAST_BACKUP_ELAPSED" || print_message "Не удалось сохранить статус бэкапа" "$YELLOW"
   echo ""
   print_message "Бэкап успешно сохранён в $backup_file" "$GREEN"
   if [ "$KEENETIC" = 1 ]; then
@@ -904,7 +800,9 @@ cleanup() {
   rc=$?
   stop_backup_monitor 2>/dev/null
   cleanup_staging_backup 2>/dev/null
-  [ -n "$BACKUP_MONITOR_STATE_FILE" ] && rm -f "$BACKUP_MONITOR_STATE_FILE" 2>/dev/null
+  if [ "$BACKUP_ACTIVE" = 1 ]; then
+    write_backup_state "${BACKUP_FAILURE:-failed}" "$backup_file" || :
+  fi
   exit "$rc"
 }
 
@@ -942,7 +840,8 @@ restore_to() {
   print_message "Entware распакован в $target. Настройки OPKG не изменены." "$GREEN"
 }
 
-trap cleanup HUP INT TERM EXIT
+trap cleanup EXIT
+trap 'BACKUP_FAILURE=interrupted; exit 1' HUP INT TERM
 case "$#:$1" in
   0:) backup_entware ;;
   1:--keenetic) KEENETIC=1; backup_entware ;;

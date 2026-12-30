@@ -38,13 +38,13 @@
         "gevent-websocket (optional)"
       ],
       "removable": false,
-      "unit_count": 707,
-      "size_bytes": 9774927,
+      "unit_count": 709,
+      "size_bytes": 9793590,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
         "backend_service": 101,
-        "backend_test": 310,
+        "backend_test": 312,
         "configuration": 12,
         "frontend_bundle": 10,
         "frontend_entrypoint": 4,
@@ -215,7 +215,7 @@
       ],
       "removable": true,
       "unit_count": 47,
-      "size_bytes": 491161,
+      "size_bytes": 491638,
       "kind_counts": {
         "backend_route": 1,
         "backend_service": 1,
@@ -4018,7 +4018,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_backup_monitor_script.py",
-      "size_bytes": 5519,
+      "size_bytes": 8251,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -4563,7 +4563,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_device_lock_detector_script.py",
-      "size_bytes": 2966,
+      "size_bytes": 6356,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -4577,7 +4577,8 @@
         "gevent-websocket (optional)"
       ],
       "environment_variables": [
-        "XKEEN_PROC_MOUNTS_FILE"
+        "XKEEN_PROC_MOUNTS_FILE",
+        "XKEEN_PROC_ROOT"
       ],
       "removable": false
     },
@@ -5031,7 +5032,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_entware_backup_script.py",
-      "size_bytes": 16653,
+      "size_bytes": 17511,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -7879,7 +7880,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage4_commands.py",
-      "size_bytes": 4572,
+      "size_bytes": 4610,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -9422,6 +9423,28 @@
     {
       "module_id": "core",
       "kind": "backend_test",
+      "path": "tests/test_storage_dashboard_script.py",
+      "size_bytes": 2009,
+      "depends_on": [],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "python3",
+        "flask",
+        "gevent (optional)",
+        "gevent-websocket (optional)"
+      ],
+      "environment_variables": [
+        "XKEEN_PROC_ROOT"
+      ],
+      "removable": false
+    },
+    {
+      "module_id": "core",
+      "kind": "backend_test",
       "path": "tests/test_subscription_align_frontend_contract.py",
       "size_bytes": 3447,
       "depends_on": [],
@@ -9691,6 +9714,28 @@
       ],
       "environment_variables": [
         "XKEEN_UI_ACCESSED_IP"
+      ],
+      "removable": false
+    },
+    {
+      "module_id": "core",
+      "kind": "backend_test",
+      "path": "tests/test_sysmon_script.py",
+      "size_bytes": 5037,
+      "depends_on": [],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "python3",
+        "flask",
+        "gevent (optional)",
+        "gevent-websocket (optional)"
+      ],
+      "environment_variables": [
+        "XKEEN_XRAY_BINARY"
       ],
       "removable": false
     },
@@ -10291,7 +10336,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_version_check_script.py",
-      "size_bytes": 6722,
+      "size_bytes": 11998,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -10307,7 +10352,10 @@
       "environment_variables": [
         "XKEEN_UI_CACHE_DIR",
         "XKEEN_UI_CACHE_NS",
-        "XKEEN_UI_GITHUB_TOKEN"
+        "XKEEN_UI_GITHUB_TOKEN",
+        "XKEEN_UI_STATE_DIR",
+        "XKEEN_UI_UPDATE_CHANNEL",
+        "XKEEN_UI_UPDATE_REPO"
       ],
       "removable": false
     },
@@ -13720,7 +13768,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/commands_mobile_layout.spec.mjs",
-      "size_bytes": 10549,
+      "size_bytes": 12157,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16339,7 +16387,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 957708,
+      "size_bytes": 959198,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16861,7 +16909,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/commands.html",
-      "size_bytes": 16751,
+      "size_bytes": 12976,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -31952,7 +32000,7 @@
       "module_id": "tool.terminal",
       "kind": "frontend_terminal",
       "path": "xkeen-ui/static/js/terminal/commands/builtins/sysmon.js",
-      "size_bytes": 4125,
+      "size_bytes": 4602,
       "depends_on": [
         "core"
       ],
@@ -39490,7 +39538,7 @@
         },
         "tool.terminal": {
           "unit_count": 47,
-          "size_bytes": 491161
+          "size_bytes": 491638
         },
         "tool.files": {
           "unit_count": 86,

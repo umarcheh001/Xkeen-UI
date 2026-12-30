@@ -59,6 +59,7 @@ def test_device_lock_detector_deduplicates_alias_mounts_and_pids(tmp_path: Path)
         path.mkdir(parents=True, exist_ok=True)
 
     script_dst.write_text(SCRIPT_SRC.read_text(encoding="utf-8"), encoding="utf-8")
+    shutil.copy(SCRIPT_SRC.with_name("storage_inventory.sh"), tmp_path)
     script_dst.chmod(script_dst.stat().st_mode | stat.S_IEXEC)
 
     mounts_file.write_text(
@@ -89,6 +90,7 @@ def test_device_lock_detector_deduplicates_alias_mounts_and_pids(tmp_path: Path)
     env = os.environ.copy()
     env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
     env["XKEEN_PROC_MOUNTS_FILE"] = _to_sh_path(mounts_file)
+    env["XKEEN_PROC_ROOT"] = _to_sh_path(tmp_path)
 
     result = subprocess.run(
         [SH_PATH, str(script_dst)],
@@ -108,3 +110,76 @@ def test_device_lock_detector_deduplicates_alias_mounts_and_pids(tmp_path: Path)
     assert _to_sh_path(primary_mount) in output
     assert _to_sh_path(alias_mount) in output
     assert len(re.findall(r"PID\s+1\b", output)) == 1
+
+
+@pytest.mark.skipif(os.name == "nt", reason="requires POSIX symlinks and isolated PATH")
+def test_proc_fallback_and_partition_choice(tmp_path: Path) -> None:
+    proc = tmp_path / "proc"
+    disk = tmp_path / "disk a"
+    other = tmp_path / "disk a2"
+    alias = tmp_path / "opt"
+    for path in (proc, disk, other, alias):
+        path.mkdir()
+    (proc / "partitions").write_text("8 1 1024 sda1\n8 2 1024 sda2\n")
+    mount = str(disk).replace(" ", r"\040")
+    (proc / "mounts").write_text(
+        f"UUID=abc {mount} ext4 rw 0 0\n/dev/sda1 {alias} ext4 rw 0 0\n"
+        f"/dev/sda2 {mount}2 ext4 rw 0 0\n"
+    )
+    for pid, target, link in ((11, disk, "cwd"), (12, alias / "file", "fd/4"), (13, other, "cwd")):
+        process = proc / str(pid)
+        (process / "fd").mkdir(parents=True)
+        (process / link).symlink_to(target)
+        (process / "comm").write_text("worker\n")
+        (process / "cmdline").write_bytes(b"worker\0--password=secret\0")
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for command in ("awk", "dirname", "sed", "sort", "tr"):
+        (bin_dir / command).symlink_to(shutil.which(command))
+    calls = tmp_path / "readlink.calls"
+    _write_exec(bin_dir / "readlink", f"""#!/bin/sh
+printf '%s\n' "$*" >> "{calls}"
+[ "$SINGLE_LINK" != 1 ] || [ "$#" = 1 ] || exit 1
+exec "{shutil.which("readlink")}" "$@"
+""")
+    (proc / "12/fd/5").symlink_to(disk / "another file")
+    (proc / "12/fd/6").symlink_to(other / "file (deleted)")
+    _write_exec(bin_dir / "blkid", """#!/bin/sh
+[ "$1" != /dev/sda1 ] || echo '/dev/sda1: UUID="abc" TYPE="ext4"'
+""")
+    env = {**os.environ, "PATH": str(bin_dir), "XKEEN_PROC_ROOT": str(proc)}
+
+    def run(*args: str, choice: str = "") -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [SH_PATH, str(SCRIPT_SRC), *args], input=choice, env=env,
+            text=True, capture_output=True,
+        )
+
+    for result in (run("/dev/sda1"), run("-m", str(alias)), run("--choose", choice="1\n")):
+        assert result.returncode == 0, result.stderr
+        assert "Занято" in result.stdout
+        assert re.findall(r"PID\s+(\d+)", result.stdout) == ["11", "12"]
+        assert "secret" not in result.stdout
+    calls.write_text("")
+    result = run()
+    assert sorted(re.findall(r"PID\s+(\d+)", result.stdout)) == ["11", "12", "12", "13"]
+    assert len([line for line in calls.read_text().splitlines() if str(proc) in line]) == 3
+    env["SINGLE_LINK"] = "1"
+    assert run().stdout == result.stdout
+    del env["SINGLE_LINK"]
+    assert run("--choose", choice="0\n").returncode == 0
+    for result in (run("-m", str(tmp_path / "missing")), run("/dev/sdz9"), run("--choose", choice="9\n")):
+        assert result.returncode != 0
+        assert "Проверка недоступна" in result.stderr
+
+    (proc / "13/cwd").unlink()
+    (proc / "13/cwd").symlink_to(tmp_path)
+    (proc / "12/fd/6").unlink()
+    assert "Ничего не обнаружено" in run("/dev/sda2").stdout
+    (proc / "14").mkdir()
+    assert "Проверено частично" in run("/dev/sda2").stdout
+    shutil.rmtree(proc / "11")
+    shutil.rmtree(proc / "12")
+    shutil.rmtree(proc / "13")
+    assert "Проверка недоступна" in run("/dev/sda2").stderr

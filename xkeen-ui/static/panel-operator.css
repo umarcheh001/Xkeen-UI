@@ -4514,6 +4514,61 @@ body.panel-page #view-commands .command-item-action:focus-visible {
   color: #fff !important;
 }
 
+body.panel-page #view-commands .panel-utilities .command-item-wrap {
+  padding: 10px 12px 12px;
+  container-type: inline-size;
+}
+
+body.panel-page #view-commands .panel-utilities .command-item-wrap + .command-item-wrap {
+  border-top: 1px solid var(--op-border);
+}
+
+body.panel-page #view-commands .panel-utilities h4 {
+  margin: 0 0 7px;
+  color: var(--op-text-strong);
+  font-size: calc(13px * var(--xk-font-scale, 1));
+  font-weight: 650;
+}
+
+.panel-utilities .utility-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.panel-utilities .utility-actions:has(> :nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-theme] body.panel-page #view-commands .panel-utilities .utility-actions .command-item {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none !important;
+}
+
+body.panel-page #view-commands .panel-utilities .command-item::before,
+body.panel-page #view-commands .panel-utilities .command-item::after {
+  content: none;
+}
+
+body.panel-page #view-commands .panel-utilities .utility-actions .command-item-action {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  height: 100%;
+  padding: 6px 4px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 315px) {
+  .panel-utilities .utility-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-utilities .utility-actions > :last-child:nth-child(3) { grid-column: 1 / -1; }
+}
+
 /* Logs are terminal-like records, with restrained status color. */
 /* Logs keep their terminal surface dominant. Source selectors, text search and
  * runtime controls use the same flat field/action rhythm; counters, detail

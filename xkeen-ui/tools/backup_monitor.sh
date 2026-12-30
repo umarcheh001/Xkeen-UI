@@ -3,14 +3,11 @@
 
 NC='\033[0m'
 RED='\033[0;31m'
-GRN='\033[0;32m'
 YLW='\033[0;33m'
-CYN='\033[0;36m'
 B_RED='\033[1;31m'
 B_GRN='\033[1;32m'
 B_YLW='\033[1;33m'
 B_CYN='\033[1;36m'
-B_WHT='\033[1;37m'
 
 STATE_DIR="${XKEEN_UI_STATE_DIR:-/opt/var/lib/xkeen-ui}"
 STATE_FILE="$STATE_DIR/backup.state"
@@ -20,13 +17,8 @@ XRAY_BACKUP_DIR="${XKEEN_XRAY_BACKUP_DIR:-/opt/etc/xray/configs/backups}"
 MIHOMO_ROOT_DIR="${MIHOMO_ROOT:-/opt/etc/mihomo}"
 MIHOMO_BACKUP_DIR="${XKEEN_MIHOMO_BACKUP_DIR:-$MIHOMO_ROOT_DIR/backup}"
 
-SCANNED_LATEST_FILE=""
-SCANNED_LATEST_SIZE=0
-SCANNED_LATEST_DATE=""
-SCANNED_LATEST_EPOCH=0
-SCANNED_LATEST_VALID="unknown"
-SCANNED_LATEST_KIND="unknown"
-SCANNED_TOTAL_BACKUPS=0
+umask 077
+CR=$(printf '\r')
 
 _out() { printf '%b\n' "$*"; }
 has_cmd() { command -v "$1" >/dev/null 2>&1; }
@@ -71,34 +63,6 @@ format_time() {
   fi
 }
 
-progress_bar() {
-  current="$1"
-  total="$2"
-  width="${3:-24}"
-
-  if [ "$total" -le 0 ] 2>/dev/null; then
-    total=1
-  fi
-
-  pct=$((current * 100 / total))
-  [ "$pct" -gt 100 ] && pct=100
-  filled=$((pct * width / 100))
-  empty=$((width - filled))
-
-  printf "${B_CYN}["
-  i=0
-  while [ "$i" -lt "$filled" ]; do
-    printf '█'
-    i=$((i + 1))
-  done
-  i=0
-  while [ "$i" -lt "$empty" ]; do
-    printf '░'
-    i=$((i + 1))
-  done
-  printf '] %d%%%s' "$pct" "$NC"
-}
-
 spinner_frame() {
   case $(( $1 % 4 )) in
     0) printf '|' ;;
@@ -116,58 +80,18 @@ clear_progress_line() {
   printf '\r\033[K' >&2 2>/dev/null || true
 }
 
-print_task_progress() {
-  current="$1"
-  total="$2"
-  label="$3"
-
-  clear_progress_line
-  printf '  ' >&2
-  progress_bar "$current" "$total" >&2
-  printf ' %s' "$label" >&2
-}
-
-make_tmp_file() {
-  suffix="${1:-tmp}"
-  tmp=$(mktemp "/tmp/xk_backup_monitor.${suffix}.XXXXXX" 2>/dev/null)
-  if [ -z "$tmp" ]; then
-    tmp="/tmp/xk_backup_monitor.${suffix}.$$"
-    : > "$tmp" 2>/dev/null || true
-  fi
-  printf '%s' "$tmp"
-}
-
+# BusyBox on Keenetic may lack stat -c. Never read a whole archive for its size.
 get_file_size() {
-  file="$1"
-  size=$(stat -c '%s' "$file" 2>/dev/null || stat -f '%z' "$file" 2>/dev/null)
-  [ -n "$size" ] || size=$(wc -c < "$file" 2>/dev/null || echo "0")
+  size=$(LC_ALL=C ls -ldn "$1" 2>/dev/null | awk 'NR==1 {print $5}')
   printf '%s' "${size:-0}"
 }
 
-get_path_size() {
-  path="$1"
-  if [ -d "$path" ]; then
-    size_kb=$(du -sk "$path" 2>/dev/null | awk 'NR==1{print $1+0}')
-    printf '%s' "$(( (${size_kb:-0} + 0) * 1024 ))"
-    return 0
-  fi
-  get_file_size "$path"
-}
-
 get_file_mtime_epoch() {
-  file="$1"
-  ts=$(stat -c '%Y' "$file" 2>/dev/null || stat -f '%m' "$file" 2>/dev/null)
-  printf '%s' "${ts:-0}"
+  date -r "$1" +%s 2>/dev/null || echo 0
 }
 
 get_file_mtime_text() {
-  file="$1"
-  txt=$(stat -c '%y' "$file" 2>/dev/null | cut -d. -f1)
-  if [ -z "$txt" ]; then
-    txt=$(date -r "$file" '+%Y-%m-%d %H:%M:%S' 2>/dev/null)
-  fi
-  [ -n "$txt" ] || txt="?"
-  printf '%s' "$txt"
+  date -r "$1" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo '?'
 }
 
 get_backup_kind() {
@@ -216,84 +140,32 @@ backup_kind_label() {
   esac
 }
 
-backup_check_text() {
-  valid="$1"
-  kind="$2"
-
-  case "$valid:$kind" in
-    ok:entware-archive|ok:archive)
-      printf 'архив валиден'
-      ;;
-    broken:entware-archive|broken:archive)
-      printf 'архив повреждён'
-      ;;
-    ok:xray-config-dir|ok:mihomo-config-dir|ok:backup-dir)
-      printf 'каталог доступен'
-      ;;
-    broken:xray-config-dir|broken:mihomo-config-dir|broken:backup-dir)
-      printf 'каталог пуст или недоступен'
-      ;;
-    ok:xray-config-file|ok:mihomo-config-file)
-      printf 'файл найден'
-      ;;
-    broken:xray-config-file|broken:mihomo-config-file)
-      printf 'файл пуст или повреждён'
-      ;;
-    *)
-      printf 'не проверялся'
-      ;;
-  esac
-}
-
-ensure_state_dir() {
-  mkdir -p "$STATE_DIR" 2>/dev/null || true
-}
-
-save_state() {
-  ensure_state_dir
-  cat > "$STATE_FILE" <<EOF
-state=$1
-file=$2
-start_ts=$3
-current_size=$4
-speed_bps=$5
-elapsed=$6
-timestamp=$(date +%s 2>/dev/null)
-EOF
-}
-
+# This is a data file, including paths supplied by the user. Never source it.
 read_state() {
-  if [ -f "$STATE_FILE" ]; then
-    . "$STATE_FILE"
-    return 0
-  fi
-  return 1
-}
-
-find_backup_file() {
-  dir="$1"
-  pattern="${2:-*_entware_backup_*.tar.gz}"
-  newest=""
-  newest_ts=0
-
-  for f in "$dir"/$pattern; do
-    [ -f "$f" ] || continue
-    f_ts=$(get_file_mtime_epoch "$f")
-    if [ "$f_ts" -gt "$newest_ts" ] 2>/dev/null; then
-      newest_ts="$f_ts"
-      newest="$f"
-    fi
-  done
-
-  printf '%s' "$newest"
-}
-
-estimate_source_size() {
-  if has_cmd du; then
-    du -sk /opt 2>/dev/null | awk '{print $1 * 1024}'
-  else
-    echo "0"
-  fi
+  state="" state_path="" timestamp="" current_size="" elapsed="" speed_bps="" writer_pid=""
+  [ -r "$STATE_FILE" ] || return 1
+  while IFS='=' read -r key value; do
+    value=${value%"$CR"}
+    case "$key" in
+      file) state_path=$value; continue ;;
+      state) state=$value; continue ;;
+    esac
+    case "$value" in ''|*[!0-9]*|0?*) continue ;; esac
+    case "$key" in
+      timestamp) timestamp=$value ;;
+      current_size) current_size=$value ;;
+      elapsed) elapsed=$value ;;
+      speed_bps) speed_bps=$value ;;
+      pid) writer_pid=$value ;;
+    esac
+  done < "$STATE_FILE"
+  case "$state" in
+    running)
+      if [ -n "$writer_pid" ] && ! kill -0 "$writer_pid" 2>/dev/null; then state=interrupted; fi
+      ;;
+    done|failed|interrupted|timeout) ;;
+    *) return 1 ;;
+  esac
 }
 
 collect_scan_roots() {
@@ -310,7 +182,11 @@ collect_scan_roots() {
   fi
 
   {
-    awk '$1 ~ /^\/dev\/(sd|mmcblk)/ {print $2}' /proc/mounts 2>/dev/null
+    awk '$1 ~ /^\/dev\/(sd|mmcblk|nvme)/ {gsub(/\\040/, " ", $2); print $2}' /proc/mounts 2>/dev/null |
+      while IFS= read -r mount; do
+        # /opt is also visible at /tmp/mnt/<UUID> on Keenetic.
+        [ "$mount" -ef /opt ] || printf '%s\n' "$mount"
+      done
     [ -d /storage ] && printf '/storage\n'
     [ -d /opt ] && printf '/opt\n'
     [ -d /tmp ] && printf '/tmp\n'
@@ -320,105 +196,63 @@ collect_scan_roots() {
   } | awk 'NF && !seen[$0]++ { print $0 }'
 }
 
-count_lines() {
-  file="$1"
-  [ -f "$file" ] || {
-    printf '0'
-    return 0
-  }
-  awk 'NF {count++} END {print count + 0}' "$file"
-}
-
 append_backup_entry() {
-  raw_file="$1"
-  path="$2"
-
+  path=$1
+  case "$path" in *"$(printf '\t')"*|*'
+'*) return 0 ;; esac
   [ -e "$path" ] || return 0
 
   kind=$(get_backup_kind "$path")
   [ -n "$kind" ] || return 0
 
-  printf '%s\t%s\t%s\n' "$(get_file_mtime_epoch "$path")" "$kind" "$path" >> "$raw_file"
+  printf '%s\t%s\t%s\n' "$(get_file_mtime_epoch "$path")" "$kind" "$path"
 }
 
 scan_backup_dir() {
-  raw_file="$1"
-  dir="$2"
-
+  dir="$1"
   [ -d "$dir" ] || return 0
 
   # In a Keenetic bundle only the main archive is a complete backup.
   for f in "$dir"/*entware*backup*.tar.gz "$dir"/*_entware_backup_*_keenetic/*_keenetic.tar.gz; do
-    append_backup_entry "$raw_file" "$f"
+    append_backup_entry "$f"
   done
 
   for f in "$dir"/*configs*xray* "$dir"/*configs*mihomo*; do
-    append_backup_entry "$raw_file" "$f"
+    append_backup_entry "$f"
   done
 
   case "$dir" in
     "$XRAY_BACKUP_DIR")
       for f in "$dir"/*.json "$dir"/*.jsonc; do
-        append_backup_entry "$raw_file" "$f"
+        append_backup_entry "$f"
       done
       ;;
     "$MIHOMO_BACKUP_DIR")
       for f in "$dir"/*.yaml "$dir"/*.yml; do
-        append_backup_entry "$raw_file" "$f"
+        append_backup_entry "$f"
       done
       ;;
   esac
 }
 
 scan_backup_index() {
-  target_dir="$1"
-  show_progress="${2:-0}"
-  roots_file=$(make_tmp_file roots)
-  raw_file=$(make_tmp_file raw)
-  sorted_file=$(make_tmp_file sorted)
-
-  collect_scan_roots "$target_dir" > "$roots_file"
-  total_roots=$(count_lines "$roots_file")
-  idx=0
-  : > "$raw_file"
-
-  while IFS= read -r root; do
+  collect_scan_roots "$1" | while IFS= read -r root; do
     [ -n "$root" ] || continue
-    idx=$((idx + 1))
-    if [ "$show_progress" = "1" ]; then
-      print_task_progress "$idx" "$total_roots" "Сканирую раздел: $root"
-    fi
-    scan_backup_dir "$raw_file" "$root"
-    scan_backup_dir "$raw_file" "$root/backups"
-    scan_backup_dir "$raw_file" "$root/backup"
-  done < "$roots_file"
-
-  if [ "$show_progress" = "1" ]; then
-    clear_progress_line
-  fi
-
-  if [ -s "$raw_file" ]; then
-    sort -t "$(printf '\t')" -k1,1nr "$raw_file" | awk -F '\t' '!seen[$3]++ { print $0 }' > "$sorted_file"
-  else
-    : > "$sorted_file"
-  fi
-
-  rm -f "$roots_file" "$raw_file" 2>/dev/null || true
-  printf '%s' "$sorted_file"
+    scan_backup_dir "$root"
+    scan_backup_dir "$root/backups"
+    scan_backup_dir "$root/backup"
+  done | sort -t "$(printf '\t')" -k1,1nr | awk -F '\t' '!seen[$3]++'
 }
 
 validate_archive_with_spinner() {
-  file="$1"
-  current="$2"
-  total="$3"
-
+  file=$1
   tar -tzf "$file" >/dev/null 2>&1 &
   pid=$!
   spin=0
 
   while kill -0 "$pid" 2>/dev/null; do
     frame=$(spinner_frame "$spin")
-    print_task_progress "$current" "$total" "Проверяю ${frame} $(basename "$file")"
+    printf '\r\033[K  Проверяю архив %s' "$frame" >&2
     sleep_brief
     spin=$((spin + 1))
   done
@@ -429,121 +263,106 @@ validate_archive_with_spinner() {
   return "$rc"
 }
 
-validate_backup_item() {
-  file="$1"
-  kind="$2"
-  current="$3"
-  total="$4"
-
-  case "$kind" in
-    entware-archive|archive)
-      validate_archive_with_spinner "$file" "$current" "$total"
-      ;;
-    xray-config-dir|mihomo-config-dir|backup-dir)
-      [ -d "$file" ] || return 1
-      ls -A "$file" >/dev/null 2>&1
-      ;;
-    xray-config-file|mihomo-config-file)
-      [ -s "$file" ]
-      ;;
-    *)
-      [ -e "$file" ]
-      ;;
-  esac
-}
-
-cache_latest_backup() {
-  latest_file="$1"
-  latest_valid="$2"
-  latest_kind="$3"
-
-  [ -n "$latest_file" ] || return 0
-
-  SCANNED_LATEST_FILE="$latest_file"
-  SCANNED_LATEST_SIZE=$(get_path_size "$latest_file")
-  SCANNED_LATEST_DATE=$(get_file_mtime_text "$latest_file")
-  SCANNED_LATEST_EPOCH=$(get_file_mtime_epoch "$latest_file")
-  SCANNED_LATEST_VALID="$latest_valid"
-  SCANNED_LATEST_KIND="$latest_kind"
-}
-
-scan_latest_backup() {
-  target_dir="$1"
-  show_progress="${2:-0}"
-
-  SCANNED_LATEST_FILE=""
-  SCANNED_LATEST_SIZE=0
-  SCANNED_LATEST_DATE=""
-  SCANNED_LATEST_EPOCH=0
-  SCANNED_LATEST_VALID="unknown"
-  SCANNED_LATEST_KIND="unknown"
-  SCANNED_TOTAL_BACKUPS=0
-
-  index_file=$(scan_backup_index "$target_dir" "$show_progress")
-  if [ ! -s "$index_file" ]; then
-    rm -f "$index_file" 2>/dev/null || true
+# Read the manifest as data. Do not extract files to disk, run the archived
+# scripts, or pass untrusted paths from the manifest to sha256sum -c.
+check_bundle() {
+  payload=$1
+  loader="$(dirname "$payload")/install/restore.tar.gz"
+  if [ ! -f "$loader" ]; then
+    _out "${YLW}Нет install/restore.tar.gz. Для ручной распаковки используйте основной архив.${NC}"
     return 1
   fi
-
-  SCANNED_TOTAL_BACKUPS=$(count_lines "$index_file")
-
-  IFS="$(printf '\t')" read -r _latest_epoch latest_kind latest_file < "$index_file"
-  rm -f "$index_file" 2>/dev/null || true
-
-  [ -n "$latest_file" ] || return 1
-
-  if validate_backup_item "$latest_file" "$latest_kind" 1 1; then
-    latest_valid="ok"
-  else
-    latest_valid="broken"
+  if ! has_cmd sha256sum; then
+    _out "${YLW}Проверка комплекта недоступна без sha256sum.${NC}"
+    return 1
   fi
-
-  cache_latest_backup "$latest_file" "$latest_valid" "$latest_kind"
-  return 0
+  if ! entries=$(tar -tzf "$loader" 2>/dev/null) ||
+     ! printf '%s\n' "$entries" | grep -Fxq './etc/init.d/rc.unslung' ||
+     ! manifest=$(tar -xOzf "$loader" ./.xkeen-install/SHA256SUMS 2>/dev/null); then
+    _out "${RED}Загрузчик повреждён или не содержит SHA256SUMS.${NC}"
+    return 1
+  fi
+  for component in "$payload" .xkeen-install/rc.unslung .xkeen-install/exclude; do
+    if [ "$component" = "$payload" ]; then
+      expected_name=$(basename "$payload")
+      sum=$(sha256sum < "$payload") || return 1
+    else
+      expected_name=$component
+      if ! printf '%s\n' "$entries" | grep -Fxq "./$component"; then
+        printf 'В загрузчике отсутствует %s\n' "$component" >&2
+        return 1
+      fi
+      sum=$(tar -xOzf "$loader" "./$component" 2>/dev/null | sha256sum) || return 1
+    fi
+    # Match the entire record, including the archive name and binary marker.
+    digest=${sum%% *}
+    if ! printf '%s\n' "$manifest" | grep -Fxq -e "$digest  $expected_name" -e "$digest *$expected_name"; then
+      printf '%b✗ Не совпадает имя или SHA-256 файла %s%b\n' "$RED" "$expected_name" "$NC"
+      return 1
+    fi
+  done
+  _out "${B_GRN}✓ Комплект Keenetic проверен. Имена и SHA-256 совпадают.${NC}"
 }
 
-print_scanned_status() {
-  [ -n "$SCANNED_LATEST_FILE" ] || {
-    _out "  ${YLW}Нет данных о бэкапе${NC}"
-    return 0
-  }
-
-  _out "${B_CYN}═══ Статус бэкапа ═══${NC}"
-  _out ""
-  _out "  Статус:     ${B_GRN}● Найден бэкап${NC}"
-  _out "  Тип:        $(backup_kind_label "$SCANNED_LATEST_KIND")"
-  _out "  Объект:     $(basename "$SCANNED_LATEST_FILE")"
-  _out "  Раздел:     $(dirname "$SCANNED_LATEST_FILE")"
-  _out "  Размер:     $(format_size "$SCANNED_LATEST_SIZE")"
-  _out "  Изменён:    $SCANNED_LATEST_DATE"
-
-  case "$SCANNED_LATEST_VALID" in
-    ok)
-      _out "  Проверка:   ${B_GRN}✓ $(backup_check_text "$SCANNED_LATEST_VALID" "$SCANNED_LATEST_KIND")${NC}"
-      ;;
-    broken)
-      _out "  Проверка:   ${B_RED}✗ $(backup_check_text "$SCANNED_LATEST_VALID" "$SCANNED_LATEST_KIND")${NC}"
-      ;;
-    *)
-      _out "  Проверка:   ${YLW}$(backup_check_text "$SCANNED_LATEST_VALID" "$SCANNED_LATEST_KIND")${NC}"
-      ;;
+check_item() {
+  item=$1
+  case "$item" in
+    */install/restore.tar.gz|install/restore.tar.gz)
+      _out "Выбран загрузчик. Укажите основной архив *_keenetic.tar.gz."
+      return 1 ;;
   esac
-
-  [ "$SCANNED_TOTAL_BACKUPS" -gt 0 ] 2>/dev/null && \
-    _out "  Найдено:    ${SCANNED_TOTAL_BACKUPS} архив(ов)"
+  type=$(get_backup_kind "$item")
+  printf '\n%b═══ Статус бэкапа ═══%b\n' "$B_CYN" "$NC"
+  printf '  Найден бэкап · %s\n  %s\n' "$(backup_kind_label "$type")" "$item"
+  case "$type" in
+    entware-archive|archive)
+      if ! has_cmd tar || [ ! -r "$item" ]; then
+        _out "${YLW}Проверка архива недоступна${NC}"
+        return 1
+      fi
+      if ! validate_archive_with_spinner "$item"; then
+        _out "${B_RED}✗ архив повреждён${NC}"
+        return 1
+      fi
+      _out "${B_GRN}✓ архив валиден${NC}"
+      case "$item" in *_keenetic.tar.gz) check_bundle "$item" || return 1 ;; esac
+      ;;
+    *-dir)
+      if [ ! -r "$item" ] || [ ! -x "$item" ]; then
+        _out "${YLW}Проверка каталога недоступна${NC}"
+        return 1
+      fi
+      if [ -z "$(ls -A "$item" 2>/dev/null)" ]; then
+        _out "${YLW}Каталог пуст${NC}"
+        return 1
+      fi
+      _out "  каталог доступен, содержимое не проверялось"
+      ;;
+    *-file)
+      if [ ! -s "$item" ]; then
+        _out "${YLW}Файл пуст${NC}"
+        return 1
+      fi
+      _out "  Файл найден, содержимое не проверялось"
+      ;;
+    *) _out "${YLW}Тип копии не поддерживается${NC}"; return 1 ;;
+  esac
 }
 
 print_state_status() {
-  _out "${B_CYN}═══ Статус бэкапа ═══${NC}"
-  _out ""
-
+  _out "${B_CYN}═══ Последняя операция Entware ═══${NC}"
   case "$state" in
     running)
       _out "  Статус:     ${B_YLW}● В процессе${NC}"
       ;;
     done)
-      _out "  Статус:     ${B_GRN}● Завершён${NC}"
+      if [ -f "$state_path" ]; then
+        _out "  Создание завершено. Целостность проверяется отдельно."
+      else
+        _out "  ${YLW}Копия создана ранее, сейчас файл недоступен${NC}"
+      fi
       ;;
+    failed) _out "  ${B_RED}● Ошибка создания бэкапа${NC}" ;;
     interrupted)
       _out "  Статус:     ${B_RED}● Прерван${NC}"
       ;;
@@ -555,8 +374,7 @@ print_state_status() {
       ;;
   esac
 
-  [ -n "$file" ] && _out "  Файл:       $(basename "$file")"
-  [ -n "$file" ] && [ -f "$file" ] && _out "  Раздел:     $(dirname "$file")"
+  [ -z "$state_path" ] || printf '  Путь: %s\n' "$state_path"
   [ -n "$current_size" ] && [ "$current_size" -gt 0 ] 2>/dev/null && \
     _out "  Размер:     $(format_size "$current_size")"
   [ -n "$speed_bps" ] && [ "$speed_bps" -gt 0 ] 2>/dev/null && \
@@ -572,234 +390,123 @@ print_state_status() {
   fi
 }
 
+# Legacy positional form: observe the producer, never infer success from a
+# pause in writes, and never replace the producer's state from the observer.
 monitor_backup() {
-  dir="$1"
-  pattern="${2:-*_entware_backup_*.tar.gz}"
-  interval="${3:-2}"
-
-  if [ ! -d "$dir" ]; then
-    _out "${RED}Ошибка: директория $dir не найдена${NC}"
-    return 1
-  fi
-
-  _out "${B_CYN}═══ Мониторинг бэкапа ═══${NC}"
-  _out "  Директория: ${CYN}$dir${NC}"
-  _out "  Шаблон:     ${CYN}$pattern${NC}"
-  _out ""
-
-  src_size=$(estimate_source_size)
-  est_compressed=$((src_size * 40 / 100))
-  [ "$est_compressed" -eq 0 ] 2>/dev/null && est_compressed=0
-
-  _out "  ${YLW}Ожидаю начало бэкапа...${NC}"
-
-  start_ts=$(date +%s 2>/dev/null)
-  prev_size=0
-  tick=0
-  stale_count=0
-
-  trap 'printf "\033[?25h\n"; save_state "interrupted" "" "$start_ts" "$prev_size" "0" "0"; exit 0' INT TERM
-  printf '\033[?25l'
-
-  while true; do
-    backup_file=$(find_backup_file "$dir" "$pattern")
-
-    if [ -z "$backup_file" ]; then
-      tick=$((tick + 1))
-      if [ "$tick" -gt 150 ]; then
-        printf '\033[?25h'
-        _out "\n  ${RED}Таймаут: файл бэкапа не появился за 5 минут${NC}"
-        save_state "timeout" "" "$start_ts" "0" "0" "0"
-        return 1
-      fi
-      sleep "$interval"
-      continue
+  dir=${1%/}
+  dir=$(cd "${dir:-/}" && pwd -P) || return 1
+  pattern=${2:-*_entware_backup_*.tar.gz}
+  interval=${3:-2}
+  case "$interval" in ''|0*|*[!0-9]*) return 1 ;; esac
+  started=$(date +%s)
+  watched=""
+  _out "Ожидаю начало бэкапа. Ctrl+C завершает только наблюдение."
+  while :; do
+    if read_state; then
+      case "$state_path" in
+        "$dir"/*)
+          name=${state_path##*/}
+          case "${name%.part}" in
+            $pattern)
+              if [ "$state" = running ]; then
+                watched=$writer_pid
+                printf '\r\033[K  Запись · %s' "$(format_size "$(get_file_size "$state_path" 2>/dev/null)")"
+              elif { [ -n "$watched" ] && [ "$writer_pid" = "$watched" ]; } ||
+                   [ "${timestamp:-0}" -gt "$started" ]; then
+                printf '\n'
+                print_state_status
+                [ "$state" = done ] && [ -f "$state_path" ]
+                return $?
+              fi
+              ;;
+          esac
+          ;;
+      esac
     fi
-
-    cur_size=$(get_file_size "$backup_file")
-    cur_size=$((cur_size + 0))
-
-    now_ts=$(date +%s 2>/dev/null)
-    elapsed=$((now_ts - start_ts))
-    [ "$elapsed" -eq 0 ] && elapsed=1
-
-    delta=$((cur_size - prev_size))
-    speed_bps=$((delta / interval))
-    avg_speed=$((cur_size / elapsed))
-
-    eta="—"
-    if [ "$avg_speed" -gt 0 ] 2>/dev/null && [ "$est_compressed" -gt 0 ] 2>/dev/null; then
-      remaining=$((est_compressed - cur_size))
-      [ "$remaining" -lt 0 ] && remaining=0
-      eta_sec=$((remaining / avg_speed))
-      eta=$(format_time "$eta_sec")
+    if [ -z "$watched" ] && [ "$(($(date +%s) - started))" -ge 300 ]; then
+      _out "За 5 минут не получено подтверждение начала бэкапа."
+      return 1
     fi
-
-    if [ "$delta" -eq 0 ] && [ "$cur_size" -gt 0 ] 2>/dev/null; then
-      stale_count=$((stale_count + 1))
-    else
-      stale_count=0
-    fi
-
-    printf '\r\033[K'
-    printf '  '
-    progress_bar "$cur_size" "$est_compressed" 30
-    printf '  %s' "$(format_size "$cur_size")"
-    printf '  %s' "$(format_speed "$speed_bps")"
-    printf '  ⏱ %s' "$(format_time "$elapsed")"
-    [ "$eta" != "—" ] && printf '  ETA: %s' "$eta"
-
-    save_state "running" "$backup_file" "$start_ts" "$cur_size" "$speed_bps" "$elapsed"
-    prev_size="$cur_size"
-
-    if [ "$stale_count" -ge 3 ] && [ "$cur_size" -gt 100 ] 2>/dev/null; then
-      printf '\033[?25h'
-      _out ""
-      _out ""
-      _out "  ${B_GRN}✓ Бэкап завершён${NC}"
-      _out "  Файл:       $(basename "$backup_file")"
-      _out "  Размер:     $(format_size "$cur_size")"
-      _out "  Время:      $(format_time "$elapsed")"
-      _out "  Скорость:   $(format_speed "$avg_speed") (средняя)"
-      save_state "done" "$backup_file" "$start_ts" "$cur_size" "$avg_speed" "$elapsed"
-      return 0
-    fi
-
     sleep "$interval"
   done
 }
 
+# History is metadata only. Explicit verification reads just the chosen item.
 list_backups() {
-  dir="$1"
-  _out "${B_CYN}═══ Существующие бэкапы ═══${NC}"
-  _out ""
-
-  SCANNED_LATEST_FILE=""
-  SCANNED_LATEST_SIZE=0
-  SCANNED_LATEST_DATE=""
-  SCANNED_LATEST_EPOCH=0
-  SCANNED_LATEST_VALID="unknown"
-  SCANNED_LATEST_KIND="unknown"
-  SCANNED_TOTAL_BACKUPS=0
-
-  index_file=$(scan_backup_index "$dir" 1)
-  found=$(count_lines "$index_file")
-  SCANNED_TOTAL_BACKUPS="$found"
-
-  if [ "$found" -eq 0 ] 2>/dev/null; then
-    rm -f "$index_file" 2>/dev/null || true
-    _out "  ${YLW}Бэкапы не найдены${NC}"
-    return 0
-  fi
-
-  results_file=$(make_tmp_file results)
-  idx=0
-
-  while IFS="$(printf '\t')" read -r _epoch kind f; do
-    [ -e "$f" ] || continue
-    idx=$((idx + 1))
-    fname=$(basename "$f")
-    fsize=$(get_path_size "$f")
-    fdate=$(get_file_mtime_text "$f")
-
-    if validate_backup_item "$f" "$kind" "$idx" "$found"; then
-      valid_mark="${B_GRN}✓${NC}"
-      valid_state="ok"
-    else
-      valid_mark="${B_RED}✗${NC}"
-      valid_state="broken"
-    fi
-
-    if [ "$idx" -eq 1 ]; then
-      cache_latest_backup "$f" "$valid_state" "$kind"
-    fi
-
-    printf "  %b [%-18s] %-40s %10s  %s\n" \
-      "$valid_mark" \
-      "$(backup_kind_label "$kind")" \
-      "$fname" \
-      "$(format_size "$fsize")" \
-      "$fdate" >> "$results_file"
+  count=0
+  while IFS="$(printf '\t')" read -r epoch kind path; do
+    count=$((count + 1))
+    info=$(backup_kind_label "$kind")
+    if [ -f "$path" ]; then info="$info · $(format_size "$(get_file_size "$path")")"; fi
+    printf '%d. %s · %s\n   %s\n' "$count" "$info" "$(get_file_mtime_text "$path")" "$path"
   done < "$index_file"
-
-  clear_progress_line
-  cat "$results_file"
-  _out ""
-  _out "  ${B_WHT}Всего: ${found} бэкап(ов)${NC}"
-  _out "  ${GRN}✓${NC} — объект доступен  ${RED}✗${NC} — объект повреждён или пуст"
-
-  rm -f "$index_file" "$results_file" 2>/dev/null || true
+  if [ "$count" = 0 ]; then
+    _out "Бэкапы не найдены"
+  else
+    printf 'Всего: %s бэкап(ов) · без проверки содержимого\n' "$count"
+  fi
 }
 
-show_status() {
-  target_dir="$1"
-  state_loaded=0
-
-  if read_state && [ -n "$state" ]; then
-    state_loaded=1
+inspect_backups() {
+  mode=$1
+  target=$2
+  if [ "$mode" = --verify ] && [ -f "$target" ]; then
+    check_item "$target"
+    return $?
   fi
-
-  if [ -z "$SCANNED_LATEST_FILE" ]; then
-    scan_latest_backup "$target_dir" 1
+  if [ -n "$target" ] && [ ! -d "$target" ]; then
+    printf 'Путь не найден: %s\n' "$target" >&2
+    return 1
   fi
-
-  if [ "$state_loaded" -eq 1 ] && [ -n "$file" ] && [ -f "$file" ]; then
-    latest_epoch="${SCANNED_LATEST_EPOCH:-0}"
-    state_epoch="${timestamp:-0}"
-
-    if [ -n "$SCANNED_LATEST_FILE" ] && { [ "$SCANNED_LATEST_FILE" != "$file" ] || [ "$latest_epoch" -gt "$state_epoch" ] 2>/dev/null; }; then
-      print_scanned_status
-      return 0
-    fi
-
-    print_state_status
-    return 0
-  fi
-
-  if [ -n "$SCANNED_LATEST_FILE" ]; then
-    print_scanned_status
-    return 0
-  fi
-
-  if [ "$state_loaded" -eq 1 ]; then
-    print_state_status
-    return 0
-  fi
-
-  _out "  ${YLW}Нет данных о бэкапе${NC}"
-}
-
-main() {
-  case "$1" in
-    --status|-s)
-      show_status "$2"
-      ;;
-    --list|-l)
-      list_backups "$2"
-      ;;
-    --help|-h)
-      _out "Использование: backup_monitor.sh [опции]"
-      _out "  <директория> [шаблон]    Мониторить бэкап в реальном времени"
-      _out "  --status, -s [dir]       Показать статус последнего бэкапа"
-      _out "  --list, -l [dir]         Список существующих бэкапов"
-      _out "  --help, -h               Эта справка"
-      ;;
-    "")
-      list_backups
-      _out ""
-      show_status
+  index_file=$(mktemp /tmp/xk_backup_monitor.XXXXXX) || return 1
+  trap 'rm -f "$index_file"' EXIT
+  scan_backup_index "$target" > "$index_file" || return 1
+  if [ "$mode" != --status ]; then list_backups; fi
+  case "$mode" in
+    --list) return 0 ;;
+    --verify)
+      [ "$count" -gt 0 ] || return 1
+      printf 'Номер копии для проверки (0 — выход): '
+      read -r number || return 1
+      number=${number%"$CR"}
+      case "$number" in 0) return 0 ;; ''|*[!0-9]*) return 1 ;; esac
+      [ "$number" -gt 0 ] && [ "$number" -le "$count" ] || return 1
+      item=$(sed -n "${number}p" "$index_file" | cut -f3-)
+      check_item "$item"
       ;;
     *)
-      if [ -d "$1" ]; then
-        monitor_backup "$1" "${2:-*_entware_backup_*.tar.gz}" "${3:-2}"
+      shown=0
+      if read_state; then
+        case "$state_path" in
+          "${target%/}"/*) print_state_status; shown=1 ;;
+        esac
+      fi
+      if [ "$mode" = --status ]; then
+        if IFS="$(printf '\t')" read -r epoch kind path < "$index_file"; then
+          check_item "$path"
+        elif [ "$shown" = 0 ]; then
+          _out "Нет данных о бэкапе"
+        fi
       else
-        _out "${RED}Ошибка: $1 не является директорией${NC}"
-        return 1
+        _out "Проверка выбранной копии: backup-monitor --verify"
+        _out "Для установки комплекта Keenetic скопируйте основной архив и папку install в корень пустого раздела EXT4."
+        _out "Ручная распаковка: entware-backup --restore-to АРХИВ ПУСТОЙ_КАТАЛОГ"
       fi
       ;;
   esac
-
-  _out ""
 }
 
-main "$@"
+case "$1" in
+  --status|-s) inspect_backups --status "$2" ;;
+  --list|-l) inspect_backups --list "$2" ;;
+  --verify|-v) inspect_backups --verify "$2" ;;
+  --help|-h)
+    _out "backup-monitor [--list | --status | --verify] [каталог]"
+    _out "  --list     История без распаковки"
+    _out "  --status   Последняя операция и проверка последней копии"
+    _out "  --verify   Выбор копии по номеру или проверка указанного файла"
+    _out "  каталог [шаблон] [интервал]   Наблюдать за entware-backup"
+    ;;
+  "") inspect_backups history "" ;;
+  *) [ -d "$1" ] && monitor_backup "$@" ;;
+esac

@@ -8,6 +8,7 @@
 #    memory_check.sh            — полный отчёт
 #    memory_check.sh --short    — краткий статус (одна строка)
 #    memory_check.sh --json     — вывод в формате key=value
+#    memory_check.sh --format json — объект JSON
 #
 #  Совместимость: BusyBox ash / POSIX sh
 #  Зависимости: /proc/meminfo, /proc/swaps
@@ -29,33 +30,28 @@ _out() { printf '%b\n' "$*"; }
 
 # --- Чтение /proc/meminfo ---
 read_meminfo() {
-  if [ ! -r /proc/meminfo ]; then
-    _out "${RED}Ошибка: /proc/meminfo недоступен${NC}"
-    return 1
-  fi
-
-  MEM_TOTAL=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
-  MEM_FREE=$(awk '/^MemFree:/ {print $2}' /proc/meminfo)
-  MEM_AVAILABLE=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
-  MEM_BUFFERS=$(awk '/^Buffers:/ {print $2}' /proc/meminfo)
-  MEM_CACHED=$(awk '/^Cached:/ {print $2}' /proc/meminfo)
-  MEM_SLAB=$(awk '/^Slab:/ {print $2}' /proc/meminfo)
-  MEM_SRECLAIMABLE=$(awk '/^SReclaimable:/ {print $2}' /proc/meminfo)
-  MEM_SUNRECLAIM=$(awk '/^SUnreclaim:/ {print $2}' /proc/meminfo)
-  MEM_SHMEM=$(awk '/^Shmem:/ {print $2}' /proc/meminfo)
-
-  SWAP_TOTAL=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
-  SWAP_FREE=$(awk '/^SwapFree:/ {print $2}' /proc/meminfo)
-  SWAP_CACHED=$(awk '/^SwapCached:/ {print $2}' /proc/meminfo)
-
-  # Вычисляемые значения
-  MEM_USED=$((MEM_TOTAL - MEM_FREE - MEM_BUFFERS - ${MEM_CACHED:-0}))
-  [ "$MEM_USED" -lt 0 ] 2>/dev/null && MEM_USED=$((MEM_TOTAL - MEM_FREE))
-
-  # MemAvailable — более точная метрика (ядро 3.14+)
-  [ -z "$MEM_AVAILABLE" ] && MEM_AVAILABLE=$((MEM_FREE + MEM_BUFFERS + ${MEM_CACHED:-0}))
-
-  SWAP_USED=$((${SWAP_TOTAL:-0} - ${SWAP_FREE:-0}))
+  # Один снимок на весь отчёт. Запасная формула совпадает с панелью.
+  snapshot=$(awk '
+    $2 ~ /^[0-9]+$/ {sub(/:$/, "", $1); m[$1] = $2 + 0}
+    END {
+      total = m["MemTotal"]
+      if (total <= 0) exit 1
+      available = ("MemAvailable" in m) ? m["MemAvailable"] : m["MemFree"] + m["Buffers"] + m["Cached"]
+      if (available > total) available = total
+      swap = m["SwapTotal"]
+      free = m["SwapFree"]
+      if (free > swap) free = swap
+      printf "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", \
+        total, available, total - available, m["MemFree"], m["Buffers"], m["Cached"], \
+        m["Slab"], m["Shmem"], swap, free, swap - free, m["SwapCached"]
+    }' "${MEMINFO_FILE:-/proc/meminfo}" 2>/dev/null) || return 1
+  read -r MEM_TOTAL MEM_AVAILABLE MEM_USED MEM_FREE MEM_BUFFERS MEM_CACHED \
+    MEM_SLAB MEM_SHMEM SWAP_TOTAL SWAP_FREE SWAP_USED SWAP_CACHED <<EOF
+$snapshot
+EOF
+  mem_pct=$((MEM_USED * 100 / MEM_TOTAL))
+  swap_pct=0
+  [ "$SWAP_TOTAL" -eq 0 ] || swap_pct=$((SWAP_USED * 100 / SWAP_TOTAL))
 }
 
 # --- Форматирование KB → MB/GB ---
@@ -102,7 +98,6 @@ section_header() {
 
 # --- Оценка состояния ---
 assess_health() {
-  mem_pct=$((MEM_USED * 100 / MEM_TOTAL))
   avail_mb=$((MEM_AVAILABLE / 1024))
   has_swap=0
   [ "${SWAP_TOTAL:-0}" -gt 0 ] 2>/dev/null && has_swap=1
@@ -110,24 +105,25 @@ assess_health() {
   warnings=""
   status="OK"
 
-  # Критически мало памяти: <50 МБ доступно
-  if [ "$avail_mb" -lt 50 ] 2>/dev/null; then
+  # На малых устройствах ограничиваем пороги 5% и 15% от общего объёма.
+  critical_kb=$((MEM_TOTAL / 20))
+  warning_kb=$((MEM_TOTAL * 15 / 100))
+  [ "$critical_kb" -le 51200 ] || critical_kb=51200
+  [ "$warning_kb" -le 122880 ] || warning_kb=122880
+  if [ "$MEM_AVAILABLE" -lt "$critical_kb" ]; then
     status="CRITICAL"
-    warnings="${warnings}\n  ${B_RED}▲ КРИТИЧНО: Доступно менее 50 МБ памяти!${NC}"
-  # Мало памяти: <120 МБ доступно и нет swap
-  elif [ "$avail_mb" -lt 120 ] 2>/dev/null && [ "$has_swap" -eq 0 ]; then
+    warnings="${warnings}\n  ${B_RED}▲ КРИТИЧНО: Доступно ${avail_mb} МБ памяти!${NC}"
+  elif [ "$MEM_AVAILABLE" -lt "$warning_kb" ] && [ "$has_swap" -eq 0 ]; then
     status="WARNING"
     warnings="${warnings}\n  ${B_YLW}▲ Мало памяти (${avail_mb} МБ) и swap не настроен${NC}"
     warnings="${warnings}\n  ${YLW}  Рекомендуется создать swap-файл или swap-раздел${NC}"
-  # Мало памяти: <120 МБ, но есть swap
-  elif [ "$avail_mb" -lt 120 ] 2>/dev/null; then
+  elif [ "$MEM_AVAILABLE" -lt "$warning_kb" ]; then
     status="WARNING"
     warnings="${warnings}\n  ${B_YLW}▲ Мало памяти (${avail_mb} МБ), но swap активен${NC}"
   fi
 
   # Swap используется активно
   if [ "$has_swap" -eq 1 ] && [ "${SWAP_USED:-0}" -gt 0 ] 2>/dev/null; then
-    swap_pct=$((SWAP_USED * 100 / SWAP_TOTAL))
     if [ "$swap_pct" -ge 80 ] 2>/dev/null; then
       [ "$status" = "OK" ] && status="WARNING"
       warnings="${warnings}\n  ${B_YLW}▲ Swap заполнен на ${swap_pct}% — система может тормозить${NC}"
@@ -135,7 +131,7 @@ assess_health() {
   fi
 
   # Нет swap вообще
-  if [ "$has_swap" -eq 0 ] && [ "$avail_mb" -lt 256 ] 2>/dev/null; then
+  if [ "$has_swap" -eq 0 ] && [ "$MEM_AVAILABLE" -lt "$((MEM_TOTAL / 4))" ] && [ "$avail_mb" -lt 256 ]; then
     warnings="${warnings}\n  ${YLW}ℹ Swap не настроен. Для стабильности рекомендуется создать swap${NC}"
   fi
 
@@ -150,14 +146,8 @@ assess_health() {
 
 # --- Полный отчёт ---
 print_full_report() {
-  read_meminfo || return 1
-  assess_health
-
   section_header "ПАМЯТЬ И SWAP" "$B_CYN"
   _out ""
-
-  mem_pct=$((MEM_USED * 100 / MEM_TOTAL))
-  avail_pct=$((MEM_AVAILABLE * 100 / MEM_TOTAL))
 
   # Общий статус
   case "$status" in
@@ -185,7 +175,6 @@ print_full_report() {
   _out ""
   _out "  ${B_WHT}── SWAP ──${NC}"
   if [ "${SWAP_TOTAL:-0}" -gt 0 ] 2>/dev/null; then
-    swap_pct=$((SWAP_USED * 100 / SWAP_TOTAL))
     printf '  Использование:  '
     bar "$swap_pct"
     printf '\n'
@@ -240,10 +229,6 @@ print_full_report() {
 
 # --- Краткий статус ---
 print_short() {
-  read_meminfo || return 1
-  assess_health
-
-  mem_pct=$((MEM_USED * 100 / MEM_TOTAL))
   avail_h=$(fmt_mb "$MEM_AVAILABLE")
 
   case "$status" in
@@ -255,7 +240,6 @@ print_short() {
   printf "RAM: %d%% (доступно %s)" "$mem_pct" "$avail_h"
 
   if [ "${SWAP_TOTAL:-0}" -gt 0 ] 2>/dev/null; then
-    swap_pct=$((SWAP_USED * 100 / SWAP_TOTAL))
     printf " | Swap: %d%%" "$swap_pct"
   else
     printf " | Swap: нет"
@@ -265,9 +249,6 @@ print_short() {
 
 # --- Key=value вывод ---
 print_kv() {
-  read_meminfo || return 1
-  assess_health
-
   printf 'mem_total_kb=%s\n' "$MEM_TOTAL"
   printf 'mem_used_kb=%s\n' "$MEM_USED"
   printf 'mem_available_kb=%s\n' "$MEM_AVAILABLE"
@@ -280,18 +261,41 @@ print_kv() {
   printf 'status=%s\n' "$status"
 }
 
+print_json() {
+  printf '{"mem_total_kb":%s,"mem_used_kb":%s,"mem_available_kb":%s,"mem_used_pct":%s,' \
+    "$MEM_TOTAL" "$MEM_USED" "$MEM_AVAILABLE" "$mem_pct"
+  printf '"mem_free_kb":%s,"mem_buffers_kb":%s,"mem_cached_kb":%s,"mem_slab_kb":%s,"mem_shmem_kb":%s,' \
+    "$MEM_FREE" "$MEM_BUFFERS" "$MEM_CACHED" "$MEM_SLAB" "$MEM_SHMEM"
+  printf '"swap_total_kb":%s,"swap_used_kb":%s,"swap_free_kb":%s,"swap_used_pct":%s,"swap_cached_kb":%s,"status":"%s"}\n' \
+    "$SWAP_TOTAL" "$SWAP_USED" "$SWAP_FREE" "$swap_pct" "$SWAP_CACHED" "$status"
+}
+
 # --- Точка входа ---
 main() {
   case "$1" in
-    --short|-s) print_short ;;
-    --json|-j)  print_kv ;;
+    --format)
+      [ "$2" = json ] || { echo "Ожидается --format json" >&2; return 2; }
+      ;;
     --help|-h)
-      _out "Использование: memory_check.sh [--short | --json | --help]"
+      _out "Использование: memory_check.sh [--short | --json | --format json | --help]"
       _out "  Без аргументов   Полный отчёт с визуализацией"
       _out "  --short, -s      Одна строка со статусом"
       _out "  --json, -j       Вывод key=value для парсинга"
+      _out "  --format json    Один объект JSON"
       _out "  --help, -h       Эта справка"
+      return 0
       ;;
+  esac
+  if ! read_meminfo; then
+    echo "Ошибка: не удалось прочитать данные памяти" >&2
+    return 1
+  fi
+  assess_health
+  case "$1" in
+    --short|-s) print_short ;;
+    --json|-j) print_kv ;;
+    --format|--format=json) print_json ;;
+    --snapshot) printf '%s %s %s %s\n' "$snapshot" "$mem_pct" "$swap_pct" "$status" ;;
     *)
       print_full_report
       _out ""

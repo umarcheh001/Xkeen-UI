@@ -178,6 +178,7 @@ def test_entware_refuses_broken_traffic_database(tmp_path: Path, entware) -> Non
     result = entware()
     assert result.returncode != 0
     assert "Бэкап отменён" in result.stdout
+    assert "state=failed" in (tmp_path / "state/backup.state").read_text()
     assert not list((tmp_path / "opt-backups").iterdir())
 
 
@@ -204,6 +205,17 @@ def test_keenetic_install_restores_long_names_before_starting_services(tmp_path:
     bundle, = (tmp_path / "opt-backups").glob("*_keenetic")
     archive, = bundle.glob("*_keenetic.tar.gz")
     bootstrap = bundle / "install/restore.tar.gz"
+    state = (tmp_path / "state/backup.state").read_text()
+    assert "state=done" in state and archive.name in state
+    monitor = [SH_PATH, str(SCRIPT_SRC.with_name("backup_monitor.sh")), "--verify", _to_sh_path(archive)]
+    checked = subprocess.run(monitor, capture_output=True, encoding="utf-8", timeout=15)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert "Комплект Keenetic проверен" in checked.stdout
+    renamed = archive.with_name("another_entware_backup_keenetic.tar.gz")
+    shutil.copyfile(archive, renamed)
+    wrong = subprocess.run(monitor[:-1] + [_to_sh_path(renamed)], capture_output=True, encoding="utf-8", timeout=15)
+    assert wrong.returncode != 0 and "Не совпадает" in wrong.stdout
+    renamed.unlink()
     with tarfile.open(bootstrap) as tar:
         directories = {Path(".")}
         for item in tar:

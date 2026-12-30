@@ -1,311 +1,216 @@
 #!/bin/sh
-# ═══════════════════════════════════════════════════════════════
-#  device_lock_detector.sh — Детектор блокировок устройств
-#  Показывает, какие процессы удерживают диск/раздел,
-#  мешая безопасному извлечению или форматированию.
-#  Адаптировано из проекта Flashkeen.
-#
-#  Использование:
-#    device_lock_detector.sh              — проверить все диски
-#    device_lock_detector.sh /dev/sda1    — проверить конкретный
-#    device_lock_detector.sh --mountpoint /opt — по точке монтирования
-#
-#  Совместимость: BusyBox ash / POSIX sh
-#  Зависимости: fuser (опционально), /proc/mounts
-# ═══════════════════════════════════════════════════════════════
+# device-locks — процессы, удерживающие устройство или его точки монтирования.
+. "$(dirname "$0")/storage_inventory.sh"
 
-# --- Цвета ---
-NC='\033[0m'
-RED='\033[0;31m'
-GRN='\033[0;32m'
-YLW='\033[0;33m'
-CYN='\033[0;36m'
-B_RED='\033[1;31m'
-B_GRN='\033[1;32m'
-B_YLW='\033[1;33m'
-B_CYN='\033[1;36m'
-B_WHT='\033[1;37m'
-PROC_MOUNTS_FILE="${XKEEN_PROC_MOUNTS_FILE:-/proc/mounts}"
-
-_out() { printf '%b\n' "$*"; }
-has_cmd() { command -v "$1" >/dev/null 2>&1; }
-pid_is_listed() {
-  case " $1 " in
-    *" $2 "*) return 0 ;;
-  esac
-  return 1
+unavailable() {
+  printf 'Проверка недоступна: %s\n' "$1" >&2
+  exit 1
 }
 
-# --- Получить имя процесса по PID ---
-get_process_name() {
-  pid="$1"
-  if [ -r "/proc/$pid/comm" ]; then
-    cat "/proc/$pid/comm" 2>/dev/null
-  elif [ -r "/proc/$pid/cmdline" ]; then
-    tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | awk '{print $1}'
-  else
-    printf '???'
-  fi
+show_pid() {
+  case " $pids " in *" $1 "*) return ;; esac
+  pids="$pids $1"
+  name=$(tr -d '[:cntrl:]' 2>/dev/null < "$proc_root/$1/comm") || name=?
+  printf '  PID %-7s %s\n' "$1" "${name:-?}"
 }
 
-# --- Получить командную строку процесса ---
-get_process_cmdline() {
-  pid="$1"
-  if [ -r "/proc/$pid/cmdline" ]; then
-    cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)
-    # Обрезаем до 60 символов
-    printf '%.60s' "$cmd"
-  else
-    printf '-'
-  fi
-}
-
-# --- Получить владельца процесса ---
-get_process_user() {
-  pid="$1"
-  if [ -r "/proc/$pid/status" ]; then
-    uid=$(awk '/^Uid:/ {print $2; exit}' "/proc/$pid/status" 2>/dev/null)
-    case "$uid" in
-      0) printf 'root' ;;
-      *) printf 'uid:%s' "$uid" ;;
-    esac
-  else
-    printf '?'
-  fi
-}
-
-print_lock_pid() {
-  icon="$1"
-  pid="$2"
-
-  pname=$(get_process_name "$pid")
-  pcmd=$(get_process_cmdline "$pid")
-  puser=$(get_process_user "$pid")
-  printf "  %b ${B_WHT}PID %-7s${NC} ${YLW}%-12s${NC} ${CYN}%-6s${NC} %s\n" \
-    "$icon" "$pid" "$pname" "$puser" "$pcmd"
-}
-
-get_device_mountpoints() {
-  dev="$1"
-  [ -n "$dev" ] || return 0
-
-  awk -v dev="$dev" '
-    function rank(mp) {
-      if (mp ~ /^\/tmp\/mnt\//) return 0
-      if (mp ~ /^\/media\//) return 1
-      if (mp ~ /^\/mnt\//) return 2
-      if (mp == "/opt") return 9
-      return 5
+# fuser может вернуть PID с буквенным суффиксом. Не выводим диагностические
+# строки и не читаем cmdline, где могут оказаться пароли и токены.
+scan_fuser() {
+  result=$(fuser "$@" 2>/dev/null) || return 1
+  ids=$(printf '%s\n' "$result" | awk '{
+    for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+[a-z]*$/) {
+      sub(/[a-z]+$/, "", $i)
+      print $i
     }
-
-    $1 == dev && !seen[$2]++ {
-      print rank($2) "\t" $2
-    }
-  ' "$PROC_MOUNTS_FILE" 2>/dev/null | sort -n | cut -f2-
+  }')
+  [ -n "$ids" ] || return 1
+  for pid in $ids; do
+    show_pid "$pid"
+  done
+  checked=1
 }
 
-get_device_mountpoints_label() {
-  dev="$1"
-  mountpoints=$(get_device_mountpoints "$dev")
-  label=""
-
-  while IFS= read -r mp; do
-    [ -n "$mp" ] || continue
-    if [ -n "$label" ]; then
-      label="$label, $mp"
+# Один обход /proc для всех разделов. Передаём awk только цели ссылок,
+# сохраняем в памяти только найденные пары устройство/PID и статус.
+proc_links() {
+  while read -r device blocks fs swap uuid label; do
+    printf 'device %s\n' "$device"
+    storage_mounts "$device" "$uuid" || printf 'partial\n'
+  done <<EOF
+$inventory
+EOF
+  # Старые версии readlink принимают только один аргумент.
+  batch=$(readlink /proc/self /proc/self 2>/dev/null | awk 'END {print NR}')
+  for process in "$proc_root"/[0-9]*; do
+    [ -d "$process" ] || continue
+    if [ ! -r "$process/fd" ] || [ ! -x "$process/fd" ]; then
+      printf 'partial\n'
+      continue
+    fi
+    printf 'pid %s\n' "${process##*/}"
+    set -- "$process"/fd/*
+    [ "$1" != "$process/fd/*" ] || set --
+    [ ! -L "$process/cwd" ] || set -- "$process/cwd" "$@"
+    [ "$#" -gt 0 ] || continue
+    if [ "$batch" = 2 ]; then
+      readlink "$@" 2>/dev/null || printf 'partial\n'
     else
-      label="$mp"
+      for link do
+        readlink "$link" 2>/dev/null || printf 'partial\n'
+      done
+    fi
+  done
+}
+
+scan_proc() {
+  command -v readlink >/dev/null 2>&1 || return 1
+  [ -r "$proc_root" ] && [ -x "$proc_root" ] || return 1
+  if [ -z "$proc_results" ]; then
+    proc_results=$(proc_links | awk '
+      /^device / { device=$2; devices[device]=1; next }
+      /^pid [0-9]+$/ { pid=$2; next }
+      /^partial$/ { partial=1; next }
+      !pid { mounts[$0]=device; next }
+      {
+        checked=1
+        sub(/ \(deleted\)$/, "")
+        if ($0 in devices && !found[$0, pid]++) print $0, pid
+        for (path in mounts)
+          if (($0 == path || index($0, path "/") == 1) && !found[mounts[path], pid]++)
+            print mounts[path], pid
+      }
+      END {
+        print "status", checked+0, partial+0
+      }') || return 1
+  fi
+  while read -r device pid incomplete; do
+    if [ "$device" = status ]; then
+      [ "$pid" = 0 ] || checked=1
+      [ "$incomplete" = 0 ] || partial=1
+    elif [ "$device" = "$dev" ]; then
+      show_pid "$pid"
     fi
   done <<EOF
-$mountpoints
+$proc_results
 EOF
-
-  printf '%s' "$label"
+  [ "$checked" = 1 ]
 }
 
-# --- Проверка блокировок устройства ---
-check_device_locks() {
-  dev="$1"
-  found=0
-  seen_pids=""
-  mountpoints=$(get_device_mountpoints "$dev")
-
-  # 1) Прямая проверка устройства через fuser
-  if has_cmd fuser; then
-    direct_pids=$(fuser "$dev" 2>/dev/null | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
-    if [ -n "$direct_pids" ]; then
-      for pid in $direct_pids; do
-        pid_is_listed "$seen_pids" "$pid" && continue
-        seen_pids="$seen_pids $pid"
-        found=1
-        print_lock_pid "${B_RED}●${NC}" "$pid"
-      done
-    fi
-  fi
-
-  # 2) Проверка точки монтирования (fuser -m)
-  if [ -n "$mountpoints" ] && has_cmd fuser; then
-    while IFS= read -r mp; do
-      [ -n "$mp" ] || continue
-      pids_m=$(fuser -m "$mp" 2>/dev/null | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
-      [ -n "$pids_m" ] || continue
-      for pid in $pids_m; do
-        pid_is_listed "$seen_pids" "$pid" && continue
-        seen_pids="$seen_pids $pid"
-        found=1
-        print_lock_pid "${B_YLW}○${NC}" "$pid"
-      done
-    done <<EOF
-$mountpoints
-EOF
-  fi
-
-  # 3) Фолбэк без fuser — через /proc/*/fd
-  if ! has_cmd fuser && [ -n "$mountpoints" ]; then
-    while IFS= read -r mp; do
-      [ -n "$mp" ] || continue
-      for proc_dir in /proc/[0-9]*; do
-        pid=$(basename "$proc_dir")
-        [ -d "$proc_dir/fd" ] || continue
-        # Проверяем, есть ли открытые файлы на этой точке монтирования
-        if ls -la "$proc_dir/fd" 2>/dev/null | grep -q "$mp"; then
-          pid_is_listed "$seen_pids" "$pid" && continue
-          seen_pids="$seen_pids $pid"
-          found=1
-          print_lock_pid "${YLW}◌${NC}" "$pid"
-        fi
-      done
-    done <<EOF
-$mountpoints
-EOF
-  fi
-
-  return $((1 - found))
-}
-
-# --- Проверка по точке монтирования ---
-check_mountpoint_locks() {
-  mp="$1"
-  found=0
-  seen_pids=""
-
-  if has_cmd fuser; then
-    pids=$(fuser -m "$mp" 2>/dev/null | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
-    if [ -n "$pids" ]; then
-      for pid in $pids; do
-        pid_is_listed "$seen_pids" "$pid" && continue
-        seen_pids="$seen_pids $pid"
-        found=1
-        print_lock_pid "${B_RED}●${NC}" "$pid"
-      done
+check_device() {
+  printf '\n%s (%s)\n' "${dev##*/}" "$(printf '%s\n' "$paths" | awk 'NR > 1 {printf ", "} {printf "%s", $0}')"
+  pids=
+  partial=0
+  checked=0
+  fallback=0
+  if command -v fuser >/dev/null 2>&1; then
+    has_fuser=1
+    if [ -e "$dev" ]; then
+      scan_fuser "$dev" || fallback=1
     fi
   else
-    _out "  ${YLW}fuser не установлен — установите: opkg install fuser${NC}"
+    fallback=1
+    has_fuser=0
   fi
-
-  return $((1 - found))
-}
-
-# --- Собрать все смонтированные устройства ---
-get_mounted_devices() {
-  awk '$1 ~ /^\/dev\/(sd|mmcblk|nvme)/ && !seen[$1]++ { print $1 }' "$PROC_MOUNTS_FILE" 2>/dev/null
-}
-
-# --- Секция ---
-section_header() {
-  name="$1"
-  color="${2:-$B_CYN}"
-  bar="══════════════════════════════════════════════════════"
-  _out ""
-  _out "${color}╔${bar}╗${NC}"
-  _out "${color}║${NC}   ${color}${name}\033[56G${color}║${NC}"
-  _out "${color}╚${bar}╝${NC}"
-}
-
-# --- Проверка всех устройств ---
-check_all_devices() {
-  section_header "БЛОКИРОВКИ УСТРОЙСТВ" "$B_YLW"
-  _out ""
-
-  if ! has_cmd fuser; then
-    _out "  ${YLW}Внимание: fuser не найден. Установите: opkg install psmisc${NC}"
-    _out "  ${YLW}Используется фолбэк через /proc — результат может быть неполным${NC}"
-    _out ""
-  fi
-
-  mounted=$(get_mounted_devices)
-  if [ -z "$mounted" ]; then
-    _out "  ${GRN}Нет смонтированных блочных устройств${NC}"
-    return
-  fi
-
-  total_locks=0
-
-  while IFS= read -r dev; do
-    [ -z "$dev" ] && continue
-    dev_name=$(basename "$dev")
-    mountpoints_label=$(get_device_mountpoints_label "$dev")
-    [ -n "$mountpoints_label" ] || mountpoints_label="-"
-    _out "  ${B_WHT}━━━ ${dev_name} (${mountpoints_label}) ━━━${NC}"
-
-    if check_device_locks "$dev"; then
-      total_locks=$((total_locks + 1))
-    else
-      _out "  ${B_GRN}✓ Нет блокировок${NC}"
+  while IFS= read -r mount; do
+    [ -n "$mount" ] || continue
+    if [ ! -d "$mount" ]; then
+      partial=1
+    elif [ "$has_fuser" = 1 ]; then
+      scan_fuser -m "$mount" || fallback=1
     fi
-    _out ""
   done <<EOF
-$mounted
+$paths
 EOF
-
-  _out "  ${B_WHT}Обозначения:${NC}"
-  _out "  ${B_RED}●${NC} Прямая блокировка устройства"
-  _out "  ${B_YLW}○${NC} Открытые файлы на точке монтирования"
-  _out "  ${YLW}◌${NC} Обнаружено через /proc (фолбэк)"
+  if [ -z "$paths" ] && [ ! -e "$dev" ] && [ "$swap" = 0 ]; then
+    printf '  Проверка недоступна: устройство отсутствует\n' >&2
+    return 1
+  fi
+  if [ "$fallback" = 1 ]; then
+    scan_proc || partial=1
+  fi
+  if [ "$swap" = 1 ]; then
+    printf '  Активный swap\n'
+  fi
+  if [ -n "$pids" ] || [ "$swap" = 1 ]; then
+    printf '  Занято\n'
+  elif [ "$checked" = 0 ]; then
+    printf '  Проверка недоступна: нет доступа к процессам\n' >&2
+    return 1
+  elif [ "$partial" = 0 ]; then
+    printf '  Ничего не обнаружено\n'
+  fi
+  if [ "$partial" = 1 ]; then
+    printf '  Проверено частично\n'
+  fi
+  return 0
 }
 
-# --- Точка входа ---
-main() {
-  case "$1" in
-    --mountpoint|-m)
-      if [ -z "$2" ]; then
-        _out "${RED}Укажите точку монтирования${NC}"
-        return 1
-      fi
-      section_header "БЛОКИРОВКИ: $2" "$B_YLW"
-      _out ""
-      if check_mountpoint_locks "$2"; then
-        :
-      else
-        _out "  ${B_GRN}✓ Нет блокировок${NC}"
-      fi
-      ;;
-    --help|-h)
-      _out "Использование: device_lock_detector.sh [устройство | --mountpoint путь]"
-      _out "  Без аргументов    Проверить все смонтированные устройства"
-      _out "  /dev/sda1         Проверить конкретное устройство"
-      _out "  --mountpoint /opt Проверить по точке монтирования"
-      _out "  --help            Эта справка"
-      ;;
-    /dev/*)
-      section_header "БЛОКИРОВКИ: $(basename "$1")" "$B_YLW"
-      _out ""
-      if check_device_locks "$1"; then
-        :
-      else
-        _out "  ${B_GRN}✓ Нет блокировок${NC}"
-      fi
-      ;;
-    "")
-      check_all_devices
-      ;;
-    *)
-      _out "${RED}Неизвестный аргумент: $1${NC}"
-      _out "Используйте --help для справки"
-      return 1
-      ;;
-  esac
-  _out ""
-}
+case "${1:-}" in
+  --help|-h)
+    printf '%s\n' 'device-locks [устройство | --mountpoint путь | --choose]' \
+      '  Без аргументов    Проверить все смонтированные устройства и активный swap' \
+      '  /dev/sda1         Проверить конкретное устройство' \
+      '  -m /opt           Проверить раздел по точке монтирования' \
+      '  --choose          Выбрать раздел из списка'
+    exit 0 ;;
+  --mountpoint|-m)
+    [ "$#" = 2 ] && [ -d "$2" ] || unavailable 'укажите существующую точку монтирования'
+    wanted=$(readlink -f "$2" 2>/dev/null) || unavailable 'не удалось определить путь'
+    ;;
+  /dev/*|--choose|'')
+    [ "$#" -le 1 ] || unavailable 'используйте device-locks --help'
+    mode=${1:-} ;;
+  *) unavailable 'используйте device-locks --help' ;;
+esac
 
-main "$@"
+inventory=$(storage_inventory) || unavailable 'нет данных о монтировании'
+[ -n "$inventory" ] || unavailable 'устройства не найдены'
+if [ "$mode" = --choose ]; then
+  printf 'Выберите раздел для проверки\n'
+  number=0
+  while read -r dev blocks fs swap uuid label; do
+    number=$((number+1))
+    printf '  %s. %s %s\n' "$number" "$dev" "$label"
+    storage_mounts "$dev" "$uuid" | sed 's/^/     /'
+    [ "$swap" = 0 ] || printf '     Активный swap\n'
+  done <<EOF
+$inventory
+EOF
+  printf 'Номер раздела (0 — выход): '
+  read -r selected || exit 1
+  [ "$selected" != 0 ] || exit 0
+  case "$selected" in ''|*[!0-9]*) unavailable 'неверный номер раздела' ;; esac
+  mode=$(printf '%s\n' "$inventory" | awk -v n="$selected" 'NR == n {print $1}')
+  [ -n "$mode" ] || unavailable 'неверный номер раздела'
+fi
+
+found=0
+status=0
+proc_results=
+while read -r dev blocks fs swap uuid label; do
+  paths=$(storage_mounts "$dev" "$uuid") || unavailable 'нет данных о монтировании'
+  if [ -n "$wanted" ]; then
+    match=0
+    while IFS= read -r mount; do
+      [ -n "$mount" ] || continue
+      if [ "$mount" = "$wanted" ] || [ "$(readlink -f "$mount" 2>/dev/null)" = "$wanted" ]; then
+        match=1
+        break
+      fi
+    done <<EOF
+$paths
+EOF
+    [ "$match" = 1 ] || continue
+  elif [ -n "$mode" ]; then
+    [ "$dev" = "$mode" ] || continue
+  elif [ -z "$paths" ] && [ "$swap" = 0 ]; then
+    continue
+  fi
+  found=1
+  check_device || status=1
+done <<EOF
+$inventory
+EOF
+[ "$found" = 1 ] || unavailable 'устройство или точка монтирования не найдены'
+exit "$status"
