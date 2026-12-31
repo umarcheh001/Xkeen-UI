@@ -1,6 +1,8 @@
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
+import { createDelayHistory, probeSamples, partialLabel, TARGETS, SERIES_SIZE, summarizeSeries } from './delay_history.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
+import { openServerSets } from './server_sets_view.js';
 import {
   animatePickerEnter, animatePickerLeave, animateDisclosureResize, animateDisclosureChange, animateMenuEnter,
 } from 'xk-core/js/pages/screen_motion.js';
@@ -58,7 +60,6 @@ const NO_SORT_TYPES = new Set([
   'load-balance',
 ]);
 const COLLAPSED_GROUPS_STORAGE_KEY = 'xkeen:mihomo-clash-collapsed-groups';
-const DELAY_HISTORY_SESSION_KEY = 'xkeen:mihomo-clash-delay-history.v1';
 // A status refresh can finish while the previous group activation is still
 // rendering. Do not abort a healthy request (or immediately refetch its
 // result) when the same view is activated twice in quick succession.
@@ -79,6 +80,7 @@ let request = null;
 let requestSequence = 0;
 let loadError = '';
 let selection = null;
+let setsDialog = null;
 let capabilities = {};
 let sortMode = 'config';
 let latencyPreset = 'auto';
@@ -114,40 +116,14 @@ const pickerQueries = new Map();
 // Mihomo healthcheck value after the queue has finished.
 const groupDelays = new Map();
 const latestDelays = new Map();
-const delayHistories = new Map();
+const historyStore = createDelayHistory();
+let historyDialog = null;
+let stabilityRun = null;
 let delayHistoryPopover = null;
 let delayHistoryOwner = null;
 let delayHistoryTimer = 0;
 let delaySummary = null;
 let pendingGroupsRefresh = false;
-
-function restorePersistedDelayHistories() {
-  try {
-    const stored = JSON.parse(window.sessionStorage.getItem(DELAY_HISTORY_SESSION_KEY) || '{}');
-    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return;
-    for (const [identity, entries] of Object.entries(stored)) {
-      const normalized = Array.isArray(entries)
-        ? entries
-          .map((entry) => ({
-            delay: Number(entry?.delay),
-            measuredAt: String(entry?.measuredAt || ''),
-          }))
-          .filter((entry) => Number.isFinite(entry.delay) && entry.delay > 0)
-          .slice(-MAX_DELAY_HISTORY)
-        : [];
-      if (normalized.length) delayHistories.set(identity, normalized);
-    }
-  } catch (error) {}
-}
-
-function persistDelayHistories() {
-  try {
-    const snapshot = Object.fromEntries(delayHistories.entries());
-    window.sessionStorage.setItem(DELAY_HISTORY_SESSION_KEY, JSON.stringify(snapshot));
-  } catch (error) {}
-}
-
-restorePersistedDelayHistories();
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -372,13 +348,13 @@ function unavailableVisibilityState() {
   for (const group of groups()) {
     for (const node of group.nodes || []) {
       if (node.name === group.now || node.name === group.fixed) {
-        protectedIdentities.add(latestDelayKey(node.name, node.provider));
+        protectedIdentities.add(historyIdentity(node));
       }
     }
   }
   for (const group of groups()) {
     for (const node of group.nodes || []) {
-      const identity = latestDelayKey(node.name, node.provider);
+      const identity = historyIdentity(node);
       // A successful explicit probe is an immediate recovery signal even if
       // the following /proxies refresh has not exposed the new history entry
       // yet.  Timeout state itself still comes exclusively from delay_history.
@@ -460,83 +436,39 @@ function normalizedDelayHistory(history) {
   }, []).slice(-MAX_DELAY_HISTORY);
 }
 
-function delayHistoryForNode(node) {
-  // A nested group is a probeable node in its parent group. Prefer its own
-  // history so cards such as Fallback and Fastest do not inherit the latency
-  // of their currently selected child. The effective child remains a useful
-  // read-only fallback when the core has never recorded a measurement for the
-  // nested group itself.
-  const directIdentity = latestDelayKey(node?.name, node?.provider);
-  const directMeasured = delayHistories.get(directIdentity)
-    || normalizedDelayHistory(node?.delay_history);
-  if (directMeasured.length) return directMeasured;
-  if (Number.isFinite(node?.delay_ms) && Number(node.delay_ms) > 0) {
-    return [{ delay: Number(node.delay_ms), measuredAt: '' }];
-  }
+function historyIdentity(node) {
+  return latestDelayKey(node?.name, node?.provider || node?.provider_candidates?.[0]);
+}
 
-  const effectiveNode = effectiveDelayNode(node);
-  if (!effectiveNode || effectiveNode === node) return [];
-  const effectiveIdentity = latestDelayKey(effectiveNode.name, effectiveNode.provider);
-  const effectiveMeasured = delayHistories.get(effectiveIdentity)
-    || normalizedDelayHistory(effectiveNode.delay_history);
-  if (effectiveMeasured.length) return effectiveMeasured;
-  return Number.isFinite(effectiveNode.delay_ms) && Number(effectiveNode.delay_ms) > 0
-    ? [{ delay: Number(effectiveNode.delay_ms), measuredAt: '' }]
-    : [];
+function coreHistory(node) {
+  const entries = normalizedDelayHistory(node?.delay_history);
+  if (!entries.length && Number.isFinite(node?.delay_ms) && node.delay_ms > 0) {
+    entries.push({ delay: node.delay_ms, measuredAt: '' });
+  }
+  return entries;
 }
 
 function latestNodeMeasurement(node) {
-  const effectiveNode = effectiveDelayNode(node);
-  const history = delayHistoryForNode(node);
-  const latest = history[history.length - 1];
-  if (!latest || !Number.isFinite(latest.delay)) return null;
-  return {
-    delay: Number(latest.delay),
-    measuredAt: latest.measuredAt,
-    timestamp: measurementTimestamp(latest.measuredAt, payloadLoadedAt),
-  };
+  for (const candidate of new Set([node, effectiveDelayNode(node)])) {
+    const manual = historyStore.latest(historyIdentity(candidate), latencyPreset);
+    const latest = manual || coreHistory(candidate).at(-1);
+    if (!latest) continue;
+    if (!latest.delay) return null;
+    return {
+      delay: latest.delay,
+      partial: partialLabel(latest.preset, latest.samples),
+      measuredAt: latest.measuredAt,
+      timestamp: measurementTimestamp(latest.measuredAt, payloadLoadedAt),
+    };
+  }
+  return null;
 }
-
 function measurementAgeLabel(timestamp) {
   const elapsed = Math.max(0, Date.now() - Number(timestamp || 0));
   if (elapsed < 60 * 1000) return '<1м';
   if (elapsed < 60 * 60 * 1000) return `${Math.floor(elapsed / (60 * 1000))}м`;
   if (elapsed < 24 * 60 * 60 * 1000) return `${Math.floor(elapsed / (60 * 60 * 1000))}ч`;
   return `${Math.floor(elapsed / (24 * 60 * 60 * 1000))}д`;
-}
-
-function rememberDelayMeasurement(identity, delay, measuredAt = new Date().toISOString()) {
-  if (!identity || !Number.isFinite(delay) || delay <= 0) return;
-  const existing = delayHistories.get(identity) || [];
-  const next = [...existing, {
-    delay: Math.max(0, Math.round(Number(delay))),
-    measuredAt: String(measuredAt || ''),
-  }].slice(-MAX_DELAY_HISTORY);
-  delayHistories.set(identity, next);
-  persistDelayHistories();
-}
-
-function seedDelayHistories(groupItems) {
-  for (const group of groupItems || []) {
-    for (const node of group.nodes || []) {
-      const history = normalizedDelayHistory(node.delay_history);
-      const identity = latestDelayKey(node.name, node.provider);
-      if (!history.length) continue;
-      const combined = [...(delayHistories.get(identity) || []), ...history];
-      const unique = combined.filter((entry, index, entries) => (
-        entries.findIndex((candidate) => (
-          candidate.delay === entry.delay && candidate.measuredAt === entry.measuredAt
-        )) === index
-      ));
-      unique.sort((left, right) => {
-        const leftTime = Date.parse(left.measuredAt);
-        const rightTime = Date.parse(right.measuredAt);
-        if (Number.isNaN(leftTime) || Number.isNaN(rightTime)) return 0;
-        return leftTime - rightTime;
-      });
-      delayHistories.set(identity, unique.slice(-MAX_DELAY_HISTORY));
-    }
-  }
 }
 
 function formatDelayHistoryTime(value) {
@@ -554,9 +486,18 @@ function ensureDelayHistoryPopover() {
   delayHistoryPopover.id = 'mihomo-clash-delay-history-popover';
   delayHistoryPopover.className = 'xk-mihomo-delay-history-popover';
   delayHistoryPopover.setAttribute('role', 'tooltip');
+  delayHistoryPopover.addEventListener('pointerenter', () => window.clearTimeout(delayHistoryTimer));
+  delayHistoryPopover.addEventListener('pointerleave', deferHideDelayHistory);
   delayHistoryPopover.hidden = true;
   document.body.appendChild(delayHistoryPopover);
   return delayHistoryPopover;
+}
+
+function deferHideDelayHistory() {
+  window.clearTimeout(delayHistoryTimer);
+  if (!delayHistoryPopover || delayHistoryPopover.hidden) return hideDelayHistory();
+  // Give the pointer time to cross the gap between the badge and the history.
+  delayHistoryTimer = window.setTimeout(hideDelayHistory, 240);
 }
 
 function hideDelayHistory() {
@@ -574,44 +515,203 @@ function positionDelayHistory(owner, popover) {
   const gap = 8;
   const viewportWidth = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
   const viewportHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
-  const fitsTop = rect.top >= box.height + gap + margin;
-  const position = fitsTop ? 'top' : 'bottom';
+  const above = rect.top - gap - margin;
+  const below = viewportHeight - rect.bottom - gap - margin;
+  const position = above >= box.height || above > below ? 'top' : 'bottom';
+  const height = Math.min(box.height, Math.max(100, position === 'top' ? above : below));
+  popover.style.maxHeight = `${height}px`;
   let left = rect.right - box.width;
   left = Math.max(margin, Math.min(left, viewportWidth - box.width - margin));
-  let top = position === 'top' ? rect.top - box.height - gap : rect.bottom + gap;
-  top = Math.max(margin, Math.min(top, viewportHeight - box.height - margin));
+  let top = position === 'top' ? rect.top - height - gap : rect.bottom + gap;
+  top = Math.max(margin, Math.min(top, viewportHeight - height - margin));
   popover.dataset.position = position;
   popover.style.left = `${Math.round(left)}px`;
   popover.style.top = `${Math.round(top)}px`;
 }
 
+function historyContext(owner) {
+  const { group: name, node: nodeName, provider = '' } = owner.dataset || owner;
+  const group = groups().find(candidate => candidate.name === name);
+  const node = group?.nodes?.find(candidate => candidate.name === nodeName && (candidate.provider || '') === provider);
+  if (!node) return null;
+  const leaf = effectiveDelayNode(node);
+  return { node, leaf, group };
+}
+
+function sampleMarkup(value) {
+  const tone = value > 0 ? delayTone(value) : value === 'error' ? 'bad' : 'warning';
+  const label = value > 0 ? `${value} мс` : value === 0 ? 'Без ответа' : value === 'missing' ? 'Нет данных' : 'Ошибка';
+  return `<strong data-delay-tone="${tone}">${escapeHtml(label)}</strong>`;
+}
+
+function historyMarkup(node, target = '', compact = false) {
+  const manual = historyStore.rows(historyIdentity(node), target);
+  const core = target ? [] : coreHistory(node);
+  const heading = label => `<div class="xk-delay-source">${label}</div>`;
+  if (!manual.length && !core.length && !target) {
+    const leaf = effectiveDelayNode(node);
+    if (leaf !== node && !NO_SORT_TYPES.has(nodeType(leaf))) {
+      return heading(`Конечный узел · ${escapeHtml(leaf.name)}`) + historyMarkup(leaf, target, compact);
+    }
+  }
+  const row = (entry, label, value) => `<div class="xk-mihomo-delay-history-row">
+    <time datetime="${escapeHtml(entry.measuredAt)}">${escapeHtml(formatDelayHistoryTime(entry.measuredAt))}</time>
+    ${label ? `<span>${label}</span>` : ''}${sampleMarkup(value)}</div>`;
+  const measured = manual.slice(compact ? -3 : -MAX_DELAY_HISTORY).reverse().map(entry => {
+    const samples = Object.entries(entry.samples).filter(([key]) => !target || key === target);
+    if (!samples.length) return row(entry, 'Замер', entry.delay);
+    return samples.map(([key, value]) => row(entry, TARGETS[key], value)).join('');
+  }).join('');
+  const background = core.slice(compact ? -MAX_DELAY_HISTORY + Math.min(manual.length, 3) : 0)
+    .reverse().map(entry => row(entry, '', entry.delay)).join('');
+  const allTargets = !target && manual.some(entry => entry.preset === 'all');
+  return (measured ? heading(allTargets ? 'Проверки панели · на карточке лучший ответ из трёх' : 'Проверки панели') + measured : '')
+    + (background ? heading('Ядро · адрес не указан') + background : '')
+    || '<div class="xk-mihomo-delay-history-empty">Для этого направления пока нет замеров.</div>';
+}
+
 function showDelayHistory(owner) {
-  if (!owner?.isConnected) return;
-  const provider = String(owner.dataset.provider || '');
-  const group = groups().find((candidate) => candidate.name === String(owner.dataset.group || ''));
-  const node = group?.nodes?.find((candidate) => (
-    candidate.name === String(owner.dataset.node || '')
-    && String(candidate.provider || '') === provider
-  ));
-  if (!node) return;
-  const history = delayHistoryForNode(node);
+  if (!owner?.isConnected || historyDialog?.open) return;
+  const context = historyContext(owner);
+  if (!context) return;
   const popover = ensureDelayHistoryPopover();
-  const rows = history.length
-    ? history.map((entry) => `
-      <div class="xk-mihomo-delay-history-row">
-        <time datetime="${escapeHtml(entry.measuredAt)}">${escapeHtml(formatDelayHistoryTime(entry.measuredAt))}</time>
-        <strong data-delay-tone="${escapeHtml(delayTone(entry.delay))}">${escapeHtml(entry.delay)} мс</strong>
-      </div>`).join('')
-    : '<div class="xk-mihomo-delay-history-empty">История измерений пока пуста.</div>';
   popover.innerHTML = `
     <div class="xk-mihomo-delay-history-title">История задержки</div>
-    <div class="xk-mihomo-delay-history-list">${rows}</div>
-    <div class="xk-mihomo-delay-history-hint">Нажмите на значение, чтобы проверить снова.</div>`;
+    ${owner.dataset.tooltip ? `<div class="xk-delay-source">${escapeHtml(owner.dataset.tooltip)}</div>` : ''}
+    <div class="xk-mihomo-delay-history-list">${historyMarkup(context.node, '', true)}</div>
+    <div class="xk-mihomo-delay-history-hint">Нажмите для замера. ПКМ или Shift + Enter — история и стабильность.</div>`;
+  popover.style.maxHeight = '';
   popover.hidden = false;
+  popover.scrollTop = 0;
   owner.setAttribute('aria-describedby', popover.id);
   positionDelayHistory(owner, popover);
 }
 
+function stopStability() {
+  stabilityRun?.abort();
+  stabilityRun = null;
+  scheduleSmartDelay();
+}
+
+function openHistory(owner) {
+  const context = historyContext(owner);
+  if (!context || historyDialog?.open) return;
+  hideDelayHistory();
+  const { node, group, leaf } = context;
+  const target = !NO_SORT_TYPES.has(nodeType(leaf)) && canProbeNode(leaf) && !allGroups().some(item => item.name === leaf.name)
+    ? delayTarget(group.name, leaf) : null;
+  const dialog = document.createElement('dialog');
+  historyDialog = dialog;
+  dialog.className = 'xk-mihomo-sheet xk-delay-details';
+  dialog.setAttribute('aria-labelledby', 'xk-delay-title');
+  const current = Object.hasOwn(TARGETS, latencyPreset) ? latencyPreset : 'google';
+  dialog.innerHTML = `<header><div><h3 id="xk-delay-title">История задержки</h3><div>${escapeHtml(node.name)}</div></div>
+    <button class="btn-secondary btn-icon" type="button" aria-label="Закрыть" data-close>${iconHtml('close')}</button></header>
+    <div class="xk-delay-scroll">
+      <div role="group" aria-label="Направление" class="xk-delay-targets">${Object.entries(TARGETS).map(([key, name]) =>
+        `<button type="button" class="btn-secondary" data-target="${key}" aria-pressed="${key === current}">${name}</button>`).join('')}</div>
+      ${target ? `<section class="xk-delay-series">
+        <div class="xk-delay-series-head"><b>Стабильность</b><span data-progress>10 замеров</span></div>
+        ${node !== leaf ? `<div class="xk-delay-leaf">Конечный узел · ${escapeHtml(leaf.name)}</div>` : ''}
+        <div class="xk-delay-chart" role="list" aria-label="Результаты проверок"></div>
+        <div data-stats role="status">10 последовательных HTTP-проверок без переключения сервера.</div>
+        <button type="button" class="btn-secondary" data-series>Проверить стабильность</button>
+      </section>` : '<p>Для серии проверок выберите конкретный сервер.</p>'}
+      <label class="xk-delay-filter"><input type="checkbox" data-only> Только выбранное направление</label>
+      <div class="xk-mihomo-delay-history-list"></div>
+    </div>`;
+  const list = dialog.querySelector('.xk-mihomo-delay-history-list');
+  const only = dialog.querySelector('[data-only]');
+  const choices = [...dialog.querySelectorAll('[data-target]')];
+  const series = dialog.querySelector('[data-series]');
+  const stats = dialog.querySelector('[data-stats]');
+  const progress = dialog.querySelector('[data-progress]');
+  let preset = current;
+  let samples = [];
+  const updateHistory = () => { list.innerHTML = historyMarkup(node, only.checked ? preset : ''); };
+  const updateSeries = (cancelled = false) => {
+    if (!series) return;
+    const { replies, min, median, max } = summarizeSeries(samples);
+    const running = !!stabilityRun;
+    for (const choice of choices) choice.disabled = running;
+    progress.textContent = `${cancelled ? 'Остановлено · ' : ''}${samples.length} / ${SERIES_SIZE}`;
+    series.disabled = !!delayRun;
+    series.textContent = running ? 'Остановить' : delayRun ? 'Идёт проверка группы' : 'Проверить стабильность';
+    dialog.querySelector('.xk-delay-chart').innerHTML = Array.from({ length: SERIES_SIZE }, (_, index) => {
+      const value = samples[index];
+      const label = value === undefined ? '·' : value === 0 ? '—' : value === 'error' ? '!' : value;
+      const title = value === undefined ? 'Ожидание' : value === 'error' ? 'Ошибка API' : value === 0 ? 'Без ответа' : `${value} мс`;
+      const tone = value === undefined ? '' : value === 0 ? 'warning' : value === 'error' ? 'bad' : delayTone(value);
+      const height = value > 0 ? Math.max(10, Math.round(100 * value / max)) : 6;
+      return `<span role="listitem" data-delay-tone="${tone}" aria-label="${index+1}. ${title}" title="${title}">
+        <i style="height:${height}%"></i><small>${label}</small></span>`;
+    }).join('');
+    const failures = samples.filter(value => value === 'error').length;
+    const timeouts = samples.length - replies - failures;
+    stats.textContent = samples.length ? [
+      `Ответов ${replies} из ${samples.length}`,
+      replies ? `Медиана ${String(median).replace('.', ',')} мс` : '',
+      replies ? `${min}–${max} мс` : '',
+      timeouts ? `Без ответа: ${timeouts}` : '',
+      failures ? `Ошибок: ${failures}` : '',
+    ].filter(Boolean).join(' · ') : `10 HTTP-проверок через один сервер · ${TARGETS[preset]}`;
+  };
+  dialog.addEventListener('probequeueend', () => { updateHistory(); updateSeries(); });
+  only.onchange = updateHistory;
+  for (const button of choices) button.onclick = () => {
+    if (stabilityRun) return;
+    preset = button.dataset.target;
+    for (const choice of choices) choice.setAttribute('aria-pressed', String(choice === button));
+    only.checked = true;
+    samples = [];
+    updateSeries();
+    updateHistory();
+  };
+  if (series) series.onclick = async () => {
+    if (stabilityRun) { stopStability(); updateSeries(true); return; }
+    if (!active || delayRun || selection) return;
+    stopSmartDelay();
+    const controller = new AbortController();
+    stabilityRun = controller;
+    samples = [];
+    updateSeries();
+    while (samples.length < SERIES_SIZE && !controller.signal.aborted) {
+      let value;
+      try {
+        const response = await testMihomoClashDelay(target.provider ? 'provider-proxy' : 'proxy', target.name,
+          { provider: target.provider, preset, signal: controller.signal });
+        const delay = response.results?.find(row => row.name === target.name)?.delay_ms;
+        value = Number.isFinite(delay) && delay >= 0 ? delay : 'error';
+      } catch (error) {
+        if (controller.signal.aborted || !dialog.open) return;
+        if (['action_rate_limited', 'action_busy', 'endpoint_not_supported', 'upstream_unreachable'].includes(errorCode(error))) {
+          stopStability();
+          updateSeries(true);
+          const reason = error?.data?.error || error?.message || 'Проверка сейчас недоступна';
+          stats.textContent = samples.length ? stats.textContent + ' · ' + reason : reason;
+          return;
+        }
+        value = errorCode(error) === 'upstream_timeout' || error?.name === 'TimeoutError' ? 0 : 'error';
+      }
+      if (controller.signal.aborted || !dialog.open) return;
+      samples.push(value);
+      updateSeries();
+    }
+    if (stabilityRun === controller) { stopStability(); updateSeries(); }
+  };
+  dialog.querySelector('[data-close]').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => {
+    if (dialog === historyDialog) {
+      stopStability();
+      historyDialog = null;
+    }
+    dialog.remove();
+  }, { once: true });
+  document.body.appendChild(dialog);
+  updateHistory();
+  updateSeries();
+  dialog.showModal();
+}
 function openPickerElement() {
   const picker = root?.querySelector('dialog.xk-mihomo-picker-popover');
   return picker?.open ? picker : null;
@@ -641,9 +741,10 @@ function showMobilePicker(picker) {
 
 function delaySummaryContent(summary) {
   if (!summary) return '';
+  const details = summary.probe ? '<button type="button" class="btn-secondary" data-probe-details>История</button>' : '';
   return summary.items.map(({ tone, icon, label }) =>
     `<span data-result="${tone}">${iconHtml(icon)}${escapeHtml(label)}</span>`
-  ).join(' ') + ` <span class="xk-mihomo-delay-duration">${escapeHtml(summary.duration)}</span>`;
+  ).join(' ') + ` <span class="xk-mihomo-delay-duration">${escapeHtml(summary.duration)}</span>${details}`;
 }
 
 function delaySummaryMarkup() {
@@ -745,16 +846,16 @@ function freshDelayResult(result) {
 function nodeDelayResult(group, node) {
   const key = delayKey(group.name, node.name, node.provider);
   const effectiveNode = effectiveDelayNode(node);
-  const effectiveIdentity = latestDelayKey(effectiveNode?.name, effectiveNode?.provider);
+  const effectiveIdentity = historyIdentity(effectiveNode);
   const smart = effectiveNode === node ? null : effectiveDelayNode(node, true);
   const candidates = [
     delayRun && delayRun.results.get(key),
     groupDelays.get(key),
     latestDelays.get(effectiveIdentity),
     smart !== effectiveNode && nodeType(smart) === 'smart'
-      ? latestDelays.get(latestDelayKey(smart.name, smart.provider)) : null,
+      ? latestDelays.get(historyIdentity(smart)) : null,
   ];
-  const fresh = candidates.map(freshDelayResult).filter(Boolean);
+  const fresh = candidates.map(freshDelayResult).filter(result => result && (!result.preset || result.preset === latencyPreset));
   return fresh.find((result) => result.state === 'pending')
     || fresh.sort((left, right) => Number(right.measuredAt) - Number(left.measuredAt))[0]
     || null;
@@ -824,8 +925,9 @@ function nodeProbeStatus(group, node) {
   if (result && Number.isFinite(result.delay)) {
     const delay = result.delay;
     return {
-      state: delayTone(delay),
-      label: `${delay} мс`,
+      state: result.partial ? 'warning' : delayTone(delay),
+      partial: result.partial,
+      label: `${delay} мс${result.partial ? ' · ' + result.partial : ''}`,
       tooltip: `Последняя измеренная задержка: ${delay} мс.${chainCopy} Нажмите, чтобы проверить снова.`,
     };
   }
@@ -848,8 +950,9 @@ function nodeProbeStatus(group, node) {
     measurementFreshnessTtlMs(effectiveNode, group),
   )) {
     return {
-      state: delayTone(measurement.delay),
-      label: `${measurement.delay} мс`,
+      state: measurement.partial ? 'warning' : delayTone(measurement.delay),
+      partial: measurement.partial,
+      label: `${measurement.delay} мс${measurement.partial ? ' · ' + measurement.partial : ''}`,
       tooltip: `Последняя измеренная задержка: ${measurement.delay} мс.${chainCopy} Нажмите, чтобы проверить снова.`,
     };
   }
@@ -909,7 +1012,7 @@ function filteredGroups() {
     const groupMatches = !query || [group.name, group.type, group.now].join(' ').toLocaleLowerCase('ru').includes(query);
     const nodes = Array.isArray(group.nodes)
       ? group.nodes.filter((node) => (
-        (showTimeoutHidden || !unavailable.has(latestDelayKey(node.name, node.provider)))
+        (showTimeoutHidden || !unavailable.has(historyIdentity(node)))
         && (groupMatches || nodeSearchText(node).includes(query))
       ))
       : [];
@@ -1031,18 +1134,18 @@ function renderNodeProbe(group, node) {
   }[status.state] || '';
   const content = statusIcon
     ? `<span class="xk-visually-hidden">${escapeHtml(status.label)}</span>${iconHtml(statusIcon)}`
-    : escapeHtml(status.label);
-  const hasLatencyHistory = ['good', 'warning', 'bad'].includes(status.state)
-    || status.state === 'stale';
-  const hasHistoryEntries = hasLatencyHistory && delayHistoryForNode(node).length > 0;
-  const historyData = hasHistoryEntries ? 'data-mihomo-delay-history="1" data-tooltip-silent="1"' : '';
-  const tooltipData = hasHistoryEntries ? '' : `data-tooltip="${escapeHtml(status.tooltip)}"`;
+    : status.partial
+      ? `${escapeHtml(status.label.split(' · ')[0])}<span class="xk-visually-hidden"> · </span><span class="xk-probe-fraction">${escapeHtml(status.partial)}</span>`
+      : escapeHtml(status.label);
   return checking
     ? `<button type="button" class="xk-mihomo-node-probe is-pending" ${probeData}
         aria-label="Проверяем задержку узла ${escapeHtml(node.name)}" aria-busy="true" data-tooltip-silent="1" disabled>${iconHtml('loading')}</button>`
     : `<button type="button" class="xk-mihomo-node-probe xk-mihomo-node-delay" ${probeData}
         data-delay-tone="${escapeHtml(status.state)}" aria-label="${escapeHtml(probeLabel)}: ${escapeHtml(status.label)}"
-        ${historyData} ${tooltipData}>${content}</button>`;
+        data-mihomo-delay-history="1" data-tooltip-silent="1" aria-keyshortcuts="Shift+Enter"
+        ${statusIcon ? `data-tooltip="${escapeHtml(status.tooltip)}"` : ''}
+        ${status.partial ? 'data-partial="true"' : ''}
+        aria-description="Удерживайте для истории и проверки стабильности">${content}</button>`;
 }
 
 function renderNode(group, node) {
@@ -1167,7 +1270,7 @@ function pickerNodes(group) {
   const nodes = Array.isArray(group.nodes) ? group.nodes : [];
   const unavailable = unavailableVisibilityState().hidden;
   return sortNodes(group, nodes.filter((node) => (
-    (showTimeoutHidden || !unavailable.has(latestDelayKey(node.name, node.provider)))
+    (showTimeoutHidden || !unavailable.has(historyIdentity(node)))
     && (!query || nodeSearchText(node).includes(query))
   )));
 }
@@ -1527,12 +1630,12 @@ function scheduleSmartDelay() {
   window.clearTimeout(smartDelayTimer);
   smartDelayTimer = 0;
   const supportsDelay = payload?.capabilities?.proxy_delay ?? capabilities.proxy_delay;
-  if (!active || !supportsDelay || selection || delayRun || smartDelayRequest) return;
+  if (!active || !supportsDelay || selection || delayRun || stabilityRun || smartDelayRequest) return;
   const selected = selectedSmartDelayNodes();
   let nextAt = Infinity;
   let nextNode;
   for (const node of selected.values()) {
-    const latest = latestDelays.get(latestDelayKey(node.name, node.provider));
+    const latest = latestDelays.get(historyIdentity(node));
     const lastAttempt = smartDelayAttempts.get(node.name) ?? -Infinity;
     const lastSuccess = latest?.state === 'done' ? latest.measuredAt : -Infinity;
     const dueAt = Math.max(lastAttempt + SMART_DELAY_RETRY_MS, lastSuccess + SMART_DELAY_REFRESH_MS);
@@ -1559,9 +1662,9 @@ async function refreshSmartDelay(node) {
     if (controller.signal.aborted || !selectedSmartDelayNodes().has(node.name)) return;
     const delay = response.results?.find((item) => item.name === node.name)?.delay_ms;
     if (Number.isFinite(delay) && delay > 0) {
-      const identity = latestDelayKey(node.name, node.provider);
+      const identity = historyIdentity(node);
       latestDelays.set(identity, { state: 'done', delay, measuredAt: Date.now() });
-      rememberDelayMeasurement(identity, delay);
+      historyStore.remember(identity, 'auto', delay, probeSamples(response, { name: node.name, delay_ms: delay }, 'auto'));
       render();
     }
   } catch {
@@ -1677,7 +1780,6 @@ export async function refreshMihomoClashGroups(initialGroups = null) {
     payloadLoadedAt = Date.now();
     payload = next && typeof next === 'object' ? next : { groups: [] };
     loadError = '';
-    seedDelayHistories(allGroups());
     seedCollapsedGroups(allGroups());
     render();
     // Weights are fork-only extras: never delay the group list on them.
@@ -1700,12 +1802,48 @@ function replaceGroup(group) {
   if (!payload || !group || !group.name) return;
   if (group.name === 'GLOBAL') {
     payload.global_group = { ...(payload.global_group || {}), ...group };
-    seedDelayHistories([group]);
     return;
   }
   if (!Array.isArray(payload.groups)) return;
   payload.groups = payload.groups.map((item) => item.name === group.name ? { ...item, ...group } : item);
-  seedDelayHistories([group]);
+}
+
+function showServerSets() {
+  if (!active || setsDialog?.open) return;
+  if (selection || delayRun || stabilityRun) {
+    notify('Дождитесь завершения текущей операции.', 'warning');
+    return;
+  }
+  if (pickerGroup) closePicker();
+  const run = {};
+  const dialog = openServerSets({
+    escapeHtml,
+    async snapshot() {
+      if (!await refreshMihomoClashGroups() || !dialog.open || !active) return null;
+      return { groups: groups(), all: allGroups(), global: runtimeMode === 'global', truncated: payload.truncated };
+    },
+    async select(row) {
+      if (!active || !dialog.open || (selection && selection !== run) || delayRun || capabilities.proxy_select === false) {
+        throw new Error('Проверка прервана');
+      }
+      selection = run;
+      stopSmartDelay();
+      const result = await selectMihomoClashProxy(row.name, row.target, {
+        expectedNow: row.from, expectedPath: row.path,
+      });
+      if (selection === run && result?.group) replaceGroup(result.group);
+      return result;
+    },
+    finish() {
+      if (selection !== run) return;
+      selection = null;
+      document.dispatchEvent(new CustomEvent('xkeen:mihomo-egress-invalidated', { detail: { reason: 'proxy-select' } }));
+      render();
+      void refreshMihomoClashGroups();
+    },
+  });
+  setsDialog = dialog;
+  dialog.addEventListener('close', () => { if (setsDialog === dialog) setsDialog = null; }, { once: true });
 }
 
 async function selectProxy(group, node) {
@@ -1854,7 +1992,7 @@ function delayTarget(groupName, node) {
     name: String(node?.name || ''),
     provider: probeProvider,
     key: delayKey(groupName, node?.name, node?.provider),
-    identity: latestDelayKey(node?.name, node?.provider),
+    identity: historyIdentity(node),
   };
 }
 
@@ -1948,7 +2086,7 @@ function setTargetResult(target, result) {
   const measuredAt = result?.state === 'pending'
     ? 0
     : measurementTimestamp(result?.measuredAt, Date.now());
-  const timedResult = { ...result, measuredAt };
+  const timedResult = { ...result, measuredAt, preset: delayRun.preset };
   delayRun.results.set(target.key, timedResult);
   groupDelays.set(target.key, timedResult);
   // Share both recovery and a later failed probe across groups containing the
@@ -1958,8 +2096,10 @@ function setTargetResult(target, result) {
   }
 }
 
-function applyDelayResults(results, item) {
+function applyDelayResults(response, item) {
   if (!delayRun) return new Set();
+  const { results } = response;
+  const { preset } = delayRun;
   const completedIdentities = new Set();
   for (const result of Array.isArray(results) ? results : []) {
     if (!result?.name || !Number.isFinite(result.delay_ms)) continue;
@@ -1969,14 +2109,16 @@ function applyDelayResults(results, item) {
       || target.identity === latestDelayKey(result.name, target.provider)
     ));
     const delay = Number(result.delay_ms);
+    const samples = probeSamples(response, result, preset);
+    const partial = partialLabel(preset, samples);
     for (const target of matching) {
       if (delay <= 0) {
-        setTargetResult(target, { state: 'timeout' });
+        setTargetResult(target, { state: Object.values(samples).includes('error') ? 'failed' : 'timeout' });
       } else {
-        setTargetResult(target, { state: 'done', delay });
-        if (!completedIdentities.has(target.identity)) {
-          rememberDelayMeasurement(target.identity, delay);
-        }
+        setTargetResult(target, { state: 'done', delay, partial });
+      }
+      if (!completedIdentities.has(target.identity)) {
+        historyStore.remember(target.identity, preset, delay, samples);
       }
       completedIdentities.add(target.identity);
     }
@@ -1993,14 +2135,14 @@ function syncDelayProgress() {
   delayRun.completed = completed;
 }
 
-async function requestDelay(item) {
+async function requestDelay(item, run) {
   let busyRetries = 0;
   let rateLimitRetries = 0;
-  while (delayRun && !delayRun.cancelled) {
+  while (delayRun === run && !run.cancelled) {
     try {
       return await testMihomoClashDelay(item.scope, item.name, {
         provider: item.provider,
-        preset: latencyPreset,
+        preset: delayRun.preset,
         // A single node the user clicked gets the full preset timeout; a batch
         // trades a little accuracy on slow nodes for finishing in seconds.
         timeoutMs: delayRun?.batch ? BATCH_PROBE_TIMEOUT_MS : undefined,
@@ -2026,13 +2168,14 @@ async function requestDelay(item) {
 }
 
 async function probeDelay(item) {
-  if (!delayRun || delayRun.cancelled) return false;
+  const run = delayRun;
+  if (!run || run.cancelled) return false;
   const keys = (item.targets || []).map((target) => target.key);
   try {
-    const result = await requestDelay(item);
-    if (!delayRun || delayRun.cancelled || !result) return false;
+    const result = await requestDelay(item, run);
+    if (delayRun !== run || run.cancelled || !result) return false;
     if (result.fallback_used === true) delayRun.fallbacks += 1;
-    applyDelayResults(result.results, item);
+    applyDelayResults(result, item);
     for (const target of item.targets || []) {
       if (delayRun.results.get(target.key)?.state === 'pending') {
         setTargetResult(target, { state: 'invalid' });
@@ -2040,22 +2183,33 @@ async function probeDelay(item) {
     }
     return true;
   } catch (error) {
-    if (!delayRun || delayRun.cancelled) return false;
+    if (delayRun !== run || run.cancelled) return false;
     const state = delayFailureState(error);
-    for (const target of item.targets || []) setTargetResult(target, { state });
+    const recorded = new Set();
+    for (const target of item.targets || []) {
+      setTargetResult(target, { state });
+      if (error?.data?.probes && !recorded.has(target.identity)) {
+        const samples = probeSamples(error.data, { name: target.name, delay_ms: 0 }, run.preset);
+        historyStore.remember(target.identity, run.preset, 0, samples);
+        recorded.add(target.identity);
+      }
+    }
     return false;
   } finally {
-    syncDelayProgress();
-    renderDelayNodes(keys);
-    syncDelayControls();
+    if (delayRun === run) {
+      syncDelayProgress();
+      renderDelayNodes(keys);
+      syncDelayControls();
+    }
   }
 }
 
 function buildDelaySummary(finished) {
-  const counts = { done: 0, timeout: 0, skipped: 0, failed: 0 };
+  const counts = { done: 0, partial: 0, timeout: 0, skipped: 0, failed: 0 };
   for (const targets of finished.identities.values()) {
     const state = finished.results.get(targets[0]?.key)?.state || 'failed';
-    if (state === 'done') counts.done += 1;
+    if (finished.results.get(targets[0]?.key)?.partial) counts.partial += 1;
+    else if (state === 'done') counts.done += 1;
     else if (state === 'timeout') counts.timeout += 1;
     else if (state === 'cancelled') counts.skipped += 1;
     else counts.failed += 1;
@@ -2063,13 +2217,14 @@ function buildDelaySummary(finished) {
   const duration = `${Math.max(0, (performance.now() - finished.startedAt) / 1000).toFixed(1).replace('.', ',')}\u00a0с`;
   const items = [];
   if (counts.done) items.push({ tone: 'success', icon: 'check', label: `Успешно: ${counts.done}` });
+  if (counts.partial) items.push({ tone: 'warning', icon: 'alert', label: `Частично: ${counts.partial}` });
   if (counts.timeout) items.push({ tone: 'warning', icon: 'server-off', label: `Без ответа: ${counts.timeout}` });
   if (counts.failed) items.push({ tone: 'danger', icon: 'alert', label: `Ошибок: ${counts.failed}` });
   if (counts.skipped) items.push({ tone: 'info', icon: 'info', label: `Пропущено: ${counts.skipped}` });
-  if (finished.fallbacks) items.push({ tone: 'info', icon: 'info', label: `Cloudflare fallback: ${finished.fallbacks}` });
+  if (finished.fallbacks) items.push({ tone: 'info', icon: 'info', label: `Резервная проверка: ${finished.fallbacks}` });
   let tone = 'info';
-  if (counts.failed && !counts.done) tone = 'danger';
-  else if (counts.timeout || counts.failed || (counts.skipped && counts.done)) tone = 'warning';
+  if (counts.failed && !counts.done && !counts.partial) tone = 'danger';
+  else if (counts.partial || counts.timeout || counts.failed || (counts.skipped && counts.done)) tone = 'warning';
   else if (counts.done) tone = 'success';
   return { items, duration, tone };
 }
@@ -2095,7 +2250,7 @@ function showDelaySummary(summary, tile) {
 }
 
 async function runDelayQueue(items, source = {}) {
-  if (!active || delayRun || !items.length) return;
+  if (!active || delayRun || stabilityRun || !items.length) return;
   stopSmartDelay();
   delaySummary = null;
   syncPickerDelaySummary();
@@ -2111,6 +2266,7 @@ async function runDelayQueue(items, source = {}) {
     }
   }
   delayRun = {
+    preset: latencyPreset,
     controller: typeof AbortController === 'function' ? new AbortController() : null,
     results,
     identities,
@@ -2126,19 +2282,20 @@ async function runDelayQueue(items, source = {}) {
   };
   renderDelayNodes([...results.keys()]);
   syncDelayControls();
+  const run = delayRun;
   let cursor = 0;
   const worker = async () => {
-    while (delayRun && !delayRun.cancelled && cursor < queueItems.length) {
+    while (delayRun === run && !run.cancelled && cursor < queueItems.length) {
       const item = queueItems[cursor++];
       await probeDelay(item);
-      if (delayRun && !delayRun.cancelled && cursor < queueItems.length) {
+      if (delayRun === run && !run.cancelled && cursor < queueItems.length) {
         await wait(DELAY_BATCH_CADENCE_MS);
       }
     }
   };
   const workers = Array.from({ length: Math.min(MAX_DELAY_CONCURRENCY, queueItems.length) }, worker);
   for (const workerPromise of workers) await workerPromise;
-  if (!delayRun) return;
+  if (delayRun !== run) return;
   for (const targets of delayRun.identities.values()) {
     for (const target of targets) {
       if (delayRun.results.get(target.key)?.state === 'pending') setTargetResult(target, { state: 'invalid' });
@@ -2147,8 +2304,11 @@ async function runDelayQueue(items, source = {}) {
   syncDelayProgress();
   const finished = delayRun;
   delayRun = null;
+  historyStore.flush();
+  historyDialog?.dispatchEvent(new Event('probequeueend'));
   const pickerOpen = window.matchMedia(MOBILE_LAYOUT_QUERY).matches && !!openPickerElement();
   const summary = buildDelaySummary(finished);
+  if (finished.source.type === 'node') summary.probe = finished.source;
   if (pickerOpen) {
     // Keep the mobile dialog in the top layer. Rebuilding it replays the
     // backdrop animation and resets the user's scroll position.
@@ -2192,29 +2352,66 @@ function bind() {
   root.dataset.bound = '1';
   // The operator header keeps the toolbar outside the hideable runtime panel.
   const eventRoot = root.closest('#view-mihomo') || root;
+  window.addEventListener('pagehide', historyStore.flush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      historyStore.flush();
+      if (stabilityRun) historyDialog?.close();
+    }
+  });
+  let holdTimer;
+  let holdOrigin;
+  const clearHold = () => { clearTimeout(holdTimer); holdOrigin = null; };
+  root.addEventListener('pointerdown', event => {
+    clearHold();
+    const owner = event.target.closest('[data-mihomo-delay-history]');
+    if (!owner || event.pointerType === 'mouse') return;
+    holdOrigin = event;
+    holdTimer = setTimeout(() => {
+      clearHold();
+      if (owner.isConnected) openHistory(owner);
+    }, 500);
+  });
+  root.addEventListener('pointermove', event => {
+    if (holdOrigin && Math.hypot(event.clientX - holdOrigin.clientX, event.clientY - holdOrigin.clientY) > 8) clearHold();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(type, clearHold);
+  root.addEventListener('contextmenu', event => {
+    const owner = event.target.closest('[data-mihomo-delay-history]');
+    if (!owner) return;
+    event.preventDefault();
+    clearHold();
+    openHistory(owner);
+  });
   const bindControls = (type, handler) => eventRoot.addEventListener(type, (event) => {
     if (root.contains(event.target) || event.target?.closest?.('.xk-mihomo-groups-toolbar')) handler(event);
   });
   root.addEventListener('pointerover', (event) => {
     if (event.pointerType && event.pointerType !== 'mouse') return;
     const owner = event.target?.closest?.('[data-mihomo-delay-history]');
-    if (!owner || !root.contains(owner) || owner === delayHistoryOwner) return;
+    if (!owner || !root.contains(owner)) return;
+    if (owner === delayHistoryOwner) {
+      if (delayHistoryPopover && !delayHistoryPopover.hidden) window.clearTimeout(delayHistoryTimer);
+      return;
+    }
     scheduleDelayHistory(owner);
   });
   root.addEventListener('pointerout', (event) => {
     const owner = event.target?.closest?.('[data-mihomo-delay-history]');
     if (!owner || owner !== delayHistoryOwner) return;
     if (event.relatedTarget && owner.contains(event.relatedTarget)) return;
-    hideDelayHistory();
+    deferHideDelayHistory();
   });
   root.addEventListener('focusin', (event) => {
     const owner = event.target?.closest?.('[data-mihomo-delay-history]');
     if (owner && root.contains(owner)) scheduleDelayHistory(owner, true);
   });
   root.addEventListener('focusout', (event) => {
-    if (event.target?.closest?.('[data-mihomo-delay-history]')) hideDelayHistory();
+    if (event.target?.closest?.('[data-mihomo-delay-history]') && !delayHistoryPopover?.matches(':hover')) hideDelayHistory();
   });
-  window.addEventListener('scroll', hideDelayHistory, true);
+  window.addEventListener('scroll', event => {
+    if (delayHistoryOwner && event.target !== delayHistoryPopover) hideDelayHistory();
+  }, true);
   window.addEventListener('resize', hideDelayHistory, true);
   window.matchMedia(MOBILE_LAYOUT_QUERY).addEventListener('change', () => {
     if (pickerGroup) closePicker();
@@ -2266,6 +2463,15 @@ function bind() {
     render();
   });
   bindControls('click', (event) => {
+    if (historyDialog?.open) return;
+    if (event.target.closest('#mihomo-clash-server-sets')) {
+      showServerSets();
+      return;
+    }
+    if (event.target.closest('[data-probe-details]') && delaySummary?.probe) {
+      openHistory(delaySummary.probe);
+      return;
+    }
     const picker = event.target?.closest?.('.xk-mihomo-picker-popover');
     if (event.target?.closest?.('[data-mihomo-picker-close]') || (picker === event.target && picker?.matches(':modal'))) {
       closePicker();
@@ -2326,6 +2532,7 @@ function bind() {
       const item = nodeQueueFromGroups([{ name: target.dataset.group, nodes: [node] }])[0];
       void runDelayQueue([item], {
         type: 'node',
+        group: target.dataset.group,
         tile: target.closest('.xk-mihomo-picker-option'),
         node: String(target.dataset.node || ''),
         provider,
@@ -2346,6 +2553,11 @@ function bind() {
     if (target.hasAttribute('data-mihomo-delay-visible')) void runDelayQueue(visibleNodeQueue(), { type: 'visible' });
   });
   root.addEventListener('keydown', (event) => {
+    if (event.shiftKey && event.key === 'Enter' && event.target.matches('[data-mihomo-delay-history]')) {
+      event.preventDefault();
+      openHistory(event.target);
+      return;
+    }
     if (event.key === 'Escape' && pickerGroup) {
       event.preventDefault();
       closePicker();
@@ -2422,6 +2634,10 @@ export function deactivateMihomoClashGroups() {
   root?.setAttribute('aria-busy', 'false');
   cancelDelayQueue();
   delayRun = null;
+  setsDialog?.close();
+  historyDialog?.close();
+  stopStability();
+  historyStore.flush();
   clearDelayFreshnessTimer();
   clearSmartWeightsTimer();
   abortSmartWeights();

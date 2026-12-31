@@ -274,7 +274,7 @@ def test_groups_ui_has_compact_filter_select_and_complete_delay_queue_contract()
         "scheduleDelayFreshnessRender",
         "payloadLoadedAt = Date.now()",
         "tooltip: `Последняя задержка:",
-        "Cloudflare fallback",
+        "historyStore.latest(historyIdentity(candidate), latencyPreset)",
         "delayKey(groupName, name, provider = '')",
         "latestDelayKey(name, provider = '')",
         "function effectiveDelayNode(",
@@ -319,10 +319,10 @@ def test_delay_queue_keeps_nested_group_targets_distinct_from_selected_children(
     # the queue, otherwise a 21-node group is silently reduced to 19 requests.
     assert "const providerCandidates = Array.isArray(node?.provider_candidates)" in groups
     assert "name: String(node?.name || '')" in groups
-    assert "identity: latestDelayKey(node?.name, node?.provider)" in groups
-    assert "const directMeasured = delayHistories.get(directIdentity)" in groups
-    assert "if (directMeasured.length) return directMeasured;" in groups
-    assert "const history = delayHistoryForNode(node);" in groups
+    assert "identity: historyIdentity(node)" in groups
+    assert "return latestDelayKey(node?.name, node?.provider || node?.provider_candidates?.[0]);" in groups
+    assert "historyStore.remember(target.identity, preset, delay, samples);" in groups
+    assert "const manual = historyStore.rows(historyIdentity(node), target);" in groups
 
 
 def test_groups_start_collapsed_persist_lazy_picker_and_keep_actions_on_one_baseline():
@@ -501,7 +501,7 @@ def test_expanded_group_uses_dense_node_grid_without_duplicate_state_column():
     assert 'MAX_DELAY_HISTORY = 10' in groups
     assert "delayHistoryPopover.id = 'mihomo-clash-delay-history-popover'" in groups
     assert 'class="xk-mihomo-delay-history-row"' in groups
-    assert 'rememberDelayMeasurement(target.identity' in groups
+    assert 'historyStore.remember(target.identity' in groups
     assert "${collapsed || !canTestGroup ? '' : `<button type=\"button\" class=\"btn-secondary xk-mihomo-group-test\"" in groups
     assert 'setMessage(' not in groups
     assert 'mihomo-clash-groups-message' not in markup
@@ -571,7 +571,7 @@ def test_connections_defer_group_visuals_until_a_snapshot_has_rows():
 
     assert "function ensureRouteVisuals(runGeneration)" in connections
     assert "if (!rows.length) return;" in connections
-    assert "snapshot = next;\n  render();\n  ensureRouteVisuals(generation);" in connections
+    assert "snapshot = next;\n  actionableSnapshot = actionable;\n  render();\n  ensureRouteVisuals(generation);" in connections
     assert connections.count("fetchMihomoClashGroups({ signal:") == 1
 
 

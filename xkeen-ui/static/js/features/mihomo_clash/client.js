@@ -229,6 +229,7 @@ export function selectMihomoClashProxy(group, name, options = {}) {
     body: JSON.stringify({
       name: String(name || ''),
       disconnect_affected: options.disconnectAffected === true,
+      ...(options.expectedPath ? { expected_now: options.expectedNow, expected_path: options.expectedPath } : {}),
     }),
     credentials: 'same-origin',
     timeoutMs: 12000,
@@ -352,6 +353,21 @@ export function disconnectAllMihomoClashConnections(count, options = {}) {
     timeoutMs: 8000,
     retry: 0,
     signal: options.signal,
+  });
+}
+
+// A batch contains only IDs captured before confirmation. The caller owns
+// progress and cancellation between batches.
+export function disconnectMatchedMihomoClashConnections(ids, { signal } = {}) {
+  return requestJSON(`${CONNECTIONS_ENDPOINT}/disconnect-matched`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirm: true, ids }),
+    credentials: 'same-origin',
+    // Each upstream disconnect may take several seconds on a slow controller.
+    timeoutMs: 150000,
+    retry: 0,
+    signal,
   });
 }
 

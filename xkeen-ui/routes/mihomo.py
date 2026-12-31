@@ -883,6 +883,20 @@ def create_mihomo_blueprint(
         extra = {"details": exc.details} if hasattr(exc, "details") else {}
         return _mihomo_error(str(exc), status=exc.status, code=exc.code, field=exc.field or default_field, hint=exc.hint, **extra)
 
+    def _provider_yaml_response(payload, meta):
+        # Mihomo reads this header when refreshing an HTTP provider. Only
+        # forward parsed counters, never arbitrary upstream headers or URLs.
+        response = current_app.response_class(payload, mimetype="text/yaml")
+        usage = meta.get("subscription_usage") or (meta.get("source") or {}).get("subscription_usage")
+        if isinstance(usage, dict):
+            fields = [
+                f"{key}={usage[key]}" for key in ("upload", "download", "total", "expire")
+                if type(usage.get(key)) is int and 0 <= usage[key] <= 2**63 - 1
+            ]
+            if fields:
+                response.headers["Subscription-Userinfo"] = "; ".join(fields)
+        return response
+
     @bp.get("/mihomo/provider.yaml")
     def public_mihomo_provider_yaml():
         """Loopback-only provider adapter for regular HTTP subscriptions."""
@@ -909,7 +923,7 @@ def create_mihomo_blueprint(
                 timeout=20.0,
                 policy=policy,
             )
-            return current_app.response_class(payload, mimetype="text/yaml")
+            return _provider_yaml_response(payload, _meta)
         except ValueError as exc:
             msg = str(exc or "invalid_provider_payload")
             status = 400 if msg.startswith("url_blocked:") else 502
@@ -1184,7 +1198,7 @@ def create_mihomo_blueprint(
                 timeout=20.0,
                 policy=policy,
             )
-            return current_app.response_class(payload, mimetype="text/yaml")
+            return _provider_yaml_response(payload, _meta)
         except ValueError as exc:
             msg = str(exc or "invalid_provider_payload")
             status = 400 if msg.startswith("url_blocked:") else 502

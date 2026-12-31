@@ -4530,13 +4530,13 @@ body.panel-page #view-commands .panel-utilities h4 {
   font-weight: 650;
 }
 
-.panel-utilities .utility-actions {
+body.panel-page .panel-utilities .utility-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
-.panel-utilities .utility-actions:has(> :nth-child(4)) {
+body.panel-page .panel-utilities .utility-actions:has(> :nth-child(4)) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -4565,8 +4565,8 @@ body.panel-page #view-commands .panel-utilities .utility-actions .command-item-a
 }
 
 @container (max-width: 315px) {
-  .panel-utilities .utility-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .panel-utilities .utility-actions > :last-child:nth-child(3) { grid-column: 1 / -1; }
+  body.panel-page .panel-utilities .utility-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.panel-page .panel-utilities .utility-actions > :last-child:nth-child(3) { grid-column: 1 / -1; }
 }
 
 /* Logs are terminal-like records, with restrained status color. */

@@ -191,14 +191,10 @@ def _mapping_value_casefold(mapping: Mapping[str, Any], *keys: str) -> Any:
     return None
 
 
-def _provider_subscription_dto(raw: Mapping[str, Any]) -> dict[str, int] | None:
+def provider_subscription_dto(raw: Mapping[str, Any]) -> dict[str, int] | None:
     """Normalize quota metadata without forwarding provider source details."""
 
-    info = _mapping(
-        raw.get("subscriptionInfo")
-        if raw.get("subscriptionInfo") is not None
-        else raw.get("subscription-info")
-    )
+    info = _mapping(_mapping_value_casefold(raw, "subscriptionInfo", "subscription-info", "subscription_info"))
     if not info:
         return None
 
@@ -222,6 +218,7 @@ def _provider_subscription_dto(raw: Mapping[str, Any]) -> dict[str, int] | None:
     used = explicit_used if explicit_used is not None else (upload or 0) + (download or 0)
     return {
         "used": used,
+        **({"usage_known": False} if explicit_used is None and upload is None and download is None else {}),
         "total": total or 0,
         "expires_at": normalized_expiry,
     }
@@ -811,14 +808,14 @@ def _provider_dto(name: str, raw: Mapping[str, Any], *, kind: str) -> dict[str, 
         "kind": kind,
         "type": _text(raw.get("type"), 64),
         "vehicle_type": _text(raw.get("vehicleType"), 64),
-        "updated_at": _text(raw.get("updatedAt"), 96),
+        "updated_at": "" if str(raw.get("updatedAt")).startswith("0001-01-01") else _text(raw.get("updatedAt"), 96),
         "count": count if count is not None else 0,
         "alive": sum(value is True for value in alive_values) if kind == "proxy" else None,
         "failed": sum(value is False for value in alive_values) if kind == "proxy" else None,
         "behavior": _text(raw.get("behavior"), 64),
         "format": _text(raw.get("format"), 32),
         "healthcheck": health_enabled is True if kind == "proxy" else False,
-        "subscription": _provider_subscription_dto(raw) if kind == "proxy" else None,
+        "subscription": provider_subscription_dto(raw) if kind == "proxy" else None,
     }
 
 

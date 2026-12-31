@@ -23,6 +23,7 @@ from services.mihomo_clash_dto import (
     build_mihomo_clash_connections_dto,
     build_mihomo_clash_delay_dto,
     build_mihomo_clash_providers_dto,
+    provider_subscription_dto,
     build_mihomo_clash_proxy_groups_dto,
     build_mihomo_clash_smart_weights_dto,
     build_mihomo_clash_rules_dto,
@@ -211,6 +212,60 @@ def _disconnect_captured_connections(client: MihomoClashClient, ids: list[str]) 
         except Exception:
             failed += 1
     return disconnected, failed
+
+
+def _attach_managed_quotas(providers: list[dict[str, Any]], ui_state_dir: str | None) -> None:
+    # File providers have no HTTP response headers. Join by the unique
+    # panel-managed provider ID, never by display name, host or list order.
+    if not ui_state_dir:
+        return
+    files = {
+        row["name"]: row for row in providers
+        if row["kind"] == "proxy" and row["vehicle_type"].lower() == "file"
+        and re.fullmatch(r"xk-managed-[0-9a-f]{16,64}", row["name"])
+        and not row.get("subscription")
+    }
+    if not files:
+        return
+    from services.mihomo_subscriptions import list_subscriptions
+
+    try:
+        entries = list_subscriptions(ui_state_dir)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return
+    for entry in entries:
+        provider = files.get(str(entry.get("provider_name") or ""))
+        if provider is None:
+            continue
+        usage = provider_subscription_dto({"subscriptionInfo": entry.get("subscription_usage")})
+        if usage:
+            provider["subscription"] = usage
+            timestamp = entry.get("last_success_ts")
+            provider["subscription_updated_at"] = timestamp if isinstance(timestamp, (int, float)) else 0
+
+
+def _selector_path_matches(payload: Mapping[str, Any], group: str, selected: str, path: Any) -> bool:
+    """Recheck the previewed route after any nested selectors have been changed."""
+    if not isinstance(path, list) or not path or path[0] != selected:
+        return False
+    proxies = payload.get("proxies")
+    if not isinstance(proxies, Mapping):
+        return False
+    seen = {group}
+    for index, name in enumerate(path):
+        if not isinstance(name, str) or not name or name in seen:
+            return False
+        seen.add(name)
+        node = proxies.get(name)
+        if not isinstance(node, Mapping):
+            return False
+        if node.get("all") is None:
+            return index == len(path) - 1
+        if index + 1 == len(path) or node.get("now") != path[index + 1]:
+            return False
+        if not isinstance(node["all"], list) or node["now"] not in node["all"]:
+            return False
+    return False
 
 
 def _proxy_group_from_dto(payload: Mapping[str, Any], name: str) -> Mapping[str, Any] | None:
@@ -2097,6 +2152,7 @@ def create_mihomo_clash_blueprint(
                     proxy_result.payload,
                     rule_result.payload,
                 )
+                _attach_managed_quotas(payload["providers"], ui_state_dir)
                 payload["telemetry"] = {
                     "proxy": {
                         "elapsed_ms": proxy_result.elapsed_ms,
@@ -2351,6 +2407,17 @@ def create_mihomo_clash_blueprint(
                     code="proxy_selection_not_available",
                 )
             candidate_type = str(candidate_group.get("type") or "").lower()
+            if "expected_now" in body or "expected_path" in body:
+                if (
+                    candidate_type not in {"selector", "select"}
+                    or body.get("expected_now") != candidate_group.get("now")
+                    or not _selector_path_matches(before.payload, group, selected, body.get("expected_path"))
+                ):
+                    _audit_action("proxy-select", False, group=group, error_code="proxy_selection_changed")
+                    return error_response(
+                        "Группа или цепочка изменились. Проверьте набор повторно.",
+                        409, ok=False, code="proxy_selection_changed",
+                    )
             if candidate_group.get("selection_locked") or candidate_type in {"loadbalance", "load-balance"}:
                 _audit_action(
                     "proxy-select",
@@ -2580,6 +2647,9 @@ def create_mihomo_clash_blueprint(
         fallback_used = False
         attempted_presets: list[str] = []
         merged_results: dict[str, int] = {}
+        # Preserve the compact legacy result while exposing only attempted
+        # targets. Group probes can return different sets of names per URL.
+        probes: dict[str, dict[str, int] | str] = {}
         result_truncated = False
         last_retryable_error: MihomoClashClientError | None = None
 
@@ -2608,6 +2678,7 @@ def create_mihomo_clash_blueprint(
         try:
             for delay_preset in probe_presets:
                 attempted_presets.append(delay_preset)
+                target = "google" if delay_preset == "auto" else delay_preset
                 try:
                     result = _request_delay(delay_preset)
                 except MihomoClashClientError as probe_error:
@@ -2618,8 +2689,9 @@ def create_mihomo_clash_blueprint(
                             and probe_error.retryable
                         )
                     )
-                    if len(probe_presets) == 1 or not retryable:
+                    if not retryable:
                         raise
+                    probes[target] = "timeout" if probe_error.code == "upstream_timeout" else "error"
                     last_retryable_error = probe_error
                     continue
 
@@ -2630,6 +2702,8 @@ def create_mihomo_clash_blueprint(
                     preset=preset,
                 )
                 result_truncated = result_truncated or bool(probe_payload["truncated"])
+                if len(probe_presets) > 1:
+                    probes[target] = {row["name"]: row["delay_ms"] for row in probe_payload["results"]}
                 for item in probe_payload["results"]:
                     result_name = item["name"]
                     delay_ms = item["delay_ms"]
@@ -2656,6 +2730,13 @@ def create_mihomo_clash_blueprint(
                 timeout_ms=timeout_ms,
                 error_code=exc.code,
             )
+            if exc is last_retryable_error and not merged_results:
+                # All attempted probes failed. Keep the upstream status and
+                # public error contract, and report only attempted targets.
+                return error_response(
+                    "Mihomo API не выполнил запрос.", exc.status, ok=False,
+                    probes=probes, **exc.public_dict(),
+                )
             return _safe_client_error(exc)
         except Exception:
             _audit_action(
@@ -2707,6 +2788,8 @@ def create_mihomo_clash_blueprint(
         payload["effective_preset"] = effective_preset
         payload["fallback_used"] = fallback_used
         payload["effective_timeout_ms"] = timeout_ms
+        if probes:
+            payload["probes"] = probes
         _audit_action(
             "delay",
             True,
@@ -2783,6 +2866,78 @@ def create_mihomo_clash_blueprint(
                     legacy_rows.append(compact)
             envelope["connections"] = legacy_rows
         return jsonify(envelope), 200
+
+    @bp.post("/api/mihomo/clash/connections/disconnect-matched")
+    def api_mihomo_clash_disconnect_matched():
+        """Close only the explicitly confirmed IDs present in a fresh snapshot."""
+        try:
+            body = _read_action_body() or {}
+        except PayloadTooLargeError:
+            return error_response(
+                "Тело запроса слишком большое.", 413, ok=False, code="payload_too_large",
+            )
+        ids = body.get("ids")
+        if (
+            body.get("confirm") is not True
+            or not isinstance(ids, list)
+            or not 1 <= len(ids) <= MAX_AFFECTED_DISCONNECTS
+            or any(
+                not isinstance(item, str)
+                or not item
+                or item != item.strip()
+                or len(item) > 160
+                or any(ord(char) < 32 or ord(char) == 127 for char in item)
+                for item in ids
+            )
+            or len(set(ids)) != len(ids)
+        ):
+            return error_response(
+                "Подтвердите список уникальных идентификаторов соединений.",
+                400, ok=False, code="invalid_connection_ids",
+            )
+
+        lease, rejected_response = _acquire_action("connections-disconnect-matched")
+        if rejected_response:
+            return rejected_response
+        client, unavailable = _client_or_response()
+        if unavailable:
+            lease.release()
+            return unavailable
+        disconnected = failed = missing = 0
+        try:
+            snapshot = client.request_json("connections_snapshot").payload
+            if not isinstance(snapshot, Mapping) or not isinstance(snapshot.get("connections"), list):
+                raise MihomoClashClientError(
+                    "upstream_response_invalid", "Mihomo returned an invalid connections snapshot.",
+                )
+            # Inspect the original snapshot, including records beyond the UI
+            # display limit. Never derive new IDs from the current snapshot.
+            active_ids = {
+                row["id"] for row in snapshot["connections"]
+                if isinstance(row, Mapping) and isinstance(row.get("id"), str)
+            }
+            present = [connection for connection in ids if connection in active_ids]
+            missing = len(ids) - len(present)
+            disconnected, failed = _disconnect_captured_connections(client, present)
+        except MihomoClashClientError as exc:
+            _audit_action("connections-disconnect-matched", False, error_code=exc.code)
+            return _safe_client_error(exc)
+        except Exception:
+            _audit_action("connections-disconnect-matched", False, error_code="internal_error")
+            return error_response(
+                "Не удалось проверить соединения Mihomo.", 500, ok=False,
+                code="mihomo_clash_disconnect_failed",
+            )
+        finally:
+            lease.release()
+        _audit_action(
+            "connections-disconnect-matched", failed == 0,
+            **({"error_code": "connection_disconnect_partial"} if failed else {}),
+        )
+        return jsonify({
+            "ok": True, "schema_version": 1, "disconnected": disconnected,
+            "failed": failed, "missing": missing,
+        }), 200
 
     @bp.delete("/api/mihomo/clash/connections/<path:connection_id>")
     def api_mihomo_clash_disconnect_connection(connection_id: str):

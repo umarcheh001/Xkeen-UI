@@ -1,8 +1,10 @@
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { normalizedRuleType } from './state.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
 import {
   blockMihomoClashConnectionSmart,
   disconnectAllMihomoClashConnections,
+  disconnectMatchedMihomoClashConnections,
   disconnectMihomoClashConnection,
   fetchMihomoClashConnections,
   fetchMihomoClashGroups,
@@ -27,9 +29,13 @@ let root = null;
 let active = false;
 let capabilities = {};
 let snapshot = null;
+let actionableSnapshot = false;
 let previousTotals = null;
 let rates = { download: 0, upload: 0 };
 let filterText = '';
+let exactFilter = null;
+let visibleLimit = PAGE_SIZE;
+let matchedRun = null;
 let networkFilter = 'all';
 let sortMode = 'traffic';
 let sortDirection = 'desc';
@@ -252,14 +258,31 @@ function sortValue(row, mode) {
   return (Number(row?.upload) || 0) + (Number(row?.download) || 0);
 }
 
-function rows() {
+function matchesExactFilter(row, filter) {
+  if (!filter) return true;
+  const metadata = row?.metadata || {};
+  const value = filter.value;
+  switch (filter.kind) {
+    case 'source': return metadata.source_ip === value;
+    case 'host': return [metadata.host, metadata.sniff_host].some(item => item === value);
+    case 'destination': return metadata.destination_ip === value;
+    case 'route': return (row?.chains || []).includes(value);
+    case 'rule': return normalizedRuleType(row?.rule) === normalizedRuleType(filter.type)
+      && String(row?.rule_payload || '') === value;
+    case 'network': return String(metadata.network || '').toLowerCase() === value.toLowerCase();
+    default: return true;
+  }
+}
+
+function filteredRows() {
   const sourceRows = connectionView === 'closed'
     ? Array.from(closedConnections.values())
     : (Array.isArray(snapshot?.connections) ? snapshot.connections : []);
   const query = filterText.trim().toLocaleLowerCase('ru');
   const filtered = sourceRows.filter((row) => {
     const network = String(row?.metadata?.network || '').toLowerCase();
-    return (networkFilter === 'all' || network === networkFilter) && (!query || searchText(row).includes(query));
+    return matchesExactFilter(row, exactFilter)
+      && (networkFilter === 'all' || network === networkFilter) && (!query || searchText(row).includes(query));
   });
   filtered.sort((a, b) => {
     const aValue = sortValue(a, sortMode);
@@ -269,7 +292,41 @@ function rows() {
       : String(aValue).localeCompare(String(bValue), 'ru', { numeric: true, sensitivity: 'base' });
     return sortDirection === 'asc' ? comparison : -comparison;
   });
-  return filtered.slice(0, PAGE_SIZE);
+  return filtered;
+}
+
+function hasFilter() { return !!(exactFilter || filterText.trim() || networkFilter !== 'all'); }
+
+const FILTER_LABELS = {
+  source: 'Устройство', host: 'Домен', destination: 'IP назначения', route: 'Маршрут',
+  rule: 'Правило', network: 'Протокол',
+};
+
+function renderFilterActions(count) {
+  const chip = byId('mihomo-clash-connection-exact-filter');
+  if (chip) {
+    chip.hidden = !exactFilter;
+    const text = chip.querySelector('span');
+    const label = exactFilter ? `${FILTER_LABELS[exactFilter.kind] || 'Фильтр'} · ${exactFilter.value || exactFilter.type}` : '';
+    if (text && text.textContent !== label) text.textContent = label;
+  }
+  const countText = byId('mihomo-clash-connections-result-count');
+  if (countText) {
+    const received = connectionView === 'closed' ? closedConnections.size : (snapshot?.connections?.length || 0);
+    const total = connectionView === 'closed' ? received : (snapshot?.total_connections ?? received);
+    countText.hidden = !hasFilter() && count <= visibleLimit && total === received;
+    const label = `Показано ${Math.min(visibleLimit, count)} · найдено ${count} · получено ${received} из ${total}`;
+    if (countText.textContent !== label) countText.textContent = label;
+    countText.dataset.tone = total > received ? 'warning' : 'neutral';
+  }
+  const more = byId('mihomo-clash-connections-more');
+  if (more) more.hidden = count <= visibleLimit;
+  const close = byId('mihomo-clash-disconnect-matched');
+  if (close) {
+    close.hidden = connectionView !== 'active' || !hasFilter();
+    close.disabled = !count || !actionableSnapshot || !!matchedRun || capabilities.connection_disconnect === false
+      || ['error', 'stale', 'paused'].includes(root?.dataset.streamState);
+  }
 }
 
 function selectedRow() {
@@ -291,7 +348,10 @@ function setNotice(value, tone = 'neutral') {
 }
 
 function setStreamState(state, copy) {
+  if (['error', 'stale', 'paused', 'connecting', 'reconnecting'].includes(state)) actionableSnapshot = false;
   if (root) root.dataset.streamState = state;
+  const close = byId('mihomo-clash-disconnect-matched');
+  if (close && !actionableSnapshot) close.disabled = true;
   setText('mihomo-clash-stream-state', copy);
 }
 
@@ -328,9 +388,9 @@ function renderSummary() {
   if (disconnectAll) disconnectAll.disabled = pendingAll || !(snapshot?.total_connections > 0) || capabilities.connection_disconnect === false;
 }
 
-function filterButton(value, label, content, className = '') {
-  if (!value) return escapeHtml(content || '—');
-  return `<button type="button" class="xk-mihomo-connection-value ${className}${label === 'протоколу' ? ' xk-mihomo-connection-protocol' : ''}" data-mihomo-connection-filter="${escapeHtml(value)}" aria-label="Фильтровать по ${escapeHtml(label)}">${content || escapeHtml(value)}</button>`;
+function filterButton(value, label, content, className = '', kind = '', ruleType = '') {
+  if (!value && !(kind === 'rule' && ruleType)) return content || '—';
+  return `<button type="button" class="xk-mihomo-connection-value ${className}${label === 'протоколу' ? ' xk-mihomo-connection-protocol' : ''}" data-mihomo-connection-filter="${escapeHtml(value)}" data-filter-kind="${escapeHtml(kind)}" data-filter-rule-type="${escapeHtml(ruleType)}" aria-label="Фильтровать по ${escapeHtml(label)}">${content || escapeHtml(value)}</button>`;
 }
 
 function copyButton(value, label) {
@@ -345,13 +405,13 @@ function rowMarkup(row) {
   const traffic = `<span class="xk-mihomo-connection-download">${iconHtml('download')}<span class="xk-visually-hidden">Получено: </span>${escapeHtml(formatBytes(row?.download || 0))}</span><span class="xk-mihomo-connection-upload">${iconHtml('upload')}<span class="xk-visually-hidden">Отправлено: </span>${escapeHtml(formatBytes(row?.upload || 0))}</span>`;
   const route = routeText(row);
   const rule = [row?.rule, row?.rule_payload].filter(Boolean).join(' · ') || 'Правило —';
-  const sourceFilter = origin.name || metadata.source_ip;
+  const sourceFilter = metadata.source_ip;
   const closed = connectionView === 'closed';
   const smartBlock = String(metadata.smart_block || '').toLowerCase() === 'normal';
   return `<tr data-connection-id="${escapeHtml(row.id)}" data-connection-state="${closed ? 'closed' : 'active'}" tabindex="0" aria-label="Открыть детали соединения ${escapeHtml(destination(row))}">
-    <td data-label="Источник"><strong>${filterButton(sourceFilter, 'источнику', `<span class="xk-mihomo-connection-source-address">${escapeHtml(origin.address)}</span>${deviceNameMarkup(origin.name, metadata.source_ip)}`)}</strong><small>${filterButton(metadata.network, 'протоколу', escapeHtml(network))}</small></td>
-    <td data-label="Назначение"><strong>${filterButton(destinationHost(row), 'назначению', escapeHtml(destination(row)))}</strong><small>${escapeHtml(metadata.destination_ip || '')}</small></td>
-    <td data-label="Маршрут"><strong>${filterButton((row?.chains || [])[0] || route, 'маршруту', routeMarkup(row), 'xk-mihomo-connection-route-filter')}</strong><small>${filterButton(row?.rule_payload || row?.rule, 'правилу', escapeHtml(rule))}</small></td>
+    <td data-label="Источник"><strong>${filterButton(sourceFilter, 'источнику', `<span class="xk-mihomo-connection-source-address">${escapeHtml(origin.address)}</span>${deviceNameMarkup(origin.name, metadata.source_ip)}`, '', 'source')}</strong><small>${filterButton(metadata.network, 'протоколу', escapeHtml(network), '', 'network')}</small></td>
+    <td data-label="Назначение"><strong>${filterButton(destinationHost(row), 'назначению', escapeHtml(destination(row)), '', metadata.sniff_host || metadata.host ? 'host' : 'destination')}</strong><small>${filterButton(metadata.destination_ip, 'IP назначения', escapeHtml(metadata.destination_ip || ''), '', 'destination')}</small></td>
+    <td data-label="Маршрут"><strong>${filterButton((row?.chains || [])[0], 'маршруту', routeMarkup(row), 'xk-mihomo-connection-route-filter', 'route')}</strong><small>${filterButton(row?.rule_payload || '', 'правилу', escapeHtml(rule), '', 'rule', row?.rule || '')}</small></td>
     <td data-label="Трафик"><strong class="xk-mihomo-connection-traffic">${traffic}</strong></td>
     <td data-label="Возраст"><strong class="xk-mihomo-connection-age">${escapeHtml(formatAge(row))}</strong></td>
     <td data-label="Действие">${closed ? '<span class="xk-mihomo-closed-mark">Закрыто</span>' : `<span class="xk-mihomo-connection-actions">${smartBlock ? `<button type="button" class="btn-secondary btn-icon xk-mihomo-connection-smart-block" data-mihomo-connection-smart-block="${escapeHtml(row.id)}" aria-label="Заблокировать узел Smart для этого хоста" title="Smart: заблокировать узел для этого хоста" ${pendingSmartBlockId ? 'disabled' : ''}>${pendingSmartBlockId === row.id ? iconHtml('loading') : iconHtml('alert')}</button>` : ''}<button type="button" class="btn-secondary btn-icon xk-mihomo-connection-close" data-mihomo-connection-close="${escapeHtml(row.id)}" aria-label="Завершить соединение" title="Завершить соединение" ${pendingId ? 'disabled' : ''}>${pendingId === row.id ? iconHtml('loading') : iconHtml('close')}</button></span>`}</td>
@@ -412,13 +472,14 @@ function renderRows() {
   const body = byId('mihomo-clash-connections-rows');
   const empty = byId('mihomo-clash-connections-empty');
   if (!body || !empty) return;
-  const visibleRows = rows();
+  const matches = filteredRows();
+  const visibleRows = matches.slice(0, visibleLimit);
+  renderFilterActions(matches.length);
   syncRows(body, visibleRows);
   empty.hidden = visibleRows.length > 0;
-  if (!visibleRows.length) empty.textContent = filterText.trim()
+  if (!visibleRows.length) empty.textContent = hasFilter()
     ? 'Соединения по текущему фильтру не найдены.'
     : (connectionView === 'closed' ? 'Недавно закрытых соединений нет.' : 'Активных соединений нет.');
-  if (connectionView === 'active' && snapshot?.truncated) setNotice(`Показаны первые ${snapshot.connections.length} соединений из ${snapshot.total_connections}.`, 'warning');
   const sortSelect = byId('mihomo-clash-connections-sort');
   if (sortSelect) sortSelect.value = sortMode;
   const sortDirectionButton = byId('mihomo-clash-connections-sort-direction');
@@ -459,7 +520,8 @@ function renderInspector() {
     if (inspector.contains(document.activeElement)) {
       const trigger = [...root.querySelectorAll('[data-connection-id]')]
         .find(item => item.dataset.connectionId === inspector.dataset.inspectedConnection);
-      (trigger || byId('mihomo-clash-connections-filter'))?.focus({ preventScroll: true });
+      if (trigger) trigger.focus({ preventScroll: true });
+      else if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) byId('mihomo-clash-connections-filter')?.focus({ preventScroll: true });
     }
     inspector.inert = true;
     inspector.hidden = true;
@@ -493,8 +555,8 @@ function renderInspector() {
   const traffic = `↓ ${formatBytes(row.download || 0)} · ↑ ${formatBytes(row.upload || 0)}`;
   const summaryFields = [
     ['Состояние', closed ? 'Недавно закрыто' : 'Активно', 'status'],
-    ['Цепочка', `<span class="xk-mihomo-route-summary">${routeMarkup(row)}${routeEvidenceBadge(row.routing_explanation)}</span>`, 'route'],
-    ['Правило', filterButton(row.rule_payload || row.rule, 'правилу', escapeHtml(rule)), 'rule'],
+    ['Цепочка', `<span class="xk-mihomo-route-summary">${(row.chains || []).map((name, index) => `${index ? ' → ' : ''}${filterButton(name, 'маршруту', routeHopMarkup(name), '', 'route')}`).join('') || '—'}${routeEvidenceBadge(row.routing_explanation)}</span>`, 'route'],
+    ['Правило', filterButton(row.rule_payload || '', 'правилу', escapeHtml(rule), '', 'rule', row.rule || ''), 'rule'],
     ['Трафик', '', 'traffic'],
   ];
   updateInspectorMarkup(summary, summaryFields.map(([label, value, kind]) => `<div data-summary-kind="${kind}"><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`).join(''));
@@ -523,7 +585,8 @@ function renderInspector() {
   ].filter(([, value]) => value !== null && value !== undefined && value !== '');
   const durationLabel = closed ? 'Длительность сеанса' : 'Длительность';
   const duration = formatAge(row);
-  const staticDetails = fields.map(([label, value, filterValue, copyValue]) => `<div><dt>${escapeHtml(label)}</dt><dd><span>${filterValue ? filterButton(filterValue, label, escapeHtml(value)) : escapeHtml(value)}</span>${copyButton(copyValue || value, label)}</dd></div>`).join('');
+  const fieldFilterKinds = { 'IP назначения': 'destination', 'Сеть': 'network' };
+  const staticDetails = fields.map(([label, value, filterValue, copyValue]) => `<div><dt>${escapeHtml(label)}</dt><dd><span>${filterValue ? filterButton(filterValue, label, escapeHtml(value), '', fieldFilterKinds[label] || '') : escapeHtml(value)}</span>${copyButton(copyValue || value, label)}</dd></div>`).join('');
   updateInspectorMarkup(details, staticDetails + `<div><dt>${durationLabel}</dt><dd><span></span>${copyButton('—', durationLabel)}</dd></div>`);
   const age = details.lastElementChild.querySelector('dd span');
   if (age.textContent !== duration) {
@@ -592,13 +655,14 @@ export function reconcileMihomoClosedConnectionsForTest(previousRows, nextRows, 
   }
 }
 
-function applySnapshot(next, receivedAt = Date.now()) {
+function applySnapshot(next, receivedAt = Date.now(), actionable = true) {
   if (!next || Number(next.schema_version) !== 1) return false;
   updateRates(next, receivedAt);
   // A missing ID in a truncated snapshot is not proof that the connection
   // closed; it may simply have moved outside the bounded first page.
   rememberClosedConnections(Array.isArray(next.connections) ? next.connections : [], receivedAt, next.truncated !== true);
   snapshot = next;
+  actionableSnapshot = actionable;
   render();
   ensureRouteVisuals(generation);
   return true;
@@ -661,7 +725,7 @@ function openTelemetry(runGeneration) {
       telemetryFallbackTriggered = true;
       void pollSnapshot(runGeneration, true);
     }
-    if (frame?.payload?.connections && applySnapshot(frame.payload.connections, Number(frame.received_at_ms) || Date.now())) {
+    if (frame?.payload?.connections && applySnapshot(frame.payload.connections, Number(frame.received_at_ms) || Date.now(), freshConnections && nextState === 'live')) {
       const trafficLive = frame.payload.sources?.traffic?.state === 'live'
         ? frame.payload.traffic
         : null;
@@ -849,6 +913,81 @@ async function disconnectAll() {
   } finally { pendingAll = false; renderSummary(); }
 }
 
+function renderMatchedProgress(message, tone = 'neutral') {
+  const status = byId('mihomo-clash-matched-status');
+  if (status) {
+    status.hidden = !message;
+    status.textContent = message || '';
+    status.dataset.tone = tone;
+  }
+  const stop = byId('mihomo-clash-matched-stop');
+  if (stop) {
+    stop.hidden = !matchedRun?.running;
+    stop.disabled = !!matchedRun?.stopping;
+  }
+}
+
+async function disconnectMatched() {
+  if (!active || !actionableSnapshot || matchedRun || !hasFilter() || connectionView !== 'active'
+      || capabilities.connection_disconnect === false
+      || ['error', 'stale', 'paused'].includes(root?.dataset.streamState)) return;
+  // Capture the exact IDs before confirmation. Later stream frames must never
+  // add new connections to the confirmed action.
+  const ids = [...new Set(filteredRows().map(row => String(row.id || '')).filter(Boolean))];
+  if (!ids.length) return;
+  const run = { controller: new AbortController(), running: false, stopping: false, generation };
+  matchedRun = run;
+  renderFilterActions(ids.length);
+  const truncated = !!snapshot?.truncated || snapshot?.total_connections > snapshot?.connections?.length;
+  const ok = await confirmMihomoAction({
+    title: `Завершить найденные соединения (${ids.length})?`,
+    message: `Будут закрыты только эти соединения. Новые соединения не затрагиваются.${truncated ? ' Снимок неполный, действие ограничено полученными строками.' : ''}`,
+    okText: `Завершить ${ids.length}`, cancelText: 'Отменить', danger: true,
+  }, 'Завершить найденные соединения?');
+  if (!ok || !active || !actionableSnapshot || generation !== run.generation || run.controller.signal.aborted
+      || ['error', 'stale', 'paused'].includes(root?.dataset.streamState)) {
+    if (matchedRun === run) matchedRun = null;
+    renderMatchedProgress('');
+    renderRows();
+    return;
+  }
+  run.running = true;
+  let processed = 0, disconnected = 0, failed = 0, missing = 0, uncertain = 0;
+  const progress = () => `${processed} из ${ids.length} · закрыто ${disconnected} · уже закрыто ${missing} · ошибок ${failed}`;
+  renderMatchedProgress(progress());
+  try {
+    for (let offset = 0; offset < ids.length && !run.controller.signal.aborted; offset += 24) {
+      const batch = ids.slice(offset, offset + 24);
+      try {
+        const result = await disconnectMatchedMihomoClashConnections(batch, { signal: run.controller.signal });
+        if (!result || result.ok === false) throw new Error('Invalid batch response');
+        const closedCount = Number(result.disconnected);
+        const failedCount = Number(result.failed);
+        const missingCount = Number(result.missing);
+        if (![closedCount, failedCount, missingCount].every(n => Number.isInteger(n) && n >= 0)
+            || closedCount + failedCount + missingCount !== batch.length) throw new Error('Invalid batch counts');
+        disconnected += closedCount;
+        failed += failedCount;
+        missing += missingCount;
+        processed += batch.length;
+      } catch (error) {
+        // An interrupted response may have reached Mihomo. Do not retry
+        // automatically or claim success for that batch.
+        uncertain = batch.length;
+        break;
+      }
+      renderMatchedProgress(progress());
+    }
+  } finally {
+    if (matchedRun === run) matchedRun = null;
+    const remaining = ids.length - processed - uncertain;
+    const suffix = `${uncertain ? ` · результат неизвестен для ${uncertain}` : ''}${remaining ? ` · не отправлено ${remaining}` : ''}`;
+    renderMatchedProgress(progress() + suffix, failed || uncertain ? 'warning' : 'positive');
+    renderRows();
+    if (active && !ws) void pollSnapshot(generation, true);
+  }
+}
+
 async function copyText(value, label = 'Значение') {
   const text = String(value || '');
   if (!text) return false;
@@ -896,11 +1035,25 @@ function inspectorCopyText(row) {
   ].filter(Boolean).join('\n');
 }
 
-function setQuickFilter(value) {
-  filterText = String(value || '');
+function setQuickFilter(value, kind = '', type = '') {
+  exactFilter = kind ? { kind, value: String(value || ''), type } : null;
+  filterText = kind ? '' : String(value || '');
+  visibleLimit = PAGE_SIZE;
   const input = byId('mihomo-clash-connections-filter');
-  if (input) { input.value = filterText; input.focus(); }
+  if (input) input.value = filterText;
+  networkFilter = 'all';
+  const network = byId('mihomo-clash-connections-network');
+  if (network) network.value = 'all';
   renderRows();
+}
+
+// Rule names are case-insensitive, while payloads retain the exact core value.
+export function setMihomoRuleFilter(type, payload = '') {
+  if (!type) return false;
+  connectionView = 'active';
+  setQuickFilter(payload, 'rule', String(type));
+  renderViewTabs();
+  return true;
 }
 
 function switchConnectionView(nextView) {
@@ -915,8 +1068,17 @@ function switchConnectionView(nextView) {
 function bind() {
   if (!root || root.dataset.bound === '1') return;
   root.dataset.bound = '1';
-  byId('mihomo-clash-connections-filter')?.addEventListener('input', (event) => { filterText = event.target.value || ''; renderRows(); });
-  byId('mihomo-clash-connections-network')?.addEventListener('change', (event) => { networkFilter = event.target.value || 'all'; renderRows(); });
+  byId('mihomo-clash-connections-filter')?.addEventListener('input', (event) => { filterText = event.target.value || ''; visibleLimit = PAGE_SIZE; renderRows(); });
+  byId('mihomo-clash-connections-network')?.addEventListener('change', (event) => { networkFilter = event.target.value || 'all'; visibleLimit = PAGE_SIZE; renderRows(); });
+  byId('mihomo-clash-connection-exact-filter')?.addEventListener('click', () => { exactFilter = null; visibleLimit = PAGE_SIZE; renderRows(); });
+  byId('mihomo-clash-connections-more')?.addEventListener('click', () => { visibleLimit += PAGE_SIZE; renderRows(); });
+  byId('mihomo-clash-disconnect-matched')?.addEventListener('click', () => void disconnectMatched());
+  byId('mihomo-clash-matched-stop')?.addEventListener('click', () => {
+    if (!matchedRun?.running) return;
+    matchedRun.stopping = true;
+    matchedRun.controller.abort();
+    renderMatchedProgress('Останавливаем оставшиеся запросы…', 'warning');
+  });
   byId('mihomo-clash-connections-sort')?.addEventListener('change', (event) => {
     sortMode = event.target.value;
     sortDirection = ['source', 'destination', 'route'].includes(sortMode) ? 'asc' : 'desc';
@@ -941,7 +1103,11 @@ function bind() {
       renderRows(); return;
     }
     const filter = event.target.closest?.('[data-mihomo-connection-filter]');
-    if (filter) { event.stopPropagation(); setQuickFilter(filter.dataset.mihomoConnectionFilter); return; }
+    if (filter) {
+      event.stopPropagation();
+      setQuickFilter(filter.dataset.mihomoConnectionFilter, filter.dataset.filterKind, filter.dataset.filterRuleType);
+      return;
+    }
     const copy = event.target.closest?.('[data-mihomo-connection-copy]');
     if (copy) { event.stopPropagation(); void copyText(copy.dataset.mihomoConnectionCopy, 'Значение'); return; }
     if (event.target.closest?.('[data-mihomo-connection-copy-all]')) {
@@ -1026,6 +1192,10 @@ export function activateMihomoClashConnections(nextCapabilities = {}) {
 
 export function deactivateMihomoClashConnections() {
   active = false;
+  if (matchedRun) {
+    matchedRun.stopping = true;
+    matchedRun.controller.abort();
+  }
   document.removeEventListener('scroll', onListScroll, true);
   window.clearTimeout(scrollTimer);
   scrollTimer = 0;

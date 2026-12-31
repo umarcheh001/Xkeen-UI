@@ -296,6 +296,12 @@ export function initPanelOperatorHeader() {
         toggle.classList.add('xk-mihomo-menu-control-only');
         params.content.append(toggle);
       }
+      const sets = create('button', 'xk-mihomo-menu-action xk-mihomo-menu-control-only');
+      sets.type = 'button';
+      sets.id = 'mihomo-clash-server-sets';
+      sets.setAttribute('aria-haspopup', 'dialog');
+      setIcon(sets, 'list-details', { label: 'Наборы серверов' });
+      params.content.append(sets);
       const menuConfig = create('button', 'xk-mihomo-menu-action');
       menuConfig.type = 'button';
       menuConfig.setAttribute('aria-controls', 'mihomo-clash-panel-config');
@@ -347,6 +353,7 @@ export function initPanelOperatorHeader() {
           else tabs.removeAttribute('aria-owns');
         }
         menuConfig.hidden = mobile.matches || configuration;
+        sets.hidden = !control || !!controlContent?.hidden;
         summaryToggle.hidden = !summary || !connections;
         let toolbarHost = workspaceHead;
         if (mobile.matches && connections) toolbarHost = byId('mihomo-clash-connections')?.querySelector('.xk-mihomo-connections-view-tabs');

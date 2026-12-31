@@ -219,7 +219,9 @@ def test_idle_stop_drops_data_and_late_reader_cannot_repopulate_restarted_hub():
             assert release.wait(2)
             return MihomoClashJSONResponse({"connections": [{"id": "old"}]}, 200, 0, 32)
 
-    hub = TelemetryHub(target(), client_factory=HeldClient, stop_grace_seconds=0)
+    hub = TelemetryHub(
+        target(), client_factory=HeldClient, device_map_factory=dict, stop_grace_seconds=0,
+    )
     first = hub.subscribe()
     try:
         assert started.wait(1)

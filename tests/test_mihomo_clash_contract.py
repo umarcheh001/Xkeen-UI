@@ -336,6 +336,18 @@ def test_loadbalance_group_is_automatic_but_exposed_for_fixed_state_cleanup():
     assert group["fixed"] == "node-a"
 
 
+def test_provider_subscription_distinguishes_unknown_usage_from_zero():
+    from services.mihomo_clash_dto import build_mihomo_clash_providers_dto
+
+    data = build_mihomo_clash_providers_dto({"providers": {
+        "missing": {"subscriptionInfo": {"Total": 1000}},
+        "empty": {"subscriptionInfo": {"Total": 1000, "Used": 0}},
+    }}, {})
+    subscriptions = {row["name"]: row["subscription"] for row in data["providers"]}
+    assert subscriptions["missing"]["usage_known"] is False
+    assert subscriptions["empty"] == {"used": 0, "total": 1000, "expires_at": 0}
+
+
 def test_rules_and_providers_dtos_are_bounded_and_drop_raw_source_fields():
     from services.mihomo_clash_dto import (
         build_mihomo_clash_providers_dto,

@@ -1,3 +1,8 @@
+// Mihomo emits CamelCase in connections and hyphenated names in rules.
+export function normalizedRuleType(value) {
+  return String(value || '').replace(/[-_\s]/g, '').toLowerCase();
+}
+
 export const MIHOMO_CLASH_SUBVIEWS = Object.freeze([
   'control',
   'connections',

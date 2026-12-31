@@ -28,6 +28,7 @@ import {
   activateMihomoClashConnections,
   deactivateMihomoClashConnections,
   initMihomoClashConnections,
+  setMihomoRuleFilter,
 } from './connections.js';
 import {
   activateMihomoClashRules,
@@ -595,6 +596,10 @@ function bindWorkspace() {
   root.addEventListener('xkeen:mihomo-clash-open-rule', (event) => {
     applySubview('rules', { reason: 'connection-rule' });
     focusMihomoClashRule(event.detail?.rule, event.detail?.payload);
+  });
+  root.addEventListener('xkeen:mihomo-clash-open-rule-connections', (event) => {
+    applySubview('connections', { reason: 'rule-connections' });
+    setMihomoRuleFilter(event.detail?.type, event.detail?.payload);
   });
 }
 

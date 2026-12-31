@@ -71,6 +71,46 @@ function connectionsPayload() {
   };
 }
 
+test('rule usage uses one snapshot, marks ambiguous rules and links to matching connections', async ({ page }) => {
+  await mockPr9(page);
+  let snapshots = 0;
+  await page.route('**/api/mihomo/clash/rules', route => route.fulfill({ json: {
+    ...rulesPayload(), rules: [
+      ...rulesPayload().rules,
+      { index: 3, type: 'DOMAIN-SUFFIX', payload: 'example.test', target: 'DIRECT' },
+    ], total_rules: 4,
+  } }));
+  await page.route('**/api/mihomo/clash/connections', route => {
+    snapshots++;
+    const base = connectionsPayload().connections[0];
+    return route.fulfill({ json: {
+      ...connectionsPayload(), total_connections: 4, truncated: true,
+      connections: [
+        { ...base, download: 2048, upload: 1024, chains: ['AUTO', 'Poland'] },
+        { ...base, id: 'other', download: 1024, metadata: { ...base.metadata, host: 'video.example.test' } },
+      ],
+    } });
+  });
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await page.locator('#mihomo-clash-tab-rules').click();
+  await expect(page.locator('[data-mihomo-rule-usage]')).toHaveCount(4);
+  expect(snapshots).toBe(0);
+  await page.locator('[data-mihomo-rule-usage="0"]').click();
+  const usage = page.locator('.xk-mihomo-rule-usage');
+  await expect(usage).toContainText('example.test');
+  await expect(usage).toContainText('video.example.test');
+  await expect(usage).toContainText('AUTO → Poland');
+  await expect(usage).toContainText('Снимок неполный');
+  await expect(usage).toContainText('Данные объединены');
+  await page.locator('[data-mihomo-rule-usage="3"]').click();
+  await expect(usage).toContainText('example.test');
+  expect(snapshots).toBe(1);
+  await usage.getByRole('button', { name: 'Открыть соединения' }).click();
+  await expect(page.locator('#mihomo-clash-tab-connections')).toHaveAttribute('aria-selected', 'true');
+});
+
 
 async function mockPr9(page) {
   const actions = [];

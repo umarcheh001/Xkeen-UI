@@ -1047,6 +1047,21 @@ def test_proxy_groups_remain_available_when_provider_enrichment_fails():
     }
 
 
+def test_managed_quota_matches_only_managed_file_proxy(monkeypatch, tmp_path):
+    name = "xk-managed-" + "a" * 16
+    entry = {
+        "provider_name": name, "last_success_ts": 1780000000,
+        "subscription_usage": {"upload": 10, "download": 30, "total": 100, "private": "secret"},
+    }
+    monkeypatch.setattr("services.mihomo_subscriptions.list_subscriptions", lambda state: [entry])
+    file = {"name": name, "vehicle_type": "File", "kind": "proxy"}
+    others = [{**file, "kind": "rule"}, {**file, "vehicle_type": "HTTP"}, {**file, "name": name + "b"}]
+    mihomo_clash_routes._attach_managed_quotas([file, *others], str(tmp_path))
+    assert file["subscription"] == {"used": 40, "total": 100, "expires_at": 0}
+    assert file["subscription_updated_at"] == 1780000000
+    assert all("subscription" not in row for row in others)
+
+
 def test_rules_and_providers_routes_return_safe_versioned_dtos():
     client = StubClient(
         responses={
@@ -1150,6 +1165,47 @@ def test_provider_actions_revalidate_kind_name_and_healthcheck():
     assert stale.status_code == 409
     assert client.provider_updates == [("proxy", "proxy/one"), ("rule", "rules-one")]
     assert client.provider_healthchecks == ["proxy/one"]
+
+
+@pytest.mark.parametrize("kind,now,path", [
+    ("URLTest", "node-a", ["node-b"]),
+    ("Selector", "node-b", ["node-b"]),
+    ("Selector", "node-a", ["node-b", "node-a"]),
+    ("Selector", "node-a", ["node-a"]),
+])
+def test_server_set_rejects_changed_or_non_manual_selection(kind, now, path):
+    client = StubClient(responses={
+        "proxies": MihomoClashJSONResponse(groups_payload(now, group_type=kind), 200, 1, 200),
+    })
+    response = make_app(ready_discovery(), client).test_client().put(
+        "/api/mihomo/clash/proxy-groups/AUTO",
+        json={"name": "node-b", "expected_now": "node-a", "expected_path": path},
+    )
+    assert response.status_code == 409
+    assert response.get_json()["code"] == "proxy_selection_changed"
+    assert client.selections == []
+
+
+@pytest.mark.parametrize("child,path,accepted", [
+    ("node-b", ["nested", "node-b"], True),
+    ("AUTO", ["nested", "AUTO"], False),
+    ("node-a", ["nested", "node-b"], False),
+    ("node-b", ["nested"], False),
+])
+def test_server_set_rechecks_nested_path_before_selection(child, path, accepted):
+    payload = groups_payload()
+    payload["proxies"]["AUTO"]["all"].append("nested")
+    payload["proxies"]["nested"] = {"type": "Selector", "now": child, "all": ["AUTO", "node-a", "node-b"]}
+    client = StubClient(responses={
+        "proxies": MihomoClashJSONResponse(payload, 200, 1, 200),
+        "providers_proxies": MihomoClashJSONResponse({"providers": {}}, 200, 1, 50),
+    })
+    response = make_app(ready_discovery(), client).test_client().put(
+        "/api/mihomo/clash/proxy-groups/AUTO",
+        json={"name": "nested", "expected_now": "node-a", "expected_path": path},
+    )
+    assert response.status_code == (200 if accepted else 409)
+    assert client.selections == ([("AUTO", "nested")] if accepted else [])
 
 
 def test_proxy_select_is_reconciled_against_fresh_snapshot():
@@ -1453,6 +1509,7 @@ def test_delay_route_retries_transient_auto_failure_with_allowlisted_cloudflare(
 
     assert response.status_code == 200
     assert response.get_json()["results"] == [{"name": "node-a", "delay_ms": 91}]
+    assert response.get_json()["probes"] == {"google": "timeout", "cloudflare": {"node-a": 91}}
     assert response.get_json()["effective_preset"] == "cloudflare"
     assert response.get_json()["fallback_used"] is True
     assert client.delays == [
@@ -1516,6 +1573,9 @@ def test_delay_route_all_preset_uses_fastest_positive_result():
 
     assert response.status_code == 200
     assert response.get_json()["results"] == [{"name": "node-a", "delay_ms": 57}]
+    assert response.get_json()["probes"] == {
+        "google": {"node-a": 0}, "cloudflare": {"node-a": 92}, "yandex": {"node-a": 57},
+    }
     assert response.get_json()["effective_preset"] == "all"
     assert response.get_json()["fallback_used"] is False
     assert client.delays == [
@@ -1665,7 +1725,21 @@ def test_explicit_google_preset_does_not_switch_targets_on_transient_failure():
 
     assert response.status_code == 504
     assert response.get_json()["code"] == "upstream_timeout"
+    assert response.get_json()["probes"] == {"google": "timeout"}
     assert client.delays == [("proxy", "node-a", "google")]
+
+
+def test_delay_all_timeouts_preserve_error_status_and_each_attempt():
+    client = StubClient(error=MihomoClashClientError(
+        "upstream_timeout", "private upstream detail", status=504, retryable=True,
+    ))
+    response = make_app(ready_discovery(), client).test_client().post(
+        "/api/mihomo/clash/delay",
+        json={"scope": "proxy", "name": "node-a", "preset": "all"},
+    )
+    assert response.status_code == 504
+    assert response.get_json()["probes"] == dict.fromkeys(("google", "cloudflare", "yandex"), "timeout")
+    assert "private upstream detail" not in response.get_data(as_text=True)
 
 
 def test_delay_route_does_not_retry_semantic_google_failure():
@@ -1855,6 +1929,67 @@ def test_disconnect_one_rejects_stale_id_without_mutation():
     assert response.status_code == 409
     assert response.get_json()["code"] == "connection_not_found"
     assert client.disconnected == []
+
+
+@pytest.mark.parametrize("body", [
+    {}, {"confirm": False, "ids": ["one"]}, {"confirm": True, "ids": []},
+    {"confirm": True, "ids": ["one", "one"]},
+    {"confirm": True, "ids": [None]}, {"confirm": True, "ids": [" one"]},
+    {"confirm": True, "ids": ["a\nb"]},
+    {"confirm": True, "ids": [str(i) for i in range(25)]},
+])
+def test_disconnect_matched_requires_bounded_unique_confirmed_ids(body):
+    client = StubClient(responses={"connections_snapshot": _connection_snapshot("one")})
+    http = make_app(ready_discovery(), client).test_client()
+    response = http.post("/api/mihomo/clash/connections/disconnect-matched", json=body)
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "invalid_connection_ids"
+    assert not client.operations and not client.disconnected
+
+
+def test_disconnect_matched_rechecks_only_captured_ids_and_reports_partial_failure():
+    client = StubClient(responses={"connections_snapshot": _connection_snapshot("one", "two", "new")})
+    original = client.disconnect_connection
+
+    def disconnect(connection_id):
+        if connection_id == "two":
+            raise RuntimeError("private upstream error")
+        return original(connection_id)
+
+    client.disconnect_connection = disconnect
+    http = make_app(ready_discovery(), client).test_client()
+    response = http.post(
+        "/api/mihomo/clash/connections/disconnect-matched",
+        json={"confirm": True, "ids": ["one", "two", "gone"]},
+    )
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "ok": True, "schema_version": 1, "disconnected": 1, "failed": 1, "missing": 1,
+    }
+    assert client.operations == ["connections_snapshot"]
+    assert client.disconnected == ["one"]
+    assert client.disconnected_all == 0
+
+
+def test_disconnect_matched_rejects_malformed_snapshot():
+    client = StubClient(responses={"connections_snapshot": MihomoClashJSONResponse({}, 200, 1, 0)})
+    http = make_app(ready_discovery(), client).test_client()
+    response = http.post(
+        "/api/mihomo/clash/connections/disconnect-matched", json={"confirm": True, "ids": ["one"]},
+    )
+    assert response.status_code == 502
+    assert not client.disconnected
+
+
+def test_disconnect_matched_does_not_limit_fresh_snapshot_to_ui_rows():
+    ids = [f"connection-{i}" for i in range(1100)]
+    client = StubClient(responses={"connections_snapshot": _connection_snapshot(*ids)})
+    http = make_app(ready_discovery(), client).test_client()
+    response = http.post(
+        "/api/mihomo/clash/connections/disconnect-matched", json={"confirm": True, "ids": [ids[-1]]},
+    )
+    assert response.status_code == 200
+    assert client.disconnected == [ids[-1]]
 
 
 def test_disconnect_all_requires_confirmed_matching_count():

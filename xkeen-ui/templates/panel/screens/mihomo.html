@@ -248,6 +248,15 @@
             <button type="button" id="mihomo-clash-connections-refresh" class="btn-secondary btn-icon" aria-label="Обновить соединения">{{ op_icon('refresh') }}</button>
             <button type="button" id="mihomo-clash-disconnect-all" class="btn-danger" aria-label="Завершить все соединения" disabled>{{ op_icon('trash') }}<span>Завершить все</span></button>
           </div>
+          <div class="xk-mihomo-connections-result-tools">
+            <button type="button" id="mihomo-clash-connection-exact-filter" class="btn-secondary xk-mihomo-exact-filter" aria-label="Убрать точный фильтр" hidden><span></span>{{ op_icon('close') }}</button>
+            <span id="mihomo-clash-connections-result-count" class="xk-mihomo-connections-result-count"></span>
+            <button type="button" id="mihomo-clash-disconnect-matched" class="btn-danger" hidden>{{ op_icon('close') }}<span>Завершить найденные</span></button>
+          </div>
+          <div class="xk-mihomo-matched-progress">
+            <span id="mihomo-clash-matched-status" role="status" aria-live="polite" hidden></span>
+            <button type="button" id="mihomo-clash-matched-stop" class="btn-secondary" hidden>Остановить</button>
+          </div>
         </div>
         <div id="mihomo-clash-connections-notice" class="xk-mihomo-connections-notice" role="status" aria-live="polite" aria-atomic="true">Соединения загружаются только пока открыт этот экран.</div>
         <div id="mihomo-clash-connections-table-wrap" class="xk-mihomo-connections-table-wrap">
@@ -263,6 +272,7 @@
             <tbody id="mihomo-clash-connections-rows"></tbody>
           </table>
           <div id="mihomo-clash-connections-empty" class="xk-mihomo-connections-empty">Активных соединений нет.</div>
+          <button type="button" id="mihomo-clash-connections-more" class="btn-secondary xk-mihomo-connections-more" hidden>Показать ещё</button>
         </div>
         <aside id="mihomo-clash-connection-inspector" class="xk-mihomo-connection-inspector" aria-labelledby="mihomo-clash-connection-inspector-title" hidden>
           <div class="xk-mihomo-connection-inspector-head">
@@ -323,7 +333,7 @@
               <span id="mihomo-clash-providers-count">0 providers</span>
               <div class="xk-mihomo-providers-head-actions">
                 <button type="button" id="mihomo-clash-providers-update-http" class="btn-secondary" hidden>{{ op_icon('refresh') }}<span class="xk-action-label">Обновить HTTP</span></button>
-                <select id="mihomo-clash-provider-kind" aria-label="Тип provider"><option value="all">Все</option><option value="proxy">Proxy</option><option value="rule">Rules</option></select>
+                <select id="mihomo-clash-provider-kind" aria-label="Тип provider"><option value="all">Все</option><option value="subscriptions">Подписки</option><option value="proxy">Proxy</option><option value="rule">Rules</option></select>
               </div>
             </div>
             <div id="mihomo-clash-providers-list" class="xk-mihomo-providers-list"></div>

@@ -183,8 +183,10 @@ test('Mihomo connections use HTTP fallback, local filters, inspector and confirm
   });
 
   await firstSource.locator('.xk-mihomo-device-name').click();
-  await expect(page.locator('#mihomo-clash-connections-filter')).toHaveValue('Laptop');
-  await page.locator('#mihomo-clash-connections-filter').fill('');
+  await expect(page.locator('#mihomo-clash-connection-exact-filter')).toContainText('192.0.2.1');
+  await expect(page.locator('#mihomo-clash-connections-filter')).toHaveValue('');
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(1);
+  await page.locator('#mihomo-clash-connection-exact-filter').click();
 
   const destinationSort = page.locator('thead [data-mihomo-connection-sort="destination"]');
   await destinationSort.click();
@@ -598,4 +600,75 @@ test('Mihomo closed history ignores disappearance from a truncated snapshot and 
   expect(result.bounded).toHaveLength(300);
   expect(result.bounded[0].id).toBe('closed-5');
   expect(result.bounded.at(-1).closed_at).toBe('1970-01-01T00:00:01.000Z');
+});
+
+test('Mihomo exact filters, bounded paging and confirmed batch close use the received IDs only', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  let ids = Array.from({ length: 130 }, (_, i) => `batch-${i}`);
+  const batches = [];
+  await page.route('**/api/mihomo/clash/status', route => route.fulfill({ json: statusPayload() }));
+  await page.route('**/api/mihomo/clash/proxy-groups', route => route.fulfill({ json: groupsPayload() }));
+  await page.route(/\/api\/mihomo\/clash\/connections(?:\/.*)?$/, async route => {
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      batches.push(body.ids);
+      await route.fulfill({ json: { ok: true, disconnected: body.ids.length - 1, missing: 1, failed: 0 } });
+      return;
+    }
+    const payload = connectionsPayload(ids);
+    payload.total_connections += 20;
+    payload.truncated = true;
+    await route.fulfill({ json: payload });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await page.evaluate(async () => {
+    const mod = await (await import('xk-module/engine.mihomo')).load('clash');
+    mod.activateMihomoClashWorkspace({ reason: 'e2e' });
+  });
+  await page.locator('#mihomo-clash-tab-connections').click();
+  await expect(page.locator('#mihomo-clash-connections-result-count')).toContainText('получено 130 из 150');
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(100);
+  await page.locator('#mihomo-clash-connections-more').click();
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(130);
+  await page.locator('[data-connection-id="batch-0"] [data-filter-kind="source"]').click();
+  await expect(page.locator('#mihomo-clash-connection-exact-filter')).toContainText('192.0.2.1');
+  await expect(page.locator('#mihomo-clash-connections-filter')).not.toBeFocused();
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(1);
+  await page.locator('#mihomo-clash-connection-exact-filter').click();
+  await page.locator('#mihomo-clash-connections-filter').fill('video.example');
+  await page.locator('#mihomo-clash-disconnect-matched').click();
+  await expect(page.locator('#confirm-modal')).toBeVisible();
+  await expect(page.locator('#confirm-modal')).toContainText('129');
+  ids = [...ids, 'arrived-after-confirmation'];
+  await page.locator('#confirm-modal-ok-btn').click();
+  await expect(page.locator('#mihomo-clash-matched-status')).toContainText('129 из 129');
+  expect(batches.every(batch => batch.length <= 24)).toBe(true);
+  expect(new Set(batches.flat()).size).toBe(129);
+  expect(batches.flat()).not.toContain('arrived-after-confirmation');
+});
+
+test('Mihomo rule filter matches type and payload exactly', async ({ page }) => {
+  await page.route('**/api/mihomo/clash/status', route => route.fulfill({ json: statusPayload() }));
+  await page.route('**/api/mihomo/clash/proxy-groups', route => route.fulfill({ json: groupsPayload() }));
+  await page.route(/\/api\/mihomo\/clash\/connections(?:\/.*)?$/, route => {
+    const payload = connectionsPayload();
+    payload.connections[1].rule_payload = 'example.net';
+    return route.fulfill({ json: payload });
+  });
+  await page.goto('/');
+  await selectPanelView(page, 'mihomo');
+  await page.evaluate(async () => {
+    const mod = await (await import('xk-module/engine.mihomo')).load('clash');
+    mod.activateMihomoClashWorkspace({ reason: 'e2e' });
+  });
+  await page.locator('#mihomo-clash-tab-connections').click();
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(2);
+  await page.evaluate(() => {
+    document.getElementById('view-mihomo').dispatchEvent(new CustomEvent('xkeen:mihomo-clash-open-rule-connections', {
+      bubbles: true, detail: { type: 'DOMAIN-SUFFIX', payload: 'example' },
+    }));
+  });
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveCount(1);
+  await expect(page.locator('#mihomo-clash-connections-rows tr')).toHaveAttribute('data-connection-id', 'connection-one');
 });

@@ -1,8 +1,11 @@
 import { MOBILE_LAYOUT_QUERY } from 'xk-core/js/ui/responsive.js';
 import { iconHtml } from 'xk-core/js/ui/operator_icons.js';
+import { normalizedRuleType } from './state.js';
+import { freshProviderTime, quotaEstimate, quotaHistory } from './quota.js';
 import { confirmMihomoAction } from '../mihomo_runtime.js';
 import {
   fetchMihomoClashProviders,
+  fetchMihomoClashConnections,
   fetchMihomoRuleProviderContent,
   fetchMihomoClashRules,
   healthcheckMihomoClashProvider,
@@ -20,9 +23,11 @@ let active = false;
 let generation = 0;
 let rulesPayload = null;
 let providersPayload = null;
+const quotas = quotaHistory();
 let capabilities = {};
 let requests = new Set();
 let query = '';
+let focusedRuleKey = null;
 let providerQuery = '';
 let providerKind = 'all';
 let pendingProviders = new Set();
@@ -36,6 +41,10 @@ let inspectorRequest = null;
 let inspectorSearchTimer = 0;
 let inspectorLoading = false;
 let inspectorTrigger = null;
+let expandedRule = null;
+let usageSnapshot = null;
+let usageRequest = null;
+let usageError = false;
 
 function byId(id) { return document.getElementById(id); }
 function escapeHtml(value) {
@@ -103,7 +112,9 @@ function ruleCounterMarkup(rule) {
 function filteredRules() {
   const needle = query.trim().toLocaleLowerCase('ru');
   const source = Array.isArray(rulesPayload?.rules) ? rulesPayload.rules : [];
-  return source.filter((rule) => !needle || ruleSearchText(rule).includes(needle)).slice(0, MAX_RULE_ROWS);
+  return source.filter(rule => focusedRuleKey !== null
+    ? usageKey(rule.type, rule.payload) === focusedRuleKey
+    : !needle || ruleSearchText(rule).includes(needle)).slice(0, MAX_RULE_ROWS);
 }
 
 function ruleProviderLinks(rule) {
@@ -116,31 +127,134 @@ function ruleProviderLinks(rule) {
   return `<span class="xk-mihomo-rule-provider-links">${providers.map(provider => `<button type="button" class="btn-secondary" data-mihomo-rule-provider="${escapeHtml(provider.name)}" aria-label="Просмотреть содержимое rule-provider ${escapeHtml(provider.name)}">${iconHtml('preview')}${providers.length > 1 ? `<span>${escapeHtml(provider.name)}</span>` : ''}</button>`).join('')}</span>`;
 }
 
+function usageKey(type, payload) {
+  return JSON.stringify([normalizedRuleType(type), String(payload ?? '')]);
+}
+
+// Aggregate only the received snapshot. Connection bytes belong to currently
+// open connections and may predate opening this screen.
+export function summarizeMihomoRuleUsage(connections) {
+  const buckets = new Map();
+  for (const row of Array.isArray(connections) ? connections : []) {
+    if (!row?.rule) continue;
+    const key = usageKey(row.rule, row.rule_payload);
+    if (!buckets.has(key)) buckets.set(key, { count: 0, download: 0, upload: 0, hosts: new Map(), chains: new Map() });
+    const bucket = buckets.get(key);
+    const download = Math.max(0, Number(row.download) || 0);
+    const upload = Math.max(0, Number(row.upload) || 0);
+    bucket.count++; bucket.download += download; bucket.upload += upload;
+    const host = [row.metadata?.host, row.metadata?.sniff_host]
+      .map(value => String(value || '').trim().toLowerCase().replace(/\.$/, ''))
+      .find(name => name && !name.includes(':') && !/^\d+(?:\.\d+){3}$/.test(name));
+    if (host) {
+      const current = bucket.hosts.get(host) || { name: host, count: 0, bytes: 0 };
+      current.count++; current.bytes += download + upload; bucket.hosts.set(host, current);
+    }
+    const chain = Array.isArray(row.chains) ? row.chains.filter(Boolean) : [];
+    if (chain.length) {
+      const chainKey = JSON.stringify(chain);
+      const current = bucket.chains.get(chainKey) || { names: chain, count: 0 };
+      current.count++; bucket.chains.set(chainKey, current);
+    }
+  }
+  return buckets;
+}
+
+async function loadRuleUsage() {
+  if (!active || usageRequest) return;
+  const controller = new AbortController();
+  usageRequest = controller; usageError = false;
+  renderRules();
+  try {
+    const snapshot = await fetchMihomoClashConnections({ signal: controller.signal });
+    if (!active || controller.signal.aborted) return;
+    if (!Array.isArray(snapshot?.connections)) throw new Error('Invalid connections snapshot');
+    usageSnapshot = {
+      buckets: summarizeMihomoRuleUsage(snapshot?.connections),
+      received: snapshot.connections.length,
+      total: Number.isFinite(Number(snapshot?.total_connections)) ? Number(snapshot.total_connections) : snapshot.connections.length,
+      unassigned: snapshot.connections.filter(row => !row?.rule).length,
+      truncated: snapshot?.truncated === true,
+      measuredAt: new Date(),
+    };
+  } catch (error) {
+    if (!controller.signal.aborted) usageError = true;
+  } finally {
+    if (usageRequest === controller) {
+      usageRequest = null;
+      if (active) renderRules();
+    }
+  }
+}
+
+function ruleUsageMarkup(rule) {
+  const key = usageKey(rule.type, rule.payload);
+  const duplicates = (rulesPayload?.rules || []).filter(item => usageKey(item.type, item.payload) === key).length;
+  let content = '';
+  if (usageRequest) content = '<p role="status">Загружаем снимок соединений…</p>';
+  else if (usageError) content = '<p role="status">Не удалось загрузить соединения. Повторите проверку.</p>';
+  else if (usageSnapshot) {
+    const bucket = usageSnapshot.buckets.get(key);
+    const hosts = [...(bucket?.hosts.values() || [])].sort((a, b) => b.bytes - a.bytes || b.count - a.count).slice(0, 5);
+    const chains = [...(bucket?.chains.values() || [])].sort((a, b) => b.count - a.count).slice(0, 5);
+    content = `<div class="xk-mihomo-rule-usage-stats">
+      <span>Соединений <strong>${bucket?.count || 0}</strong></span>
+      <span>Получено <strong>${formatSize(bucket?.download)}</strong></span>
+      <span>Отправлено <strong>${formatSize(bucket?.upload)}</strong></span>
+    </div>
+    ${hosts.length ? `<div><b>Основные домены по объёму</b><ul>${hosts.map(host => `<li><span>${escapeHtml(host.name)}</span><small>${formatSize(host.bytes)} · ${host.count}</small></li>`).join('')}</ul></div>` : '<p>Домены в снимке отсутствуют.</p>'}
+    ${chains.length ? `<div><b>Фактические цепочки</b><ul>${chains.map(chain => `<li><span>${escapeHtml(chain.names.join(' → '))}</span><small>${chain.count} соедин.</small></li>`).join('')}</ul></div>` : ''}
+    <p>Снимок ${usageSnapshot.measuredAt.toLocaleTimeString('ru')} · получено ${usageSnapshot.received} из ${usageSnapshot.total} соединений. Объём относится к открытым соединениям.</p>
+    ${usageSnapshot.truncated || usageSnapshot.received < usageSnapshot.total ? '<p class="xk-mihomo-rule-usage-warning">Снимок неполный. Показаны данные полученной части.</p>' : ''}
+    ${usageSnapshot.unassigned ? `<p class="xk-mihomo-rule-usage-warning">Без данных о правиле: ${usageSnapshot.unassigned} соедин.</p>` : ''}
+    ${duplicates > 1 ? '<p class="xk-mihomo-rule-usage-warning">Несколько правил имеют одинаковые тип и условие. Данные объединены.</p>' : ''}
+    `;
+  }
+  return `<div class="xk-mihomo-rule-usage">${content}
+    <div class="xk-mihomo-rule-usage-actions">
+      <button type="button" class="btn-secondary" data-mihomo-rule-usage-refresh ${usageRequest ? 'disabled' : ''}>${iconHtml('refresh')}<span>Обновить</span></button>
+      <button type="button" class="btn-secondary" data-mihomo-rule-connections="${Number(rule.index)}" ${!usageSnapshot || usageRequest || usageError ? 'disabled' : ''}>${iconHtml('forward')}<span>Открыть соединения</span></button>
+    </div></div>`;
+}
+
 function renderRules() {
   const rows = byId('mihomo-clash-rules-rows');
   const empty = byId('mihomo-clash-rules-empty');
   const count = byId('mihomo-clash-rules-count');
   if (!rows || !empty) return;
+  const focused = document.activeElement;
+  const focusIndex = rows.contains(focused) ? focused?.closest('[data-rule-index]')?.dataset.ruleIndex : null;
+  const focusToggle = focused?.hasAttribute('data-mihomo-rule-usage');
   const visible = filteredRules();
   rows.innerHTML = visible.map((rule) => `<tr data-rule-index="${Number(rule.index) || 0}" tabindex="0">
     <td data-label="#"><strong>${Number(rule.index) + 1}</strong></td>
     <td data-label="Тип"><strong>${escapeHtml(rule.type || '—')}</strong></td>
-    <td data-label="Условие"><span class="xk-mihomo-rule-type">${escapeHtml(rule.type || '—')} · </span><strong>${escapeHtml(rule.payload || (String(rule.type).toLowerCase() === 'match' ? 'Все остальные' : '—'))}</strong>${rule.size != null ? ` <span class="xk-mihomo-rule-size">(${escapeHtml(rule.size)})</span>` : ''}${rule.disabled === true ? '<small>Временно отключено</small>' : ''}${ruleCounterMarkup(rule)}</td>
-    <td data-label="Маршрут"><strong class="xk-mihomo-rule-target" data-target="${escapeHtml(rule.target || '')}">${iconHtml('forward')}<span>${escapeHtml(rule.target || '—')}</span></strong>${ruleProviderLinks(rule)}</td>
-  </tr>`).join('');
+    <td data-label="Условие"><span class="xk-mihomo-rule-type">${escapeHtml(rule.type || '—')} · </span><strong>${escapeHtml(rule.payload || (String(rule.type).toLowerCase() === 'match' ? 'Все остальные' : '—'))}</strong>${rule.size > 0 ? ` <span class="xk-mihomo-rule-size">(${escapeHtml(rule.size)})</span>` : ''}${rule.disabled === true ? '<small>Временно отключено</small>' : ''}${ruleCounterMarkup(rule)}</td>
+    <td data-label="Маршрут"><div class="xk-rule-route"><strong class="xk-mihomo-rule-target" data-target="${escapeHtml(rule.target || '')}">${iconHtml('forward')}<span>${escapeHtml(rule.target || '—')}</span></strong>${ruleProviderLinks(rule)}
+      <button type="button" class="btn-secondary xk-mihomo-rule-usage-toggle" data-mihomo-rule-usage="${Number(rule.index)}" aria-expanded="${expandedRule === rule.index}">${iconHtml('statistics')}<span>Трафик</span></button></div></td>
+  </tr>${expandedRule === rule.index ? `<tr class="xk-mihomo-rule-usage-row"><td colspan="4">${ruleUsageMarkup(rule)}</td></tr>` : ''}`).join('');
   empty.hidden = visible.length > 0;
   empty.textContent = rulesPayload && !visible.length ? 'Правила по текущему фильтру не найдены.' : 'Правила загружаются.';
   if (count) count.textContent = `${rulesPayload?.total_rules || 0} правил`;
   const mobileCount = byId('mihomo-clash-rules-mobile-count');
   if (mobileCount) mobileCount.textContent = query.trim() ? `${visible.length}/${rulesPayload?.total_rules || 0}` : String(rulesPayload?.total_rules || 0);
+  if (focusIndex != null && focusToggle) {
+    rows.querySelector(`[data-mihomo-rule-usage="${Number(focusIndex)}"]`)?.focus({ preventScroll: true });
+  }
 }
 
 function providerKey(provider) { return `${provider.kind}:${provider.name}`; }
+function subscriptionSource(provider) {
+  return provider.kind === 'proxy' && (!!provider.subscription || /^(http|file)$/i.test(provider.vehicle_type));
+}
+
 function filteredProviders() {
   const source = Array.isArray(providersPayload?.providers) ? providersPayload.providers : [];
   const needle = searchingProviders() ? providerQuery.trim().toLocaleLowerCase('ru') : '';
-  return source.filter((provider) => (providerKind === 'all' || provider.kind === providerKind)
-    && (!needle || [provider.name, provider.kind, provider.vehicle_type, provider.behavior, provider.format].join(' ').toLocaleLowerCase('ru').includes(needle)));
+  return source.filter((provider) => (providerKind === 'all' || provider.kind === providerKind
+      || (providerKind === 'subscriptions' && subscriptionSource(provider)))
+    && (!needle || [provider.name, provider.kind, provider.vehicle_type, provider.behavior, provider.format].join(' ').toLocaleLowerCase('ru').includes(needle)))
+    .sort((a, b) => Number(subscriptionSource(b)) - Number(subscriptionSource(a)));
 }
 
 function providerActionEnabled(capability) {
@@ -155,7 +269,7 @@ function timestampMs(value) {
 
 function formatRelativeTime(value) {
   const timestamp = timestampMs(value);
-  if (!timestamp) return 'Время обновления неизвестно';
+  if (timestamp <= 0) return 'Время обновления неизвестно';
   const seconds = Math.round((timestamp - Date.now()) / 1000);
   const absolute = Math.abs(seconds);
   let divisor = 1;
@@ -185,18 +299,54 @@ function formatSize(value) {
   return `${amount.toFixed(unit === 0 || amount >= 10 ? 0 : 1)} ${units[unit]}`;
 }
 
+function quotaMarkup(provider, used, total) {
+  const { expires_at: expiry, usage_known: known } = provider.subscription;
+  if (!total || known === false) return '';
+  const now = Date.now();
+  const time = timestampMs(provider.subscription_updated_at ?? provider.updated_at);
+  const estimate = quotaEstimate(quotas.get(provider.name), time, used, now);
+  const percent = Math.min(100, 100 * used / total);
+  let tone = 'neutral';
+  let text = '';
+  if (used >= total) {
+    tone = 'danger';
+    text = 'Лимит исчерпан';
+  } else if (!expiry || expiry * 1000 > now) {
+    if (!freshProviderTime(time, now)) {
+      text = 'Нет свежих данных провайдера';
+    } else if (!estimate) {
+      text = 'Для прогноза нужны изменения расхода за 6 ч или больше';
+    } else {
+      const { perDay, end, risk } = estimate;
+      tone = risk === false ? 'positive' : risk || end <= now ? 'warning' : 'neutral';
+      const date = end < now + 365 * 86400000
+        ? new Date(end).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '';
+      const outlook = risk === false ? 'хватит до конца подписки'
+        : end <= now ? 'лимит мог закончиться, обновите данные'
+        : date ? `лимит примерно до ${date}` : 'хватит более чем на год';
+      text = `≈ ${formatSize(perDay)}/сутки · ${outlook}`;
+    }
+  }
+  return `<div class="xk-mihomo-quota" data-tone="${tone}">
+    <div><span>Осталось ${formatSize(Math.max(0, total - used))}</span><b>Расход ${Math.floor(percent)}%</b></div>
+    <div class="xk-quota-track" role="meter" aria-label="Израсходовано" aria-valuenow="${Math.floor(percent)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${percent}%"></i></div>
+    ${text ? `<span>${escapeHtml(text)}</span>` : ''}
+  </div>`;
+}
+
 function providerSubscriptionHtml(provider) {
   const subscription = provider?.kind === 'proxy' && provider?.subscription && typeof provider.subscription === 'object'
     ? provider.subscription : null;
-  if (!subscription) return '';
+  if (!subscription) return subscriptionSource(provider)
+    ? '<div class="xk-mihomo-provider-subscription">Нет данных о расходе подписки</div>' : '';
   const used = Math.max(0, Number(subscription.used) || 0);
   const total = Math.max(0, Number(subscription.total) || 0);
   const expires = formatExpiry(subscription.expires_at);
-  const quota = total > 0
+  const quota = subscription.usage_known === false ? (total ? `Лимит <strong>${formatSize(total)}</strong>` : '') : total > 0
     ? `Трафик <strong>${escapeHtml(formatSize(used))} из ${escapeHtml(formatSize(total))}</strong>`
     : (used > 0 ? `Использовано <strong>${escapeHtml(formatSize(used))}</strong>` : '');
-  if (!quota && !expires) return '';
-  return `<div class="xk-mihomo-provider-subscription">${quota ? `<span>${quota}</span>` : ''}${expires ? `<span>${escapeHtml(expires)}</span>` : ''}</div>`;
+  if (!quota && !expires) return '<div class="xk-mihomo-provider-subscription">Нет данных о расходе подписки</div>';
+  return `<div class="xk-mihomo-provider-subscription">${quota ? `<span>${quota}</span>` : ''}${expires ? `<span>${escapeHtml(expires)}</span>` : ''}</div>${quotaMarkup(provider, used, total)}`;
 }
 
 function httpProviders() {
@@ -233,7 +383,7 @@ function renderProviders() {
       : `${provider.count || 0} правил · ${provider.behavior || provider.format || 'rule set'}`;
     return `<article class="xk-mihomo-provider${provider.kind === 'rule' ? ' is-inspectable' : ''}" data-provider-key="${escapeHtml(key)}" ${provider.kind === 'rule' ? 'tabindex="0" role="button" aria-label="Открыть содержимое rule-provider"' : ''}>
       <div class="xk-mihomo-provider-copy"><strong>${escapeHtml(provider.name)}</strong><small>${provider.kind === 'proxy' ? 'Proxy provider' : 'Rule provider'} · ${escapeHtml(provider.vehicle_type || provider.type || '—')}</small></div>
-      <div class="xk-mihomo-provider-state"><strong>${escapeHtml(state)}</strong><small>${escapeHtml(formatRelativeTime(provider.updated_at))}</small></div>
+      <div class="xk-mihomo-provider-state"><strong>${escapeHtml(state)}</strong><small>${escapeHtml(/^compatible$/i.test(provider.vehicle_type) && timestampMs(provider.updated_at) <= 0 ? 'Из конфигурации Mihomo' : formatRelativeTime(provider.updated_at))}</small></div>
       ${providerSubscriptionHtml(provider)}
       <div class="xk-mihomo-provider-actions">
         ${provider.kind === 'rule' ? `<button type="button" class="btn-secondary btn-icon" data-mihomo-provider-inspect title="Просмотреть содержимое" aria-label="Просмотреть содержимое rule-provider ${escapeHtml(provider.name)}">${iconHtml('preview')}</button>` : ''}
@@ -244,7 +394,7 @@ function renderProviders() {
   }).join('');
   empty.hidden = providers.length > 0;
   empty.textContent = providerQuery.trim() && searchingProviders() ? 'Провайдеры по текущему фильтру не найдены.' : 'Провайдеры не настроены или не подходят под выбранный тип.';
-  if (count) count.textContent = `${providersPayload?.total_providers || 0} providers`;
+  if (count) count.textContent = providerKind === 'all' ? `${providersPayload?.total_providers || 0} providers` : `${providers.length} из ${providersPayload?.total_providers || 0}`;
   const mobileCount = byId('mihomo-clash-providers-mobile-count');
   if (mobileCount) mobileCount.textContent = String(providersPayload?.total_providers || 0);
   renderBatchAction();
@@ -366,6 +516,8 @@ function abortRequests() {
   if (inspectorRequest) { try { inspectorRequest.abort(); } catch (error) {} }
   inspectorRequest = null;
   window.clearTimeout(inspectorSearchTimer);
+  usageRequest?.abort();
+  usageRequest = null;
 }
 
 async function loadRuntime(runGeneration, { preserveNotice = false } = {}) {
@@ -380,6 +532,7 @@ async function loadRuntime(runGeneration, { preserveNotice = false } = {}) {
     ]);
     if (!active || generation !== runGeneration) return;
     rulesPayload = nextRules; providersPayload = nextProviders;
+    quotas.update(nextProviders?.providers, timestampMs);
     renderRules(); renderProviders();
     if (!preserveNotice) {
       const counterState = nextRules?.rule_counters?.available
@@ -485,12 +638,12 @@ function bind() {
   root.dataset.bound = '1';
   byId('mihomo-clash-rules-filter')?.addEventListener('input', (event) => {
     if (searchingProviders()) { providerQuery = event.target.value || ''; renderProviders(); }
-    else { query = event.target.value || ''; renderRules(); }
+    else { focusedRuleKey = null; query = event.target.value || ''; renderRules(); }
     syncSearch();
   });
   byId('mihomo-clash-rules-clear')?.addEventListener('click', () => {
     if (searchingProviders()) { providerQuery = ''; renderProviders(); }
-    else { query = ''; renderRules(); }
+    else { focusedRuleKey = null; query = ''; renderRules(); }
     syncSearch();
     byId('mihomo-clash-rules-filter')?.focus();
   });
@@ -508,6 +661,28 @@ function bind() {
   root.addEventListener('click', (event) => {
     const view = event.target.closest?.('[data-mihomo-rules-view]');
     if (view) { selectMobileView(view.dataset.mihomoRulesView); return; }
+    const usage = event.target.closest?.('[data-mihomo-rule-usage]');
+    if (usage) {
+      const index = Number(usage.dataset.mihomoRuleUsage);
+      expandedRule = expandedRule === index ? null : index;
+      if (expandedRule !== null && !usageSnapshot && !usageRequest) void loadRuleUsage();
+      else renderRules();
+      byId('mihomo-clash-rules-rows')?.querySelector(`[data-mihomo-rule-usage="${index}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target.closest?.('[data-mihomo-rule-usage-refresh]')) {
+      usageSnapshot = null;
+      void loadRuleUsage();
+      return;
+    }
+    const connections = event.target.closest?.('[data-mihomo-rule-connections]');
+    if (connections) {
+      const rule = rulesPayload?.rules?.find(item => Number(item.index) === Number(connections.dataset.mihomoRuleConnections));
+      if (rule) root.dispatchEvent(new CustomEvent('xkeen:mihomo-clash-open-rule-connections', {
+        bubbles: true, detail: { type: rule.type, payload: rule.payload || '' },
+      }));
+      return;
+    }
     if (event.target.closest?.('[data-mihomo-provider-inspector-close]')) { closeProviderInspector(); return; }
     const preview = event.target.closest?.('[data-mihomo-rule-provider]');
     if (preview) { openProviderInspector(providerByKey(`rule:${preview.dataset.mihomoRuleProvider}`), preview); return; }
@@ -548,10 +723,13 @@ export function activateMihomoClashRules(nextCapabilities = {}) {
 
 export function deactivateMihomoClashRules() {
   active = false; generation += 1; window.clearInterval(relativeTimeTimer); relativeTimeTimer = 0;
-  providerBatch = null; pendingProviders.clear(); abortRequests(); closeProviderInspector(); root?.setAttribute('aria-busy', 'false'); return true;
+  providerBatch = null; pendingProviders.clear(); abortRequests(); closeProviderInspector();
+  usageSnapshot = null; usageError = false; expandedRule = null;
+  root?.setAttribute('aria-busy', 'false'); return true;
 }
 
 export function focusMihomoClashRule(rule, payload = '') {
+  focusedRuleKey = rule ? usageKey(rule, payload) : null;
   query = [rule, payload].filter(Boolean).join(' ');
   selectMobileView('rules');
   renderRules();

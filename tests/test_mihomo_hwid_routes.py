@@ -488,7 +488,12 @@ def test_hwid_provider_adapter_route_is_loopback_only(monkeypatch, client):
                 "allow_custom_urls": policy.allow_custom_urls,
             }
         )
-        return "proxies:\n  - name: node-1\n    type: direct\n", {"converted": True}
+        return "proxies:\n  - name: node-1\n    type: direct\n", {
+            "converted": True,
+            "source": {"subscription_usage": {
+                "upload": 10, "download": 20, "total": 100, "expire": 1780000000, "private": "secret",
+            }},
+        }
 
     monkeypatch.setattr(mihomo, "_mh_hwid_fetch_provider_payload", fake_fetch)
 
@@ -498,6 +503,7 @@ def test_hwid_provider_adapter_route_is_loopback_only(monkeypatch, client):
 
     assert response.status_code == 200
     assert response.get_data(as_text=True).startswith("proxies:\n")
+    assert response.headers["Subscription-Userinfo"] == "upload=10; download=20; total=100; expire=1780000000"
     assert calls[0]["url"] == "https://provider.example/sub"
     assert calls[0]["headers"]["x-hwid"] == "AABBCCDDEEFF"
     assert calls[0]["insecure"] is True
@@ -522,7 +528,9 @@ def test_regular_provider_adapter_route_fetches_without_hwid_headers(monkeypatch
                 "allow_custom_urls": policy.allow_custom_urls,
             }
         )
-        return "dmxlc3M6Ly9leGFtcGxl\n", {"format": "raw"}
+        return "dmxlc3M6Ly9leGFtcGxl\n", {
+            "format": "raw", "subscription_usage": {"download": 100, "total": "99\r\nBad: header", "unknown": 7},
+        }
 
     monkeypatch.setattr(mihomo, "_mh_hwid_fetch_provider_payload", fake_fetch)
 
@@ -532,6 +540,7 @@ def test_regular_provider_adapter_route_fetches_without_hwid_headers(monkeypatch
 
     assert response.status_code == 200
     assert response.get_data(as_text=True).startswith("dmxlc3M6")
+    assert response.headers["Subscription-Userinfo"] == "download=100"
     assert calls[0]["url"] == "http://provider.example/sub"
     assert calls[0]["headers"] == {}
     assert calls[0]["insecure"] is True
