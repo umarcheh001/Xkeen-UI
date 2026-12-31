@@ -702,6 +702,7 @@ function openHistory(owner) {
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
     if (dialog === historyDialog) {
+      hideDelayHistory();
       stopStability();
       historyDialog = null;
     }
@@ -797,6 +798,8 @@ function syncPickerDelaySummary(tile) {
 }
 
 function scheduleDelayHistory(owner, immediate = false) {
+  // Native dialog closure restores focus before dispatching the close event.
+  if (historyDialog) return;
   hideDelayHistory();
   delayHistoryOwner = owner;
   delayHistoryTimer = window.setTimeout(() => {

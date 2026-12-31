@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import subprocess
 
 from flask import Blueprint, jsonify, request
 
@@ -20,6 +21,7 @@ from services.router_diagnostics import (
 )
 from services.system_resources import sample_storage, sample_system_resources
 from services.system_resources_history.collector import get_collector
+from services.system_resources_history import checks
 from services.system_resources_history.store import RANGES
 from services.system_resources_history.zones import header_zones, zone as zone_of
 from services.memory_guard import get_memory_guard_status
@@ -300,6 +302,41 @@ def create_system_resources_blueprint(*, include_summary: bool = True) -> Bluepr
         response = jsonify(payload)
         response.headers["Cache-Control"] = "no-store"
         return response, 200
+
+    def run_check(action, *args):
+        try:
+            return _no_store_json({"ok": True, **action(*args)})
+        except BlockingIOError:
+            return _no_store_json({"ok": False, "error": "Дождитесь окончания другой проверки."}, 409)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return _no_store_json({"ok": False, "error": "Проверка недоступна. Повторите позже."}, 503)
+
+    @bp.get("/api/system/router/storage")
+    def api_router_storage():
+        return run_check(checks.storage)
+
+    @bp.get("/api/system/router/storage/holders")
+    def api_router_storage_holders():
+        device = request.args.get("device", "")
+        if not checks.DEVICE.fullmatch(device):
+            return _no_store_json({"ok": False, "error": "Некорректное устройство."}, 400)
+        return run_check(checks.holders, device)
+
+    @bp.post("/api/system/router/config-check")
+    def api_router_config_check():
+        return run_check(checks.configurations)
+
+    @bp.get("/api/system/router/versions")
+    def api_router_versions():
+        return run_check(checks.versions, False)
+
+    @bp.post("/api/system/router/versions")
+    def api_router_update_check():
+        return run_check(checks.versions, True)
+
+    @bp.get("/api/system/router/packages")
+    def api_router_packages():
+        return run_check(checks.packages)
 
     @bp.get("/api/system/router/dns-diagnostics")
     def api_router_dns_diagnostics():

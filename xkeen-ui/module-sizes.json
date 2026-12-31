@@ -2,15 +2,15 @@
   "schema_version": 1,
   "generated_from": "docs/modular-panel-stage0-inventory.json",
   "modules": {
-    "core": 5448064,
+    "core": 5447478,
     "engine.xray": 3313213,
-    "engine.mihomo": 3717106,
+    "engine.mihomo": 3717398,
     "tool.editor": 856073,
     "tool.terminal": 490806,
     "tool.files": 1092293,
     "tool.backups": 105944,
     "integration.happ": 206717,
-    "tool.advanced-diagnostics": 398901,
+    "tool.advanced-diagnostics": 424010,
     "tool.server-diagnostics": 241412
   }
 }

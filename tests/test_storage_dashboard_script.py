@@ -41,3 +41,7 @@ echo 'disk a 2097152 1048576 1048576 50% /mnt/disk a'"""),
     assert "/mnt/disk a" in mounted and "/opt" in mounted
     assert "Свободно: 1.00 ГБ из 2.00 ГБ" in mounted
     assert "UUID=abc" not in mounted
+    records = subprocess.run(["sh", str(SCRIPT), "--records"], env=env, text=True, capture_output=True, check=True)
+    assert f"device\t/dev/sda2\t2048\text4\t0\t{label}" in records.stdout
+    assert "mount\t/mnt/disk a" in records.stdout
+    assert "mount\t/opt" in records.stdout

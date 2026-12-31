@@ -283,18 +283,27 @@ get_xkeen_beta_version() {
   return 1
 }
 
+xkeen_version_line() {
+  # XKeen can print a blank line and ANSI colours before the version banner.
+  awk '
+    { gsub(/\033\[[0-9;]*[a-zA-Z]/, "") }
+    tolower($0) ~ /^[[:space:]]*xkeen[[:space:]]/ && /[0-9]+\.[0-9]+/ { print; exit }
+    /^[[:space:]]*v?[0-9]+\.[0-9]+/ { print; exit }
+  '
+}
+
 get_local_xkeen_version() {
   line=""
   display=""
 
   if has_cmd xkeen; then
-    line=$(xkeen -v 2>/dev/null | head -n 1)
-    [ -z "$line" ] && line=$(xkeen --version 2>/dev/null | head -n 1)
+    line=$(xkeen -v 2>/dev/null | xkeen_version_line)
+    [ -z "$line" ] && line=$(xkeen --version 2>/dev/null | xkeen_version_line)
   fi
 
   if [ -z "$line" ] && [ -x /opt/sbin/xkeen ]; then
-    line=$(/opt/sbin/xkeen -v 2>/dev/null | head -n 1)
-    [ -z "$line" ] && line=$(/opt/sbin/xkeen --version 2>/dev/null | head -n 1)
+    line=$(/opt/sbin/xkeen -v 2>/dev/null | xkeen_version_line)
+    [ -z "$line" ] && line=$(/opt/sbin/xkeen --version 2>/dev/null | xkeen_version_line)
   fi
 
   if [ -n "$line" ]; then
@@ -434,7 +443,7 @@ get_local_mihomo_version() {
     line=$(/opt/bin/mihomo -v 2>/dev/null | head -n 1)
   fi
 
-  ver=$(printf '%s\n' "$line" | sed -nE 's/.*(alpha-[0-9a-f]{6,}).*/\1/p')
+  ver=$(printf '%s\n' "$line" | sed -nE 's/.*(alpha-[0-9a-f]{6,}|patched-[0-9.]+-[0-9a-f]{6,}).*/\1/p')
   [ -n "$ver" ] || ver=$(extract_version "$line")
   [ -n "$ver" ] && {
     printf '%s' "$ver"
@@ -544,6 +553,10 @@ print_local_line() {
   value="$2"
 
   [ -n "$value" ] || return 0
+  if [ "$records" = 1 ]; then
+    printf 'local\t%s\t%s\n' "$label" "$value"
+    return 0
+  fi
   printf "  ${B_WHT}%-16s${NC} ${CYN}%s${NC}\n" "$label" "$value"
 }
 
@@ -551,6 +564,10 @@ print_component() {
   name="$1"
   local_ver="$2"
   remote_ver="$3"
+  if [ "$records" = 1 ] && { [ -z "$local_ver" ] || [ -z "$remote_ver" ]; }; then
+    printf 'version\t%s\t%s\t\tunknown\n' "$name" "$local_ver"
+    return 0
+  fi
 
   if [ -z "$local_ver" ]; then
     printf "  ${B_WHT}%-16s${NC} ${YLW}не установлен${NC}\n" "$name"
@@ -571,6 +588,10 @@ print_component() {
 print(-1 if panel_update_available(*sys.argv[1:]) else 0)' \
       "$local_ver" "$remote_ver" "$panel_channel" 2>/dev/null)
     if [ -z "$cmp" ]; then
+      if [ "$records" = 1 ]; then
+        printf 'version\t%s\t%s\t%s\tunknown\n' "$name" "$local_ver" "$remote_ver"
+        return 0
+      fi
       print_local_line "$name" "$local_ver"
       _out "  ${YLW}Сравнение версий панели недоступно.${NC}"
       return 0
@@ -579,7 +600,11 @@ print(-1 if panel_update_available(*sys.argv[1:]) else 0)' \
     cmp=$(compare_versions "$local_ver" "$remote_ver")
   fi
 
-  if [ "$cmp" -lt 0 ] 2>/dev/null; then
+  if [ "$records" = 1 ]; then
+    result=current
+    if [ "$cmp" -lt 0 ] 2>/dev/null; then result=update; fi
+    printf 'version\t%s\t%s\t%s\t%s\n' "$name" "$local_ver" "$remote_ver" "$result"
+  elif [ "$cmp" -lt 0 ] 2>/dev/null; then
     printf "  ${B_WHT}%-16s${NC} ${CYN}%s${NC}  ->  ${B_GRN}%s${NC}  ${B_YLW}обновление доступно${NC}\n" \
       "$name" "$local_ver" "$remote_ver"
   else
@@ -602,9 +627,15 @@ show_core() {
       [ "${local_v#alpha-}" = "$local_v" ]; then
     remote_v=$(get_github_latest "$repo")
     print_component "$engine" "$local_v" "$remote_v"
+  elif [ "$records" = 1 ]; then
+    printf 'version\t%s\t%s\t\tprofile\n' "$engine" "$local_v"
   else
     print_local_line "$engine" "$local_v"
     _out "  ${YLW}Сравнение недоступно для этого профиля.${NC}"
+  fi
+  if [ "$records" = 1 ]; then
+    printf 'profile\t%s\t%s\n' "$engine" "${installed:-$profile}"
+    return 0
   fi
   print_local_line "Профиль" "${profile:-не определён}"
   if [ -n "$installed" ] && [ "$installed" != "$profile" ]; then
@@ -670,8 +701,10 @@ show_versions_section() {
 
   [ "$show_versions" = "1" ] || return 0
 
-  section_header "ВЕРСИИ КОМПОНЕНТОВ" "$B_CYN"
-  _out ""
+  if [ "$records" = 0 ]; then
+    section_header "ВЕРСИИ КОМПОНЕНТОВ" "$B_CYN"
+    _out ""
+  fi
 
   if want_component "$selected" "system"; then
     fw=$(get_firmware_version)
@@ -731,7 +764,7 @@ show_versions_section() {
     show_core mihomo "$(get_local_mihomo_version)" "${XKEEN_UI_MIHOMO_REPO:-MetaCubeX/mihomo}"
   fi
 
-  if [ "$offline" != "1" ]; then
+  if [ "$offline" != "1" ] && [ "$records" = 0 ]; then
     _out ""
     _out "  ${CYN}Кэш версий: ${CACHE_DIR} (TTL: $((CACHE_TTL / 3600))ч)${NC}"
   fi
@@ -782,9 +815,13 @@ check_all() {
 main() {
   offline=0
   selected=""
+  records=0
 
   while [ $# -gt 0 ]; do
     case "$1" in
+      --records)
+        records=1
+        ;;
       --offline|-o)
         offline=1
         ;;
@@ -829,6 +866,15 @@ main() {
     offline=1
   fi
 
+  if [ "$records" = 1 ]; then
+    if [ "$selected" = entware ]; then
+      has_cmd opkg || return 1
+      get_entware_packages
+    else
+      show_versions_section "$offline" "$selected"
+    fi
+    return
+  fi
   check_all "$offline" "$selected"
 }
 

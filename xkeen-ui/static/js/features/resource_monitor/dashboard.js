@@ -12,6 +12,7 @@ import { columnCount, linkOf } from "./chart_data.js";
 import { createChartView } from "./chart_view.js";
 import { mountTariffForm, tariffPeaks } from "./tariff_form.js";
 import { mountTools } from "./tools.js";
+import { mountChecks } from "./checks.js";
 import { mountDashboardView } from "./view.js";
 import { MODULE_VERSION } from "./version.js";
 
@@ -50,6 +51,7 @@ const state = {
 let view = null;
 let chart = null;
 let tools = null;
+let checks = null;
 let toolListener = null;
 let initrcState = "hidden";
 let initrcRetry = "apply";
@@ -87,6 +89,7 @@ function ensureMounted() {
     },
   });
   tools = mountTools(view.toolsHost, { snapshot: toolsSnapshot });
+  checks = mountChecks(view.checksHost, () => state.abort.signal);
   view.onCardClick(onCardClick);
   view.onLinkClick((name) => {
     if (name === "tariff") void openTariff();
@@ -395,6 +398,10 @@ export function loadDashboardTool(tab) {
   return state.open && tools ? tools.show(tab, { reload: true }) : false;
 }
 
+export function openSystemChecks() {
+  if (state.open) checks?.show();
+}
+
 export async function refreshDashboard() {
   tools?.refresh();
   await refreshData();
@@ -448,6 +455,7 @@ export function closeDashboard() {
   state.stale = false;
   chart?.reset();
   tools?.reset();
+  checks?.reset();
   paintFreshness();
 }
 

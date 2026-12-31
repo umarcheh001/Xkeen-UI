@@ -228,7 +228,13 @@ def memory_split(meminfo: str) -> dict:
     available = max(free, min(available, total))
     programs = total - available
     cache = available - free
+    swap = info.get("SwapTotal", 0)
     return {
+        "swap_total_bytes": swap * 1024,
+        "swap_used_bytes": max(0, swap - info.get("SwapFree", 0)) * 1024,
+        "buffers_bytes": info.get("Buffers", 0) * 1024,
+        "slab_bytes": info.get("Slab", 0) * 1024,
+        "shared_bytes": info.get("Shmem", 0) * 1024,
         "total_bytes": total * 1024,
         "programs_bytes": programs * 1024,
         "cache_bytes": cache * 1024,

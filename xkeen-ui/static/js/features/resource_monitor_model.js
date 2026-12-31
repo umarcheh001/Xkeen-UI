@@ -41,6 +41,7 @@ export function buildResourceSnapshot(summary, hardware, history, range, stale) 
     },
     hardware: {
       cores: metricNumber(hardware?.cores),
+      memory: pick(hardware?.memory, ["buffers_bytes", "slab_bytes", "shared_bytes", "swap_total_bytes", "swap_used_bytes"]),
       temperatures: (hardware?.temperatures || []).map((group) => ({ id: String(group?.id ?? ""), value_c: metricNumber(group?.value_c) })),
       storage: pick(hardware?.storage, ["percent", "total_bytes", "used_bytes", "free_bytes"]),
       conntrack: pick(hardware?.conntrack, ["count", "max", "percent"]),

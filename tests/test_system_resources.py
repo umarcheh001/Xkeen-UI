@@ -8,6 +8,56 @@ from flask import Flask
 import routes.system_resources as resource_routes
 from routes.system_resources import create_system_resources_blueprint
 from services.system_resources import reset_system_resource_sampler, sample_system_resources
+from services.system_resources_history import checks
+
+
+@pytest.mark.parametrize("disk,partition", [
+    ("/dev/sdp", "/dev/sdp1"), ("/dev/mmcblk0", "/dev/mmcblk0p2"), ("/dev/nvme0n1", "/dev/nvme0n1p3"),
+])
+def test_router_storage_groups_partitions_under_their_disk(monkeypatch, disk, partition):
+    rows = f"device\t{disk}\t4096\t-\t0\t\ndevice\t{partition}\t1024\text4\t0\tData\nmount\t/opt\n"
+    monkeypatch.setattr(checks, "_run", lambda *args: rows)
+    root, child = checks.storage()["devices"]
+    assert "parent" not in root
+    assert child["parent"] == disk
+    assert child["mounts"] == ["/opt"]
+
+
+def test_router_checks_reuse_utility_records_and_limit_fields(monkeypatch):
+    results = {
+        "storage_dashboard.sh": "device\t/dev/sda1\t1024\text4\t0\tМой диск\nmount\t/opt\n",
+        "device_lock_detector.sh": "holder\t12\tpython3\nstatus\t0\t1\n",
+        "sysmon_keenetic.sh": '{"xray_config":"error","mihomo_config":"ok","secret":"private"}',
+        "version_check.sh": "version\tmihomo\t1.2.3\t\tunknown\nprofile\tmihomo\tcustom\n",
+    }
+    calls = []
+
+    def run(script, *args, **kwargs):
+        calls.append((script, args))
+        return results[script]
+
+    monkeypatch.setattr(checks, "_run", run)
+    app = Flask(__name__)
+    app.register_blueprint(create_system_resources_blueprint())
+    client = app.test_client()
+    root = "/api/system/router/"
+    storage = client.get(root + "storage")
+    assert storage.headers["Cache-Control"] == "no-store"
+    assert storage.json["devices"][0]["label"] == "Мой диск"
+    assert storage.json["devices"][0]["size_bytes"] == 1024 * 1024
+    assert len(calls) == 1
+    for bad in ("/dev/sda1;id", "/dev/../etc", "--choose", "/dev/sda1\n"):
+        assert client.get(root + "storage/holders", query_string={"device": bad}).status_code == 400
+    assert len(calls) == 1
+    holders = client.get(root + "storage/holders?device=/dev/sda1").json
+    assert holders["partial"] and holders["processes"] == [{"pid": 12, "name": "python3"}]
+    assert client.post(root + "config-check").json == {"ok": True, "configs": {"xray": "error", "mihomo": "ok"}}
+    assert client.get(root + "versions").json["versions"]["mihomo"]["profile"] == "custom"
+    assert calls[-1][1] == ("--records", "--offline")
+    assert client.post(root + "versions").status_code == 200
+    assert calls[-1][1] == ("--records",)
+    results["version_check.sh"] = "python3\t3.11\n"
+    assert client.get(root + "packages").json["packages"] == [{"name": "python3", "version": "3.11"}]
 
 
 def test_resource_sampler_returns_cpu_memory_load_and_uptime():

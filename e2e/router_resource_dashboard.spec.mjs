@@ -456,8 +456,118 @@ test('window header has refresh, a menu with the JSON snapshot and no intervals 
   await modal.locator('#xk-resource-more').click();
   await expect(modal.locator('#xk-resource-export')).toBeVisible();
   await expect(modal.locator('#xk-resource-export')).toHaveText('Снимок JSON');
+  const checksButton = await rect(modal.locator('#xk-resource-checks'));
+  const exportButton = await rect(modal.locator('#xk-resource-export'));
+  expect(exportButton.top - checksButton.bottom).toBeGreaterThanOrEqual(4);
+  expect(exportButton.height).toBe(checksButton.height);
   await page.keyboard.press('Escape');
   await expect(modal.locator('#xk-resource-export')).toBeHidden();
+});
+
+test('system checks are on demand and storage holders stay scoped to the selected device', async ({ page }, testInfo) => {
+  const calls = [];
+  const responses = {
+    storage: { devices: [
+      { device: '/dev/sda', label: '', filesystem: '-', size_bytes: 29 * 1024 * MB, mounts: [] },
+      { device: '/dev/sda1', parent: '/dev/sda', label: 'Entware', filesystem: 'ext4', mounts: ['/opt', '/tmp/mnt/disk'], total_bytes: 4096 * MB, free_bytes: 3072 * MB },
+      { device: '/dev/sda2', parent: '/dev/sda', label: 'Новый то…', filesystem: 'swap', swap: true, mounts: [], size_bytes: 1024 * MB },
+      { device: '/dev/sda3', parent: '/dev/sda', label: 'BACKUPS', filesystem: 'ext4', mounts: ['/tmp/mnt/ffb0ca4e-4d82-11ec-81d3-0242ac130003'], total_bytes: 11000 * MB, free_bytes: 7000 * MB },
+    ] },
+    holders: { processes: [{ pid: 18, name: 'python3' }], swap: false, partial: true },
+    'config-check': { configs: { xray: 'ok', mihomo: 'error' } },
+    versions: { versions: { xkeen: { local: '2.3 Beta' }, 'xkeen-ui': { local: '3.2.1-beta.4+local.526349da.dirty' }, mihomo: { profile: 'mihomo-enhanced', local: 'patched-26.12.30-0395b9c', status: 'profile' }, xray: { local: '26.11.10', latest: '26.12.1', status: 'update' } } },
+    packages: { packages: [{ name: 'python3', version: '3.11' }, ...Array.from({ length: 115 }, (_, i) => ({ name: `package-${i}`, version: '1.2.3-1' }))] },
+  };
+  await page.route(/\/api\/system\/router\/(storage|config-check|versions|packages)/, route => {
+    const url = new URL(route.request().url());
+    const key = url.pathname.split('/').at(-1);
+    calls.push([key, route.request().method(), url.searchParams.get('device')]);
+    const device = url.searchParams.get('device');
+    const result = key === 'holders' && device !== '/dev/sda1'
+      ? { processes: [], swap: device === '/dev/sda2', partial: false }
+      : responses[key];
+    return route.fulfill({ json: { ok: true, ...result } });
+  });
+  const hw = hardware('kn1811', { zram: null });
+  Object.assign(hw.memory, { swap_total_bytes: 512 * MB, swap_used_bytes: 128 * MB, buffers_bytes: 16 * MB, slab_bytes: 8 * MB, shared_bytes: 2 * MB });
+  const view = await openDashboard(page, { width: 360, hw });
+  const modal = page.locator('#xk-resource-dashboard-modal');
+  await expect(view.locator('.hw-res')).toContainText('Подкачка (swap)');
+  await view.locator('.hw-memory-details summary').click();
+  await expect(view.locator('.hw-memory-details')).toContainText('Буферы');
+  await modal.locator('#xk-resource-more').click();
+  await modal.locator('#xk-resource-more-menu').screenshot({ path: testInfo.outputPath('checks-menu.png') });
+  await modal.locator('#xk-resource-checks').click();
+  const checks = view.locator('[data-slot="checks"]');
+  await expect(checks).toBeVisible();
+  await expect(checks).toHaveCSS('animation-name', 'xkt-check-enter');
+  await settleAnimations(checks);
+  expect(calls).toEqual([]);
+  await checks.getByText('Накопители', { exact: true }).click();
+  await expect(checks).toContainText('/opt');
+  expect(calls).toEqual([['storage', 'GET', null]]);
+  await expect(checks).toContainText('Диск /dev/sda');
+  await expect(checks).toContainText('Активный swap');
+  await expect(checks).not.toContainText('Не смонтирован');
+  await checks.locator('[data-device="/dev/sda1"]').click();
+  await expect(checks).toContainText('PID 18 · python3');
+  await expect(checks).toContainText('Не удалось проверить все открытые файлы');
+  expect(calls.at(-1)).toEqual(['holders', 'GET', '/dev/sda1']);
+  await settleAnimations(checks);
+  for (const width of [320, 393, 1360]) {
+    await page.setViewportSize({ width, height: 1050 });
+    expect(await checks.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    if (width === 1360) {
+      const positions = await checks.locator('[data-device]').evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().top));
+      expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(1);
+    }
+    await checks.screenshot({ path: testInfo.outputPath(`storage-${width}.png`) });
+  }
+  await checks.locator('[data-device="/dev/sda2"]').click();
+  await expect(checks.locator('.xkt-holders')).toContainText('Система использует раздел для подкачки');
+  await checks.locator('[data-device="/dev/sda3"]').click();
+  await expect(checks.locator('.xkt-holders')).toContainText('BACKUPS · /dev/sda3');
+  await expect(checks.locator('.xkt-holders')).toContainText('не обнаружено');
+  await expect(checks.locator('.xkt-holders')).not.toContainText('PID 18');
+  await expect(checks.locator('[aria-pressed="true"][data-device]')).toHaveCount(1);
+  await checks.locator('[data-check="config-check"] summary').click();
+  expect(calls).toHaveLength(4);
+  await checks.locator('[data-run="config-check"]').click();
+  await expect(checks).toContainText('Ошибка конфигурации');
+  await checks.locator('[data-check="versions"] summary').click();
+  await expect(checks).toContainText('mihomo-enhanced');
+  await expect(checks).toContainText('2.3 Beta');
+  expect(calls.at(-1)).toEqual(['versions', 'GET', null]);
+  await checks.locator('[data-run="versions"]').click();
+  await expect(checks).toContainText('Доступна 26.12.1');
+  await checks.locator('[data-run="packages"]').click();
+  await expect(checks).toContainText('python3');
+  await settleAnimations(modal);
+  await checks.screenshot({ path: testInfo.outputPath('versions-desktop.png') });
+  const list = checks.locator('.xkt-package-list');
+  expect(await list.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight > el.clientHeight)).toBe(true);
+  expect(await list.evaluate(el => el.getBoundingClientRect().right - el.querySelector('span:last-child').getBoundingClientRect().right)).toBeGreaterThan(10);
+  await page.setViewportSize({ width: 320, height: 1050 });
+  await page.evaluate(() => window.XKeen.ui.applyTheme('dark'));
+  await settleAnimations(modal);
+  expect(await checks.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await checks.screenshot({ path: testInfo.outputPath('versions-320.png') });
+  await page.setViewportSize({ width: 393, height: 1050 });
+  await page.evaluate(() => document.documentElement.setAttribute('data-xk-liquid-glass', ''));
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(value => window.XKeen.ui.applyTheme(value), theme);
+    await settleAnimations(modal);
+    expect(await checks.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await checks.screenshot({ path: testInfo.outputPath(`versions-glass-${theme}.png`) });
+  }
+  await checks.locator('[data-close]').click();
+  await expect(checks).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await modal.locator('#xk-resource-more').click();
+  await modal.locator('#xk-resource-checks').click();
+  await expect(checks).toHaveCSS('animation-name', 'none');
+  await checks.locator('[data-check="versions"] summary').click();
+  await expect(checks.locator('.xkt-package-list')).toBeHidden();
 });
 
 const TILE_GAP = 6;
@@ -1919,7 +2029,12 @@ test.describe('Router diagnostics on a phone', () => {
           if (id === 'ifaces') {
             const row = pane(view, id).locator('[data-iface="WifiMaster1/AccessPoint0"]');
             await expect(row.locator('.xkt-warn')).toBeVisible();
-            expect((await rect(row.locator('.xkt-warn'))).top).toBeGreaterThanOrEqual((await rect(row.locator('.xkt-ident'))).bottom);
+            // Read the two positions from the same render during live refreshes.
+            await expect.poll(() => row.evaluate(el => {
+              const warning = el.querySelector('.xkt-warn')?.getBoundingClientRect();
+              const identity = el.querySelector('.xkt-ident')?.getBoundingClientRect();
+              return !!warning?.height && !!identity?.height && warning.top >= identity.bottom;
+            })).toBe(true);
           }
           if (id === 'modems') {
             const modem = pane(view, id).locator('.xkt-modem');

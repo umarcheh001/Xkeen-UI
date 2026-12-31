@@ -1,5 +1,5 @@
 import { metricNumber } from "./resource_monitor_model.js";
-import { closeDashboard, exportDashboardSnapshot, loadDashboardTool, openDashboard, refreshDashboard } from "./resource_monitor/dashboard.js";
+import { closeDashboard, exportDashboardSnapshot, loadDashboardTool, openDashboard, openSystemChecks, refreshDashboard } from "./resource_monitor/dashboard.js";
 
 // The header monitor (CPU and memory next to the bell) and the doors into the diagnostics
 // window. It polls /api/system/resources only while the tab is visible; a hidden tab asks
@@ -208,6 +208,10 @@ export function initResourceMonitor() {
   const root = byId("xk-resource-monitor");
   if (!root || initialized) return false;
   initialized = true;
+  byId("xk-resource-checks")?.addEventListener("click", () => {
+    setMoreMenuOpen(false);
+    openSystemChecks();
+  });
   byId("xk-resource-export")?.addEventListener("click", () => {
     setMoreMenuOpen(false);
     exportDashboardSnapshot();

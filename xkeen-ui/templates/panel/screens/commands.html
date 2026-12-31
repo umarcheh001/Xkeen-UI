@@ -130,47 +130,26 @@
   {% endfor %}
 
   {% if loop.last %}
-    {% set utilities = [
-      ('Диагностика системы', [
-        ('sysmon_full', 'sysmon --full', 'Полный отчёт'),
-        ('memory_check', 'memory-check', 'Память и swap'),
-        ('config_check', 'sysmon --check-config', 'Конфигурации'),
-        ('sysmon_support', 'sysmon --support', 'Для поддержки')
-      ]),
-      ('Накопители', [
-        ('storage_dashboard', 'storage-dashboard', 'Разделы'),
-        ('device_lock_detector', 'device-locks', 'Блокировки'),
-        ('device_lock_choose', 'device-locks --choose', 'По разделу')
-      ]),
-      ('Резервные копии', [
-        ('entware_backup', 'entware-backup', 'Создать'),
-        ('backup_monitor', 'backup-monitor', 'История'),
-        ('backup_verify', 'backup-monitor --verify', 'Проверить')
-      ]),
-      ('Проверка версий', [
-        ('version_local', 'version-check --offline', 'Установлено'),
-        ('version_check', 'version-check', 'Обновления'),
-        ('version_packages', 'version-check -c entware', 'Пакеты')
-      ])
+    {% set backups = [
+      ('entware_backup', 'entware-backup', 'Создать'),
+      ('backup_monitor', 'backup-monitor', 'История'),
+      ('backup_verify', 'backup-monitor --verify', 'Проверить')
     ] %}
     <div class="command-group tone-info panel-utilities" data-tone="info">
       <div class="command-group-head">
         <div class="command-group-title tone-info">Утилиты панели</div>
-        <span class="command-group-count">{{ utilities|length }}</span>
       </div>
       <ul class="command-list">
-        {% for heading, actions in utilities %}
           <li class="command-item-wrap">
-            <h4>{{ heading }}</h4>
-            <div class="utility-actions" role="group" aria-label="{{ heading }}">
-              {% for flag, command, label in actions %}
+            <h4>Резервные копии</h4>
+            <div class="utility-actions" role="group" aria-label="Резервные копии">
+              {% for flag, command, label in backups %}
                 <div class="command-item" data-flag="__{{ flag }}" data-command="{{ command }}" data-action="run">
                   <button type="button" class="command-item-action" title="{{ command }}" aria-label="{{ label }} — {{ command }}">{{ label }}</button>
                 </div>
               {% endfor %}
             </div>
           </li>
-        {% endfor %}
       </ul>
     </div>
   {% endif %}

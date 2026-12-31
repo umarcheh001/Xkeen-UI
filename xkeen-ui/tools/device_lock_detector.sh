@@ -2,6 +2,12 @@
 # device-locks — процессы, удерживающие устройство или его точки монтирования.
 . "$(dirname "$0")/storage_inventory.sh"
 
+records=0
+if [ "${1:-}" = --records ]; then
+  records=1
+  shift
+fi
+
 unavailable() {
   printf 'Проверка недоступна: %s\n' "$1" >&2
   exit 1
@@ -11,7 +17,11 @@ show_pid() {
   case " $pids " in *" $1 "*) return ;; esac
   pids="$pids $1"
   name=$(tr -d '[:cntrl:]' 2>/dev/null < "$proc_root/$1/comm") || name=?
-  printf '  PID %-7s %s\n' "$1" "${name:-?}"
+  if [ "$records" = 1 ]; then
+    printf 'holder\t%s\t%s\n' "$1" "${name:-?}"
+  else
+    printf '  PID %-7s %s\n' "$1" "${name:-?}"
+  fi
 }
 
 # fuser может вернуть PID с буквенным суффиксом. Не выводим диагностические
@@ -45,7 +55,7 @@ EOF
   for process in "$proc_root"/[0-9]*; do
     [ -d "$process" ] || continue
     if [ ! -r "$process/fd" ] || [ ! -x "$process/fd" ]; then
-      printf 'partial\n'
+      [ ! -d "$process" ] || printf 'partial\n'
       continue
     fi
     printf 'pid %s\n' "${process##*/}"
@@ -53,13 +63,11 @@ EOF
     [ "$1" != "$process/fd/*" ] || set --
     [ ! -L "$process/cwd" ] || set -- "$process/cwd" "$@"
     [ "$#" -gt 0 ] || continue
-    if [ "$batch" = 2 ]; then
-      readlink "$@" 2>/dev/null || printf 'partial\n'
-    else
-      for link do
-        readlink "$link" 2>/dev/null || printf 'partial\n'
-      done
-    fi
+    if [ "$batch" = 2 ] && readlink "$@" 2>/dev/null; then continue; fi
+    for link do
+      # A descriptor can close between glob expansion and readlink.
+      readlink "$link" 2>/dev/null || [ ! -L "$link" ] || printf 'partial\n'
+    done
   done
 }
 
@@ -88,7 +96,7 @@ scan_proc() {
     if [ "$device" = status ]; then
       [ "$pid" = 0 ] || checked=1
       [ "$incomplete" = 0 ] || partial=1
-    elif [ "$device" = "$dev" ]; then
+    elif [ "$device" = "$dev" ] && [ -d "$proc_root/$pid" ]; then
       show_pid "$pid"
     fi
   done <<EOF
@@ -98,7 +106,9 @@ EOF
 }
 
 check_device() {
-  printf '\n%s (%s)\n' "${dev##*/}" "$(printf '%s\n' "$paths" | awk 'NR > 1 {printf ", "} {printf "%s", $0}')"
+  if [ "$records" = 0 ]; then
+    printf '\n%s (%s)\n' "${dev##*/}" "$(printf '%s\n' "$paths" | awk 'NR > 1 {printf ", "} {printf "%s", $0}')"
+  fi
   pids=
   partial=0
   checked=0
@@ -129,6 +139,11 @@ EOF
   if [ "$fallback" = 1 ]; then
     scan_proc || partial=1
   fi
+  if [ "$records" = 1 ]; then
+    [ "$checked" = 1 ] || [ "$swap" = 1 ] || return 1
+    printf 'status\t%s\t%s\n' "$swap" "$partial"
+    return 0
+  fi
   if [ "$swap" = 1 ]; then
     printf '  Активный swap\n'
   fi
@@ -158,6 +173,9 @@ case "${1:-}" in
     [ "$#" = 2 ] && [ -d "$2" ] || unavailable 'укажите существующую точку монтирования'
     wanted=$(readlink -f "$2" 2>/dev/null) || unavailable 'не удалось определить путь'
     ;;
+  UUID=*)
+    [ "$records" = 1 ] && [ "$#" = 1 ] || unavailable 'используйте device-locks --help'
+    mode=$1 ;;
   /dev/*|--choose|'')
     [ "$#" -le 1 ] || unavailable 'используйте device-locks --help'
     mode=${1:-} ;;

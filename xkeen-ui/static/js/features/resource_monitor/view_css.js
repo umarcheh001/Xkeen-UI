@@ -151,6 +151,9 @@ a, .xkm-a { color: var(--op-accent-hover, var(--op-accent)); cursor: pointer; te
 .hw-stack .f, .hw-leg .f { background: var(--op-surface-3); }
 .hw-leg { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; }
 .hw-leg [title] { cursor: help; }
+.hw-memory-details { margin-top: 10px; font-size: 12px; color: var(--op-muted); }
+.hw-memory-details summary { cursor: pointer; padding: 5px 0; }
+.hw-memory-details[open] .hw-leg { padding-top: 4px; }
 .hw-leg i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border: 1px solid var(--op-border); border-radius: 2px; vertical-align: -1px; }
 .hw-kv { display: grid; align-content: start; gap: 3px; min-width: 0; }
 .hw-kv b { color: var(--op-text-strong); font-size: 15px; font-weight: 650; }

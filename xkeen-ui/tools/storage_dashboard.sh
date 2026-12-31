@@ -46,6 +46,19 @@ inventory=$(storage_inventory) || {
   printf 'Сведения о накопителях недоступны\n' >&2
   exit 1
 }
+if [ "${1:-}" = --records ]; then
+  # The panel uses the same inventory and mount aliases as the terminal.
+  while read -r dev blocks fs swap uuid label; do
+    [ -n "$dev" ] || continue
+    printf 'device\t%s\t%s\t%s\t%s\t%s\n' "$dev" "$blocks" "$fs" "$swap" "$label"
+    storage_mounts "$dev" "$uuid" | while IFS= read -r path; do
+      printf 'mount\t%s\n' "$path"
+    done
+  done <<EOF
+$inventory
+EOF
+  exit 0
+fi
 printf 'ХРАНИЛИЩЕ\n'
 if [ -z "$inventory" ]; then
   printf 'Блочные устройства не найдены\n'

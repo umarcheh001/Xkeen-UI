@@ -11,7 +11,8 @@
             <div class="xk-resource-more">
               <button type="button" class="btn-secondary btn-icon" id="xk-resource-more" aria-haspopup="true" aria-expanded="false" aria-controls="xk-resource-more-menu" aria-label="Ещё" data-tooltip="Ещё">{{ op_icon('more') }}</button>
               <div class="xk-resource-more-menu" id="xk-resource-more-menu" role="menu" hidden>
-                <button type="button" role="menuitem" id="xk-resource-export" disabled data-tooltip="Скачать JSON: ресурсы и история за выбранный интервал, без IP-адресов, клиентов и журналов">Снимок JSON</button>
+                <button type="button" role="menuitem" id="xk-resource-checks">{{ op_icon('tools') }}Проверки системы</button>
+                <button type="button" role="menuitem" id="xk-resource-export" disabled data-tooltip="Скачать JSON: ресурсы и история за выбранный интервал, без IP-адресов, клиентов и журналов">{{ op_icon('download') }}Снимок JSON</button>
               </div>
             </div>
             <button type="button" class="modal-close" id="xk-resource-dashboard-close" aria-label="Закрыть" data-tooltip="Закрыть диагностику роутера">{{ op_icon('close') }}</button>

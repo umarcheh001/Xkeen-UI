@@ -202,6 +202,16 @@ def test_version_check_reads_xkeen_version_from_cli_output(tmp_path: Path) -> No
     assert "3.10 Beta" not in output.replace("1.1.3.10 Beta", "")
 
 
+def test_version_check_reads_colored_xkeen_banner_after_blank_line(tmp_path: Path) -> None:
+    output = _run_version_check(
+        tmp_path,
+        "xkeen",
+        xkeen_output="\n  \x1b[93mXKeen 2.3 Beta\x1b[0m (время сборки: 2026-12-29 21:18:49 MSK)\nMihomo 26.12.30",
+    )
+    assert "2.3 Beta" in output
+    assert "26.12.30" not in output
+
+
 def test_version_check_lists_installed_entware_packages(tmp_path: Path) -> None:
     output = _run_version_check(
         tmp_path,

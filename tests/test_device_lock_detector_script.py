@@ -110,6 +110,12 @@ def test_device_lock_detector_deduplicates_alias_mounts_and_pids(tmp_path: Path)
     assert _to_sh_path(primary_mount) in output
     assert _to_sh_path(alias_mount) in output
     assert len(re.findall(r"PID\s+1\b", output)) == 1
+    records = subprocess.run(
+        [SH_PATH, str(script_dst), "--records", "/dev/sda3"],
+        cwd=str(tmp_path), env=env, text=True, encoding="utf-8", capture_output=True, check=True,
+    )
+    assert records.stdout.count("holder\t1\t") == 1
+    assert records.stdout.splitlines()[-1].startswith("status\t0\t")
 
 
 @pytest.mark.skipif(os.name == "nt", reason="requires POSIX symlinks and isolated PATH")
@@ -141,6 +147,13 @@ def test_proc_fallback_and_partition_choice(tmp_path: Path) -> None:
     _write_exec(bin_dir / "readlink", f"""#!/bin/sh
 printf '%s\n' "$*" >> "{calls}"
 [ "$SINGLE_LINK" != 1 ] || [ "$#" = 1 ] || exit 1
+if [ "$1" = "{proc}/12/fd/7" ]; then
+  if [ "$CLOSE_LINK" = 1 ]; then
+    unlink "$1"
+    exit 1
+  fi
+  [ "$DENY_LINK" != 1 ] || exit 1
+fi
 exec "{shutil.which("readlink")}" "$@"
 """)
     (proc / "12/fd/5").symlink_to(disk / "another file")
@@ -177,6 +190,13 @@ exec "{shutil.which("readlink")}" "$@"
     (proc / "13/cwd").symlink_to(tmp_path)
     (proc / "12/fd/6").unlink()
     assert "Ничего не обнаружено" in run("/dev/sda2").stdout
+    (bin_dir / "unlink").symlink_to(shutil.which("unlink"))
+    (proc / "12/fd/7").symlink_to(disk / "temporary")
+    env.update(SINGLE_LINK="1", DENY_LINK="1")
+    assert "Проверено частично" in run("/dev/sda2").stdout
+    env["CLOSE_LINK"] = "1"
+    assert "Ничего не обнаружено" in run("/dev/sda2").stdout
+    assert not (proc / "12/fd/7").is_symlink()
     (proc / "14").mkdir()
     assert "Проверено частично" in run("/dev/sda2").stdout
     shutil.rmtree(proc / "11")

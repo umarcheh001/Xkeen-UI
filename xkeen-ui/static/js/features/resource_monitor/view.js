@@ -380,14 +380,16 @@ function memorySection(hw) {
   const ram = total
     ? `<div class="hw-m"><span class="n">Оперативная память · ${megabytes(total)}</span><div class="hw-stack"><i class="p" style="width:${share(mem.programs_bytes)}%"></i><i class="c" style="width:${share(mem.cache_bytes)}%"></i><i class="f" style="width:${share(mem.free_bytes)}%"></i></div><div class="hw-leg"><span><i class="p"></i>программы ${megabytes(mem.programs_bytes)}</span><span><i class="f"></i>свободно ${megabytes((mem.cache_bytes || 0) + (mem.free_bytes || 0))}</span><span title="Кэш освобождается сам, когда память нужна программам."><i class="c"></i>из них кэш ${megabytes(mem.cache_bytes)}</span></div></div>`
     : '<div class="hw-m"><span class="n">Оперативная память</span><b>нет данных</b></div>';
-  const zram = hw.zram;
+  const extraSwap = mem.swap_total_bytes > (hw.zram?.size_bytes || 0);
+  const zram = extraSwap ? { size_bytes: mem.swap_total_bytes, used_bytes: mem.swap_used_bytes } : hw.zram;
+  const swapLabel = extraSwap ? "Подкачка (swap)" : "Подкачка (zram)";
   let zramHtml;
   if (!zram) zramHtml = '<div class="hw-kv"><span>Подкачка (zram)</span><b>выключена</b></div>';
   else {
     const used = zram.used_bytes || 0;
     const heavy = zram.pressure === true;
     const percent = zram.size_bytes ? Math.max(0, Math.min(100, (used / zram.size_bytes) * 100)) : 0;
-    zramHtml = `<div class="hw-kv"><span>Подкачка (zram)</span><b>${bigBytes(used)} <small>из ${bigBytes(zram.size_bytes)}</small></b><div class="hw-meter ${heavy ? "o" : ""}"><i style="width:${percent.toFixed(1)}%"></i></div>${heavy ? '<em class="o" title="Роутеру не хватает памяти">мало памяти</em>' : ""}</div>`;
+    zramHtml = `<div class="hw-kv"><span>${swapLabel}</span><b>${bigBytes(used)} <small>из ${bigBytes(zram.size_bytes)}</small></b><div class="hw-meter ${heavy ? "o" : ""}"><i style="width:${percent.toFixed(1)}%"></i></div>${heavy ? '<em class="o" title="Роутеру не хватает памяти">мало памяти</em>' : ""}</div>`;
   }
   const st = hw.storage;
   const flash = st
@@ -397,7 +399,13 @@ function memorySection(hw) {
   const conn = ct?.available
     ? `<div class="hw-kv"><span>Соединения</span><b>${num(ct.count)} <small>из ${num(ct.max)}</small></b><div class="hw-meter ${METER_CLASS[ct.zone] || ""}"><i style="width:${Math.max(0, Math.min(100, ct.percent || 0))}%"></i></div></div>`
     : '<div class="hw-kv"><span>Соединения</span><b>нет данных</b></div>';
-  return `<div class="hw-sec" data-section="memory"><div class="hw-sh"><b>Память и хранилище</b></div><div class="hw-res">${ram}${zramHtml}${flash}${conn}</div></div>`;
+  const details = total && mem.buffers_bytes != null
+    ? `<details class="hw-memory-details"><summary>Подробнее о памяти</summary><div class="hw-leg">
+        <span>Буферы ${megabytes(mem.buffers_bytes)}</span><span>Память ядра (slab) ${megabytes(mem.slab_bytes)}</span>
+        <span>Общая память ${megabytes(mem.shared_bytes)}</span>
+        ${extraSwap && hw.zram ? `<span>Из них zram ${bigBytes(hw.zram.used_bytes)} из ${bigBytes(hw.zram.size_bytes)}</span>` : ""}
+      </div></details>` : "";
+  return `<div class="hw-sec" data-section="memory"><div class="hw-sh"><b>Память и хранилище</b></div><div class="hw-res">${ram}${zramHtml}${flash}${conn}</div>${details}</div>`;
 }
 
 function portsSection(hw) {
@@ -457,6 +465,7 @@ export function mountDashboardView(host) {
     <div class="xkm-kpis" data-slot="cards"></div>
     <section class="xkm-panel" data-slot="connection"></section>
     <section class="xkm-panel" data-slot="hardware"></section>
+    <section class="xkm-panel" data-slot="checks" hidden></section>
     <div class="xkm-lazy" data-slot="chart"></div>
     <div class="xkm-lazy" data-slot="tools"></div>
   </div>`;
@@ -537,7 +546,9 @@ export function mountDashboardView(host) {
       state.hardwareKey = key;
       const panel = slot("hardware");
       panel.hidden = !hw;
+      const expanded = panel.querySelector(".hw-memory-details")?.open;
       panel.innerHTML = hw ? hardwareHtml(hw) : "";
+      if (expanded && panel.querySelector(".hw-memory-details")) panel.querySelector(".hw-memory-details").open = true;
     },
     renderConnection(router) {
       state.router = router || null;
@@ -553,6 +564,7 @@ export function mountDashboardView(host) {
     onCardClick(cb) { state.cardCb = typeof cb === "function" ? cb : null; },
     onLinkClick(cb) { state.linkCb = typeof cb === "function" ? cb : null; },
     chartHost: slot("chart"),
+    checksHost: slot("checks"),
     toolsHost: slot("tools"),
     redraw: () => paintSparks(true),
     destroy() {

@@ -206,6 +206,15 @@ def test_memory_split_without_available_falls_back_to_free_buffers_cached():
     assert m["free_bytes"] == 100 * 1024
     assert m["cache_bytes"] == 200 * 1024
     assert m["programs_bytes"] == 700 * 1024
+    assert m["buffers_bytes"] == 50 * 1024
+
+
+def test_memory_split_includes_non_zram_swap():
+    m = memory_split("MemTotal: 1000 kB\nSwapTotal: 300 kB\nSwapFree: 200 kB\nSlab: 40 kB\nShmem: 10 kB")
+    assert m["swap_total_bytes"] == 300 * 1024
+    assert m["swap_used_bytes"] == 100 * 1024
+    assert m["slab_bytes"] == 40 * 1024
+    assert m["shared_bytes"] == 10 * 1024
 
 
 def test_memory_split_garbage_is_zeroes():

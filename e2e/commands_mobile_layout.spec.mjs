@@ -125,15 +125,13 @@ test('mobile cores keep versions aligned when there is no update action', async 
   expect(version.x).toBeGreaterThan(label.x + label.width);
 });
 
-test('four panel utility sections dispatch their terminal actions separately', async ({ page }, testInfo) => {
+test('panel utilities keep only the three backup actions', async ({ page }, testInfo) => {
   await mockCommands(page);
   const inputs = await mockPty(page);
   await openCommands(page);
   const utilities = page.locator('#view-commands .panel-utilities');
-  await expect(utilities.locator('.command-group-count')).toHaveText('4');
-  await expect(utilities.locator('h4')).toHaveText([
-    'Диагностика системы', 'Накопители', 'Резервные копии', 'Проверка версий',
-  ]);
+  await expect(utilities.locator('h4')).toHaveText('Резервные копии');
+  await expect(utilities.locator('button')).toHaveText(['Создать', 'История', 'Проверить']);
   for (const width of [320, 393, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await utilities.scrollIntoViewIfNeeded();
@@ -147,7 +145,7 @@ test('four panel utility sections dispatch their terminal actions separately', a
   await page.setViewportSize({ width: 393, height: 800 });
   await utilities.locator('h4').first().tap();
   expect(inputs.join('')).toBe('');
-  for (const cmd of ['sysmon --support', 'device-locks --choose', 'backup-monitor --verify', 'version-check --offline']) {
+  for (const cmd of ['entware-backup', 'backup-monitor', 'backup-monitor --verify']) {
     await utilities.locator(`[data-command="${cmd}"] button`).tap();
     await expect.poll(() => inputs.join('')).toContain(cmd + '\r');
     await page.locator('#terminal-btn-close').click();

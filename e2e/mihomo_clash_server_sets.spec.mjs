@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
 for (const theme of ['dark', 'light']) {
@@ -107,6 +107,14 @@ for (const theme of ['dark', 'light']) {
       expect(requests).toEqual([{ name: 'node-a', disconnect_affected: false, expected_now: 'node-b', expected_path: ['node-a'] }]);
       await dialog.locator('[data-sets-action=back]').click();
       await dialog.locator('[data-sets-action=remove]').click();
+      await page.mouse.move(0, 0);
+      await settleAnimations(dialog);
+      const desktopClose = await dialog.locator('[data-close]').boundingBox();
+      expect(desktopClose.width).toBe(desktopClose.height);
+      const back = await dialog.locator('[data-sets-action=back]').boundingBox();
+      const del = await dialog.locator('[data-sets-action=delete]').boundingBox();
+      expect([back.width, back.height, back.y]).toEqual([del.width, del.height, del.y]);
+      await layout(dialog, 'remove-desktop');
       await dialog.locator('[data-sets-action=delete]').click();
       await expect(dialog).toContainText('Набор удалён');
       await dialog.locator('[data-close]').click();

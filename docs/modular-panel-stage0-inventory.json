@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 709,
-      "size_bytes": 9799875,
+      "size_bytes": 9808434,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -134,7 +134,7 @@
       ],
       "removable": true,
       "unit_count": 189,
-      "size_bytes": 5170267,
+      "size_bytes": 5172005,
       "kind_counts": {
         "app_runtime": 4,
         "backend_route": 2,
@@ -362,21 +362,22 @@
         "ndmc (router diagnostics optional)"
       ],
       "removable": true,
-      "unit_count": 49,
-      "size_bytes": 617063,
+      "unit_count": 51,
+      "size_bytes": 645084,
       "kind_counts": {
         "backend_route": 1,
-        "backend_service": 9,
+        "backend_service": 10,
         "backend_test": 14,
-        "frontend_feature": 22,
+        "frontend_feature": 23,
         "frontend_test": 3
       },
-      "route_count": 16,
+      "route_count": 22,
       "background_task_count": 0,
       "ui_surface_count": 1,
       "representative_paths": [
         "xkeen-ui/routes/system_resources.py",
         "xkeen-ui/services/system_resources_history/__init__.py",
+        "xkeen-ui/services/system_resources_history/checks.py",
         "xkeen-ui/services/system_resources_history/collector.py",
         "xkeen-ui/services/system_resources_history/event_preferences.py",
         "xkeen-ui/services/system_resources_history/hardware.py",
@@ -385,8 +386,7 @@
         "xkeen-ui/services/system_resources_history/store.py",
         "xkeen-ui/services/system_resources_history/top_procs.py",
         "xkeen-ui/services/system_resources_history/zones.py",
-        "tests/test_resource_monitor_day_js.py",
-        "tests/test_resource_monitor_frontend.py"
+        "tests/test_resource_monitor_day_js.py"
       ]
     },
     {
@@ -3504,7 +3504,7 @@
       "module_id": "core",
       "kind": "backend_service",
       "path": "xkeen-ui/services/system_resources_history/sensors.py",
-      "size_bytes": 10207,
+      "size_bytes": 10517,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -4563,7 +4563,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_device_lock_detector_script.py",
-      "size_bytes": 6356,
+      "size_bytes": 7203,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -9424,7 +9424,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_storage_dashboard_script.py",
-      "size_bytes": 2009,
+      "size_bytes": 2292,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -10336,7 +10336,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_version_check_script.py",
-      "size_bytes": 11998,
+      "size_bytes": 12360,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -13768,7 +13768,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/commands_mobile_layout.spec.mjs",
-      "size_bytes": 12157,
+      "size_bytes": 12033,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -15141,7 +15141,7 @@
       "module_id": "core",
       "kind": "frontend_test",
       "path": "e2e/router_resource_dashboard.spec.mjs",
-      "size_bytes": 118711,
+      "size_bytes": 126488,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16387,7 +16387,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 962629,
+      "size_bytes": 962624,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16729,7 +16729,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/modals/diagnostics.html",
-      "size_bytes": 2156,
+      "size_bytes": 2322,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -16909,7 +16909,7 @@
       "module_id": "core",
       "kind": "template",
       "path": "xkeen-ui/templates/panel/screens/commands.html",
-      "size_bytes": 12976,
+      "size_bytes": 11919,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
@@ -20519,7 +20519,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/mihomo_clash/groups.js",
-      "size_bytes": 119917,
+      "size_bytes": 120050,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21564,7 +21564,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_probe_details.spec.mjs",
-      "size_bytes": 12363,
+      "size_bytes": 13279,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21606,7 +21606,7 @@
       "module_id": "engine.mihomo",
       "kind": "frontend_test",
       "path": "e2e/mihomo_clash_server_sets.spec.mjs",
-      "size_bytes": 7711,
+      "size_bytes": 8241,
       "depends_on": [
         "core",
         "tool.editor"
@@ -21984,7 +21984,7 @@
       "module_id": "engine.mihomo",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/mihomo.module.css",
-      "size_bytes": 540864,
+      "size_bytes": 541023,
       "depends_on": [
         "core",
         "tool.editor"
@@ -27244,7 +27244,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "backend_route",
       "path": "xkeen-ui/routes/system_resources.py",
-      "size_bytes": 15357,
+      "size_bytes": 16872,
       "depends_on": [
         "core"
       ],
@@ -27309,12 +27309,37 @@
         },
         {
           "method": "GET",
+          "path": "/api/system/router/packages",
+          "decorator": "bp.get"
+        },
+        {
+          "method": "GET",
+          "path": "/api/system/router/storage",
+          "decorator": "bp.get"
+        },
+        {
+          "method": "GET",
+          "path": "/api/system/router/storage/holders",
+          "decorator": "bp.get"
+        },
+        {
+          "method": "GET",
+          "path": "/api/system/router/versions",
+          "decorator": "bp.get"
+        },
+        {
+          "method": "GET",
           "path": "/api/system/summary",
           "decorator": "bp.get"
         },
         {
           "method": "POST",
           "path": "/api/system/events/action",
+          "decorator": "bp.post"
+        },
+        {
+          "method": "POST",
+          "path": "/api/system/router/config-check",
           "decorator": "bp.post"
         },
         {
@@ -27331,6 +27356,11 @@
           "method": "POST",
           "path": "/api/system/router/lte/<modem_id>/probe",
           "decorator": "bp.post"
+        },
+        {
+          "method": "POST",
+          "path": "/api/system/router/versions",
+          "decorator": "bp.post"
         }
       ],
       "frontend_bundle": [],
@@ -27345,6 +27375,25 @@
       "kind": "backend_service",
       "path": "xkeen-ui/services/system_resources_history/__init__.py",
       "size_bytes": 0,
+      "depends_on": [
+        "core"
+      ],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [],
+      "system_requirements": [
+        "ndmc (router diagnostics optional)"
+      ],
+      "environment_variables": [],
+      "removable": true
+    },
+    {
+      "module_id": "tool.advanced-diagnostics",
+      "kind": "backend_service",
+      "path": "xkeen-ui/services/system_resources_history/checks.py",
+      "size_bytes": 5035,
       "depends_on": [
         "core"
       ],
@@ -27594,7 +27643,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "backend_test",
       "path": "tests/test_system_resources.py",
-      "size_bytes": 15311,
+      "size_bytes": 17849,
       "depends_on": [
         "core"
       ],
@@ -27710,7 +27759,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "backend_test",
       "path": "tests/test_system_resources_sensors.py",
-      "size_bytes": 9921,
+      "size_bytes": 10295,
       "depends_on": [
         "core"
       ],
@@ -27786,7 +27835,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/resource_monitor.js",
-      "size_bytes": 10808,
+      "size_bytes": 10948,
       "depends_on": [
         "core"
       ],
@@ -27920,8 +27969,35 @@
     {
       "module_id": "tool.advanced-diagnostics",
       "kind": "frontend_feature",
+      "path": "xkeen-ui/static/js/features/resource_monitor/checks.js",
+      "size_bytes": 10184,
+      "depends_on": [
+        "core"
+      ],
+      "starts_background_task": false,
+      "background_markers": [],
+      "registers_routes": false,
+      "routes": [],
+      "frontend_bundle": [
+        "devtools-page",
+        "diagnostics-panel",
+        "mihomo-generator-page",
+        "modules-page",
+        "panel-core",
+        "terminal-lazy",
+        "xkeen-page"
+      ],
+      "system_requirements": [
+        "ndmc (router diagnostics optional)"
+      ],
+      "environment_variables": [],
+      "removable": true
+    },
+    {
+      "module_id": "tool.advanced-diagnostics",
+      "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/resource_monitor/dashboard.js",
-      "size_bytes": 17144,
+      "size_bytes": 17366,
       "depends_on": [
         "core"
       ],
@@ -28164,7 +28240,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/resource_monitor/tools_css.js",
-      "size_bytes": 20907,
+      "size_bytes": 27509,
       "depends_on": [
         "core"
       ],
@@ -28272,7 +28348,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/resource_monitor/view.js",
-      "size_bytes": 34200,
+      "size_bytes": 35284,
       "depends_on": [
         "core"
       ],
@@ -28299,7 +28375,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/resource_monitor/view_css.js",
-      "size_bytes": 19194,
+      "size_bytes": 19395,
       "depends_on": [
         "core"
       ],
@@ -28353,7 +28429,7 @@
       "module_id": "tool.advanced-diagnostics",
       "kind": "frontend_feature",
       "path": "xkeen-ui/static/js/features/resource_monitor_model.js",
-      "size_bytes": 2733,
+      "size_bytes": 2859,
       "depends_on": [
         "core"
       ],
@@ -33157,7 +33233,7 @@
     }
   ],
   "routes": {
-    "endpoint_count": 377,
+    "endpoint_count": 383,
     "files_with_routes": 52,
     "endpoint_files": [
       {
@@ -34873,12 +34949,37 @@
           },
           {
             "method": "GET",
+            "path": "/api/system/router/packages",
+            "decorator": "bp.get"
+          },
+          {
+            "method": "GET",
+            "path": "/api/system/router/storage",
+            "decorator": "bp.get"
+          },
+          {
+            "method": "GET",
+            "path": "/api/system/router/storage/holders",
+            "decorator": "bp.get"
+          },
+          {
+            "method": "GET",
+            "path": "/api/system/router/versions",
+            "decorator": "bp.get"
+          },
+          {
+            "method": "GET",
             "path": "/api/system/summary",
             "decorator": "bp.get"
           },
           {
             "method": "POST",
             "path": "/api/system/events/action",
+            "decorator": "bp.post"
+          },
+          {
+            "method": "POST",
+            "path": "/api/system/router/config-check",
             "decorator": "bp.post"
           },
           {
@@ -34894,6 +34995,11 @@
           {
             "method": "POST",
             "path": "/api/system/router/lte/<modem_id>/probe",
+            "decorator": "bp.post"
+          },
+          {
+            "method": "POST",
+            "path": "/api/system/router/versions",
             "decorator": "bp.post"
           }
         ]
@@ -35644,7 +35750,7 @@
     {
       "id": "panel-core",
       "root": "xkeen-ui/static/js/pages/panel.entry.js",
-      "file_count": 338,
+      "file_count": 339,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -35775,6 +35881,7 @@
         "xkeen-ui/static/js/features/resource_monitor/chart_css.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_data.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_view.js",
+        "xkeen-ui/static/js/features/resource_monitor/checks.js",
         "xkeen-ui/static/js/features/resource_monitor/dashboard.js",
         "xkeen-ui/static/js/features/resource_monitor/tariff_form.js",
         "xkeen-ui/static/js/features/resource_monitor/tool_devices.js",
@@ -36289,7 +36396,7 @@
     {
       "id": "terminal-lazy",
       "root": "xkeen-ui/static/js/pages/terminal.lazy.entry.js",
-      "file_count": 257,
+      "file_count": 258,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -36392,6 +36499,7 @@
         "xkeen-ui/static/js/features/resource_monitor/chart_css.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_data.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_view.js",
+        "xkeen-ui/static/js/features/resource_monitor/checks.js",
         "xkeen-ui/static/js/features/resource_monitor/dashboard.js",
         "xkeen-ui/static/js/features/resource_monitor/tariff_form.js",
         "xkeen-ui/static/js/features/resource_monitor/tool_devices.js",
@@ -36612,7 +36720,7 @@
     {
       "id": "devtools-page",
       "root": "xkeen-ui/static/js/pages/devtools.entry.js",
-      "file_count": 338,
+      "file_count": 339,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -36743,6 +36851,7 @@
         "xkeen-ui/static/js/features/resource_monitor/chart_css.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_data.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_view.js",
+        "xkeen-ui/static/js/features/resource_monitor/checks.js",
         "xkeen-ui/static/js/features/resource_monitor/dashboard.js",
         "xkeen-ui/static/js/features/resource_monitor/tariff_form.js",
         "xkeen-ui/static/js/features/resource_monitor/tool_devices.js",
@@ -36969,7 +37078,7 @@
     {
       "id": "diagnostics-panel",
       "root": "xkeen-ui/static/js/pages/panel.diagnostics.bundle.js",
-      "file_count": 23,
+      "file_count": 24,
       "module_ids": [
         "core",
         "tool.advanced-diagnostics"
@@ -36980,6 +37089,7 @@
         "xkeen-ui/static/js/features/resource_monitor/chart_css.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_data.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_view.js",
+        "xkeen-ui/static/js/features/resource_monitor/checks.js",
         "xkeen-ui/static/js/features/resource_monitor/dashboard.js",
         "xkeen-ui/static/js/features/resource_monitor/tariff_form.js",
         "xkeen-ui/static/js/features/resource_monitor/tool_devices.js",
@@ -37020,7 +37130,7 @@
     {
       "id": "xkeen-page",
       "root": "xkeen-ui/static/js/pages/xkeen.entry.js",
-      "file_count": 338,
+      "file_count": 339,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -37151,6 +37261,7 @@
         "xkeen-ui/static/js/features/resource_monitor/chart_css.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_data.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_view.js",
+        "xkeen-ui/static/js/features/resource_monitor/checks.js",
         "xkeen-ui/static/js/features/resource_monitor/dashboard.js",
         "xkeen-ui/static/js/features/resource_monitor/tariff_form.js",
         "xkeen-ui/static/js/features/resource_monitor/tool_devices.js",
@@ -37377,7 +37488,7 @@
     {
       "id": "mihomo-generator-page",
       "root": "xkeen-ui/static/js/pages/mihomo_generator.entry.js",
-      "file_count": 338,
+      "file_count": 339,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -37508,6 +37619,7 @@
         "xkeen-ui/static/js/features/resource_monitor/chart_css.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_data.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_view.js",
+        "xkeen-ui/static/js/features/resource_monitor/checks.js",
         "xkeen-ui/static/js/features/resource_monitor/dashboard.js",
         "xkeen-ui/static/js/features/resource_monitor/tariff_form.js",
         "xkeen-ui/static/js/features/resource_monitor/tool_devices.js",
@@ -37734,7 +37846,7 @@
     {
       "id": "modules-page",
       "root": "xkeen-ui/static/js/pages/modules.entry.js",
-      "file_count": 338,
+      "file_count": 339,
       "module_ids": [
         "core",
         "engine.mihomo",
@@ -37865,6 +37977,7 @@
         "xkeen-ui/static/js/features/resource_monitor/chart_css.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_data.js",
         "xkeen-ui/static/js/features/resource_monitor/chart_view.js",
+        "xkeen-ui/static/js/features/resource_monitor/checks.js",
         "xkeen-ui/static/js/features/resource_monitor/dashboard.js",
         "xkeen-ui/static/js/features/resource_monitor/tariff_form.js",
         "xkeen-ui/static/js/features/resource_monitor/tool_devices.js",
@@ -38724,16 +38837,16 @@
       {
         "from": "tool.advanced-diagnostics",
         "to": "core",
-        "unit_count": 49,
+        "unit_count": 51,
         "examples": [
           "xkeen-ui/routes/system_resources.py",
           "xkeen-ui/services/system_resources_history/__init__.py",
+          "xkeen-ui/services/system_resources_history/checks.py",
           "xkeen-ui/services/system_resources_history/collector.py",
           "xkeen-ui/services/system_resources_history/event_preferences.py",
           "xkeen-ui/services/system_resources_history/hardware.py",
           "xkeen-ui/services/system_resources_history/persist.py",
-          "xkeen-ui/services/system_resources_history/problems.py",
-          "xkeen-ui/services/system_resources_history/store.py"
+          "xkeen-ui/services/system_resources_history/problems.py"
         ]
       },
       {
@@ -39147,16 +39260,16 @@
       {
         "from": "tool.advanced-diagnostics",
         "to": "core",
-        "unit_count": 32,
+        "unit_count": 34,
         "examples": [
           "xkeen-ui/routes/system_resources.py",
           "xkeen-ui/services/system_resources_history/__init__.py",
+          "xkeen-ui/services/system_resources_history/checks.py",
           "xkeen-ui/services/system_resources_history/collector.py",
           "xkeen-ui/services/system_resources_history/event_preferences.py",
           "xkeen-ui/services/system_resources_history/hardware.py",
           "xkeen-ui/services/system_resources_history/persist.py",
-          "xkeen-ui/services/system_resources_history/problems.py",
-          "xkeen-ui/services/system_resources_history/store.py"
+          "xkeen-ui/services/system_resources_history/problems.py"
         ]
       },
       {
@@ -39749,8 +39862,8 @@
           "size_bytes": 1110264
         },
         "tool.advanced-diagnostics": {
-          "unit_count": 49,
-          "size_bytes": 617063
+          "unit_count": 51,
+          "size_bytes": 645084
         }
       },
       "next_stage": "Этапы 4, 5 и 6."
