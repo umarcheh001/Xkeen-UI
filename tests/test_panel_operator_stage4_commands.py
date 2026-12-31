@@ -16,14 +16,14 @@ INDEX = ROOT / "docs/README.md"
 def test_commands_rows_keep_runtime_hooks_and_expose_string_action_model():
     text = TEMPLATE
     view = text[text.index('id="view-commands"') : text.index('<!-- Restart log -->')]
-    # One template for XKeen commands and one for the grouped terminal actions.
+    # One template for XKeen commands and one for the panel's backup actions.
     for attr in ('class="command-item"', 'data-command="', 'data-action="run"', 'class="command-item-action"'):
         assert view.count(attr) == 2
-    assert '{% for heading, actions in utilities %}' in view
-    assert '{{ utilities|length }}' in view
-    for command in ('sysmon --full', 'memory-check', 'storage-dashboard', 'device-locks',
-                    'entware-backup', 'backup-monitor', 'version-check'):
+    assert '{% for flag, command, label in backups %}' in view
+    for command in ('entware-backup', 'backup-monitor', 'backup-monitor --verify'):
         assert f"'{command}'" in view
+    for command in ('sysmon', 'memory-check', 'storage-dashboard', 'device-locks', 'version-check'):
+        assert command not in view
     assert view.count('class="commands-column"') == 1
     assert "{% for column_indexes in command_column_indexes %}" in view
 

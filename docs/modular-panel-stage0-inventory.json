@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 709,
-      "size_bytes": 9808434,
+      "size_bytes": 9808446,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -7880,7 +7880,7 @@
       "module_id": "core",
       "kind": "backend_test",
       "path": "tests/test_panel_operator_stage4_commands.py",
-      "size_bytes": 4610,
+      "size_bytes": 4622,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
