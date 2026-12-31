@@ -10575,6 +10575,7 @@ body.panel-page #outbounds-subscriptions-native-profiles > label {
   min-width: 0;
   gap: 4px;
 }
+body.panel-page #outbounds-subscriptions-native-profiles > .xk-sub-profile-toggle { display: none; }
 
 body.panel-page #outbounds-subscriptions-modal .xk-sub-url-actions {
   height: var(--op-control-h);
@@ -23342,10 +23343,13 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-panelhead { position: static; flex-wrap: wrap; gap: 6px; min-width: 0; }
   body.panel-page #outbounds-subscriptions-modal :is(.xk-sub-form-head, .xk-sub-list-panel, .xk-sub-node-panel) .xk-pool-kicker { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-node-panel > .xk-sub-panelhead {
+    position: static;
+    z-index: auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     margin: 0;
-    padding: 0 0 6px;
+    padding: 0;
+    border-bottom: 0 !important;
   }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-node-panel .xk-sub-panelhead > div:first-child { min-width: 0; overflow-wrap: anywhere; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-nodes-head-actions { --op-control-compact-h: 36px; min-width: 0; gap: 5px; }
@@ -23387,6 +23391,55 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-hot-apply { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; padding: 8px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-hot-apply-copy { grid-column: 1; }
   body.panel-page #outbounds-subscriptions-modal:not([data-sub-view="list"]) .xk-sub-list-panel > :is(.xk-sub-status, .xk-sub-field-note, .xk-sub-field-hint) { margin: 4px 8px; order: -1; }
+  body.panel-page #outbounds-subscriptions-modal[data-sub-view="nodes"] .modal-body { gap: 4px; }
+  body.panel-page #outbounds-subscriptions-modal[data-sub-view="nodes"] .xk-sub-list-panel > :is(.xk-sub-status, .xk-sub-usage, .xk-sub-field-hint) {
+    flex: 0 0 auto;
+    margin: 0 8px;
+    padding: 0;
+    min-height: 0;
+    font-size: calc(11px * var(--xk-font-scale, 1));
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  body.panel-page #outbounds-subscriptions-modal[data-sub-view="nodes"] .xk-sub-status:not(:empty) {
+    margin-top: 6px;
+  }
+  body.panel-page #outbounds-subscriptions-modal #outbounds-subscriptions-native-profiles:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  body.panel-page #outbounds-subscriptions-modal #outbounds-subscriptions-native-profiles .xk-sub-profile-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    grid-column: 1 / -1;
+    padding-inline: 8px !important;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-profile-toggle[aria-expanded="true"] .xk-action-icon { rotate: 180deg; }
+  body.panel-page #outbounds-subscriptions-modal #outbounds-subscriptions-native-profiles .xk-sub-profile-toggle[aria-expanded="false"] ~ * {
+    display: none;
+  }
+  body.panel-page #outbounds-subscriptions-modal #outbounds-subscriptions-native-profiles label { grid-column: 1 / -1; }
+  body.panel-page #outbounds-subscriptions-modal #outbounds-subscriptions-native-profiles label > span { display: none; }
+  body.panel-page #outbounds-subscriptions-modal #outbounds-subscriptions-native-profiles :is(button, select) {
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    font-size: calc(11px * var(--xk-font-scale, 1));
+    white-space: normal;
+  }
+  body.panel-page #outbounds-subscriptions-modal #outbounds-subscriptions-native-profiles select {
+    width: 100%;
+    height: auto;
+    max-height: none;
+  }
+  body.panel-page #outbounds-subscriptions-modal #outbounds-subscriptions-native-profiles button {
+    height: auto;
+    max-height: none;
+    min-height: 32px;
+    line-height: 1.2;
+  }
   body.panel-page #outbounds-subscriptions-modal :is(.xk-sub-form, .xk-sub-advanced-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-form-panel .xk-sub-form-head { min-height: 24px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-form { --op-control-h: 36px; }
@@ -23528,7 +23581,7 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-row-actions-inner { flex-wrap: nowrap; gap: 4px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-file-link { max-width: 100%; min-width: 0; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-file-link code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  html body.panel-page #outbounds-subscriptions-modal .xk-sub-node-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); grid-auto-rows: auto; gap: 6px; }
+  html body.panel-page #outbounds-subscriptions-modal .xk-sub-node-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); grid-auto-rows: auto; gap: 6px; }
   html body.panel-page #outbounds-subscriptions-modal .xk-sub-node-list.is-grouped { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-node-group {
     display: grid;
@@ -23563,6 +23616,31 @@ body.panel-page #view-xray-logs #xray-log-mobile-tools { display: none; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-mobile-node-actions > [hidden] { display: none; }
   html body.panel-page #outbounds-subscriptions-modal .xk-sub-node-item { grid-template-columns: minmax(0, 1fr) auto; height: auto; min-height: 64px; gap: 4px; padding: 6px; }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-node-side { grid-column: 2; grid-row: 1; min-width: 0; width: auto; justify-content: end; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-node-item:has(.xk-sub-node-actions) { min-height: 84px; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-node-side:has(.xk-sub-node-actions) {
+    gap: 12px;
+    justify-items: center;
+    min-width: 32px;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-node-side .xk-sub-node-actions { justify-self: center; }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-node-toggle.btn-compact {
+    width: 30px;
+    min-width: 30px;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    border-radius: 50% !important;
+    border-color: var(--op-border) !important;
+    background: var(--glass-compact-sheen, none), var(--op-surface-2) !important;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-node-side .xk-sub-node-ping {
+    position: relative;
+  }
+  body.panel-page #outbounds-subscriptions-modal .xk-sub-node-side .xk-sub-node-ping::before {
+    content: "";
+    position: absolute;
+    inset: -5px -2px;
+  }
   body.panel-page #outbounds-subscriptions-modal .xk-sub-node-title-text { white-space: normal; overflow-wrap: anywhere; }
 }
 

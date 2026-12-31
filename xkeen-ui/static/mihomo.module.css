@@ -14465,6 +14465,23 @@ html[data-xk-liquid-glass] body.panel-page :is(.xk-mihomo-sheet,.xk-mihomo-delay
   border-color: var(--glass-edge, var(--op-border-strong));
   background: var(--glass-sheet-background, var(--op-surface-2));
   box-shadow: var(--glass-sheet-shadow, var(--op-shadow-float));
+}
+/* A filter on the dialog would anchor fixed tooltips to the sheet instead of the viewport. */
+html[data-xk-liquid-glass] body.panel-page .xk-mihomo-sheet {
+  background: transparent;
+  isolation: isolate;
+}
+html[data-xk-liquid-glass] body.panel-page .xk-mihomo-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--glass-sheet-background, var(--op-surface-2));
+}
+html[data-xk-liquid-glass] body.panel-page .xk-mihomo-sheet::before,
+html[data-xk-liquid-glass] body.panel-page .xk-mihomo-delay-history-popover {
   backdrop-filter: blur(20px) saturate(135%);
 }
 html[data-xk-liquid-glass] body.panel-page .xk-mihomo-sheet header {
@@ -14554,11 +14571,31 @@ body.panel-page .xk-sets-body input {
 }
 body.panel-page .xk-sets-body [data-sets-action=preview] {
   flex: 1; gap: 8px; justify-content: space-between; min-width: 0;
-  white-space: normal; text-align: left; padding: 9px 12px;
+  height: auto; max-height: none; min-height: 48px;
+  white-space: normal; text-align: left; padding: 8px 12px;
+  line-height: 1.35;
 }
 body.panel-page .xk-sets-body [data-sets-action=preview] span { min-width: 0; overflow-wrap: anywhere; }
-body.panel-page .xk-sets-body [data-sets-action=preview] small { display: block; font-weight: normal; }
-body.panel-page .xk-sets-body [data-sets-action=remove] { min-width: 42px; }
+body.panel-page .xk-sets-body [data-sets-action=preview] small { display: block; margin-top: 2px; font-weight: normal; }
+body.panel-page .xk-set-review {
+  display: inline-flex; align-items: center; gap: 5px;
+  flex: none; font-size: 12px; font-weight: 500; color: var(--op-accent);
+}
+body.panel-page .xk-sets-body [data-sets-action=remove] {
+  --op-touch-target: 40px;
+  align-self: center; flex: none;
+  width: 40px; min-width: 40px; height: 40px; max-height: none;
+}
+body.panel-page .xk-sets-body [data-sets-action=remove] .xk-action-icon { margin: 0; }
+body.panel-page .xk-sets-same summary {
+  padding: 9px 12px;
+  border: 1px solid var(--op-border);
+  border-radius: 9px;
+  color: var(--op-muted);
+  cursor: pointer;
+}
+body.panel-page .xk-sets-same[open] summary { margin-bottom: 8px; }
+body.panel-page .xk-sets-same summary:hover { color: var(--op-text); }
 body.panel-page .xk-set-row {
   display: flex; flex-wrap: wrap; align-items: baseline;
   gap: 5px 10px; padding: 10px 12px;
@@ -14598,4 +14635,35 @@ body.panel-page .xk-set-row b { color: var(--op-text); }
   body.panel-page .xk-server-sets :is(button,input) { min-height: 44px; }
   body.panel-page .xk-sets-body { padding: 12px; }
   body.panel-page .xk-sets-body button { padding-inline: 10px; }
+  body.panel-page .xk-sets-body [data-sets-action=remove] { --op-touch-target: 44px; }
+  body.panel-page .xk-set-review { font-size: 11px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.panel-page :is(.xk-mihomo-sheet, .xk-mihomo-rule-usage, .xk-mihomo-connections-result-tools, .xk-mihomo-matched-progress) button,
+  body.panel-page :is(.xk-mihomo-rule-usage-toggle, [data-probe-details]) {
+    --hover-color: var(--op-accent);
+  }
+  body.panel-page .xk-mihomo-sheet :is([data-sets-action=remove], .btn-danger) { --hover-color: var(--op-danger); }
+  body.panel-page :is(.xk-mihomo-sheet, .xk-mihomo-rule-usage, .xk-mihomo-connections-result-tools, .xk-mihomo-matched-progress) button:hover:not(:disabled),
+  body.panel-page :is(.xk-mihomo-rule-usage-toggle, [data-probe-details]):hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--hover-color) 65%, var(--op-border)) !important;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--hover-color) 16%, transparent) !important;
+  }
+  body.panel-page .xk-mihomo-sheet button:hover:not(:disabled, .btn-primary) {
+    background: var(--glass-compact-sheen, none), color-mix(in srgb, var(--hover-color) 12%, var(--op-surface-2)) !important;
+    color: var(--op-text) !important;
+  }
+  body.panel-page .xk-sets-body [data-sets-action=remove]:hover:not(:disabled) { color: var(--op-danger) !important; }
+  body.panel-page .xk-mihomo-sheet button.btn-primary:hover:not(:disabled) { filter: brightness(1.09) !important; }
+  @media (prefers-reduced-motion: no-preference) {
+    body.panel-page :is(.xk-mihomo-sheet, .xk-mihomo-rule-usage, .xk-mihomo-connections-result-tools, .xk-mihomo-matched-progress) button,
+    body.panel-page :is(.xk-mihomo-rule-usage-toggle, [data-probe-details]) {
+      transition: translate .16s ease, box-shadow .16s ease, border-color .16s ease, color .16s ease, filter .16s ease;
+    }
+    body.panel-page :is(.xk-mihomo-sheet, .xk-mihomo-rule-usage, .xk-mihomo-connections-result-tools, .xk-mihomo-matched-progress) button:hover:not(:disabled, :active),
+    body.panel-page :is(.xk-mihomo-rule-usage-toggle, [data-probe-details]):hover:not(:disabled, :active) {
+      translate: 0 -1px;
+    }
+  }
 }

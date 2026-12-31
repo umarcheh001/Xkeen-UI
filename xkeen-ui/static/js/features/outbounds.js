@@ -7583,20 +7583,30 @@ let outboundsModuleApi = null;
     function subsRenderNativeProfiles() {
       const root = document.getElementById('outbounds-subscriptions-native-profiles');
       if (!root) return;
+      const expanded = root.querySelector('.xk-sub-profile-toggle')?.getAttribute('aria-expanded') === 'true';
       root.replaceChildren();
       const preview = _subscriptionPreview;
       root.hidden = !preview?.nativeToken || !preview.nativeProfiles.length;
       if (root.hidden) return;
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn-secondary xk-sub-profile-toggle';
+      toggle.textContent = 'Полная конфигурация Xray';
+      toggle.insertAdjacentHTML('beforeend', iconHtml('chevron-down'));
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
       const label = document.createElement('label');
-      label.textContent = 'Полная конфигурация Xray ';
+      const title = document.createElement('span');
+      title.textContent = toggle.textContent;
       const select = document.createElement('select');
       select.className = 'xkeen-input';
+      select.setAttribute('aria-label', title.textContent);
       for (const profile of preview.nativeProfiles) {
         const details = [profile.name, `выходов ${profile.outbounds}`, `балансировщиков ${profile.balancers}`,
           ...profile.observatory, profile.dns && 'DNS'].filter(Boolean);
         select.append(new Option(details.join(' · '), profile.index));
       }
-      label.append(select);
+      label.append(title, select);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'btn-secondary';
@@ -7639,7 +7649,7 @@ let outboundsModuleApi = null;
         if (_subscriptionPreview !== preview) return;
         await subsOpenRoutingTemplates(JSON.stringify(profile, null, 2), importButton);
       }));
-      root.append(label, button, importButton);
+      root.append(toggle, label, button, importButton);
     }
 
     function subsRenderNodeRows(sub, nodes, getReasons, { isPreview = false, showHidden = false, grouped = false } = {}) {
@@ -7811,11 +7821,11 @@ let outboundsModuleApi = null;
 
       summary.textContent = `${enabledCount}/${nodes.length}`;
       const captionHidden = hiddenCount
-        ? (showHidden ? ` · показано скрытых ${hiddenCount}` : ` · скрыто ${hiddenCount}`)
+        ? (showHidden ? `Показано скрытых ${hiddenCount}` : `Скрыто ${hiddenCount}`)
         : '';
       caption.textContent = isPreview
-        ? `Черновик · включено ${enabledCount}${captionHidden} · нажми «Сохранить», чтобы применить.`
-        : `${String(sub.name || sub.tag || sub.id || 'Подписка')} · включено ${enabledCount}${captionHidden}`;
+        ? captionHidden
+        : `${String(sub.name || sub.tag || sub.id || 'Подписка')} · включено ${enabledCount}${captionHidden ? ` · ${captionHidden}` : ''}`;
 
       if (showHiddenBtn) {
         if (hiddenCount > 0) {
@@ -8357,7 +8367,7 @@ let outboundsModuleApi = null;
         const filteredNote = _subscriptionPreview.filteredOutCount > 0
           ? ` · скрыто фильтрами ${_subscriptionPreview.filteredOutCount}`
           : '';
-        subsSetStatus(`Черновик: ${okCount} из ${nodeCount} узлов${filteredNote}. Подписка не сохранена — нажми «Сохранить», чтобы применить.`, false, true);
+        subsSetStatus(`Черновик · ${okCount} из ${nodeCount} узлов${filteredNote}. Нажмите «Сохранить», чтобы применить.`, false, true);
         if (window.matchMedia(MOBILE_LAYOUT_QUERY).matches && $(SUB_IDS.modal).dataset.subView === 'form' && !$(SUB_IDS.modal).classList.contains('hidden')) {
           subsShowMobileView('nodes', true);
         }

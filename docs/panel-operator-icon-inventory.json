@@ -216,7 +216,7 @@
       "tabler_asset": "rocket",
       "usage": [
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/server_sets_view.js:L116",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/server_sets_view.js:L131",
           "control_type": "runtime-action",
           "accessible_label": "Применить"
         },
@@ -571,6 +571,11 @@
         },
         {
           "location": "xkeen-ui/static/js/features/outbounds.js:L5917",
+          "control_type": "runtime-action",
+          "accessible_label": "Раскрыть"
+        },
+        {
+          "location": "xkeen-ui/static/js/features/outbounds.js:L7595",
           "control_type": "runtime-action",
           "accessible_label": "Раскрыть"
         },
@@ -2145,7 +2150,7 @@
           "accessible_label": "Вперёд"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/server_sets_view.js:L46",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/server_sets_view.js:L47",
           "control_type": "runtime-action",
           "accessible_label": "Вперёд"
         },
@@ -3155,7 +3160,7 @@
           "accessible_label": "Пауза"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L8696",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L8706",
           "control_type": "runtime-action",
           "accessible_label": "Пауза"
         },
@@ -3395,7 +3400,7 @@
           "accessible_label": "Предпросмотр"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L7823",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L7833",
           "control_type": "runtime-action",
           "accessible_label": "Предпросмотр"
         },
@@ -3811,7 +3816,7 @@
           "accessible_label": "Восстановить"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L7692",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L7702",
           "control_type": "runtime-action",
           "accessible_label": "Восстановить"
         },
@@ -4095,7 +4100,7 @@
           "accessible_label": "Настройки"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L10010",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L10020",
           "control_type": "runtime-action",
           "accessible_label": "Настройки"
         },
@@ -4264,7 +4269,7 @@
           "accessible_label": "Остановить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/server_sets_view.js:L126",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/server_sets_view.js:L141",
           "control_type": "runtime-action",
           "accessible_label": "Остановить"
         },
@@ -4572,7 +4577,7 @@
           "accessible_label": "Удалить"
         },
         {
-          "location": "xkeen-ui/static/js/features/mihomo_clash/server_sets_view.js:L47",
+          "location": "xkeen-ui/static/js/features/mihomo_clash/server_sets_view.js:L48",
           "control_type": "runtime-action",
           "accessible_label": "Удалить"
         },
@@ -4800,7 +4805,7 @@
           "accessible_label": "Исключить"
         },
         {
-          "location": "xkeen-ui/static/js/features/outbounds.js:L7692",
+          "location": "xkeen-ui/static/js/features/outbounds.js:L7702",
           "control_type": "runtime-action",
           "accessible_label": "Исключить"
         },

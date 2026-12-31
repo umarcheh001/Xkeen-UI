@@ -372,7 +372,9 @@ test.describe('phone subscriptions', () => {
       return route.fulfill({ json: { ok: true, subscriptions: savedSubscriptions } });
     });
     await page.route('**/api/xray/subscriptions/preview', route => route.fulfill({ json: {
-      ok: true, nodes: nodes.slice(0, 4), count: 4, source_count: 4,
+      ok: true, nodes: nodes.slice(0, 16), count: 16, source_count: 20,
+      subscription_usage: { total: 500 * 2 ** 30, download: 230 * 2 ** 30, expire: 1893456000 },
+      native_token: 'preview', native_profiles: [{ index: 0, name: 'Профиль', outbounds: 16, balancers: 0, observatory: [] }],
     } }));
     await page.goto('/');
     await selectPanelView(page, 'routing');
@@ -479,7 +481,16 @@ test.describe('phone subscriptions', () => {
     await url.fill('https://provider.example/preview');
     await modal.getByRole('button', { name: 'Скачать подписку (предпросмотр)', exact: true }).click();
     await expect(servers).toHaveAttribute('aria-pressed', 'true');
-    await expect(cards).toHaveCount(4);
+    await expect(cards).toHaveCount(16);
+    await expect(modal.locator('.xk-sub-status')).toContainText('16 из 20 узлов');
+    await expect(modal.locator('.xk-sub-usage')).toContainText('Действует до');
+    const profileToggle = modal.getByRole('button', { name: 'Полная конфигурация Xray' });
+    await expect(profileToggle).toHaveAttribute('aria-expanded', 'false');
+    await profileToggle.click();
+    await expect(modal.getByLabel('Полная конфигурация Xray')).toBeVisible();
+    await expect(modal.getByRole('button', { name: 'Скачать JSON Xray' })).toBeVisible();
+    await modal.screenshot({ path: testInfo.outputPath('profile-expanded.png') });
+    await profileToggle.click();
     await expect(cards.first()).toBeInViewport();
     await expect(modal.locator('.xk-sub-list-head-actions')).toBeHidden();
     await expect(url).toBeHidden();
@@ -497,8 +508,40 @@ test.describe('phone subscriptions', () => {
       });
       expect(draftLayout).toEqual({ actionsFit: true, fullWidth: true });
       expect(await body.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      const buttons = await cards.first().evaluate(card => {
+        const hide = card.querySelector('.xk-sub-node-toggle');
+        const ping = card.querySelector('.xk-sub-node-ping');
+        const box = hide.getBoundingClientRect();
+        return { radius: getComputedStyle(hide).borderRadius, square: box.width === box.height,
+          gap: ping.getBoundingClientRect().top - box.bottom };
+      });
+      expect(buttons.radius).toBe('50%');
+      expect(buttons.square).toBe(true);
+      expect(buttons.gap).toBeGreaterThanOrEqual(12);
+      const positions = await modal.locator('.xk-sub-status, .xk-sub-usage, #outbounds-subscriptions-native-profiles, .xk-sub-node-panel').evaluateAll(elements =>
+        elements.map(el => ({ top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom, fits: el.scrollHeight <= el.clientHeight + 1 })));
+      for (let i = 0; i < positions.length; i++) {
+        expect(positions[i].fits).toBe(true);
+        if (i) expect(positions[i].top).toBeGreaterThanOrEqual(positions[i - 1].bottom);
+      }
       if (width === 393) await modal.screenshot({ path: testInfo.outputPath('phone-new-subscription-preview.png') });
     }
+    await page.setViewportSize({ width: 360, height: 700 });
+    for (const theme of ['light', 'dark']) {
+      for (const glass of [true, false]) {
+        await page.evaluate(({ theme, glass }) => {
+          window.XKeen.ui.applyTheme(theme);
+          document.documentElement.toggleAttribute('data-xk-liquid-glass', glass);
+        }, { theme, glass });
+        await body.evaluate(el => { el.scrollTop = 0; });
+        await modal.screenshot({ path: testInfo.outputPath(`preview-${theme}-${glass}.png`) });
+        await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        await expect(cards.last()).toBeInViewport();
+        await expect(modal.locator('.xk-sub-node-panel > .xk-sub-panelhead')).not.toBeInViewport();
+        await expect(nav).toBeInViewport();
+      }
+    }
+    await body.evaluate(el => { el.scrollTop = 0; });
     await settings.click();
     await expect(url).toHaveValue('https://provider.example/preview');
     const refreshNow = modal.locator('#outbounds-subscriptions-refresh-now');

@@ -43,7 +43,8 @@ for (const theme of ['dark', 'light']) {
       } }));
       async function layout(el, name) {
         await expect(el).toBeVisible();
-        expect(await el.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+        const sizes = await el.evaluate(node => [node.scrollWidth, node.clientWidth]);
+        expect(sizes[0], name).toBeLessThanOrEqual(sizes[1] + 1);
         if (process.env.XK_MIHOMO_SHOTS) await page.screenshot({ path: testInfo.outputPath(name + '.png') });
       }
       await page.goto('/');
@@ -68,6 +69,19 @@ for (const theme of ['dark', 'light']) {
       await dialog.getByRole('button', { name: 'Сохранить', exact: true }).click();
       await expect(dialog).toContainText('Сохранено групп · 2');
       await layout(dialog, 'saved-phone');
+      const preview = dialog.locator('[data-sets-action=preview]');
+      const remove = dialog.locator('[data-sets-action=remove]');
+      const size = await remove.boundingBox();
+      expect(size.width).toBe(size.height);
+      expect(await preview.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+      await preview.click();
+      await expect(dialog).toContainText('Текущий выбор уже совпадает с набором');
+      await expect(dialog.locator('[data-sets-action=apply]')).toHaveCount(0);
+      await expect(dialog.locator('.xk-set-row:visible')).toHaveCount(0);
+      await layout(dialog, 'same-phone');
+      await dialog.locator('summary').click();
+      await expect(dialog.locator('.xk-set-row:visible')).toHaveCount(2);
+      expect(requests).toEqual([]);
       await dialog.locator('[data-close]').click();
       group.now = 'node-b';
       other.now = 'node-a';
@@ -82,6 +96,10 @@ for (const theme of ['dark', 'light']) {
       await page.setViewportSize(desktop);
       await layout(dialog, 'sets-desktop');
       await dialog.locator('[data-sets-action=back]').click();
+      await remove.hover();
+      await expect(remove).toHaveCSS('translate', '0px -1px');
+      await expect(dialog.locator('.xk-tooltip-bubble')).toBeVisible();
+      await layout(dialog, 'saved-desktop');
       expect(requests).toEqual([]);
       await dialog.locator('[data-sets-action=preview]').click();
       await dialog.locator('[data-sets-action=apply]').click();

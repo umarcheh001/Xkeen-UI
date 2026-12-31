@@ -93,6 +93,8 @@ for (const theme of ['dark', 'light']) {
       const card = page.locator('[data-group-name="AUTO"]');
       if (!await card.locator('[data-node-name="node-b"]').isVisible()) await card.locator('.xk-mihomo-group-head').click();
       await card.locator('[data-mihomo-node-delay][data-node="node-b"]').click({ button: 'right' });
+      await dialog.locator('[data-series]').hover();
+      await expect(dialog.locator('[data-series]')).toHaveCSS('translate', '0px -1px');
       await checkLayout(dialog, 'history-desktop');
       await page.keyboard.press('Escape');
       expect(probes).toHaveLength(11);
