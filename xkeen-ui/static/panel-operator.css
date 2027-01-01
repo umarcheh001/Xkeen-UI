@@ -114,7 +114,7 @@ body.panel-page #global-xkeen-spinner.is-startup {
   z-index: 2147483000;
   overflow: auto;
   padding: 16px;
-  background: radial-gradient(ellipse at 50% 40%, var(--op-accent-soft), transparent 68%), var(--op-bg);
+  background: var(--op-bg);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -215,44 +215,6 @@ body.panel-page #global-xkeen-spinner .xk-startup-recovery a:last-child::after {
 body.panel-page #global-xkeen-spinner .xk-startup-recovery a:focus-visible {
   outline: 2px solid var(--op-accent-hover);
   outline-offset: 2px;
-}
-@media (hover: hover) {
-  body.panel-page #global-xkeen-spinner .xk-startup-retry:hover { filter: brightness(0.94); }
-  body.panel-page #global-xkeen-spinner .xk-startup-recovery a:last-child:hover { background: var(--op-accent-soft); }
-}
-
-/* Keep the backdrop opaque on entry. Only the card rises into view. */
-@media (prefers-reduced-motion: no-preference) {
-  body.panel-page #global-xkeen-spinner.is-startup .global-spinner-box {
-    transition: opacity 240ms ease-out, transform 360ms var(--xk-motion-ease),
-                padding-bottom 420ms var(--xk-motion-ease);
-  }
-  @starting-style {
-    body.panel-page #global-xkeen-spinner.is-startup .global-spinner-box {
-      opacity: 0;
-      transform: translateY(14px) scale(.96);
-    }
-  }
-  body.panel-page #global-xkeen-spinner.is-startup.is-leaving .global-spinner-box {
-    opacity: 0;
-    transform: translateY(-8px) scale(.98);
-    transition: opacity 180ms ease-in, transform 220ms ease-in,
-                padding-bottom 420ms var(--xk-motion-ease);
-  }
-  body.panel-page #global-xkeen-spinner.is-startup .xk-startup-recovery:not([hidden]) {
-    animation: xk-startup-expand 420ms var(--xk-motion-ease);
-  }
-  body.panel-page #global-xkeen-spinner.is-startup .xk-startup-options {
-    animation: xk-startup-options 260ms ease-out 90ms backwards;
-  }
-}
-@keyframes xk-startup-expand {
-  from { grid-template-rows: 0fr; }
-  to { grid-template-rows: 1fr; }
-}
-@keyframes xk-startup-options {
-  from { opacity: 0; transform: translateY(-5px); }
-  to { opacity: 1; transform: none; }
 }
 
 /* ==========================================================================
@@ -12958,6 +12920,45 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
                                       }
 @media (max-width: 460px) {
                                   }
+@media (hover: hover) {
+  body.panel-page #global-xkeen-spinner .xk-startup-retry:hover { filter: brightness(0.94); }
+  body.panel-page #global-xkeen-spinner .xk-startup-recovery a:last-child:hover { background: var(--op-accent-soft); }
+}
+
+/* Keep the backdrop opaque on entry. Only the card rises into view. */
+@media (prefers-reduced-motion: no-preference) {
+  body.panel-page #global-xkeen-spinner.is-startup .global-spinner-box {
+    transition: opacity 240ms ease-out, transform 360ms var(--xk-motion-ease),
+                padding-bottom 420ms var(--xk-motion-ease);
+  }
+  @starting-style {
+    body.panel-page #global-xkeen-spinner.is-startup .global-spinner-box {
+      opacity: 0;
+      transform: translateY(14px) scale(.96);
+    }
+  }
+  body.panel-page #global-xkeen-spinner.is-startup.is-leaving .global-spinner-box {
+    opacity: 0;
+    transform: translateY(-8px) scale(.98);
+    transition: opacity 180ms ease-in, transform 220ms ease-in,
+                padding-bottom 420ms var(--xk-motion-ease);
+  }
+  body.panel-page #global-xkeen-spinner.is-startup .xk-startup-recovery:not([hidden]) {
+    animation: xk-startup-expand 420ms var(--xk-motion-ease);
+  }
+  body.panel-page #global-xkeen-spinner.is-startup .xk-startup-options {
+    animation: xk-startup-options 260ms ease-out 90ms backwards;
+  }
+}
+@keyframes xk-startup-expand {
+  from { grid-template-rows: 0fr; }
+  to { grid-template-rows: 1fr; }
+}
+@keyframes xk-startup-options {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   body.panel-page #global-xkeen-spinner.is-startup {
     transition: none;

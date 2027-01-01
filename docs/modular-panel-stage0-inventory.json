@@ -39,7 +39,7 @@
       ],
       "removable": false,
       "unit_count": 709,
-      "size_bytes": 9818706,
+      "size_bytes": 9818630,
       "kind_counts": {
         "app_runtime": 3,
         "backend_route": 19,
@@ -16387,7 +16387,7 @@
       "module_id": "core",
       "kind": "stylesheet",
       "path": "xkeen-ui/static/panel-operator.css",
-      "size_bytes": 965216,
+      "size_bytes": 965140,
       "depends_on": [],
       "starts_background_task": false,
       "background_markers": [],
