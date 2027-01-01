@@ -1,28 +1,28 @@
 {% from "panel/macros.html" import op_icon %}
 <body class="panel-page xk-panel-startup xk-operator-header-pending{% if is_mips %} xk-perf-lite{% endif %}">
-  <script>
-    // A normal reload can paint the header as soon as the saved view is restored.
-    // A build change may still need a second navigation to replace cached modules.
-    if (!window.XKeen?.buildRefresh && window.performance?.getEntriesByType?.('navigation')[0]?.type === 'reload') {
-      document.body.classList.add('xk-panel-reload');
-    }
-    // Fail open if a runtime error prevents the panel bootstrap from finishing.
-    window.__xkPanelStartupFailOpen = window.setTimeout(function () {
-      if (document.body) document.body.classList.remove('xk-operator-header-pending');
-      if (document.body) document.body.classList.remove('xk-panel-startup', 'xk-panel-reload');
-      var overlay = document.getElementById('global-xkeen-spinner');
-      if (overlay && overlay.classList.contains('is-startup')) {
-        overlay.classList.remove('is-active', 'is-startup', 'is-leaving');
-        overlay.setAttribute('aria-busy', 'false');
-      }
-    }, 12000);
-  </script>
   {% set top_level_spinner_text = 'Загружаем панель…' %}
   {% set top_level_spinner_class = 'is-active is-startup' %}
   {% set top_level_spinner_initial_active = true %}
   {% include '_top_level_global_spinner.html' %}
-
-  <!-- Wider container (match DevTools page width) -->
+  <script>
+    // Only expose a partially loaded workspace once its header has been built.
+    window.__xkPanelStartupFailOpen = window.setTimeout(function () {
+      const overlay = document.querySelector('#global-xkeen-spinner.is-startup');
+      if (!overlay) return;
+      overlay.setAttribute('aria-busy', 'false');
+      if (document.body.classList.contains('xk-operator-header-pending')) {
+        overlay.querySelector('.xk-startup-recovery').hidden = false;
+        return;
+      }
+      document.body.classList.remove('xk-panel-startup');
+      // The header is ready but a feature bundle is still pending.
+      // Let the window fade even if the rest of the bootstrap never finishes.
+      overlay.classList.add('is-leaving');
+      window.setTimeout(function () {
+        overlay.classList.remove('is-active', 'is-startup', 'is-leaving');
+      }, 300);
+    }, 12000);
+  </script>
   <div class="container container-wide">
     {% include "panel/header.html" %}
     {% include "panel/navigation.html" %}

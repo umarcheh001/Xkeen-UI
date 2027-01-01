@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 import { statusPayload, groupsPayload } from './mihomo_clash_groups_support.mjs';
 
 async function setup(page, theme, glass, { data = groupsPayload(), providers = [], rules } = {}) {
@@ -43,6 +43,45 @@ async function setup(page, theme, glass, { data = groupsPayload(), providers = [
   return probes;
 }
 
+test('delay history animates both ways and can reopen during dismissal', async ({ page }) => {
+  await setup(page, 'dark', true);
+  const card = page.locator('[data-group-name="AUTO"]');
+  const probe = card.locator('[data-mihomo-node-delay][data-node="node-b"]');
+  if (!await probe.isVisible()) await card.locator('.xk-mihomo-group-head').click();
+  await probe.focus();
+  const dialog = page.locator('dialog.xk-delay-details');
+  await page.evaluate(() => {
+    window.historyMotion = [];
+    document.addEventListener('transitionrun', event => {
+      if (event.target.matches('.xk-delay-details') && !event.pseudoElement && event.propertyName === 'opacity') {
+        window.historyMotion.push(event.target.open ? 'open' : 'close');
+      }
+    });
+  });
+  await page.keyboard.press('Shift+Enter');
+  await expect(dialog).toBeVisible();
+  await settleAnimations(dialog);
+  await page.keyboard.press('Escape');
+  await expect(probe).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(() => window.historyMotion)).toEqual(['open', 'close']);
+
+  await page.keyboard.press('Shift+Enter');
+  await settleAnimations(dialog);
+  await dialog.evaluate(node => {
+    node.close();
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
+  });
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog).toHaveJSProperty('open', true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await dialog.locator('[data-close]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(probe).toBeFocused();
+  await page.keyboard.press('Shift+Enter');
+  expect(await dialog.evaluate(node => node.getAnimations().length)).toBe(0);
+});
+
 for (const theme of ['dark', 'light']) {
   for (const glass of [false, true]) {
     test(`Mihomo partial results, stability and rule handoff in ${theme} glass=${glass}`, async ({ page }, testInfo) => {
@@ -66,9 +105,10 @@ for (const theme of ['dark', 'light']) {
       await history.click();
       const dialog = page.locator('dialog.xk-delay-details');
       await expect(dialog).toContainText('140 мс');
+      await settleAnimations(dialog);
       const close = await dialog.locator('[data-close]').boundingBox();
-      expect(close.width).toBe(pickerClose.width);
-      expect(close.height).toBe(pickerClose.height);
+      expect(close.width).toBeCloseTo(pickerClose.width, 2);
+      expect(close.height).toBeCloseTo(pickerClose.height, 2);
       await expect(dialog).toContainText('Без ответа');
       await dialog.locator('[data-target=cloudflare]').click();
       await expect(dialog).not.toContainText('Без ответа');
@@ -98,8 +138,9 @@ for (const theme of ['dark', 'light']) {
       await expect(popup).toBeVisible();
       await desktopProbe.click({ button: 'right' });
       await expect(popup).toBeHidden();
+      await settleAnimations(dialog);
       const desktopClose = await dialog.locator('[data-close]').boundingBox();
-      expect(desktopClose.width).toBe(desktopClose.height);
+      expect(desktopClose.width).toBeCloseTo(desktopClose.height, 2);
       await dialog.locator('[data-series]').hover();
       await expect(dialog.locator('[data-series]')).toHaveCSS('translate', '0px -1px');
       await checkLayout(dialog, 'history-desktop');

@@ -1,4 +1,4 @@
-import { test, expect, selectPanelView } from './fixtures.mjs';
+import { test, expect, selectPanelView, settleAnimations } from './fixtures.mjs';
 
 
 const viewports = [
@@ -24,6 +24,30 @@ async function openPanel(page, theme, viewport = viewports[0]) {
   await expect(page.locator('.xkeen-cm6-host')).toBeVisible();
 }
 
+
+async function expectStartupWindow(page) {
+  const box = page.locator('#global-xkeen-spinner .global-spinner-box');
+  await expect(box).toBeVisible();
+  await expect(box).toHaveCSS('border-radius', '20px');
+  await expect(box.locator('.global-spinner-icon')).toBeVisible();
+  await expect(box.locator('.xk-startup-recovery')).toBeHidden();
+  await expect(box).toHaveText('Загружаем панель…', { useInnerText: true });
+}
+
+async function pauseStartupExpansion(page) {
+  const recovery = page.locator('#global-xkeen-spinner .xk-startup-recovery');
+  await recovery.evaluate(node => {
+    node.addEventListener('animationstart', event => {
+      if (event.animationName !== 'xk-startup-expand') return;
+      const track = node.getAnimations()[0];
+      track.pause();
+      track.currentTime = track.effect.getTiming().duration * .25;
+    });
+  });
+  await page.clock.fastForward(12_100);
+  await expect.poll(() => recovery.evaluate(el => el.getAnimations()[0]?.playState)).toBe('paused');
+  return recovery;
+}
 
 async function settleResponsiveLayout(page) {
   await page.evaluate(() => new Promise((resolve) => {
@@ -82,8 +106,9 @@ async function collectLayout(page) {
 
 
 test.describe('Operator Console Stage 2 shell and workspace contract', () => {
-  test('slow mobile startup keeps the glass switch out of the fallback toolbar', async ({ page }) => {
+  test('slow mobile startup offers recovery without revealing the legacy toolbar', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
     await page.addInitScript(() => {
       localStorage.setItem('xkeen-theme', 'dark');
@@ -100,20 +125,76 @@ test.describe('Operator Console Stage 2 shell and workspace contract', () => {
     await header.waitFor({ state: 'attached' });
     try {
       await page.clock.fastForward(12_100);
-      await expect(header).toBeVisible();
-      await expect(header.locator('.xk-liquid-glass-switch')).toBeHidden();
-      await expect(header.locator('.xk-header-btn-devtools')).toBeVisible();
-      const widths = await header.locator('.header-actions .xk-header-btn').evaluateAll(buttons =>
-        buttons.filter(b => b.offsetWidth).map(b => b.scrollWidth - b.clientWidth));
-      expect(Math.max(...widths)).toBeLessThanOrEqual(1);
+      await expect(header).toBeHidden();
+      await expect(page.locator('body')).toHaveClass(/xk-operator-header-pending/);
+      const recovery = page.locator('#global-xkeen-spinner .xk-startup-recovery');
+      expect(await recovery.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
+      await expect(recovery.getByRole('link', { name: 'Перезагрузить панель' })).toBeVisible();
+      await expect(recovery.getByRole('link', { name: 'Модули и обновления' })).toHaveAttribute('href', '/modules');
     } finally {
       resume();
     }
+    await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
     await header.locator('.xk-header-panel-trigger').click();
     await expect(header.locator('#xk-mihomo-panel-menu .xk-liquid-glass-switch')).toBeVisible();
   });
 
+  test('a failed mobile reload can retry before panel scripts are available', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.clock.install();
+    await page.addInitScript(() => {
+      window.startupMotion = [];
+      document.addEventListener('transitionrun', event => {
+        if (event.target.matches('.global-spinner-box') && event.propertyName === 'opacity') {
+          window.startupMotion.push(event.target.closest('.is-leaving') ? 'leave' : 'enter');
+        }
+      });
+    });
+    await page.goto('/');
+    await expect(page.locator('.xk-header-panel-trigger')).toBeVisible();
+    await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
+    expect(await page.evaluate(() => window.startupMotion)).toEqual(['enter', 'leave']);
+    await page.route('**/frontend-build/assets/panel-bridge.js*', route => route.abort(), { times: 1 });
+    await page.reload();
+    await expectStartupWindow(page);
+    const windowBox = page.locator('#global-xkeen-spinner .global-spinner-box');
+    await settleAnimations(windowBox);
+    const compact = await windowBox.boundingBox();
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+      await page.screenshot({ path: testInfo.outputPath(`startup-${theme}.png`) });
+    }
+    const expansion = await pauseStartupExpansion(page);
+    await expect(page.locator('.panel-header-shell')).toBeHidden();
+    const retry = page.getByRole('link', { name: 'Перезагрузить панель' });
+    await expect(retry).toBeVisible();
+    const middle = await windowBox.boundingBox();
+    expect(middle.height).toBeGreaterThan(compact.height);
+    await expansion.evaluate(el => el.getAnimations()[0].play());
+    await settleAnimations(windowBox);
+    expect((await windowBox.boundingBox()).height).toBeGreaterThan(middle.height);
+    await expect(windowBox).toHaveCSS('border-radius', '20px');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+      for (const width of [320, 360, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        const box = await windowBox.boundingBox();
+        expect(box.x + box.width / 2).toBeCloseTo(width / 2, 0);
+        expect(box.y + box.height / 2).toBeCloseTo(400, 0);
+        expect(box.width).toBeLessThanOrEqual(Math.min(width - 32, 364));
+        expect(await windowBox.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+        if (width === 360) await page.screenshot({ path: testInfo.outputPath(`slow-startup-${theme}.png`) });
+      }
+    }
+    await page.setViewportSize({ width: 360, height: 800 });
+    await retry.click();
+    await expect(page.locator('.xk-header-panel-trigger')).toBeVisible();
+    await expect(page.locator('#global-xkeen-spinner')).toBeHidden();
+    expect(await page.evaluate(() => window.startupMotion)).toEqual(['enter', 'leave']);
+  });
+
   test('legacy header stays hidden until the compact header is ready', async ({ page }) => {
+    await page.clock.install();
     let releaseEntry = () => {};
     let markEntryBlocked = () => {};
     const entryBlocked = new Promise((resolve) => { markEntryBlocked = resolve; });
@@ -131,8 +212,11 @@ test.describe('Operator Console Stage 2 shell and workspace contract', () => {
       await expect(page.locator('.panel-header-shell')).toHaveCSS('visibility', 'hidden');
       await expect(page.locator('#global-xkeen-spinner')).toHaveClass(/is-startup/);
       await expect(page.locator('#global-xkeen-spinner')).toBeVisible();
-      await expect(page.locator('#global-xkeen-spinner-text')).toHaveText('Загружаем панель…');
+      await expectStartupWindow(page);
       await expect(page.locator('#global-xkeen-spinner')).toHaveAttribute('aria-busy', 'true');
+      // The entry can arrive halfway through expansion. Hold that frame until
+      // the real bootstrap closes the overlay so the two motions overlap.
+      await pauseStartupExpansion(page);
     } finally {
       releaseEntry();
     }

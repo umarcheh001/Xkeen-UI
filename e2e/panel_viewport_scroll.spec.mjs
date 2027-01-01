@@ -19,11 +19,7 @@ async function openPanel(page, viewport) {
     localStorage.removeItem('xkeen.panel.last_view.v1');
   });
   await page.goto('/');
-  // Шапку прячет класс xk-operator-header-pending, и панель снимает его сама
-  // через 12 секунд, даже если бутстрап не дошёл до конца (templates/panel.html).
-  // Стандартные 10 секунд ожидания попадают внутрь этого окна, и медленная
-  // загрузка на занятой машине выглядит как поломка вёрстки. Ждём дольше
-  // страховки, чтобы падение означало настоящую регрессию.
+  // При медленном старте шапка остаётся скрытой до завершения её сборки.
   await expect(page.locator('.panel-header')).toBeVisible({ timeout: 15000 });
   await page.waitForFunction(() => typeof window.showView === 'function');
   await page.evaluate(() => window.showView('routing'));

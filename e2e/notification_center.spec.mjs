@@ -153,7 +153,7 @@ for (const width of [1440, 390]) {
     const trigger = page.locator('.xk-notification-trigger');
     await expect(trigger).toBeVisible();
     await expect(trigger.locator('.xk-notification-trigger__count')).toHaveText('2');
-    await expect(trigger.locator('use')).toHaveAttribute('href', /#xk-bell$/);
+    await expect(trigger.locator('svg')).toHaveAttribute('data-xk-icon', 'bell');
     // It sits in the header row itself, right before the gear.
     const gearWrap = page.locator('.xk-header-panel-trigger').locator('xpath=..');
     expect(await trigger.evaluate((node, gear) => {
@@ -181,6 +181,34 @@ for (const width of [1440, 390]) {
     expect(popBox.y).toBeGreaterThanOrEqual(bellBox.y + bellBox.height);
   });
 }
+
+test('phone header icons survive a failed sprite request and a round trip to modules', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await mockLifecycle(page);
+  await mockCenter(page);
+  await page.route('**/static/icons/operator.svg*', route => route.abort());
+  await page.goto('/');
+  await page.evaluate(() => { window.__sameDocument = true; });
+  const bell = page.locator('.xk-notification-trigger:visible');
+  const gear = page.locator('.xk-header-panel-trigger');
+  const sections = page.locator('.xk-header-sections-trigger');
+  async function expectGlyph(button) {
+    const icon = button.locator('svg');
+    await expect(icon).toBeVisible();
+    await expect.poll(() => icon.evaluate(svg => svg.getBBox().width)).toBeGreaterThan(0);
+  }
+  for (const button of [sections, bell, gear]) await expectGlyph(button);
+  await gear.click();
+  await page.locator('#xk-mihomo-panel-menu').getByRole('link', { name: 'Модули и обновления' }).click();
+  await expect(page.locator('#xk-modules-manager .modules-summary')).toBeVisible();
+  await expectGlyph(bell);
+  await bell.click();
+  await expect(page.locator('.xk-notification-popover')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Назад' }).click();
+  for (const button of [sections, bell, gear]) await expectGlyph(button);
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+});
 
 test('gear menu of the main panel is visible on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });

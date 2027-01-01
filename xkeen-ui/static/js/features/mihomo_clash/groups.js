@@ -596,6 +596,11 @@ function stopStability() {
 function openHistory(owner) {
   const context = historyContext(owner);
   if (!context || historyDialog?.open) return;
+  // A second open can arrive while the previous dialog is still fading out.
+  if (historyDialog) {
+    if (stabilityRun) stopStability();
+    historyDialog.remove();
+  }
   hideDelayHistory();
   const { node, group, leaf } = context;
   const target = !NO_SORT_TYPES.has(nodeType(leaf)) && canProbeNode(leaf) && !allGroups().some(item => item.name === leaf.name)
@@ -700,12 +705,18 @@ function openHistory(owner) {
     if (stabilityRun === controller) { stopStability(); updateSeries(); }
   };
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => {
+  dialog.addEventListener('close', async () => {
     if (dialog === historyDialog) {
       hideDelayHistory();
       stopStability();
-      historyDialog = null;
     }
+    // Native close restores focus and stops the probes immediately. Keep only
+    // the outgoing surface until its CSS transitions finish or are cancelled.
+    dialog.inert = true;
+    if (!document.hidden) {
+      await Promise.allSettled(dialog.getAnimations().map(animation => animation.finished));
+    }
+    if (dialog === historyDialog) historyDialog = null;
     dialog.remove();
   }, { once: true });
   document.body.appendChild(dialog);

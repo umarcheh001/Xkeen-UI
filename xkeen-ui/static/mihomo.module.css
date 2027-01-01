@@ -11796,7 +11796,7 @@ body.panel-page .xk-mihomo-connection-upload .xk-action-icon { color: var(--op-a
   body.panel-page #view-mihomo .xk-mihomo-traffic-table { display: block; min-width: 0; border: 0 !important; background: none; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-table thead { display: none; }
   body.panel-page #view-mihomo #mihomo-clash-traffic-routes { display: grid; gap: 6px; padding: 6px; }
-  body.panel-page #view-mihomo .xk-mihomo-traffic-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 10px; border: 1px solid var(--op-border); border-radius: 11px; background: var(--op-surface) !important; }
+  body.panel-page #view-mihomo .xk-mihomo-traffic-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 10px; border: 1px solid var(--op-border); border-radius: 10px !important; background: var(--op-surface) !important; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-table td { min-width: 0; min-height: 0; padding: 0; border: 0; overflow-wrap: anywhere; font-size: 12px; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-table td:first-child { grid-column: 1; grid-row: 1; font-size: 13px; font-weight: 600; }
   body.panel-page #view-mihomo .xk-mihomo-traffic-table td:nth-child(2) { grid-column: 1; grid-row: 2; color: var(--op-muted); }
@@ -14390,6 +14390,35 @@ body.panel-page .xk-mihomo-sheet {
 }
 body.panel-page .xk-mihomo-sheet[open] { display: flex; flex-direction: column; }
 body.panel-page .xk-mihomo-sheet::backdrop { background: rgb(5 9 18 / .44); }
+@supports (transition-behavior: allow-discrete) and (overlay: auto) {
+  @media (prefers-reduced-motion: no-preference) {
+    body.panel-page dialog.xk-delay-details {
+      flex-direction: column;
+      opacity: 0;
+      translate: 0 10px;
+      scale: .98;
+      transition: opacity 160ms ease-in, translate 200ms ease-in, scale 200ms ease-in,
+        display 200ms allow-discrete, overlay 200ms allow-discrete;
+    }
+    body.panel-page dialog.xk-delay-details[open] {
+      opacity: 1;
+      translate: none;
+      scale: none;
+      transition: opacity 200ms ease-out, translate 320ms var(--xk-motion-ease), scale 320ms var(--xk-motion-ease);
+    }
+    body.panel-page dialog.xk-delay-details::backdrop {
+      opacity: 0;
+      transition: opacity 200ms ease, display 200ms allow-discrete, overlay 200ms allow-discrete;
+    }
+    body.panel-page dialog.xk-delay-details[open]::backdrop { opacity: 1; }
+    body.panel-page dialog.xk-delay-details:not([open]),
+    body.panel-page dialog.xk-delay-details:not([open])::backdrop { pointer-events: none; }
+    @starting-style {
+      body.panel-page dialog.xk-delay-details[open] { opacity: 0; translate: 0 18px; scale: .965; }
+      body.panel-page dialog.xk-delay-details[open]::backdrop { opacity: 0; }
+    }
+  }
+}
 body.panel-page .xk-mihomo-sheet header,
 body.panel-page .xk-delay-series-head {
   display: flex;

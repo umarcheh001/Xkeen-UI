@@ -89,7 +89,8 @@ def test_compact_header_blocks_legacy_first_paint_and_initializes_early():
     bootstrap = PANEL_BOOTSTRAP.read_text(encoding="utf-8")
 
     assert '<body class="panel-page xk-panel-startup xk-operator-header-pending' in template
-    assert "document.body.classList.remove('xk-operator-header-pending')" in template
+    assert "classList.remove('xk-operator-header-pending')" not in template
+    assert "classList.contains('xk-operator-header-pending')" in template
     assert "top_level_spinner_class = 'is-active is-startup'" in template
     assert "top_level_spinner_initial_active = true" in template
     assert "Загружаем панель…" in template

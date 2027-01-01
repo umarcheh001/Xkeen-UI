@@ -75,10 +75,7 @@ export async function openDialog(page, status = STATUS) {
   // The rules card ships collapsed and the dialog's button lives inside it.
   await page.addInitScript(() => localStorage.setItem('xk.routing.rules.open.v2', '1'));
   await page.goto('/');
-  // Шапку прячет класс xk-operator-header-pending, и страховка панели снимает
-  // его только через 12 секунд (templates/panel.html). Стандартные 10 секунд
-  // ожидания попадают внутрь этого окна, и медленный старт на загруженной
-  // машине выглядит как поломка вёрстки.
+  // При медленном старте шапка остаётся скрытой до завершения её сборки.
   await expect(page.locator('.panel-header')).toBeVisible({ timeout: 15000 });
   await page.waitForFunction(() => typeof window.showView === 'function');
   await expect(page.locator('#view-routing')).toBeVisible();

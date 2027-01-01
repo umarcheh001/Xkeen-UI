@@ -237,6 +237,21 @@ test('traffic chart remembers selected lines after reload', async ({ page }) => 
 test.describe('phone diagnostics', () => {
   test.use({ userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true, deviceScaleFactor: 1.5, viewport: { width: 393, height: 700 } });
 
+  test('mobile VPN routes are rounded cards without Liquid Glass', async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('xkeen-theme', 'dark');
+      localStorage.setItem('xkeen-liquid-glass', '0');
+    });
+    await openDiagnostics(page, { width: 393, height: 700 }, trafficPayload());
+    const routes = page.locator('#mihomo-clash-traffic-routes');
+    await expect(routes.locator('tr')).toHaveCount(2);
+    for (const row of await routes.locator('tr').all()) {
+      await expect(row).toHaveCSS('border-radius', '10px');
+    }
+    await routes.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.screenshot({ path: testInfo.outputPath('mobile-routes.png') });
+  });
+
   test('readable bars preserve traffic totals, support touch and keep filters and exports usable', async ({ page }, testInfo) => {
     const payload = denseTrafficPayload();
     await page.addInitScript(() => localStorage.setItem('xkeen-liquid-glass', '1'));

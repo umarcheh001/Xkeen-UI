@@ -11,5 +11,14 @@
     <div class="global-spinner-text" id="global-xkeen-spinner-text">
       {{ top_level_spinner_text|default('Выполняем действие…') }}
     </div>
+    {% if top_level_spinner_initial_active|default(false) %}
+    <div class="xk-startup-recovery" hidden>
+      <div class="xk-startup-options">
+        <span>Это занимает больше времени, чем обычно. Можно подождать или попробовать снова.</span>
+        <a class="xk-startup-retry" href="">Перезагрузить панель</a>
+        <a href="{{ url_for('modules_page') }}">Модули и обновления</a>
+      </div>
+    </div>
+    {% endif %}
   </div>
 </div>

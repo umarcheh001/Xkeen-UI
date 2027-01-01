@@ -1,4 +1,4 @@
-import { OPERATOR_ICON_NAMES, OPERATOR_SPRITE_VERSION } from './operator_icons_manifest.js';
+import { OPERATOR_HEADER_ICONS, OPERATOR_ICON_NAMES, OPERATOR_SPRITE_VERSION } from './operator_icons_manifest.js';
 
 window.XKeen = window.XKeen || {};
 const XKeen = window.XKeen;
@@ -17,6 +17,12 @@ function iconHref(name) {
 function iconHtml(name, className = '') {
   const extraClass = String(className || '').trim();
   const classes = ['xk-action-icon', extraClass].filter(Boolean).join(' ');
+  // These controls move between screens. An external <use> can stay empty after a move.
+  const key = String(name || '').trim().toLowerCase();
+  const glyph = KNOWN_ICON_NAMES.has(key) && OPERATOR_HEADER_ICONS[key];
+  if (glyph) {
+    return `<svg class="${classes}" aria-hidden="true" focusable="false" viewBox="0 0 24 24" data-xk-icon="${key}">${glyph}</svg>`;
+  }
   return `<svg class="${classes}" aria-hidden="true" focusable="false"><use href="${iconHref(name)}"></use></svg>`;
 }
 

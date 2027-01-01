@@ -29,23 +29,24 @@ async function releasePanelStartupOverlay() {
   // A new build may reload after refreshing cached assets; reveal only the final page.
   if (await window.XKeen?.buildRefresh?.done) return;
   const overlay = document.getElementById('global-xkeen-spinner');
-  const reload = document.body?.classList.contains('xk-panel-reload');
-  document.body?.classList.remove('xk-panel-startup', 'xk-panel-reload');
+  document.body?.classList.remove('xk-panel-startup');
   if (!overlay?.classList.contains('is-startup')) return;
   overlay.setAttribute('aria-busy', 'false');
-  if (reload || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     overlay.classList.remove('is-active', 'is-startup');
     return;
   }
   overlay.classList.add('is-leaving');
   return new Promise((resolve) => {
-    const finish = () => {
+    const finish = (event) => {
+      // The card and its expanding contents finish independently of the backdrop.
+      if (event && (event.target !== overlay || event.propertyName !== 'opacity')) return;
       window.clearTimeout(timer);
       overlay.removeEventListener('transitionend', finish);
       overlay.classList.remove('is-active', 'is-startup', 'is-leaving');
       resolve();
     };
-    const timer = window.setTimeout(finish, 180);
+    const timer = window.setTimeout(finish, 320);
     overlay.addEventListener('transitionend', finish);
   });
 }

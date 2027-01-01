@@ -133,7 +133,7 @@ def test_operator_icon_manifest_and_machine_readable_inventory_are_reproducible(
     assert generated_manifest.read_text(encoding="utf-8") == MANIFEST.read_text(encoding="utf-8")
     assert generated_inventory.read_text(encoding="utf-8") == INVENTORY.read_text(encoding="utf-8")
     inventory = __import__("json").loads(INVENTORY.read_text(encoding="utf-8"))
-    assert inventory["item_count"] == len(re.findall(r'^  "[a-z0-9-]+"', MANIFEST.read_text(encoding="utf-8"), re.MULTILINE))
+    assert inventory["item_count"] == len(re.findall(r'^  "[a-z0-9-]+",?$', MANIFEST.read_text(encoding="utf-8"), re.MULTILINE))
     assert inventory["unused_semantic_names"] == []
     assert inventory["unknown_direct_semantic_names"] == []
     assert all(item["usage"] for item in inventory["items"])
@@ -175,6 +175,7 @@ def test_i6_guard_rejects_action_emoji_and_feature_local_svg_except_documented_c
             assert not emoji_or_legacy_action.search(visible), path
 
     allowed_inline_svg = {
+        MANIFEST,  # generated header glyphs from the same pinned Tabler sources
         ROOT / "xkeen-ui/static/js/ui/operator_icons.js",
         ROOT / "xkeen-ui/static/js/features/outbounds.js",  # content country flags
         ROOT / "xkeen-ui/static/js/features/mihomo_clash/visuals.js",  # Mihomo traffic chart
