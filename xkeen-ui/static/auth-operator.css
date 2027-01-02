@@ -62,12 +62,20 @@ body.auth-page .auth-card.auth-card--setup {
 }
 
 body.auth-page .auth-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 4px;
   color: var(--op-text-strong);
   font-size: calc(22px * var(--xk-font-scale, 1));
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.2;
+}
+
+body.auth-page .auth-title img {
+  flex: none;
+  object-fit: contain;
 }
 
 body.auth-page .auth-sub {

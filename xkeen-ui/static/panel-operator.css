@@ -774,8 +774,8 @@ body.panel-page .panel-header h1 {
 body.panel-page .xk-brand-logo {
   width: 26px;
   height: 26px;
-  max-width: 26px;
-  max-height: 26px;
+  padding: 0;
+  background: transparent;
   border-radius: var(--op-radius-sm);
 }
 
@@ -1470,6 +1470,8 @@ body.panel-page .xk-header-btn-modules [data-xk-modules-update-badge]:not([hidde
   font-weight: 600;
 }
 body.panel-page.xk-operator-header-active .panel-shell-branding { position: relative; }
+/* On mobile the notification row can be the holiday decoration's anchor. */
+body.panel-page .panel-shell-branding .xk-notification-title-row { position: relative; }
 body.panel-page.xk-operator-header-active .panel-shell-status {
   position: absolute;
   width: 1px;
@@ -13010,7 +13012,8 @@ body.panel-page :is(.fm-panel-error-retry, .fm-empty-action) .xk-action-icon {
   body.panel-page.xk-operator-header-active .panel-header-shell-main { flex-wrap: nowrap; gap: 6px; min-height: 48px; padding: 6px 8px; }
   body.panel-page.xk-operator-header-active .panel-shell-identity { min-width: 0; align-items: center; gap: 6px; }
   body.panel-page.xk-operator-header-active .panel-shell-brand { min-width: 0; }
-  body.panel-page.xk-operator-header-active .panel-shell-branding { min-width: 0; }
+  body.panel-page.xk-operator-header-active .panel-shell-branding { min-width: 0; gap: 4px; }
+  body.panel-page.xk-operator-header-active .xk-brand-logo { width: 20px; height: 20px; border-radius: 5px; }
   body.panel-page.xk-operator-header-active .panel-header #xk-brand-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
   body.panel-page.xk-operator-header-active .header-right { flex: 0 0 auto; width: auto; gap: 0; justify-content: flex-end; }
   body.panel-page.xk-operator-header-active .header-right > .xk-notification-center { margin-right: 0; }
@@ -17953,6 +17956,7 @@ body.panel-page .xk-resource-dashboard-body { display: grid; align-content: star
 }
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   body.panel-page.xk-operator-header-active .xk-resource-monitor { display: inline-flex; flex: none; gap: 8px; min-height: 32px; margin-inline: auto; padding: 0; white-space: nowrap; }
+  body.panel-page.xk-operator-header-active .panel-shell-identity:has(.xk-holiday-brand) .xk-resource-monitor { margin-inline-end: 0; gap: 6px; }
   body.panel-page.xk-operator-header-active .xk-resource-monitor .xk-resource-monitor-item { position: relative; display: grid; grid-template-columns: auto auto; gap: 3px; min-width: 0; padding: 4px 0; }
   body.panel-page.xk-operator-header-active .xk-resource-monitor .xk-resource-monitor-label { display: inline; font-size: 8px; line-height: 1.2; }
   body.panel-page.xk-operator-header-active .xk-resource-monitor strong { min-width: 27px; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }

@@ -1231,8 +1231,14 @@ def test_source_mode_templates_include_codemirror6_importmap_before_entry_module
 
 def test_p4_top_level_templates_share_host_partials_without_forcing_single_template_merge():
     partials = {
-        'xkeen-ui/templates/_top_level_host_head_assets.html': [
+        'xkeen-ui/templates/_app_icons.html': [
             "favicon.ico",
+            "favicon.svg",
+            "apple-touch-icon.png",
+            "site.webmanifest",
+        ],
+        'xkeen-ui/templates/_top_level_host_head_assets.html': [
+            "{% include '_app_icons.html' %}",
             "js/ui/typography.js",
             "js/ui/layout.js",
             "js/ui/xk_brand.js",
@@ -1248,6 +1254,8 @@ def test_p4_top_level_templates_share_host_partials_without_forcing_single_templ
         ],
     }
     template_expectations = {
+        'xkeen-ui/templates/login.html': ["{% include '_app_icons.html' %}"],
+        'xkeen-ui/templates/setup.html': ["{% include '_app_icons.html' %}"],
         'xkeen-ui/templates/panel/head.html': [
             "{% include '_top_level_host_head_assets.html' %}",
             "{% include '_top_level_host_theme_bootstrap.html' %}",

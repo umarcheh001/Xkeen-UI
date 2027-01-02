@@ -8,6 +8,7 @@ Stored as JSON: UI_STATE_DIR/branding.json
 Schema (v1):
   {
     "title": "...",
+    "showHeaderLogo": false,
     "logoSrc": "https://..." | "data:image/...",
     "faviconSrc": "https://..." | "data:image/...",
     "tabRename": { "view:mihomo": "Proxy", ... }
@@ -28,6 +29,7 @@ from services.io.atomic import _atomic_write_text
 
 DEFAULTS: Dict[str, Any] = {
     "title": "",
+    "showHeaderLogo": False,
     "logoSrc": "",
     "faviconSrc": "",
     "tabRename": {},
@@ -156,6 +158,7 @@ def sanitize(cfg_in: Any) -> Dict[str, Any]:
     obj = cfg_in if isinstance(cfg_in, dict) else {}
     return {
         "title": _sanitize_title(obj.get("title")),
+        "showHeaderLogo": obj.get("showHeaderLogo") is True,
         "logoSrc": _sanitize_src(obj.get("logoSrc")),
         "faviconSrc": _sanitize_src(obj.get("faviconSrc")),
         "tabRename": _sanitize_tab_rename(obj.get("tabRename")),

@@ -18,6 +18,7 @@
 
   const DEFAULTS = Object.freeze({
     title: '',
+    showHeaderLogo: false,
     logoSrc: '',    // URL or data: URI
     faviconSrc: '', // URL or data: URI
     tabRename: {},  // { 'view:mihomo': 'Proxy', ... }
@@ -53,6 +54,7 @@
 
     return {
       title: _trim(_str(o.title, DEFAULTS.title)),
+      showHeaderLogo: o.showHeaderLogo === true,
       logoSrc: _trim(_str(o.logoSrc, DEFAULTS.logoSrc)),
       faviconSrc: _trim(_str(o.faviconSrc, DEFAULTS.faviconSrc)),
       tabRename,
@@ -182,9 +184,18 @@
     }
   }
 
+  // Keep the template URLs so clearing a custom brand restores the built-in artwork.
+  function applyBrandUrl(el, attribute, override) {
+    if (el.dataset.brandDefaultUrl === undefined) {
+      el.dataset.brandDefaultUrl = el.getAttribute(attribute) || '';
+    }
+    const url = override || el.dataset.brandDefaultUrl;
+    if (url && el.getAttribute(attribute) !== url) el.setAttribute(attribute, url);
+    return url;
+  }
+
   function applyFavicon(src) {
     const href = _trim(src);
-    if (!href) return;
 
     try {
       const head = document.head || document.getElementsByTagName('head')[0];
@@ -194,12 +205,16 @@
       const links = Array.from(document.querySelectorAll(
         'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'
       ));
-      links.forEach((l) => {
-        try { l.href = href; } catch (e) {}
+      links.forEach((link) => {
+        if (link.id !== 'xk-brand-favicon') applyBrandUrl(link, 'href', href);
       });
 
       // Ensure at least one icon link exists (some pages may lack it)
       let el = document.getElementById('xk-brand-favicon');
+      if (!href) {
+        if (el) el.remove();
+        return;
+      }
       if (!el) {
         el = document.createElement('link');
         el.id = 'xk-brand-favicon';
@@ -249,7 +264,7 @@
     });
   }
 
-  function applyLogo(src) {
+  function applyLogo(src, showHeaderLogo) {
     const href = _trim(src);
 
     const els = [];
@@ -265,13 +280,12 @@
     els.forEach((el) => {
       if (!el) return;
       try {
-        if (href) {
-          el.src = href;
-          el.alt = el.alt || 'Logo';
+        const enabled = el.id !== 'xk-brand-logo' || showHeaderLogo;
+        if (enabled && applyBrandUrl(el, 'src', href)) {
           el.classList.remove('hidden');
           el.style.display = 'inline-block';
         } else {
-          el.src = '';
+          el.removeAttribute('src');
           el.classList.add('hidden');
           el.style.display = 'none';
         }
@@ -337,7 +351,7 @@
 
     const domApply = () => {
       try { applyHeaderTitle(p.title || ''); } catch (e) {}
-      try { applyLogo(p.logoSrc || ''); } catch (e) {}
+      try { applyLogo(p.logoSrc, p.showHeaderLogo); } catch (e) {}
       try { applyTabRename(p.tabRename || {}); } catch (e) {}
     };
 
@@ -352,6 +366,13 @@
     // Apply cached values immediately, then refresh from router.
     apply(load());
     try { refreshFromRouter(); } catch (e) {}
+
+    // The panel header is detached while DevTools saves the new settings.
+    window.addEventListener('xkeen:top-level-route-change', (ev) => {
+      if (ev.detail?.screen !== 'panel' || ev.detail.initial) return;
+      const prefs = load();
+      applyLogo(prefs.logoSrc, prefs.showHeaderLogo);
+    });
 
     // Sync across tabs/windows
     try {

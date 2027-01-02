@@ -101,6 +101,11 @@ let brandingPrefsModuleApi = null;
     const favPrev = byId('dt-branding-favicon-preview');
 
     if (titleEl) titleEl.value = (p.title || '');
+    const showHeaderLogo = byId('dt-branding-show-header-logo');
+    if (showHeaderLogo) {
+      showHeaderLogo.checked = p.showHeaderLogo === true;
+      showHeaderLogo.disabled = false;
+    }
 
     // Avoid dumping big data: URIs into inputs.
     if (logoUrlEl) {
@@ -184,6 +189,7 @@ let brandingPrefsModuleApi = null;
     return {
       ...base,
       title,
+      showHeaderLogo: byId('dt-branding-show-header-logo')?.checked ?? base.showHeaderLogo,
       logoSrc,
       faviconSrc,
       tabRename,
@@ -217,6 +223,7 @@ let brandingPrefsModuleApi = null;
       } catch (e) {}
       return {
         title: String(o.title || '').trim(),
+        showHeaderLogo: o.showHeaderLogo === true,
         logoSrc: String(o.logoSrc || '').trim(),
         faviconSrc: String(o.faviconSrc || '').trim(),
         tabRename,

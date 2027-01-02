@@ -6,17 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
 
+  {% include '_app_icons.html' %}
   <!-- Apply typography prefs ASAP (stored in localStorage) -->
   <script src="{{ url_for('static', filename='js/ui/typography.js', v='20251230c') }}"></script>
   <!-- Apply layout prefs ASAP (stored in localStorage) -->
   <script src="{{ url_for('static', filename='js/ui/layout.js', v='20260907b') }}"></script>
-  <script src="{{ url_for('static', filename='js/ui/xk_brand.js', v='20260104a') }}"></script>
+  <script src="{{ url_for('static', filename='js/ui/xk_brand.js', v='relief1') }}"></script>
 
-  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
-  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}">
-  <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
-  <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
   <meta name="theme-color" content="#14171c" data-dark="#14171c" data-light="#ffffff">
   {% include '_top_level_host_theme_bootstrap.html' %}
   <link rel="stylesheet" href="{{ frontend_static_url('styles.css') if frontend_static_url is defined else url_for('static', filename='styles.css', v='20261217-glass') }}">
@@ -25,7 +21,7 @@
 <body class="auth-page">
   <div class="auth-wrap">
     <div class="card auth-card">
-      <h1 class="auth-title">Вход в Xkeen UI</h1>
+      <h1 class="auth-title"><img data-xk-brand-logo src="{{ url_for('static', filename='favicon.svg') }}" width="32" height="32" alt="">Вход в Xkeen UI</h1>
       <p class="auth-sub xk-card-desc">Введите логин и пароль администратора.</p>
 
       <form method="post" action="{{ url_for('login', next=request.args.get('next')) }}" autocomplete="off">

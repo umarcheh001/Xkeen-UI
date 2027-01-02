@@ -8631,7 +8631,7 @@
       "xray-snapshot-status",
       "xray-snapshot-title"
     ],
-    "data_attribute_count": 790,
+    "data_attribute_count": 791,
     "data_attributes": [
       {
         "locator": "header.panel-header.panel-header-shell@L97",
@@ -8647,6 +8647,11 @@
         "locator": "div.header-title-group.panel-shell-brand@L100",
         "name": "data-xk-shell-group",
         "value": "brand"
+      },
+      {
+        "locator": "#xk-brand-logo",
+        "name": "data-brand-default-url",
+        "value": "{{ url_for('static', filename='favicon.svg') }}"
       },
       {
         "locator": "#xk-brand-title",

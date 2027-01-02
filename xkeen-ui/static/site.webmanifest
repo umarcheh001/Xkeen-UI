@@ -3,14 +3,25 @@
   "short_name": "Xkeen",
   "icons": [
     {
-      "src": "/static/favicon-32x32.png",
+      "src": "favicon-32x32.png?v=relief1",
       "sizes": "32x32",
       "type": "image/png"
     },
     {
-      "src": "/static/favicon.png",
+      "src": "favicon-192x192.png?v=relief1",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon.png?v=relief1",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "icon-maskable.png?v=relief1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "theme_color": "#14171c",

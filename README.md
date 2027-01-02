@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="xkeen-ui/static/apple-touch-icon.png" width="72" height="72" alt="Логотип Xkeen UI">
+  <img src="xkeen-ui/static/favicon-192x192.png" width="72" height="72" alt="Логотип Xkeen UI">
 </p>
 
 <h1 align="center">Xkeen UI</h1>

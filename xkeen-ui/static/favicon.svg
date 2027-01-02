@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <style>
+    #compact { display: none; }
+    @media (max-width: 20px) {
+      #relief { display: none; }
+      #compact { display: inline; }
+    }
+  </style>
+  <g id="compact">
+    <defs>
+      <linearGradient id="small-bg" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="96" y2="128">
+        <stop offset="0" stop-color="#263853"/>
+        <stop offset="1" stop-color="#080f22"/>
+      </linearGradient>
+      <linearGradient id="small-d" gradientUnits="userSpaceOnUse" x1="30" y1="28" x2="98" y2="100">
+        <stop offset="0" stop-color="#9dbaff"/>
+        <stop offset="0.5" stop-color="#5366ef"/>
+        <stop offset="1" stop-color="#b49aff"/>
+      </linearGradient>
+      <linearGradient id="small-u" gradientUnits="userSpaceOnUse" x1="27" y1="100" x2="101" y2="28">
+        <stop offset="0" stop-color="#25a6ff"/>
+        <stop offset="1" stop-color="#67ffdf"/>
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="128" height="128" rx="32" fill="url(#small-bg)"/>
+    <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="#081549" opacity="0.82" transform="translate(0 5)"/>
+    <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="none" stroke="url(#small-d)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="url(#small-d)"/>
+    <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="#081549" opacity="0.82" transform="translate(0 5)"/>
+    <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="none" stroke="url(#small-u)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="url(#small-u)"/>
+  </g>
+  <g id="relief">
+    <defs>
+      <filter id="b0.65" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="0.65"/>
+      </filter>
+      <filter id="b1" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="1"/>
+      </filter>
+      <filter id="b1.5" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="1.5"/>
+      </filter>
+      <filter id="b2" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="2"/>
+      </filter>
+      <filter id="b3" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="3"/>
+      </filter>
+      <filter id="b6" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="6"/>
+      </filter>
+      <clipPath id="frame">
+        <rect x="0" y="0" width="128" height="128" rx="32" fill="#fff"/>
+      </clipPath>
+      <clipPath id="clip0">
+        <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z"/>
+      </clipPath>
+      <clipPath id="clip1">
+        <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z"/>
+      </clipPath>
+      <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="94" y2="128">
+        <stop offset="0" stop-color="#ffffff" stop-opacity=".88"/>
+        <stop offset="0.22" stop-color="#b9d8ff" stop-opacity=".25"/>
+        <stop offset="0.46" stop-color="#c1faff" stop-opacity="0"/>
+        <stop offset="0.65" stop-color="#a5baff" stop-opacity=".05"/>
+        <stop offset="1" stop-color="#b3dfff" stop-opacity=".55"/>
+      </linearGradient>
+      <linearGradient id="glint" gradientUnits="userSpaceOnUse" x1="25" y1="94" x2="104" y2="30">
+        <stop offset="0" stop-color="#ffffff" stop-opacity=".3"/>
+        <stop offset="0.22" stop-color="#ffffff"/>
+        <stop offset="0.48" stop-color="#ffffff" stop-opacity=".02"/>
+        <stop offset="0.78" stop-color="#ffffff" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity=".1"/>
+      </linearGradient>
+      <radialGradient id="white">
+        <stop offset="0" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="dark">
+        <stop offset="0" stop-color="#010620"/>
+        <stop offset="1" stop-color="#010620" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="88" y2="128">
+        <stop offset="0" stop-color="#293c59"/>
+        <stop offset="0.46" stop-color="#14223b"/>
+        <stop offset="1" stop-color="#0b1123"/>
+      </linearGradient>
+      <linearGradient id="r0" gradientUnits="userSpaceOnUse" x1="30" y1="28" x2="98" y2="100">
+        <stop offset="0" stop-color="#a4caff"/>
+        <stop offset="0.28" stop-color="#5b80fc"/>
+        <stop offset="0.5" stop-color="#2e399d"/>
+        <stop offset="0.73" stop-color="#5362eb"/>
+        <stop offset="1" stop-color="#9f94ff"/>
+      </linearGradient>
+      <linearGradient id="r1" gradientUnits="userSpaceOnUse" x1="27" y1="100" x2="101" y2="28">
+        <stop offset="0" stop-color="#238aff"/>
+        <stop offset="0.4" stop-color="#29ceff"/>
+        <stop offset="0.78" stop-color="#4af5ed"/>
+        <stop offset="1" stop-color="#8cffd2"/>
+      </linearGradient>
+      <linearGradient id="side0" gradientUnits="userSpaceOnUse" x1="30" y1="28" x2="98" y2="100">
+        <stop offset="0" stop-color="#375aba"/>
+        <stop offset="0.32" stop-color="#192687"/>
+        <stop offset="0.6" stop-color="#16175c"/>
+        <stop offset="1" stop-color="#5947cd"/>
+      </linearGradient>
+      <linearGradient id="side1" gradientUnits="userSpaceOnUse" x1="27" y1="100" x2="101" y2="28">
+        <stop offset="0" stop-color="#1254ce"/>
+        <stop offset="0.4" stop-color="#037abc"/>
+        <stop offset="0.7" stop-color="#008da5"/>
+        <stop offset="1" stop-color="#11bca6"/>
+      </linearGradient>
+    </defs>
+    <g clip-path="url(#frame)">
+      <rect x="0" y="0" width="128" height="128" rx="32" fill="url(#bg)"/>
+      <ellipse cx="36" cy="9" rx="92" ry="45" opacity="0.07" fill="url(#white)" transform="rotate(-20 36 9)"/>
+      <ellipse cx="71" cy="99" rx="61" ry="24" opacity="0.73" fill="url(#dark)" transform="rotate(0 71 99)"/>
+      <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="#000419" opacity="0.83" filter="url(#b6)" transform="translate(1 8)"/>
+      <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="#000318" opacity="0.8" filter="url(#b2)" transform="translate(1 6)"/>
+      <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="url(#side0)" transform="translate(0 4)"/>
+      <path d="M22 28V32H36V28ZM92 100V104H107V100Z" fill="url(#side0)"/>
+      <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="url(#side0)" transform="translate(0 2)"/>
+      <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="url(#side0)" transform="translate(0 1)"/>
+      <path d="M22 28h14c14 0 19 6 29 22l13 21c7 12 16 22 29 29H92c-14 0-20-7-29-22L50 57C42 44 35 35 22 28Z" fill="url(#r0)"/>
+      <g clip-path="url(#clip0)">
+        <path d="M 28.72 28C42.2 31.64 48.24 39.2 57.2 53.64L70.2 74.64C78.24 88.2 85.68 96.64 99.2 100L 89 100C74.8 101.4 69.4 95 60 79.4L47 58.4C39.4 46 32 36.4 19.2 28Z" fill="#020748" opacity="0.22" filter="url(#b3)"/>
+        <path d="M 25.36 28C38.6 33.32 45.12 41.6 53.6 55.32L66.6 76.32C75.12 90.6 81.84 98.32 95.6 100L 90.5 100C76.4 100.7 70.7 94 61.5 78.7L48.5 57.7C40.7 45 33.5 35.7 20.6 28Z" fill="#081765" opacity="0.19" filter="url(#b1.5)"/>
+        <path d="M 37.12 28C51.2 27.44 56.04 33.2 66.2 49.44L79.2 70.44C86.04 82.2 95.28 92.44 108.2 100L 102.2 100C88.88 95.24 80.84 86.2 73.2 73.24L60.2 52.24C50.84 37.2 45.2 30.24 31.52 28Z" fill="#ffffff" opacity="0.24" filter="url(#b2)"/>
+        <path d="M 34.74 28C48.65 28.63 53.83 34.9 63.65 50.63L76.65 71.63C83.83 83.9 92.56 93.63 105.65 100" fill="none" stroke="#f1ffff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.46" filter="url(#b1)"/>
+        <path d="M 35.72 28C49.7 28.14 54.74 34.2 64.7 50.14L77.7 71.14C84.74 83.2 93.68 93.14 106.7 100" fill="none" stroke="url(#glint)" stroke-width="0.98" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+        <path d="M 22.7 28C35.75 34.65 42.65 43.5 50.75 56.65L63.75 77.65C72.65 92.5 78.8 99.65 92.75 100" fill="none" stroke="#0e1580" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="0.21" filter="url(#b0.65)"/>
+        <ellipse cx="40" cy="35" rx="25" ry="10" opacity="0.28" fill="url(#white)" transform="rotate(-35 40 35)"/>
+        <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="#000425" opacity="0.87" filter="url(#b3)" transform="translate(0 5)"/>
+        <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="#0a0a4b" opacity="0.36" filter="url(#b1)" transform="translate(0 2)"/>
+      </g>
+      <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="#000419" opacity="0.83" filter="url(#b6)" transform="translate(1 8)"/>
+      <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="#000318" opacity="0.8" filter="url(#b2)" transform="translate(1 6)"/>
+      <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="url(#side1)" transform="translate(0 4)"/>
+      <path d="M20 100V104H36V100ZM92 28H108V32H92Z" fill="url(#side1)"/>
+      <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="url(#side1)" transform="translate(0 2)"/>
+      <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="url(#side1)" transform="translate(0 1)"/>
+      <path d="M20 100c14-8 21-18 29-31l13-21c9-15 16-20 30-20h16C94 36 87 46 79 59L66 80c-9 15-16 20-30 20Z" fill="url(#r1)"/>
+      <g clip-path="url(#clip1)">
+        <path d="M 28.32 100C42.32 96.16 49.32 88.76 57.84 74.72L70.84 53.72C79.32 39.76 86.32 32.16 100.32 28L 111.2 28C97.2 37.6 90.2 48.6 82.4 61.2L69.4 82.2C60.2 97.6 53.2 101.6 39.2 100Z" fill="#020748" opacity="0.22" filter="url(#b3)"/>
+        <path d="M 32.16 100C46.16 98.08 53.16 91.88 61.92 77.36L74.92 56.36C83.16 42.88 90.16 34.08 104.16 28L 109.6 28C95.6 36.8 88.6 47.3 80.7 60.1L67.7 81.1C58.6 96.3 51.6 100.8 37.6 100Z" fill="#081765" opacity="0.19" filter="url(#b1.5)"/>
+        <path d="M 18.72 100C32.72 91.36 39.72 80.96 47.64 68.12L60.64 47.12C69.72 31.96 76.72 27.36 90.72 28L 97.12 28C83.12 30.56 76.12 37.16 67.44 51.52L54.44 72.52C46.12 86.16 39.12 94.56 25.12 100Z" fill="#ffffff" opacity="0.24" filter="url(#b2)"/>
+        <path d="M 21.44 100C35.44 92.72 42.44 83.17 50.53 69.99L63.53 48.99C72.44 34.17 79.44 28.72 93.44 28" fill="none" stroke="#f1ffff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.46" filter="url(#b1)"/>
+        <path d="M 20.32 100C34.32 92.16 41.32 82.26 49.34 69.22L62.34 48.22C71.32 33.26 78.32 28.16 92.32 28" fill="none" stroke="url(#glint)" stroke-width="0.98" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+        <path d="M 35.2 100C49.2 99.6 56.2 94.35 65.15 79.45L78.15 58.45C86.2 45.35 93.2 35.6 107.2 28" fill="none" stroke="#0e1580" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="0.21" filter="url(#b0.65)"/>
+        <ellipse cx="76" cy="36" rx="25" ry="10" opacity="0.28" fill="url(#white)" transform="rotate(-35 76 36)"/>
+      </g>
+      <rect x="0.45" y="0.45" width="127.1" height="127.1" rx="31.55" fill="none" stroke-width="0.9" stroke="url(#rim)" opacity="0.28"/>
+    </g>
+  </g>
+</svg>
